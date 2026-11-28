@@ -262,6 +262,20 @@ function BookTheme.PRESETS()
     }
 end
 
+-- The built-in looks: the presets, as read-only themes (they can be
+-- duplicated into a user copy, never edited in place).
+function BookTheme.BUILTINS()
+    local out = {}
+    for _pi, preset in ipairs(BookTheme.PRESETS()) do
+        out[#out + 1] = {
+            id = "builtin:" .. preset.id,
+            name = preset.name,
+            theme = preset.theme,
+        }
+    end
+    return out
+end
+
 -- The custom label for a key, or the given default when it is not set.
 function BookTheme.label(theme, key, default_text)
     local t = BookTheme.normalize(theme)

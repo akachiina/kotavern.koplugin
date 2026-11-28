@@ -531,6 +531,16 @@ do
         "T32g: a cache of an older version is stale")
 end
 
+-- === T33: the FIRST open of a book uses the app's book look ===============
+-- The session reads the theme from the app settings: on the first open the
+-- session state is not bound to the app yet, so a theme read through the
+-- session came back EMPTY (the book was always born with the default look
+-- and the reader settings were wiped).
+-- The theme is set BEFORE the app opens the book below; the checks run in
+-- the 1.8 s block, right after the reader is up.
+local saved_applied_theme = app.state.book_theme_applied
+app:apply_book_theme({ message_title = "number", font_size = 33 })
+
 -- === T28: per-document reader settings ====================================
 do
     local BookTheme = require("kt_book_theme")
@@ -586,6 +596,22 @@ UIManager:scheduleIn(1.8, function()
     ok(reader_before ~= nil and reader_before.document ~= nil
         and reader_before.document.file == Book.path_for(chat_path),
         "T8: the native reader opened OUR document")
+    -- T33: the FIRST open must carry the app's book look (the theme is set
+    -- before the open above).
+    do
+        local DocSettings = require("docsettings")
+        local html = Book.read(Book.path_for(chat_path)) or ""
+        ok(html:find('<span class="message-meta">#', 1, true) ~= nil,
+            "T33b: the first open carries the app's message titles")
+        ok(html:find('<span class="speaker">', 1, true) == nil,
+            "T33c: the first open carries the app's title style")
+        local ds = DocSettings:open(Book.path_for(chat_path))
+        ok(ds:readSetting("copt_font_size") == 33,
+            "T33d: the first open keeps the reader settings")
+        -- Back to the default look for the later blocks.
+        app.state.settings.book_theme = nil
+        app:apply_book_theme(saved_applied_theme)
+    end
     ok(emoji_registrations == 1
         and not table.concat(Font.fallbacks, "|"):find("emoji-noto.ttf", 1, true),
         "T26b: initial Book open registers Noto Emoji once without global fallback mutation")
@@ -951,8 +977,8 @@ UIManager:scheduleIn(5.6, function()
         return
     end
     local original_bytes = read_generated_book()
-    local original_theme = app.state.settings.book_theme
-    app.state.settings.book_theme = { cover = false, message_title = "number" }
+    local original_theme = app.state.book_theme_applied
+    app:apply_book_theme({ cover = false, message_title = "number" })
     local reloads = 0
     local real_reload = ui.reloadDocument
     local real_schedule = UIManager.scheduleIn
@@ -990,7 +1016,7 @@ UIManager:scheduleIn(5.6, function()
         "T29b: the reloaded book carries the new theme")
     -- Restore the fixture: the chat and the generated file go back to the
     -- bytes the later blocks expect.
-    app.state.settings.book_theme = original_theme
+    app:apply_book_theme(original_theme)
     Book.save(Book.path_for(chat_path), original_bytes)
     UIManager.scheduleIn = real_schedule
     ui.reloadDocument = real_reload

@@ -165,6 +165,10 @@ local function write_json_file(path, data)
     f:write(encoded)
     f:close()
     os.rename(tmp, path)
+    -- The read cache is keyed by the mtime, whose resolution is ONE SECOND:
+    -- a write inside the same second as the last read would stay invisible
+    -- (the theme manager writes and reads back immediately). Drop the entry.
+    _read_cache[path] = nil
     return true
 end
 
@@ -535,6 +539,23 @@ end
 
 function Storage.save_chat_themes(themes)
     return write_json_file(data_dir() .. "/chat_themes.json", themes)
+end
+
+-- === Book themes (the Book-mode look) ===
+-- The named looks of the generated book: the same model as the chat themes
+-- (a store of snapshots + the built-in presets).
+
+function Storage.list_book_themes()
+    local path = data_dir() .. "/book_themes.json"
+    local themes = cached_table(path, function()
+        return read_json_file(path)
+    end)
+    if themes then return themes end
+    return {}
+end
+
+function Storage.save_book_themes(themes)
+    return write_json_file(data_dir() .. "/book_themes.json", themes)
 end
 
 -- Drop-in fonts (KOReader EXT_FONT_DIR parity): anything the user copies

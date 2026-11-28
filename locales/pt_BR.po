@@ -94,6 +94,9 @@ msgstr "Aparência"
 msgid "Applies to the List mode only"
 msgstr "Só se aplica ao modo Lista"
 
+msgid "Apply"
+msgstr "Aplicar"
+
 msgid "Apply to"
 msgstr "Aplicar a"
 
@@ -148,6 +151,9 @@ msgstr "Aparência do livro"
 msgid "Book font"
 msgstr "Fonte do livro"
 
+msgid "Book look"
+msgstr "Aparência do livro"
+
 msgid "Book preset"
 msgstr "Predefinição do livro"
 
@@ -162,6 +168,9 @@ msgstr "Ramificação criada: "
 
 msgid "Branch from here"
 msgstr "Ramificar daqui"
+
+msgid "Built-in looks"
+msgstr "Aparências prontas"
 
 msgid "Calm"
 msgstr "Suave"
@@ -370,8 +379,14 @@ msgstr "Capas"
 msgid "Create"
 msgstr "Criar"
 
+msgid "Create one from the look you already like"
+msgstr "Crie uma a partir da aparência que você já gosta"
+
 msgid "Creator Notes"
 msgstr "Notas do criador"
+
+msgid "Current look"
+msgstr "Aparência atual"
 
 msgid "Custom"
 msgstr "Personalizado"
@@ -393,6 +408,9 @@ msgstr "Padrão"
 
 msgid "Default (not sent)"
 msgstr "Padrão (não enviado)"
+
+msgid "Default for every chat"
+msgstr "Padrão para todos os chats"
 
 msgid "Default view"
 msgstr "Visão padrão"
@@ -784,6 +802,9 @@ msgstr "Falha na importação: "
 msgid "Import into which character?"
 msgstr "Importar para qual personagem?"
 
+msgid "Import theme"
+msgstr "Importar aparência"
+
 msgid "Importing backup…"
 msgstr "Importando backup…"
 
@@ -934,6 +955,9 @@ msgstr "Mover para cima"
 msgid "Moving data…"
 msgstr "Movendo dados…"
 
+msgid "My book look"
+msgstr "Minha aparência de livro"
+
 msgid "NOT all secondary"
 msgstr "NÃO todas secundárias"
 
@@ -1059,6 +1083,9 @@ msgstr "Sem entradas ainda. Entradas ativam quando suas palavras-chave combinam 
 
 msgid "No greeting"
 msgstr "Sem saudação"
+
+msgid "No looks yet."
+msgstr "Nenhuma aparência ainda."
 
 msgid "No lorebooks yet. Lorebooks inject context when keywords match the conversation."
 msgstr "Sem lorebooks ainda. Lorebooks injetam contexto quando palavras-chave combinam com a conversa."
@@ -1417,6 +1444,9 @@ msgstr "Falantes"
 msgid "Spoilers"
 msgstr "Spoilers"
 
+msgid "Start a look from your current one"
+msgstr "Comece de uma aparência a partir da atual"
+
 msgid "Stop generating"
 msgstr "Parar de gerar"
 
@@ -1740,6 +1770,9 @@ msgstr "Escrever"
 
 msgid "Write as "
 msgstr "Escrever como "
+
+msgid "Your looks"
+msgstr "Suas aparências"
 
 msgid "[Image: %s]"
 msgstr "[Imagem: %s]"

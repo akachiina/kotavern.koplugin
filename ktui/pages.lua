@@ -564,15 +564,120 @@ function Pages.settings_appearance_chat(view, bb, x, y, w, h, scroll)
 end
 
 
--- === Book appearance ========================================================
--- The look of the generated book: the presets, the reader's typography (the
--- per-document settings), the structure of the HTML and the labels. Every
--- row writes through App:set_book_theme_key, which saves the settings,
--- refreshes the open book and repaints the page.
+-- === Book appearance: the launcher =======================================
+-- The Book look mirrors the chat themes: a launcher (this page), a manager
+-- (the list of looks) and an editor (the knobs).
 function Pages.settings_book(view, bb, x, y, w, h, scroll)
     local app = view.app
+    local Storage = require("kt_storage")
     local BookTheme = require("kt_book_theme")
+    local _ = require("gettext")
+
+    -- The global default (the picker shows the global name, not the
+    -- chat-resolved one).
+    local global_id = app.state.settings.book_theme_id
+    local global_name = nil
+    if type(global_id) == "string" and global_id ~= "" then
+        local entry = app:find_book_theme(global_id)
+        global_name = entry and entry.name
+    end
+
+    local rows = {
+        { section = true, text = _("Themes") },
+        {
+            text = _("New theme"),
+            icon = "plus",
+            subtext = _("Start a look from your current one"),
+            callback = function() app:create_book_theme() end,
+        },
+        {
+            text = _("Themes…"),
+            icon = "sliders",
+            subtext = _("Manage, duplicate, import"),
+            callback = function() app:navigate("settings_book_themes") end,
+        },
+        {
+            text = _("Default theme"),
+            icon = "star",
+            subtext = _("For every chat"),
+            value = function() return global_name or _("Current look") end,
+            callback = function() app:choose_default_book_theme() end,
+        },
+    }
+
+    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+end
+
+-- === Book themes: the manager ==============================================
+-- The user's looks + the built-in presets. Tapping a user look opens the
+-- editor (from the settings) or applies it to this chat (in a chat
+-- context); the built-ins are read-only code and offer apply/duplicate.
+function Pages.settings_book_themes(view, bb, x, y, w, h, scroll)
+    local app = view.app
+    local Storage = require("kt_storage")
+    local BookTheme = require("kt_book_theme")
+    local _ = require("gettext")
+    local in_chat_ctx = app.state.in_chat_context == true
+    local default_id = app.state.settings.book_theme_id or ""
+
+    local rows = {
+        {
+            text = _("New theme"),
+            icon = "plus",
+            subtext = _("Start a look from your current one"),
+            callback = function() app:create_book_theme() end,
+        },
+        {
+            text = _("Import theme"),
+            icon = "download",
+            callback = function() app:import_book_theme() end,
+        },
+        { section = true, text = _("Your looks") },
+    }
+
+    local themes = Storage.list_book_themes() or {}
+    if #themes == 0 then
+        rows[#rows + 1] = {
+            text = _("No looks yet."),
+            subtext = _("Create one from the look you already like"),
+            callback = function() app:create_book_theme() end,
+        }
+    end
+    for ti, entry in ipairs(themes) do
+        local theme = entry
+        local is_default = (default_id == theme.id)
+        rows[#rows + 1] = {
+            icon = "book",
+            title = theme.name or "?",
+            subtitle = is_default and _("Default for every chat") or nil,
+            value = is_default and (function() return "●" end) or nil,
+            callback = function() app:show_book_theme_actions(theme) end,
+        }
+    end
+
+    rows[#rows + 1] = { section = true, text = _("Built-in looks") }
+    for bi, builtin in ipairs(BookTheme.BUILTINS()) do
+        local id = builtin.id
+        rows[#rows + 1] = {
+            icon = "star",
+            title = builtin.name,
+            value = (default_id == id) and (function() return "●" end) or nil,
+            callback = function() app:show_book_builtin_actions(builtin) end,
+        }
+    end
+
+    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+end
+
+-- === Book look: the editor ===============================================
+-- The knobs of ONE look (the one being edited). The look being edited is
+-- app:book_theme() (the editor screen wins over the live look).
+function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
+    local app = view.app
+    local BookTheme = require("kt_book_theme")
+    local _ = require("gettext")
     local theme = app:book_theme()
+    local editing_id = app.state.editing_book_theme_id
 
     -- A picker row. `current` is the RAW value (the checkmark compares it
     -- with the option values); `display` is what the row shows.
@@ -648,214 +753,231 @@ function Pages.settings_book(view, bb, x, y, w, h, scroll)
     local inline_images_labels = {
         placeholder = _("Placeholder"), hidden = _("Hidden"),
     }
-    local preset_names = {}
-    for _, preset in ipairs(BookTheme.PRESETS()) do
-        preset_names[preset.id] = preset_labels[preset.id] or preset.name
+
+    local rows = {}
+
+    -- The theme actions FIRST (like the chat theme editor): the destructive
+    -- ones must not hide under a screen of knobs.
+    if editing_id then
+        local entry = app:find_book_theme(editing_id)
+        rows[#rows + 1] = {
+            text = _("Theme actions…"),
+            icon = "sliders",
+            subtext = _("Rename, default, duplicate, export, delete"),
+            callback = function()
+                if entry then
+                    app:show_book_theme_actions(entry)
+                end
+            end,
+        }
     end
 
-    local rows = {
-        {
-            text = _("Book preset"),
-            icon = "star",
-            value = function()
-                return preset_names[theme.preset] or _("Custom")
-            end,
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                local actions = {}
-                for _, preset in ipairs(BookTheme.PRESETS()) do
-                    local id = preset.id
-                    actions[#actions + 1] = {
-                        label = preset_names[id] or preset.name,
-                        checked = (theme.preset == id),
-                        on_tap = function()
-                            app:apply_book_preset(id)
-                        end,
-                    }
-                end
+    rows[#rows + 1] = {
+        text = _("Book preset"),
+        icon = "star",
+        value = function()
+            return preset_labels[theme.preset] or _("Custom")
+        end,
+        callback = function()
+            local Sheets = require("ktui/sheets")
+            local actions = {}
+            for _, preset in ipairs(BookTheme.PRESETS()) do
+                local id = preset.id
                 actions[#actions + 1] = {
-                    label = _("Custom"),
-                    checked = (theme.preset == "custom"),
-                    on_tap = function() end,
+                    label = preset_labels[id] or preset.name,
+                    checked = (theme.preset == id),
+                    on_tap = function()
+                        -- A preset replaces the whole look.
+                        local copy = BookTheme.normalize(preset.theme)
+                        for key, value in pairs(copy) do
+                            app:set_book_theme_key(key, value)
+                        end
+                        app:set_book_theme_key("preset", id)
+                    end,
                 }
-                Sheets.show(app, { title = _("Book preset"), actions = actions })
-            end,
-        },
-        { section = true, text = _("Page") },
+            end
+            actions[#actions + 1] = {
+                label = _("Custom"),
+                checked = (theme.preset == "custom"),
+                on_tap = function() end,
+            }
+            Sheets.show(app, { title = _("Book preset"), actions = actions })
+        end,
+    }
+    rows[#rows + 1] = { section = true, text = _("Page") }
+    rows[#rows + 1] = {
+        text = _("Book font"),
+        value = function()
+            local face = theme.font_face or ""
+            return (face ~= "") and face or _("Follow the reader")
+        end,
+        callback = function() app:choose_book_font() end,
+    }
+    rows[#rows + 1] = pick_row(_("Font size"), theme.font_size,
         {
-            text = _("Book font"),
-            value = function()
-                local face = theme.font_face or ""
-                return (face ~= "") and face or _("Follow the reader")
-            end,
-            callback = function() app:choose_book_font() end,
+            { label = _("Follow the reader"), value = 0 },
+            { label = "18", value = 18 },
+            { label = "20", value = 20 },
+            { label = "22", value = 22 },
+            { label = "24", value = 24 },
+            { label = "26", value = 26 },
+            { label = "28", value = 28 },
+            { label = "30", value = 30 },
         },
-        pick_row(_("Font size"), theme.font_size,
-            {
-                { label = _("Follow the reader"), value = 0 },
-                { label = "18", value = 18 },
-                { label = "20", value = 20 },
-                { label = "22", value = 22 },
-                { label = "24", value = 24 },
-                { label = "26", value = 26 },
-                { label = "28", value = 28 },
-                { label = "30", value = 30 },
-            },
-            function(value) app:set_book_theme_key("font_size", value) end,
-            theme.font_size > 0 and tostring(theme.font_size) or _("Follow the reader")),
-        pick_row(_("Line spacing"), theme.line_spacing,
-            {
-                { label = _("Follow the reader"), value = 0 },
-                { label = "90", value = 90 },
-                { label = "100", value = 100 },
-                { label = "110", value = 110 },
-                { label = "120", value = 120 },
-                { label = "130", value = 130 },
-                { label = "150", value = 150 },
-            },
-            function(value) app:set_book_theme_key("line_spacing", value) end,
-            theme.line_spacing > 0 and tostring(theme.line_spacing) or _("Follow the reader")),
-        pick_row(_("Font weight"), theme.font_weight,
-            {
-                { label = _("Follow the reader"), value = 0 },
-                { label = _("Regular"), value = 400 },
-                { label = _("Medium"), value = 600 },
-                { label = _("Bold"), value = 700 },
-            },
-            function(value) app:set_book_theme_key("font_weight", value) end,
-            theme.font_weight > 0 and tostring(theme.font_weight) or _("Follow the reader")),
-        pick_row(_("Margins"), theme.margin,
-            {
-                { label = _("Narrow"), value = "narrow" },
-                { label = _("Normal"), value = "normal" },
-                { label = _("Wide"), value = "wide" },
-            },
-            function(value) app:set_book_theme_key("margin", value) end,
-            margin_labels[theme.margin] or theme.margin),
-        toggle_row(_("Justify text"), theme.justify, "justify"),
-        toggle_row(_("Hyphenation"), theme.hyphenate, "hyphenate"),
-        pick_row(_("Paragraph spacing"), theme.paragraph_spacing,
-            {
-                { label = _("Compact"), value = "compact" },
-                { label = _("Normal"), value = "normal" },
-                { label = _("Airy"), value = "airy" },
-            },
-            function(value) app:set_book_theme_key("paragraph_spacing", value) end,
-            paragraph_labels[theme.paragraph_spacing] or theme.paragraph_spacing),
-        { section = true, text = _("Structure") },
-        toggle_row(_("Cover"), theme.cover, "cover"),
-        pick_row(_("Cover title"), theme.cover_title,
-            {
-                { label = _("Chat name"), value = "chat" },
-                { label = _("Character name"), value = "character" },
-                { label = _("Both"), value = "both" },
-            },
-            function(value) app:set_book_theme_key("cover_title", value) end,
-            cover_title_labels[theme.cover_title] or theme.cover_title),
-        toggle_row(_("Show date"), theme.cover_date, "cover_date"),
-        toggle_row(_("Go to the end link"), theme.cover_actions, "cover_actions"),
-        toggle_row(_("Table of contents"), theme.toc, "toc"),
-        pick_row(_("Message titles"), theme.message_title,
-            {
-                { label = _("Speaker"), value = "speaker" },
-                { label = _("Speaker and time"), value = "speaker_time" },
-                { label = _("Time"), value = "time" },
-                { label = _("Number"), value = "number" },
-                { label = _("None"), value = "none" },
-            },
-            function(value) app:set_book_theme_key("message_title", value) end,
-            message_title_labels[theme.message_title] or theme.message_title),
-        pick_row(_("User messages"), theme.user_style,
-            {
-                { label = _("Quote"), value = "quote" },
-                { label = _("Panel"), value = "panel" },
-                { label = _("Plain"), value = "plain" },
-                { label = _("Hidden"), value = "hidden" },
-            },
-            function(value) app:set_book_theme_key("user_style", value) end,
-            user_style_labels[theme.user_style] or theme.user_style),
-        pick_row(_("System messages"), theme.system_style,
-            {
-                { label = _("Dimmed"), value = "dim" },
-                { label = _("Plain"), value = "plain" },
-                { label = _("Hidden"), value = "hidden" },
-            },
-            function(value) app:set_book_theme_key("system_style", value) end,
-            system_style_labels[theme.system_style] or theme.system_style),
-        toggle_row(_("Show reasoning"), theme.show_reasoning, "show_reasoning"),
-        toggle_row(_("Colophon"), theme.colophon, "colophon"),
-        toggle_row(_("Actions link per message"), theme.message_actions, "message_actions"),
-        pick_row(_("Separator"), theme.separator,
-            {
-                { label = _("Line"), value = "line" },
-                { label = _("Ornament"), value = "ornament" },
-                { label = _("Space"), value = "space" },
-                { label = _("None"), value = "none" },
-            },
-            function(value) app:set_book_theme_key("separator", value) end,
-            separator_labels[theme.separator] or theme.separator),
-        toggle_row(_("Merge same speaker"), theme.merge_speakers, "merge_speakers"),
-        toggle_row(_("Page break per message"), theme.page_break, "page_break"),
-        toggle_row(_("Drop cap"), theme.drop_cap, "drop_cap"),
-        { section = true, text = _("Content") },
-        pick_row(_("Code blocks"), theme.code_style,
-            {
-                { label = _("Boxed"), value = "box" },
-                { label = _("Indented"), value = "indent" },
-                { label = _("Plain"), value = "plain" },
-            },
-            function(value) app:set_book_theme_key("code_style", value) end,
-            code_style_labels[theme.code_style] or theme.code_style),
-        toggle_row(_("Table borders"), theme.table_border, "table_border"),
-        pick_row(_("Spoilers"), theme.spoiler,
-            {
-                { label = _("Masked"), value = "mask" },
-                { label = _("Reveal"), value = "reveal" },
-            },
-            function(value) app:set_book_theme_key("spoiler", value) end,
-            spoiler_labels[theme.spoiler] or theme.spoiler),
-        pick_row(_("Emoji size"), theme.emoji_size,
-            {
-                { label = _("Small"), value = "small" },
-                { label = _("Normal"), value = "normal" },
-                { label = _("Large"), value = "large" },
-            },
-            function(value) app:set_book_theme_key("emoji_size", value) end,
-            emoji_size_labels[theme.emoji_size] or theme.emoji_size),
-        pick_row(_("Inline images"), theme.inline_images,
-            {
-                { label = _("Placeholder"), value = "placeholder" },
-                { label = _("Hidden"), value = "hidden" },
-            },
-            function(value) app:set_book_theme_key("inline_images", value) end,
-            inline_images_labels[theme.inline_images] or theme.inline_images),
-        { section = true, text = _("Advanced") },
+        function(value) app:set_book_theme_key("font_size", value) end,
+        theme.font_size > 0 and tostring(theme.font_size) or _("Follow the reader"))
+    rows[#rows + 1] = pick_row(_("Line spacing"), theme.line_spacing,
         {
-            text = _("Custom CSS"),
-            value = function()
-                local css = theme.custom_css or ""
-                return (css ~= "") and tostring(#css) .. " chars" or _("None")
-            end,
-            callback = function() app:prompt_book_custom_css() end,
+            { label = _("Follow the reader"), value = 0 },
+            { label = "90", value = 90 },
+            { label = "100", value = 100 },
+            { label = "110", value = 110 },
+            { label = "120", value = 120 },
+            { label = "130", value = 130 },
+            { label = "150", value = 150 },
         },
+        function(value) app:set_book_theme_key("line_spacing", value) end,
+        theme.line_spacing > 0 and tostring(theme.line_spacing) or _("Follow the reader"))
+    rows[#rows + 1] = pick_row(_("Font weight"), theme.font_weight,
         {
-            text = _("Text labels"),
-            icon = "edit",
-            callback = function() app:navigate("settings_book_labels") end,
+            { label = _("Follow the reader"), value = 0 },
+            { label = _("Regular"), value = 400 },
+            { label = _("Medium"), value = 600 },
+            { label = _("Bold"), value = 700 },
         },
+        function(value) app:set_book_theme_key("font_weight", value) end,
+        theme.font_weight > 0 and tostring(theme.font_weight) or _("Follow the reader"))
+    rows[#rows + 1] = pick_row(_("Margins"), theme.margin,
         {
-            text = _("Restore defaults"),
-            icon = "refresh",
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                Sheets.confirm(app, {
-                    title = _("Restore defaults"),
-                    text = _("The book look goes back to the default preset. Labels are kept."),
-                    ok_label = _("Restore"),
-                    on_ok = function() app:reset_book_look() end,
-                })
-            end,
+            { label = _("Narrow"), value = "narrow" },
+            { label = _("Normal"), value = "normal" },
+            { label = _("Wide"), value = "wide" },
         },
+        function(value) app:set_book_theme_key("margin", value) end,
+        margin_labels[theme.margin] or theme.margin)
+    rows[#rows + 1] = toggle_row(_("Justify text"), theme.justify, "justify")
+    rows[#rows + 1] = toggle_row(_("Hyphenation"), theme.hyphenate, "hyphenate")
+    rows[#rows + 1] = pick_row(_("Paragraph spacing"), theme.paragraph_spacing,
+        {
+            { label = _("Compact"), value = "compact" },
+            { label = _("Normal"), value = "normal" },
+            { label = _("Airy"), value = "airy" },
+        },
+        function(value) app:set_book_theme_key("paragraph_spacing", value) end,
+        paragraph_labels[theme.paragraph_spacing] or theme.paragraph_spacing)
+    rows[#rows + 1] = { section = true, text = _("Structure") }
+    rows[#rows + 1] = toggle_row(_("Cover"), theme.cover, "cover")
+    rows[#rows + 1] = pick_row(_("Cover title"), theme.cover_title,
+        {
+            { label = _("Chat name"), value = "chat" },
+            { label = _("Character name"), value = "character" },
+            { label = _("Both"), value = "both" },
+        },
+        function(value) app:set_book_theme_key("cover_title", value) end,
+        cover_title_labels[theme.cover_title] or theme.cover_title)
+    rows[#rows + 1] = toggle_row(_("Show date"), theme.cover_date, "cover_date")
+    rows[#rows + 1] = toggle_row(_("Go to the end link"), theme.cover_actions, "cover_actions")
+    rows[#rows + 1] = toggle_row(_("Table of contents"), theme.toc, "toc")
+    rows[#rows + 1] = pick_row(_("Message titles"), theme.message_title,
+        {
+            { label = _("Speaker"), value = "speaker" },
+            { label = _("Speaker and time"), value = "speaker_time" },
+            { label = _("Time"), value = "time" },
+            { label = _("Number"), value = "number" },
+            { label = _("None"), value = "none" },
+        },
+        function(value) app:set_book_theme_key("message_title", value) end,
+        message_title_labels[theme.message_title] or theme.message_title)
+    rows[#rows + 1] = pick_row(_("User messages"), theme.user_style,
+        {
+            { label = _("Quote"), value = "quote" },
+            { label = _("Panel"), value = "panel" },
+            { label = _("Plain"), value = "plain" },
+            { label = _("Hidden"), value = "hidden" },
+        },
+        function(value) app:set_book_theme_key("user_style", value) end,
+        user_style_labels[theme.user_style] or theme.user_style)
+    rows[#rows + 1] = pick_row(_("System messages"), theme.system_style,
+        {
+            { label = _("Dimmed"), value = "dim" },
+            { label = _("Plain"), value = "plain" },
+            { label = _("Hidden"), value = "hidden" },
+        },
+        function(value) app:set_book_theme_key("system_style", value) end,
+        system_style_labels[theme.system_style] or theme.system_style)
+    rows[#rows + 1] = toggle_row(_("Show reasoning"), theme.show_reasoning, "show_reasoning")
+    rows[#rows + 1] = toggle_row(_("Colophon"), theme.colophon, "colophon")
+    rows[#rows + 1] = toggle_row(_("Actions link per message"), theme.message_actions, "message_actions")
+    rows[#rows + 1] = pick_row(_("Separator"), theme.separator,
+        {
+            { label = _("Line"), value = "line" },
+            { label = _("Ornament"), value = "ornament" },
+            { label = _("Space"), value = "space" },
+            { label = _("None"), value = "none" },
+        },
+        function(value) app:set_book_theme_key("separator", value) end,
+        separator_labels[theme.separator] or theme.separator)
+    rows[#rows + 1] = toggle_row(_("Merge same speaker"), theme.merge_speakers, "merge_speakers")
+    rows[#rows + 1] = toggle_row(_("Page break per message"), theme.page_break, "page_break")
+    rows[#rows + 1] = toggle_row(_("Drop cap"), theme.drop_cap, "drop_cap")
+    rows[#rows + 1] = { section = true, text = _("Content") }
+    rows[#rows + 1] = pick_row(_("Code blocks"), theme.code_style,
+        {
+            { label = _("Boxed"), value = "box" },
+            { label = _("Indented"), value = "indent" },
+            { label = _("Plain"), value = "plain" },
+        },
+        function(value) app:set_book_theme_key("code_style", value) end,
+        code_style_labels[theme.code_style] or theme.code_style)
+    rows[#rows + 1] = toggle_row(_("Table borders"), theme.table_border, "table_border")
+    rows[#rows + 1] = pick_row(_("Spoilers"), theme.spoiler,
+        {
+            { label = _("Masked"), value = "mask" },
+            { label = _("Reveal"), value = "reveal" },
+        },
+        function(value) app:set_book_theme_key("spoiler", value) end,
+        spoiler_labels[theme.spoiler] or theme.spoiler)
+    rows[#rows + 1] = pick_row(_("Emoji size"), theme.emoji_size,
+        {
+            { label = _("Small"), value = "small" },
+            { label = _("Normal"), value = "normal" },
+            { label = _("Large"), value = "large" },
+        },
+        function(value) app:set_book_theme_key("emoji_size", value) end,
+        emoji_size_labels[theme.emoji_size] or theme.emoji_size)
+    rows[#rows + 1] = pick_row(_("Inline images"), theme.inline_images,
+        {
+            { label = _("Placeholder"), value = "placeholder" },
+            { label = _("Hidden"), value = "hidden" },
+        },
+        function(value) app:set_book_theme_key("inline_images", value) end,
+        inline_images_labels[theme.inline_images] or theme.inline_images)
+    rows[#rows + 1] = { section = true, text = _("Advanced") }
+    rows[#rows + 1] = {
+        text = _("Custom CSS"),
+        value = function()
+            local css = theme.custom_css or ""
+            return (css ~= "") and tostring(#css) .. " chars" or _("None")
+        end,
+        callback = function() app:prompt_book_custom_css() end,
+    }
+    rows[#rows + 1] = {
+        text = _("Text labels"),
+        icon = "edit",
+        callback = function() app:navigate("settings_book_labels") end,
+    }
+    rows[#rows + 1] = {
+        text = _("Restore defaults"),
+        icon = "refresh",
+        callback = function()
+            local Sheets = require("ktui/sheets")
+            Sheets.confirm(app, {
+                title = _("Restore defaults"),
+                text = _("The book look goes back to the default preset. Labels are kept."),
+                ok_label = _("Restore"),
+                on_ok = function() app:reset_book_look() end,
+            })
+        end,
     }
 
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
