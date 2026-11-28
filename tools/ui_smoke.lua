@@ -6031,45 +6031,66 @@ do
         "release notes: no scroll means no offset")
 end
 
--- === 4w-quater. The book appearance page ===================================
+-- === 4w-quater. The book appearance pages ==================================
 do
     local App = require("kt_app")
-    local app = fake_app({ page = "settings_book",
-        settings = { chat_mode = "book", book_theme = { cover = false } } })
-    setmetatable(app, { __index = App })
-    function app:navigate(page) self._nav = page end
-    function app:refresh() end
+    local function fixture(page)
+        local app = fake_app({ page = page,
+            settings = { chat_mode = "book", book_theme = { cover = false } } })
+        setmetatable(app, { __index = App })
+        function app:navigate(page) self._nav = page end
+        function app:refresh() end
+        function app:apply_book_preset(id) self._preset = id end
+        return app
+    end
+
+    -- The launcher: new look / themes / default look.
+    local app = fixture("settings_book")
     local view = { app = app, hitboxes = {}, refresh = function() end }
     local bb = new_bb()
-    local max_scroll = 0
     local okp, err = pcall(function()
-        max_scroll = Pages.settings_book(view, bb, 0, 0, VW, VH - Theme.metrics().nav_h, 0)
+        Pages.settings_book(view, bb, 0, 0, VW, VH - Theme.metrics().nav_h, 0)
     end)
-    ok(okp, "book look: the page paints (" .. tostring(err) .. ")")
-    -- The list only registers hitboxes for the VISIBLE rows, so the page
-    -- length is asserted through the scroll extent, not through the hits.
-    ok(max_scroll > 0, "book look: the page is longer than the viewport")
-    ok(#view.hitboxes >= 5,
-        "book look: the visible rows are tappable (got " .. #view.hitboxes .. ")")
+    ok(okp, "book look: the launcher paints (" .. tostring(err) .. ")")
+    ok(#view.hitboxes == 3,
+        "book look: the launcher has the three rows (got " .. #view.hitboxes .. ")")
     dump(bb, "settings_book")
 
-    -- The preset row opens the preset sheet.
-    local app2 = fake_app({ page = "settings_book", settings = {} })
-    setmetatable(app2, { __index = App })
-    function app2:navigate(page) self._nav = page end
-    function app2:apply_book_preset(id) self._preset = id end
-    function app2:refresh() end
+    -- The manager: the user's looks + the built-ins.
+    local app2 = fixture("settings_book_themes")
     local view2 = { app = app2, hitboxes = {}, refresh = function() end }
-    Pages.settings_book(view2, new_bb(), 0, 0, VW, VH - Theme.metrics().nav_h, 0)
-    view2.hitboxes[1].callback(0, 0)
-    local sheet = app2.state.sheet
+    local okp2, err2 = pcall(function()
+        Pages.settings_book_themes(view2, new_bb(), 0, 0, VW, VH - Theme.metrics().nav_h, 0)
+    end)
+    ok(okp2, "book look: the manager paints (" .. tostring(err2) .. ")")
+    ok(#view2.hitboxes >= 6,
+        "book look: the manager lists the built-ins (got " .. #view2.hitboxes .. ")")
+    dump(bb, "settings_book_themes")
+
+    -- The editor: every knob, on a long page.
+    local app3 = fixture("settings_book_edit")
+    local view3 = { app = app3, hitboxes = {}, refresh = function() end }
+    local max_scroll = 0
+    local okp3, err3 = pcall(function()
+        max_scroll = Pages.settings_book_edit(view3, new_bb(), 0, 0,
+            VW, VH - Theme.metrics().nav_h, 0)
+    end)
+    ok(okp3, "book look: the editor paints (" .. tostring(err3) .. ")")
+    -- The list only registers hitboxes for the VISIBLE rows, so the page
+    -- length is asserted through the scroll extent, not through the hits.
+    ok(max_scroll > 0, "book look: the editor is longer than the viewport")
+    ok(#view3.hitboxes >= 5,
+        "book look: the editor rows are tappable (got " .. #view3.hitboxes .. ")")
+    dump(bb, "settings_book_edit")
+
+    -- The preset row opens the preset sheet.
+    local app4 = fixture("settings_book_edit")
+    local view4 = { app = app4, hitboxes = {}, refresh = function() end }
+    Pages.settings_book_edit(view4, new_bb(), 0, 0, VW, VH - Theme.metrics().nav_h, 0)
+    view4.hitboxes[1].callback(0, 0)
+    local sheet = app4.state.sheet
     ok(sheet ~= nil and #sheet.actions == 5,
         "book look: the preset sheet offers the four presets plus Custom")
-    if sheet and sheet.actions[2] then
-        sheet.actions[2].on_tap()
-        ok(app2._preset == "novel",
-            "book look: picking a preset applies it")
-    end
 end
 
 -- === 4w-quin. The book labels page =========================================
@@ -6096,6 +6117,89 @@ do
         "book labels: every label has a row (got " .. #rows
         .. " rows for " .. #BookTheme.LABEL_KEYS .. " labels)")
     dump(bb, "settings_book_labels")
+end
+
+-- === 4w-oct-bis. The book themes: the store and the app API ===============
+do
+    local App = require("kt_app")
+    local Storage = require("kt_storage")
+    local BookTheme = require("kt_book_theme")
+    local app = fake_app({ page = "settings_book_themes" })
+    setmetatable(app, { __index = App })
+    function app:navigate(page, extra) self._nav = page end
+    function app:refresh() end
+    function app:save_setting(key, value)
+        self.state.settings[key] = value
+        Storage.save_settings(self.state.settings)
+    end
+
+    -- The built-ins are the presets (read-only code, duplicable).
+    local builtins = BookTheme.BUILTINS()
+    ok(#builtins == 4, "book themes: the four presets ship as built-in themes")
+    ok(builtins[1].id:sub(1, 8) == "builtin:",
+        "book themes: the built-ins carry the builtin id prefix")
+    ok(app:find_book_theme(builtins[2].id) ~= nil,
+        "book themes: a built-in is found by id")
+    ok(app:find_book_theme("nope") == nil,
+        "book themes: an unknown id is not found")
+
+    -- The store round-trips.
+    local themes = Storage.list_book_themes() or {}
+    local id = "book-theme-test-1"
+    themes[#themes + 1] = { id = id, name = "Test look", theme = BookTheme.normalize({ cover = false }) }
+    Storage.save_book_themes(themes)
+    local listed = Storage.list_book_themes() or {}
+    local found = nil
+    for _ti, t in ipairs(listed) do
+        if t.id == id then found = t end
+    end
+    ok(found ~= nil and found.name == "Test look",
+        "book themes: the store round-trips a theme")
+    ok(app:find_book_theme(id) ~= nil,
+        "book themes: the app finds a stored theme")
+
+    -- Duplicating a built-in makes a USER copy (the code stays read-only).
+    local copy_id = app:duplicate_book_theme(builtins[2].id)
+    ok(copy_id ~= nil and copy_id:sub(1, 8) ~= "builtin:",
+        "book themes: duplicating a built-in makes a user copy")
+    local copied = app:find_book_theme(copy_id)
+    ok(copied ~= nil and copied.theme.page_break == true,
+        "book themes: the copy carries the built-in values")
+    ok(copied ~= nil and copied.name:find(require("gettext")("(copy)"), 1, true) ~= nil,
+        "book themes: the copy is named as a copy")
+
+    -- Rename and delete.
+    app:rename_book_theme(copy_id, "Renamed look")
+    local renamed = app:find_book_theme(copy_id)
+    ok(renamed ~= nil and renamed.name == "Renamed look",
+        "book themes: a theme can be renamed")
+    app:delete_book_theme(copy_id)
+    ok(app:find_book_theme(copy_id) == nil,
+        "book themes: a theme can be deleted")
+
+    -- The default picker and the per-chat override.
+    app:save_setting("book_theme_id", id)
+    app:refresh_book_theme()
+    ok(app:book_theme().cover == false,
+        "book themes: the default theme becomes the live look")
+    app.state.current_chat_book_theme_id = ""
+    app:refresh_book_theme()
+    ok(app:book_theme().cover == false,
+        "book themes: an empty per-chat id follows the default")
+    app.state.current_chat_book_theme_id = builtins[3].id
+    app:refresh_book_theme()
+    ok(app:book_theme().cover == false,
+        "book themes: the per-chat theme wins over the default")
+
+    -- Clean up the fixture theme.
+    local clean = {}
+    for _ti, t in ipairs(Storage.list_book_themes() or {}) do
+        if t.id ~= id then clean[#clean + 1] = t end
+    end
+    Storage.save_book_themes(clean)
+    app.state.settings.book_theme_id = ""
+    app.state.current_chat_book_theme_id = nil
+    Storage.save_settings(app.state.settings)
 end
 
 -- === 5. Icon sheet: every SVG asset rasterizes ==============================

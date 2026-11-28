@@ -71,8 +71,14 @@ end
 -- === Data collection ===
 
 -- The current look of the book (the theme owns every knob, including the
--- reasoning flag). The app settings are the only source.
+-- reasoning flag). The APP owns the applied look (the per-chat override,
+-- the global default or the live one).
 function Session.theme()
+    local app = state.app
+    if app and app.book_theme then
+        local ok, theme = pcall(app.book_theme, app)
+        if ok and theme then return theme end
+    end
     local st = app_state()
     return BookTheme.from_settings(st and st.settings or {})
 end
@@ -458,6 +464,11 @@ function Session.open(app, chat_path)
     end
 
     clear_reveals()
+    -- Bind the app BEFORE the theme is read: the theme comes from the app
+    -- settings, and on the first open the session state was still empty
+    -- (the book was born with the default look and the reader settings
+    -- were wiped).
+    state.app = app
     local theme = Session.theme()
     local data = {
         messages = messages,
@@ -471,6 +482,7 @@ function Session.open(app, chat_path)
         revealed_spoilers = state.revealed_spoilers,
         revealed_details = state.revealed_details,
     }
+
 
     local html = Book.build(data)
     local book_path, err = Book.write(chat_path, html)

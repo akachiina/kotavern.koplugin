@@ -286,6 +286,31 @@ function App:apply_settings()
     -- plain bubble_style/chat_bg/radius/font settings are retired. With no
     -- theme selected the schema defaults apply (ChatTheme.DEFAULTS).
     self:refresh_bubble_theme()
+    -- The book look (the same model: a per-chat override, a global default
+    -- and the live look) + the one-time migration of the old live look into
+    -- a named theme.
+    self:_migrate_book_look()
+    self:refresh_book_theme()
+end
+
+-- One-time migration: the live book look (settings.book_theme) becomes a
+-- NAMED theme (so it can be renamed, duplicated and exported like the chat
+-- themes) and becomes the global default.
+function App:_migrate_book_look()
+    local s = self.state.settings
+    if s.migrated_book_look == true then return end
+    s.migrated_book_look = true
+    local BookTheme = require("kt_book_theme")
+    local live = s.book_theme
+    if type(live) == "table" then
+        local theme = BookTheme.normalize(live)
+        local themes = Storage.list_book_themes() or {}
+        local id = Util.uuid()
+        themes[#themes + 1] = { id = id, name = theme.name or "My book look", theme = theme }
+        Storage.save_book_themes(themes)
+        s.book_theme_id = id
+    end
+    Storage.save_settings(s)
 end
 
 function App:_active_persona()
@@ -4383,7 +4408,7 @@ function App:rename_bubble_theme(id, name)
     name = tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", "")
     if name == "" then return end
     local themes = Storage.list_chat_themes() or {}
-    for _, t in ipairs(themes) do
+    for _ti, t in ipairs(themes) do
         if t.id == id then
             t.name = name
             if type(t.theme) == "table" then t.theme.name = name end
@@ -4414,7 +4439,7 @@ function App:delete_bubble_theme(id)
     if tostring(id):sub(1, 8) == "builtin:" then return end
     local themes = Storage.list_chat_themes() or {}
     local out = {}
-    for _, t in ipairs(themes) do
+    for _ti, t in ipairs(themes) do
         if t.id ~= id then table.insert(out, t) end
     end
     Storage.save_chat_themes(out)
@@ -6876,9 +6901,69 @@ end
 -- The look of the generated book: a theme (kt_book_theme) in the settings,
 -- the page that edits it (Settings > Appearance > Book appearance) and the
 -- quick native dialog over the reader.
+--
+-- The model mirrors the chat themes: the built-in presets are read-only
+-- themes, the user's themes live in a store, one of them can be the global
+-- default and one can override the default for a single chat.
+
+-- The named looks: the built-in presets (read-only) + the user's themes.
+function App:find_book_theme(id)
+    if type(id) ~= "string" or id == "" then return nil end
+    local BookTheme = require("kt_book_theme")
+    if id:sub(1, 8) == "builtin:" then
+        for _bi, b in ipairs(BookTheme.BUILTINS()) do
+            if b.id == id then return b end
+        end
+        return nil
+    end
+    for _ti, t in ipairs(Storage.list_book_themes() or {}) do
+        if t.id == id then return t end
+    end
+    return nil
+end
+
+-- The active theme: the per-chat override wins over the global default.
+function App:active_book_theme_id()
+    local per_chat = self.state.current_chat_book_theme_id
+    -- An empty per-chat id means "follow the default" (it must NOT hide it).
+    if type(per_chat) == "string" and per_chat ~= "" then
+        return per_chat
+    end
+    local global = self.state.settings.book_theme_id
+    if type(global) == "string" and global ~= "" then return global end
+    return nil
+end
+
+function App:apply_book_theme(theme)
+    local BookTheme = require("kt_book_theme")
+    self.state.book_theme_applied = BookTheme.normalize(theme or {})
+    self:_book_look_changed()
+end
+
+-- Resolve and apply the active look (called on startup and after a change).
+function App:refresh_book_theme()
+    local BookTheme = require("kt_book_theme")
+    local id = self:active_book_theme_id()
+    local entry = id and self:find_book_theme(id) or nil
+    if entry then
+        self:apply_book_theme(entry.theme)
+    else
+        -- No theme selected: the live look in the settings (or the defaults).
+        self:apply_book_theme(BookTheme.from_settings(self.state.settings))
+    end
+end
 
 function App:book_theme()
     local BookTheme = require("kt_book_theme")
+    -- The editor screen reads the look it is editing, not the live one.
+    local editing = self.state.editing_book_theme_id
+    if editing then
+        local entry = self:find_book_theme(editing)
+        if entry then return BookTheme.normalize(entry.theme) end
+    end
+    if self.state.book_theme_applied then
+        return BookTheme.normalize(self.state.book_theme_applied)
+    end
     return BookTheme.from_settings(self.state.settings)
 end
 
@@ -6898,16 +6983,72 @@ end
 function App:_save_book_theme(theme)
     self.state.settings.book_theme = theme
     Storage.save_settings(self.state.settings)
-    self:_book_look_changed()
+    self:apply_book_theme(theme)
     self:refresh(true)
 end
 
+-- Write one knob: into the theme being edited (the editor screen), into
+-- the ACTIVE theme when there is one, else into the live look.
 function App:set_book_theme_key(key, value)
     local BookTheme = require("kt_book_theme")
+    local editing = self.state.editing_book_theme_id
+    if editing then
+        local themes = Storage.list_book_themes() or {}
+        for ti = 1, #themes do
+            local t = themes[ti]
+            if t.id == editing then
+                local th = BookTheme.normalize(t.theme)
+                th[key] = value
+                th.preset = "custom"
+                t.theme = th
+                Storage.save_book_themes(themes)
+                if self:active_book_theme_id() == editing then
+                    self:apply_book_theme(th)
+                end
+                self:refresh(true)
+                return
+            end
+        end
+        return
+    end
+    local active = self:active_book_theme_id()
+    if active then
+        local entry = self:find_book_theme(active)
+        if entry and tostring(entry.id):sub(1, 8) ~= "builtin:" then
+            local themes = Storage.list_book_themes() or {}
+            for ti = 1, #themes do
+                local t = themes[ti]
+                if t.id == active then
+                    local th = BookTheme.normalize(t.theme)
+                    th[key] = value
+                    th.preset = "custom"
+                    t.theme = th
+                    Storage.save_book_themes(themes)
+                    self:apply_book_theme(th)
+                    self:refresh(true)
+                    return
+                end
+            end
+        end
+        -- A built-in is read-only: the edit becomes the live look.
+    end
     local theme = BookTheme.from_settings(self.state.settings)
     theme[key] = value
     theme.preset = "custom"
     self:_save_book_theme(BookTheme.normalize(theme))
+end
+
+-- Apply a named look (the launcher/manager action).
+function App:apply_book_theme_id(id)
+    local entry = self:find_book_theme(id)
+    if not entry then return false end
+    -- Applying a look IS the global default (the chat themes work the same
+    -- way): the choice survives a restart.
+    self.state.settings.book_theme_id = id
+    Storage.save_settings(self.state.settings)
+    self:refresh_book_theme()
+    self:refresh(true)
+    return true
 end
 
 function App:apply_book_preset(id)
@@ -6921,6 +7062,203 @@ function App:apply_book_preset(id)
         end
     end
     return false
+end
+
+-- The per-chat override (the chat header carries it).
+function App:set_chat_book_theme(theme_id)
+    self.state.current_chat_book_theme_id = theme_id
+    local path = self.state.current_chat_path
+    if path then
+        local chat_data = Storage.load_chat(path)
+        if chat_data and chat_data.header and chat_data.header.chat_metadata then
+            chat_data.header.chat_metadata.book_theme_id = (theme_id ~= "" and theme_id) or nil
+            Storage.save_chat(path, chat_data.header, chat_data.messages)
+        end
+    end
+    self:refresh_book_theme()
+    self:refresh(true)
+end
+
+function App:rename_book_theme(id, name)
+    name = tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    if name == "" then return end
+    local themes = Storage.list_book_themes() or {}
+    for _ti, t in ipairs(themes) do
+        if t.id == id then
+            t.name = name
+            if type(t.theme) == "table" then t.theme.name = name end
+        end
+    end
+    Storage.save_book_themes(themes)
+    self:refresh(true)
+end
+
+-- Returns the copy's id; nil when the source id is unknown.
+function App:duplicate_book_theme(id)
+    local entry = self:find_book_theme(id)
+    if not entry then return nil end
+    local _ = require("gettext")
+    local copy_label = _("(copy)")
+    local BookTheme = require("kt_book_theme")
+    local themes = Storage.list_book_themes() or {}
+    local copy = BookTheme.normalize(entry.theme)
+    copy.name = (entry.name or "?") .. " " .. copy_label
+    local copy_id = Util.uuid()
+    themes[#themes + 1] = { id = copy_id, name = copy.name, theme = copy }
+    Storage.save_book_themes(themes)
+    return copy_id
+end
+
+function App:delete_book_theme(id)
+    -- Built-ins are code, not data: they can only be duplicated.
+    if tostring(id):sub(1, 8) == "builtin:" then return end
+    local themes = Storage.list_book_themes() or {}
+    local out = {}
+    for _ti, t in ipairs(themes) do
+        if t.id ~= id then table.insert(out, t) end
+    end
+    Storage.save_book_themes(out)
+    if self.state.settings.book_theme_id == id then
+        self.state.settings.book_theme_id = ""
+        Storage.save_settings(self.state.settings)
+    end
+    if self.state.current_chat_book_theme_id == id then
+        self:set_chat_book_theme("")
+    end
+    self:refresh_book_theme()
+    self:refresh(true)
+end
+
+-- Import a book look .json (our own format: the full schema).
+function App:import_book_theme()
+    local _ = require("gettext")
+    local self_ref = self
+    self:choose_file_path(function(file_path)
+        if not tostring(file_path):lower():match("%.json$") then
+            UIManager:show(InfoMessage:new{
+                text = _("Please select a .json theme file."), timeout = 2 })
+            return
+        end
+        local ok, data = pcall(function()
+            local f = io.open(file_path, "r")
+            if not f then return nil end
+            local content = f:read("*a")
+            f:close()
+            return require("json").decode(content)
+        end)
+        if not ok or type(data) ~= "table" then
+            UIManager:show(InfoMessage:new{
+                text = _("Import failed: invalid theme file."), timeout = 3 })
+            return
+        end
+        local BookTheme = require("kt_book_theme")
+        local theme = BookTheme.normalize(type(data.theme) == "table" and data.theme or data)
+        if theme.name == "" then
+            theme.name = tostring(file_path):match("([^/\\]+)%.json$") or ""
+        end
+        if theme.name == "" then
+            UIManager:show(InfoMessage:new{
+                text = _("Import failed: invalid theme file."), timeout = 3 })
+            return
+        end
+        local themes = Storage.list_book_themes() or {}
+        themes[#themes + 1] = { id = Util.uuid(), name = theme.name, theme = theme }
+        Storage.save_book_themes(themes)
+        self_ref:refresh(true)
+        UIManager:show(InfoMessage:new{
+            text = _("Theme imported!") .. " (" .. theme.name .. ")", timeout = 2 })
+    end)
+end
+
+-- Export one book look as a .json (our own format: the full schema).
+function App:export_book_theme(id)
+    local _ = require("gettext")
+    local entry = self:find_book_theme(id)
+    if not entry then
+        UIManager:show(InfoMessage:new{ text = _("Theme not found."), timeout = 2 })
+        return
+    end
+    local BookTheme = require("kt_book_theme")
+    local theme = BookTheme.normalize(entry.theme)
+    theme.name = entry.name or theme.name
+    local fname = (Util.safe_filename(entry.name or "book-look")) .. ".json"
+    self:choose_export_dir(function(dir)
+        local okr, res = pcall(function()
+            local f = io.open(dir .. "/" .. fname, "w")
+            if not f then return nil end
+            f:write(require("json").encode({
+                format = BookTheme.DEFAULTS.format,
+                version = BookTheme.DEFAULTS.version,
+                name = theme.name,
+                theme = theme,
+            }))
+            f:close()
+            return dir .. "/" .. fname
+        end)
+        if okr and res then
+            UIManager:show(InfoMessage:new{
+                text = _("Theme exported to ") .. res, timeout = 3 })
+        else
+            UIManager:show(InfoMessage:new{
+                text = _("Export failed.") .. " " .. tostring(res), timeout = 3 })
+        end
+    end)
+end
+
+-- The global default look (Appearance > Book appearance > Default look).
+function App:choose_default_book_theme()
+    local Sheets = require("ktui/sheets")
+    local _ = require("gettext")
+    local self_ref = self
+    local current = self.state.settings.book_theme_id or ""
+    local actions = {
+        { label = _("Current look"), checked = current == "",
+          on_tap = function()
+              self_ref:save_setting("book_theme_id", "")
+              self_ref:refresh_book_theme()
+              self_ref:refresh(true)
+          end },
+    }
+    local BookTheme = require("kt_book_theme")
+    for _bi, b in ipairs(BookTheme.BUILTINS()) do
+        actions[#actions + 1] = {
+            label = b.name, checked = (current == b.id),
+            on_tap = function()
+                self_ref:save_setting("book_theme_id", b.id)
+                self_ref:refresh_book_theme()
+                self_ref:refresh(true)
+            end,
+        }
+    end
+    for _ti, t in ipairs(Storage.list_book_themes() or {}) do
+        actions[#actions + 1] = {
+            label = t.name or "?", checked = (current == t.id),
+            on_tap = function()
+                self_ref:save_setting("book_theme_id", t.id)
+                self_ref:refresh_book_theme()
+                self_ref:refresh(true)
+            end,
+        }
+    end
+    Sheets.show(self, { title = _("Book look"), actions = actions })
+end
+
+-- A new user look, seeded with the current one, opened in the editor.
+function App:create_book_theme()
+    local BookTheme = require("kt_book_theme")
+    local _ = require("gettext")
+    local look = BookTheme.normalize(self:book_theme())
+    look.name = _("My book look")
+    local themes = Storage.list_book_themes() or {}
+    local exists = {}
+    for ti = 1, #themes do exists[themes[ti].name] = true end
+    if exists[look.name] then
+        look.name = look.name .. " " .. tostring(#themes + 1)
+    end
+    local id = Util.uuid()
+    themes[#themes + 1] = { id = id, name = look.name, theme = look }
+    Storage.save_book_themes(themes)
+    self:navigate("settings_book_edit", { editing_book_theme_id = id })
 end
 
 function App:set_book_label(key, value)
@@ -6961,6 +7299,104 @@ function App:reset_book_look()
         end
     end
     return false
+end
+
+-- The actions of a user look (the same set as the chat themes).
+function App:show_book_theme_actions(entry)
+    local Sheets = require("ktui/sheets")
+    local Modals = require("ktui/modals")
+    local _ = require("gettext")
+    local self_ref = self
+    local id = entry.id
+    local is_default = (self.state.settings.book_theme_id == id)
+    local actions = {}
+    actions[#actions + 1] = {
+        label = _("Edit"), icon = "edit",
+        callback = function()
+            self_ref:navigate("settings_book_edit", { editing_book_theme_id = id })
+        end,
+    }
+    if self.state.in_chat_context == true then
+        actions[#actions + 1] = {
+            label = _("Apply to this chat"), icon = "check",
+            callback = function()
+                self_ref:set_chat_book_theme(id)
+                self_ref:navigate("settings_book")
+            end,
+        }
+    end
+    actions[#actions + 1] = {
+        label = is_default and _("Unset default") or _("Set as default"),
+        icon = "star",
+        callback = function()
+            self_ref:save_setting("book_theme_id", is_default and "" or id)
+            self_ref:refresh_book_theme()
+            self_ref:refresh(true)
+        end,
+    }
+    actions[#actions + 1] = {
+        label = _("Rename"), icon = "edit",
+        callback = function()
+            Modals.input(_("Theme name"), entry.name or "", _("Theme name"), _("Save"),
+                function(text) self_ref:rename_book_theme(id, text) end)
+        end,
+    }
+    actions[#actions + 1] = {
+        label = _("Duplicate"), icon = "copy",
+        callback = function()
+            local copy_id = self_ref:duplicate_book_theme(id)
+            if copy_id then
+                self_ref:navigate("settings_book_edit", { editing_book_theme_id = copy_id })
+            end
+        end,
+    }
+    actions[#actions + 1] = {
+        label = _("Export theme"), icon = "upload",
+        callback = function() self_ref:export_book_theme(id) end,
+    }
+    actions[#actions + 1] = {
+        label = _("Delete"), icon = "trash", danger = true,
+        callback = function()
+            Sheets.confirm(self_ref, {
+                title = _("Delete theme"),
+                text = _("Delete this theme permanently?"),
+                ok_label = _("Delete"), danger = true,
+                on_ok = function() self_ref:delete_book_theme(id) end,
+            })
+        end,
+    }
+    Sheets.show(self, { title = entry.name or _("Theme"), actions = actions })
+end
+
+-- The actions of a built-in look (read-only: apply or duplicate).
+function App:show_book_builtin_actions(builtin)
+    local Sheets = require("ktui/sheets")
+    local _ = require("gettext")
+    local self_ref = self
+    local id = builtin.id
+    local actions = {
+        {
+            label = _("Apply"), icon = "check",
+            callback = function()
+                self_ref:apply_book_theme_id(id)
+                self_ref:navigate("settings_book")
+            end,
+        },
+        {
+            label = _("Duplicate"), icon = "copy",
+            callback = function()
+                local copy_id = self_ref:duplicate_book_theme(id)
+                if copy_id then
+                    self_ref:navigate("settings_book_edit", { editing_book_theme_id = copy_id })
+                end
+            end,
+        },
+        {
+            label = _("Export theme"), icon = "upload",
+            callback = function() self_ref:export_book_theme(id) end,
+        },
+    }
+    Sheets.show(self, { title = builtin.name or _("Theme"), actions = actions })
 end
 
 -- The installed fonts, by NAME: the reader's per-document "font_face" is the

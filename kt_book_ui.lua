@@ -632,6 +632,38 @@ function BookUI.book_appearance(app)
     end
     Modals.actions(_("Book appearance"), {
         {
+            text = _("Theme"),
+            callback = function()
+                -- The looks of this chat (the per-chat override).
+                local Storage = require("kt_storage")
+                local BookTheme = require("kt_book_theme")
+                local rows = {
+                    {
+                        text = _("Follow the default"),
+                        checked = (app.state.current_chat_book_theme_id == ""),
+                        callback = function() app:set_chat_book_theme("") end,
+                    },
+                }
+                for _bi, builtin in ipairs(BookTheme.BUILTINS()) do
+                    local id = builtin.id
+                    rows[#rows + 1] = {
+                        text = builtin.name,
+                        checked = (app.state.current_chat_book_theme_id == id),
+                        callback = function() app:set_chat_book_theme(id) end,
+                    }
+                end
+                for _ti, entry in ipairs(Storage.list_book_themes() or {}) do
+                    local id = entry.id
+                    rows[#rows + 1] = {
+                        text = entry.name or "?",
+                        checked = (app.state.current_chat_book_theme_id == id),
+                        callback = function() app:set_chat_book_theme(id) end,
+                    }
+                end
+                Modals.actions(_("Theme"), rows)
+            end,
+        },
+        {
             text = _("Font size"),
             callback = function()
                 pick(_("Font size"), theme.font_size, {
