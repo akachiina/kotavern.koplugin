@@ -306,7 +306,8 @@ function App:_migrate_book_look()
         local theme = BookTheme.normalize(live)
         local themes = Storage.list_book_themes() or {}
         local id = Util.uuid()
-        themes[#themes + 1] = { id = id, name = theme.name or "My book look", theme = theme }
+        local _ = require("gettext")
+        themes[#themes + 1] = { id = id, name = theme.name or _("My book look"), theme = theme }
         Storage.save_book_themes(themes)
         s.book_theme_id = id
     end

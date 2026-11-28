@@ -26,6 +26,7 @@ local BookTheme = {}
 BookTheme.DEFAULTS = {
     format = "kotavern-book-theme",
     version = 1,
+    name = "",                       -- the look's name (the store owns it too)
     preset = "default",             -- default | novel | compact | minimal | custom
 
     -- Page / typography (the reader's own per-document settings)
@@ -162,6 +163,7 @@ function BookTheme.normalize(raw)
         else
             out.font_weight = 0
         end
+        out.name = (type(raw.name) == "string") and raw.name:sub(1, 64) or ""
         out.custom_css = (type(raw.custom_css) == "string") and raw.custom_css or ""
         local labels = {}
         if type(raw.labels) == "table" then

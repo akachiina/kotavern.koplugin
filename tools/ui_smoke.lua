@@ -6065,6 +6065,25 @@ do
     ok(okp2, "book look: the manager paints (" .. tostring(err2) .. ")")
     ok(#view2.hitboxes >= 6,
         "book look: the manager lists the built-ins (got " .. #view2.hitboxes .. ")")
+    -- EVERY row must carry a title: a row with an empty text renders as a
+    -- bare icon (the bug the author spotted on the device).
+    local theme_rows = Pages.book_theme_rows(app2)
+    local nameless = 0
+    for _ri, row in ipairs(theme_rows) do
+        if not row.section and (type(row.text) ~= "string" or row.text == "") then
+            nameless = nameless + 1
+        end
+    end
+    ok(nameless == 0,
+        "book look: every manager row has a title (" .. nameless .. " without)")
+    local builtin_titles = 0
+    for _ri, row in ipairs(theme_rows) do
+        if row.icon == "star" and row.text and row.text ~= "" then
+            builtin_titles = builtin_titles + 1
+        end
+    end
+    ok(builtin_titles == 4,
+        "book look: the four built-in looks are named (got " .. builtin_titles .. ")")
     dump(bb, "settings_book_themes")
 
     -- The editor: every knob, on a long page.

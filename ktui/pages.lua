@@ -612,8 +612,7 @@ end
 -- The user's looks + the built-in presets. Tapping a user look opens the
 -- editor (from the settings) or applies it to this chat (in a chat
 -- context); the built-ins are read-only code and offer apply/duplicate.
-function Pages.settings_book_themes(view, bb, x, y, w, h, scroll)
-    local app = view.app
+function Pages.book_theme_rows(app)
     local Storage = require("kt_storage")
     local BookTheme = require("kt_book_theme")
     local _ = require("gettext")
@@ -648,8 +647,8 @@ function Pages.settings_book_themes(view, bb, x, y, w, h, scroll)
         local is_default = (default_id == theme.id)
         rows[#rows + 1] = {
             icon = "book",
-            title = theme.name or "?",
-            subtitle = is_default and _("Default for every chat") or nil,
+            text = theme.name or theme.theme.name or "?",
+            subtext = is_default and _("Default for every chat") or nil,
             value = is_default and (function() return "●" end) or nil,
             callback = function() app:show_book_theme_actions(theme) end,
         }
@@ -660,13 +659,18 @@ function Pages.settings_book_themes(view, bb, x, y, w, h, scroll)
         local id = builtin.id
         rows[#rows + 1] = {
             icon = "star",
-            title = builtin.name,
+            text = builtin.name,
             value = (default_id == id) and (function() return "●" end) or nil,
             callback = function() app:show_book_builtin_actions(builtin) end,
         }
     end
 
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+    return rows
+end
+
+function Pages.settings_book_themes(view, bb, x, y, w, h, scroll)
+    return Pages.settings_section(view, bb, x, y, w, h, scroll,
+        Pages.book_theme_rows(view.app))
 end
 
 -- === Book look: the editor ===============================================
