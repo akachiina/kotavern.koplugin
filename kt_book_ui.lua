@@ -710,6 +710,27 @@ function BookUI.book_appearance(app)
             end,
         },
         {
+            text = _("Cover image"),
+            callback = function()
+                pick(_("Cover image"), theme.cover_image, {
+                    { label = _("None"), value = "none" },
+                    { label = _("Character"), value = "character" },
+                    { label = _("Persona"), value = "persona" },
+                    { label = _("Both"), value = "both" },
+                }, function(value) app:set_book_theme_key("cover_image", value) end)
+            end,
+        },
+        {
+            text = _("Avatars"),
+            callback = function()
+                pick(_("Avatars"), theme.avatars, {
+                    { label = _("None"), value = "none" },
+                    { label = _("Small"), value = "small" },
+                    { label = _("Large"), value = "large" },
+                }, function(value) app:set_book_theme_key("avatars", value) end)
+            end,
+        },
+        {
             text = theme.show_reasoning and label(app, "hide_reasoning", _("Hide reasoning"))
                 or label(app, "show_reasoning", _("Show reasoning")),
             callback = function()

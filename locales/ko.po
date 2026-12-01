@@ -1,0 +1,2168 @@
+# KOTavern Korean translation.
+# Copyright (C) 2026 KOTavern contributors.
+# Content-Type: text/plain; charset=UTF-8
+# Language: ko
+# NOTE: msgid order matches the sorted extraction in tools (do not reorder).
+
+msgid "%s %s %s"
+msgstr "%s %s %s"
+
+msgid "(copy)"
+msgstr "(복사)"
+
+msgid "(default)"
+msgstr "(기본값)"
+
+msgid "(empty)"
+msgstr "(비어 있음)"
+
+msgid "(no keys)"
+msgstr "(열쇠 없음)"
+
+msgid "0 follows the base font size"
+msgstr "0은 기본 글꼴 크기를 따릅니다."
+
+msgid "1 entry"
+msgstr "항목 1개"
+
+msgid "1 greeting"
+msgstr "인사말 1개"
+
+msgid "@ depth"
+msgstr "@ 깊이"
+
+msgid "AI messages"
+msgstr "AI 메시지"
+
+msgid "AND all secondary"
+msgstr "그리고 모든 보조"
+
+msgid "AND any secondary"
+msgstr "그리고 모든 보조"
+
+msgid "API Connections"
+msgstr "API 연결"
+
+msgid "API Error: "
+msgstr "API 오류: "
+
+msgid "API connection"
+msgstr "API 연결"
+
+msgid "About / version"
+msgstr "정보 / 버전"
+
+msgid "Actions"
+msgstr "작업"
+
+msgid "Actions link per message"
+msgstr "메시지당 작업 링크"
+
+msgid "Activate (this chat)"
+msgstr "(이 채팅) 활성화"
+
+msgid "Add"
+msgstr "추가"
+
+msgid "Add System Note"
+msgstr "시스템 메모 추가"
+
+msgid "Add at least one key (or mark as constant)."
+msgstr "하나 이상의 키를 추가합니다(또는 상수로 표시)."
+
+msgid "Add to Favorites"
+msgstr "즐겨찾기에 추가"
+
+msgid "Advanced"
+msgstr "고급"
+
+msgid "After character"
+msgstr "문자 이후"
+
+msgid "Airy"
+msgstr "에어리"
+
+msgid "All"
+msgstr "모두"
+
+msgid "Already generating. Stop the current response first."
+msgstr "이미 생성 중입니다. "
+
+msgid "Already using this folder."
+msgstr "먼저 현재 응답을 중지하세요."
+
+msgid "Alternate Greetings"
+msgstr "이미 이 폴더를 사용하고 있습니다."
+
+msgid "Always (no limit)"
+msgstr "대체 인사말"
+
+msgid "Always visible"
+msgstr "항상(제한 없음)"
+
+msgid "Appearance"
+msgstr "항상 표시"
+
+msgid "Applies to the List mode only"
+msgstr "외관"
+
+msgid "Apply"
+msgstr "목록 모드에만 적용됩니다."
+
+msgid "Apply to"
+msgstr "적용"
+
+msgid "Apply to this chat"
+msgstr "신청 대상"
+
+msgid "Assistant"
+msgstr "이 채팅에 적용"
+
+msgid "Author's Note"
+msgstr "어시스턴트"
+
+msgid "Auto-continue"
+msgstr "저자의 메모"
+
+msgid "Auto-continue target"
+msgstr "자동 계속 타겟"
+
+msgid "Auto-continue target (tokens)"
+msgstr "자동 계속 대상(토큰)"
+
+msgid "Avatar shape"
+msgstr "아바타 모양"
+
+msgid "Avatar side"
+msgstr "아바타 측"
+
+msgid "Avatar size"
+msgstr "아바타 크기"
+
+msgid "Avatars"
+msgstr "아바타"
+
+msgid "Background (curl)"
+msgstr "배경(컬)"
+
+msgid "Backup complete"
+msgstr "백업 완료"
+
+msgid "Before character"
+msgstr "캐릭터 전"
+
+msgid "Before scenario"
+msgstr "시나리오 전"
+
+msgid "Behavior"
+msgstr "행동"
+
+msgid "Blank = built-in default"
+msgstr "공백 = 내장 기본값"
+
+msgid "Bold"
+msgstr "굵게"
+
+msgid "Book"
+msgstr "도서"
+
+msgid "Book actions"
+msgstr "도서 작업"
+
+msgid "Book appearance"
+msgstr "도서 외관"
+
+msgid "Book font"
+msgstr "책 글꼴"
+
+msgid "Book look"
+msgstr "책 보기"
+
+msgid "Book preset"
+msgstr "도서 사전 설정"
+
+msgid "Border"
+msgstr "국경"
+
+msgid "Both"
+msgstr "둘 다"
+
+msgid "Boxed"
+msgstr "박스형"
+
+msgid "Branch created: "
+msgstr "생성된 분기: "
+
+msgid "Branch from here"
+msgstr "여기에서 분기"
+
+msgid "Bubble radius"
+msgstr "버블 반경"
+
+msgid "Bubbles"
+msgstr "거품"
+
+msgid "Built-in looks"
+msgstr "내장된 모양"
+
+msgid "Built-in themes"
+msgstr "내장 테마"
+
+msgid "CSS appended to the chat stylesheet (ST custom_css)"
+msgstr "채팅 스타일시트에 CSS가 추가되었습니다(ST custom_css)."
+
+msgid "Calm"
+msgstr "진정"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Caption band"
+msgstr "캡션 밴드"
+
+msgid "Card exported to "
+msgstr "카드를 다음으로 내보냈습니다. "
+
+msgid "Card first message: "
+msgstr "카드 첫 번째 메시지: "
+
+msgid "Card height"
+msgstr "카드 높이"
+
+msgid "Case sensitive"
+msgstr "대소문자 구분"
+
+msgid "Chain a Continue when the reply hits the token limit"
+msgstr "응답이 토큰 한도에 도달하면 계속 연결"
+
+msgid "Change API Connection"
+msgstr "API 연결 변경"
+
+msgid "Character"
+msgstr "캐릭터"
+
+msgid "Character card saved!"
+msgstr "캐릭터 카드가 저장되었습니다!"
+
+msgid "Character deleted."
+msgstr "캐릭터가 삭제되었습니다."
+
+msgid "Character duplicated!"
+msgstr "캐릭터가 중복되었습니다!"
+
+msgid "Character imported!"
+msgstr "가져온 캐릭터!"
+
+msgid "Character name"
+msgstr "캐릭터 이름"
+
+msgid "Chat"
+msgstr "채팅"
+
+msgid "Chat Name"
+msgstr "채팅 이름"
+
+msgid "Chat Options"
+msgstr "채팅 옵션"
+
+msgid "Chat exported to "
+msgstr "채팅을 다음으로 내보냈습니다. "
+
+msgid "Chat font"
+msgstr "채팅 글꼴"
+
+msgid "Chat font size"
+msgstr "채팅 글꼴 크기"
+
+msgid "Chat footer"
+msgstr "채팅 바닥글"
+
+msgid "Chat imported!"
+msgstr "채팅을 가져왔습니다!"
+
+msgid "Chat mode"
+msgstr "채팅 모드"
+
+msgid "Chat name"
+msgstr "채팅 이름"
+
+msgid "Chat not fully configured."
+msgstr "채팅이 완전히 구성되지 않았습니다."
+
+msgid "Chat style"
+msgstr "채팅 스타일"
+
+msgid "Chat surface"
+msgstr "채팅 화면"
+
+msgid "Chat theme"
+msgstr "채팅 테마"
+
+msgid "Chat themes"
+msgstr "채팅 테마"
+
+msgid "Chat width"
+msgstr "채팅 폭"
+
+msgid "Chat, character or message"
+msgstr "채팅, 캐릭터, 메시지"
+
+msgid "Chats"
+msgstr "채팅"
+
+msgid "Check for updates"
+msgstr "업데이트 확인"
+
+msgid "Check for updates automatically"
+msgstr "자동으로 업데이트 확인"
+
+msgid "Checking for updates…"
+msgstr "업데이트 확인 중…"
+
+msgid "Chinese (Simplified)"
+msgstr "중국어(간체)"
+
+msgid "Choose provider"
+msgstr "제공업체 선택"
+
+msgid "Clear"
+msgstr "지우기"
+
+msgid "Clear Note"
+msgstr "메모 지우기"
+
+msgid "Clock, battery and message count above the composer"
+msgstr "작곡가 위의 시계, 배터리 및 메시지 수"
+
+msgid "Close book"
+msgstr "책 닫기"
+
+msgid "Code blocks"
+msgstr "코드 블록"
+
+msgid "Collapse newlines"
+msgstr "줄바꿈 접기"
+
+msgid "Colophon"
+msgstr "콜로폰"
+
+msgid "Colors"
+msgstr "색상"
+
+msgid "Columns"
+msgstr "열"
+
+msgid "Comma separated"
+msgstr "쉼표로 구분됨"
+
+msgid "Comment"
+msgstr "댓글"
+
+msgid "Commit"
+msgstr "Commit"
+
+msgid "Commits"
+msgstr "커밋"
+
+msgid "Compact"
+msgstr "콤팩트"
+
+msgid "Confirm"
+msgstr "확인"
+
+msgid "Connection"
+msgstr "연결"
+
+msgid "Connection working!"
+msgstr "연결이 작동 중입니다!"
+
+msgid "Constant (always on)"
+msgstr "상수(항상 켜짐)"
+
+msgid "Content"
+msgstr "내용"
+
+msgid "Context template prompts"
+msgstr "컨텍스트 템플릿 프롬프트"
+
+msgid "Continue"
+msgstr "계속"
+
+msgid "Continue Nudge Prompt"
+msgstr "계속 넛지 프롬프트"
+
+msgid "Continue last reply"
+msgstr "마지막 답변 계속"
+
+msgid "Cooldown (messages)"
+msgstr "쿨타임(메시지)"
+
+msgid "Copied!"
+msgstr "복사되었습니다!"
+
+msgid "Copy"
+msgstr "복사"
+
+msgid "Could not copy the font file."
+msgstr "글꼴 파일을 복사할 수 없습니다."
+
+msgid "Could not create the book file."
+msgstr "책 파일을 생성할 수 없습니다."
+
+msgid "Could not list models: "
+msgstr "모델을 나열할 수 없습니다: "
+
+msgid "Could not load chat."
+msgstr "채팅을 로드할 수 없습니다."
+
+msgid "Could not load the image."
+msgstr "이미지를 로드할 수 없습니다."
+
+msgid "Could not load this chat."
+msgstr "이 채팅을 로드할 수 없습니다."
+
+msgid "Could not open file."
+msgstr "파일을 열 수 없습니다."
+
+msgid "Could not parse character card."
+msgstr "캐릭터 카드를 파싱할 수 없습니다."
+
+msgid "Could not parse the lorebook file."
+msgstr "설화집 파일을 구문 분석할 수 없습니다."
+
+msgid "Could not read the image."
+msgstr "이미지를 읽을 수 없습니다."
+
+msgid "Could not read this character card."
+msgstr "해당 캐릭터 카드를 읽을 수 없습니다."
+
+msgid "Could not save the image."
+msgstr "이미지를 저장할 수 없습니다."
+
+msgid "Could not save the lorebook."
+msgstr "설화집을 저장할 수 없습니다."
+
+msgid "Could not save the screenshot"
+msgstr "스크린샷을 저장할 수 없습니다."
+
+msgid "Could not update the book."
+msgstr "책을 업데이트할 수 없습니다."
+
+msgid "Could not write html_sandbox.html"
+msgstr "html_sandbox.html을 쓸 수 없습니다."
+
+msgid "Cover"
+msgstr "표지"
+
+msgid "Cover image"
+msgstr "표지 이미지"
+
+msgid "Cover title"
+msgstr "표지 제목"
+
+msgid "Covers"
+msgstr "커버"
+
+msgid "Create"
+msgstr "만들기"
+
+msgid "Create one from the look you already like"
+msgstr "이미 좋아하는 룩으로 하나 만들어보세요"
+
+msgid "Creator Notes"
+msgstr "크리에이터 노트"
+
+msgid "Current look"
+msgstr "현재 모습"
+
+msgid "Custom"
+msgstr "맞춤"
+
+msgid "Custom CSS"
+msgstr "맞춤 CSS"
+
+msgid "Danger zone"
+msgstr "위험지대"
+
+msgid "Dashboard"
+msgstr "대시보드"
+
+msgid "Data"
+msgstr "데이터"
+
+msgid "Data folder"
+msgstr "데이터 폴더"
+
+msgid "Deactivate (this chat)"
+msgstr "비활성화(이 채팅)"
+
+msgid "Debug"
+msgstr "디버그"
+
+msgid "Debug Mode"
+msgstr "디버그 모드"
+
+msgid "Debug Mode activated"
+msgstr "디버그 모드 활성화됨"
+
+msgid "Debug Mode active - experimental features enabled."
+msgstr "디버그 모드 활성화 - 실험적 기능이 활성화되었습니다."
+
+msgid "Debug Mode disabled"
+msgstr "디버그 모드가 비활성화되었습니다."
+
+msgid "Default"
+msgstr "기본값"
+
+msgid "Default (not sent)"
+msgstr "기본값(전송되지 않음)"
+
+msgid "Default for every chat"
+msgstr "모든 채팅에 대한 기본값"
+
+msgid "Default look"
+msgstr "기본 모양"
+
+msgid "Default theme"
+msgstr "기본 테마"
+
+msgid "Default view"
+msgstr "기본 보기"
+
+msgid "Delay (messages)"
+msgstr "지연(메시지)"
+
+msgid "Delay until recursion"
+msgstr "재귀될 때까지 지연"
+
+msgid "Delete"
+msgstr "삭제"
+
+msgid "Delete "
+msgstr "삭제 "
+
+msgid "Delete Chat"
+msgstr "채팅 삭제"
+
+msgid "Delete Profile"
+msgstr "프로필 삭제"
+
+msgid "Delete character"
+msgstr "캐릭터 삭제"
+
+msgid "Delete chat"
+msgstr "채팅 삭제"
+
+msgid "Delete connection"
+msgstr "연결 삭제"
+
+msgid "Delete from here"
+msgstr "여기에서 삭제"
+
+msgid "Delete greeting"
+msgstr "인사말 삭제"
+
+msgid "Delete lorebook"
+msgstr "설화집 삭제"
+
+msgid "Delete persona"
+msgstr "페르소나 삭제"
+
+msgid "Delete preset"
+msgstr "사전 설정 삭제"
+
+msgid "Delete script"
+msgstr "스크립트 삭제"
+
+msgid "Delete theme"
+msgstr "테마 삭제"
+
+msgid "Delete this character and all its chats?"
+msgstr "이 캐릭터와 모든 채팅을 삭제하시겠습니까?"
+
+msgid "Delete this chat permanently?"
+msgstr "이 채팅을 영구적으로 삭제하시겠습니까?"
+
+msgid "Delete this greeting?"
+msgstr "이 인사말을 삭제하시겠습니까?"
+
+msgid "Delete this message and all after it?"
+msgstr "이 메시지를 삭제하고 그 이후의 메시지를 모두 삭제하시겠습니까?"
+
+msgid "Delete this message?"
+msgstr "이 메시지를 삭제하시겠습니까?"
+
+msgid "Delete this persona permanently?"
+msgstr "이 인물을 영구적으로 삭제하시겠습니까?"
+
+msgid "Delete this preset permanently?"
+msgstr "이 사전 설정을 영구적으로 삭제하시겠습니까?"
+
+msgid "Delete this regex script?"
+msgstr "이 정규식 스크립트를 삭제하시겠습니까?"
+
+msgid "Delete this theme permanently?"
+msgstr "이 테마를 영구적으로 삭제하시겠습니까?"
+
+msgid "Depth"
+msgstr "깊이"
+
+msgid "Description"
+msgstr "설명"
+
+msgid "Description (sent as context to AI)"
+msgstr "설명(AI에 컨텍스트로 전송됨)"
+
+msgid "Developed by akachiina · GitHub"
+msgstr "개발: 아카치이나 · GitHub"
+
+msgid "Dimmed"
+msgstr "흐리게"
+
+msgid "Disabled"
+msgstr "장애인"
+
+msgid "Display only"
+msgstr "디스플레이 전용"
+
+msgid "Done"
+msgstr "완료"
+
+msgid "Download & install"
+msgstr "다운로드 및 설치"
+
+msgid "Downloading update…"
+msgstr "업데이트 다운로드 중…"
+
+msgid "Drop cap"
+msgstr "드롭 캡"
+
+msgid "Duplicate"
+msgstr "중복"
+
+msgid "Edit"
+msgstr "편집"
+
+msgid "Edit & send"
+msgstr "편집 및 보내기"
+
+msgid "Edit Card"
+msgstr "카드 편집"
+
+msgid "Edit Character"
+msgstr "캐릭터 편집"
+
+msgid "Edit Connection"
+msgstr "연결 편집"
+
+msgid "Edit Entry"
+msgstr "항목 편집"
+
+msgid "Edit Greeting"
+msgstr "인사말 편집"
+
+msgid "Edit Note"
+msgstr "메모 편집"
+
+msgid "Edit Persona"
+msgstr "페르소나 편집"
+
+msgid "Edit Preset"
+msgstr "사전 설정 편집"
+
+msgid "Edit Prompt"
+msgstr "프롬프트 편집"
+
+msgid "Edit Quick Reply"
+msgstr "빠른 답장 수정"
+
+msgid "Edit Script"
+msgstr "스크립트 편집"
+
+msgid "Edit Tags"
+msgstr "태그 편집"
+
+msgid "Edit message"
+msgstr "메시지 편집"
+
+msgid "Edit the message"
+msgstr "메시지 편집"
+
+msgid "Edit your message"
+msgstr "메시지 편집"
+
+msgid "Edit your message, then Send"
+msgstr "메시지를 편집한 후 보내기"
+
+msgid "Emoji size"
+msgstr "이모티콘 크기"
+
+msgid "Empty to disable"
+msgstr "비활성화하려면 비어 있습니다."
+
+msgid "End of chat"
+msgstr "채팅 종료"
+
+msgid "English"
+msgstr "영어"
+
+msgid "Enter a name for this chat"
+msgstr "이 채팅의 이름을 입력하세요"
+
+msgid "Enter chat name"
+msgstr "채팅 이름을 입력하세요"
+
+msgid "Entry"
+msgstr "입장"
+
+msgid "Error"
+msgstr "오류"
+
+msgid "Every N user messages"
+msgstr "N명의 사용자 메시지마다"
+
+msgid "Every renamed text goes back to its default."
+msgstr "이름이 변경된 모든 텍스트는 기본값으로 돌아갑니다."
+
+msgid "Exclude from recursion"
+msgstr "재귀에서 제외"
+
+msgid "Experimental"
+msgstr "실험적"
+
+msgid "Export Card"
+msgstr "수출카드"
+
+msgid "Export Chat"
+msgstr "채팅 내보내기"
+
+msgid "Export JSON"
+msgstr "JSON 내보내기"
+
+msgid "Export PNG"
+msgstr "PNG 내보내기"
+
+msgid "Export TXT"
+msgstr "TXT 내보내기"
+
+msgid "Export backup"
+msgstr "백업 내보내기"
+
+msgid "Export failed."
+msgstr "내보내기에 실패했습니다."
+
+msgid "Export failed: "
+msgstr "내보내기 실패: "
+
+msgid "Export failed: could not write file"
+msgstr "내보내기 실패: 파일을 쓸 수 없습니다."
+
+msgid "Export failed: encode error"
+msgstr "내보내기 실패: 인코딩 오류"
+
+msgid "Export theme"
+msgstr "테마 내보내기"
+
+msgid "Exporting backup…"
+msgstr "백업 내보내기 중…"
+
+msgid "Failed to duplicate: "
+msgstr "복제 실패: "
+
+msgid "Failed to save: "
+msgstr "저장 실패: "
+
+msgid "Failed to start streaming."
+msgstr "스트리밍을 시작하지 못했습니다."
+
+msgid "Failed: "
+msgstr "실패: "
+
+msgid "False"
+msgstr "거짓"
+
+msgid "Favorite star"
+msgstr "좋아하는 스타"
+
+msgid "Favorites"
+msgstr "즐겨찾기"
+
+msgid "Favorites first"
+msgstr "즐겨찾기 먼저"
+
+msgid "Fill the API URL first, then search models."
+msgstr "먼저 API URL을 입력한 후 모델을 검색하세요."
+
+msgid "Filter"
+msgstr "필터"
+
+msgid "Filter characters"
+msgstr "문자 필터링"
+
+msgid "Filter models"
+msgstr "모델 필터링"
+
+msgid "Find (Lua pattern)"
+msgstr "찾기(Lua 패턴)"
+
+msgid "First Message"
+msgstr "첫 번째 메시지"
+
+msgid "First message for a new chat"
+msgstr "새 채팅의 첫 번째 메시지"
+
+msgid "Flat"
+msgstr "플랫"
+
+msgid "Follow base size"
+msgstr "기본 크기를 따르십시오."
+
+msgid "Follow system"
+msgstr "팔로우 시스템"
+
+msgid "Follow the default"
+msgstr "기본값을 따르세요"
+
+msgid "Follow the reader"
+msgstr "독자를 따르라"
+
+msgid "Font installed"
+msgstr "글꼴이 설치됨"
+
+msgid "Font size"
+msgstr "글꼴 크기"
+
+msgid "Font weight"
+msgstr "글꼴 두께"
+
+msgid "For every chat"
+msgstr "모든 채팅에 대해"
+
+msgid "French"
+msgstr "프랑스어"
+
+msgid "From this character card"
+msgstr "이 캐릭터 카드에서"
+
+msgid "Full"
+msgstr "전체"
+
+msgid "Full settings"
+msgstr "전체 설정"
+
+msgid "Generating…"
+msgstr "생성 중…"
+
+msgid "Generation prompts"
+msgstr "생성 프롬프트"
+
+msgid "Generation timer"
+msgstr "생성 타이머"
+
+msgid "German"
+msgstr "독일어"
+
+msgid "Give the lorebook a name first."
+msgstr "먼저 전설책에 이름을 지어주세요."
+
+msgid "Go to last message"
+msgstr "마지막 메시지로 이동"
+
+msgid "Go to the end"
+msgstr "끝까지 가라"
+
+msgid "Go to the end link"
+msgstr "끝링크로 이동"
+
+msgid "Greeting"
+msgstr "인사말"
+
+msgid "Greeting for a new chat"
+msgstr "새로운 채팅에 대한 인사말"
+
+msgid "Greeting must not be empty."
+msgstr "인사말은 비워둘 수 없습니다."
+
+msgid "Grid"
+msgstr "그리드"
+
+msgid "HTML pagination"
+msgstr "HTML 페이지 매김"
+
+msgid "HTML problems:"
+msgstr "HTML 문제:"
+
+msgid "HTML reloaded"
+msgstr "HTML이 다시 로드됨"
+
+msgid "Hidden"
+msgstr "숨겨진"
+
+msgid "Hide"
+msgstr "숨기기"
+
+msgid "Hide colophon"
+msgstr "콜로폰 숨기기"
+
+msgid "Hide cover"
+msgstr "표지 숨기기"
+
+msgid "Hide reasoning"
+msgstr "추론 숨기기"
+
+msgid "History trimmed to fit the model's context window."
+msgstr "모델의 컨텍스트 창에 맞게 기록이 잘렸습니다."
+
+msgid "How often the screen repaints while streaming"
+msgstr "스트리밍하는 동안 화면이 다시 그려지는 빈도"
+
+msgid "Hyphenation"
+msgstr "하이픈 넣기"
+
+msgid "Image"
+msgstr "이미지"
+
+msgid "Impersonate"
+msgstr "가장"
+
+msgid "Import"
+msgstr "가져오기"
+
+msgid "Import & Activate"
+msgstr "가져오기 및 활성화"
+
+msgid "Import Character Card"
+msgstr "캐릭터 카드 가져오기"
+
+msgid "Import Chat"
+msgstr "채팅 가져오기"
+
+msgid "Import backup"
+msgstr "백업 가져오기"
+
+msgid "Import character"
+msgstr "캐릭터 가져오기"
+
+msgid "Import chat"
+msgstr "채팅 가져오기"
+
+msgid "Import failed: "
+msgstr "가져오기 실패: "
+
+msgid "Import failed: invalid theme file."
+msgstr "가져오기 실패: 테마 파일이 잘못되었습니다."
+
+msgid "Import into which character?"
+msgstr "어떤 캐릭터로 가져오나요?"
+
+msgid "Import theme"
+msgstr "테마 가져오기"
+
+msgid "Import theme…"
+msgstr "테마 가져오기…"
+
+msgid "Importing backup…"
+msgstr "백업을 가져오는 중…"
+
+msgid "In prompt"
+msgstr "프롬프트에서"
+
+msgid "In the book"
+msgstr "책에서"
+
+msgid "In-chat @ depth"
+msgstr "채팅 내 @ 심도"
+
+msgid "Indented"
+msgstr "들여쓰기"
+
+msgid "Injected into the AI context"
+msgstr "AI 컨텍스트에 주입됨"
+
+msgid "Inline images"
+msgstr "인라인 이미지"
+
+msgid "Insert at depth"
+msgstr "깊이 삽입"
+
+msgid "Insertion order"
+msgstr "게재 신청서"
+
+msgid "Install font…"
+msgstr "글꼴 설치…"
+
+msgid "Install html_sandbox.html"
+msgstr "html_sandbox.html 설치"
+
+msgid "Installed"
+msgstr "설치됨"
+
+msgid "Installed version"
+msgstr "설치된 버전"
+
+msgid "Interval"
+msgstr "간격"
+
+msgid "Invalid backup file."
+msgstr "백업 파일이 잘못되었습니다."
+
+msgid "Invalid color"
+msgstr "잘못된 색상"
+
+msgid "Invalid folder."
+msgstr "폴더가 잘못되었습니다."
+
+msgid "Inverted"
+msgstr "거꾸로"
+
+msgid "Italian"
+msgstr "이탈리아어"
+
+msgid "Italics"
+msgstr "이탤릭체"
+
+msgid "Japanese"
+msgstr "일본어"
+
+msgid "Justify text"
+msgstr "텍스트 양쪽 맞춤"
+
+msgid "KOTavern"
+msgstr "KO타번"
+
+msgid "KOTavern v"
+msgstr "KOTavern v"
+
+msgid "Keys (comma separated)"
+msgstr "키(쉼표로 구분)"
+
+msgid "Korean"
+msgstr "한국어"
+
+msgid "Label"
+msgstr "라벨"
+
+msgid "Language"
+msgstr "언어"
+
+msgid "Large"
+msgstr "대형"
+
+msgid "Leave empty to use the default"
+msgstr "기본값을 사용하려면 비워 두세요."
+
+msgid "Left"
+msgstr "왼쪽"
+
+msgid "Light"
+msgstr "빛"
+
+msgid "Line"
+msgstr "라인"
+
+msgid "Line spacing"
+msgstr "줄 간격"
+
+msgid "List"
+msgstr "목록"
+
+msgid "List (SillyTavern) or Book (native reader)"
+msgstr "목록(SillyTavern) 또는 도서(원어민 리더)"
+
+msgid "Live"
+msgstr "라이브"
+
+msgid "Lorebook"
+msgstr "설화집"
+
+msgid "Lorebook active: "
+msgstr "지식북 활성화: "
+
+msgid "Lorebook exported"
+msgstr "로어북을 내보냈습니다."
+
+msgid "Lorebook imported: "
+msgstr "가져온 지식:"
+
+msgid "Lorebook name"
+msgstr "설화집 이름"
+
+msgid "Lorebook saved!"
+msgstr "로어북이 저장되었습니다!"
+
+msgid "Lorebooks"
+msgstr "설화집"
+
+msgid "Manage, duplicate, import"
+msgstr "관리, 복제, 가져오기"
+
+msgid "Margins"
+msgstr "여백"
+
+msgid "Masked"
+msgstr "가면을 쓴"
+
+msgid "Match whole words"
+msgstr "전체 단어 일치"
+
+msgid "Medium"
+msgstr "중간"
+
+msgid "Menus"
+msgstr "메뉴"
+
+msgid "Merge same speaker"
+msgstr "동일한 스피커 병합"
+
+msgid "Message"
+msgstr "메시지"
+
+msgid "Message Actions"
+msgstr "메시지 작업"
+
+msgid "Message info"
+msgstr "메시지 정보"
+
+msgid "Message no longer exists."
+msgstr "메시지가 더 이상 존재하지 않습니다."
+
+msgid "Message titles"
+msgstr "메시지 제목"
+
+msgid "Messages"
+msgstr "메시지"
+
+msgid "Minimal"
+msgstr "최소"
+
+msgid "Model"
+msgstr "모델"
+
+msgid "Model ID contains…"
+msgstr "모델 ID에는 다음이 포함됩니다…"
+
+msgid "Move Down"
+msgstr "아래로 이동"
+
+msgid "Move Up"
+msgstr "위로 이동"
+
+msgid "Moving data…"
+msgstr "데이터 이동 중…"
+
+msgid "My book look"
+msgstr "내 책 모습"
+
+msgid "My theme"
+msgstr "내 테마"
+
+msgid "NOT all secondary"
+msgstr "모두 보조가 아님"
+
+msgid "NOT any secondary"
+msgstr "보조가 아닌"
+
+msgid "Name"
+msgstr "이름"
+
+msgid "Name A-Z"
+msgstr "이름 A~Z"
+
+msgid "Name Z-A"
+msgstr "이름 Z-A"
+
+msgid "Name and API URL are required."
+msgstr "이름과 API URL이 필요합니다."
+
+msgid "Name, creator or tag"
+msgstr "이름, 작성자 또는 태그"
+
+msgid "Narrow"
+msgstr "좁다"
+
+msgid "Network"
+msgstr "네트워크"
+
+msgid "New Chat"
+msgstr "새 채팅"
+
+msgid "New Connection"
+msgstr "새로운 연결"
+
+msgid "New Entry"
+msgstr "신규 항목"
+
+msgid "New Greeting"
+msgstr "새로운 인사말"
+
+msgid "New Lorebook"
+msgstr "새로운 설화집"
+
+msgid "New Persona"
+msgstr "새로운 페르소나"
+
+msgid "New Preset"
+msgstr "새로운 사전 설정"
+
+msgid "New Prompt"
+msgstr "새 프롬프트"
+
+msgid "New Quick Reply"
+msgstr "새로운 빠른 답장"
+
+msgid "New Script"
+msgstr "새 스크립트"
+
+msgid "New connection"
+msgstr "새로운 연결"
+
+msgid "New in %s"
+msgstr "%s의 새로운 기능"
+
+msgid "New name"
+msgstr "새 이름"
+
+msgid "New persona"
+msgstr "새로운 페르소나"
+
+msgid "New preset"
+msgstr "새로운 사전 설정"
+
+msgid "New script"
+msgstr "새 스크립트"
+
+msgid "New swipe"
+msgstr "새로운 스와이프"
+
+msgid "New theme"
+msgstr "새로운 테마"
+
+msgid "New theme…"
+msgstr "새로운 테마…"
+
+msgid "Newest"
+msgstr "최신"
+
+msgid "Next"
+msgstr "다음"
+
+msgid "Next swipe"
+msgstr "다음 스와이프"
+
+msgid "No API connection configured."
+msgstr "API 연결이 구성되지 않았습니다."
+
+msgid "No API connections available."
+msgstr "사용 가능한 API 연결이 없습니다."
+
+msgid "No API connections yet. Add one to start chatting!"
+msgstr "아직 API 연결이 없습니다. "
+
+msgid "No active connection."
+msgstr "채팅을 시작하려면 하나를 추가하세요!"
+
+msgid "No alternate greetings yet. Add alternatives to the first message for new chats."
+msgstr "활성 연결이 없습니다."
+
+msgid "No characters match."
+msgstr "아직 대체 인사말이 없습니다. "
+
+msgid "No characters yet. Import a character card to start."
+msgstr "새 채팅의 첫 번째 메시지에 대안을 추가합니다."
+
+msgid "No chats match your search."
+msgstr "일치하는 문자가 없습니다."
+
+msgid "No chats yet. Open a character card on Home and start a chat."
+msgstr "아직 문자가 없습니다. "
+
+msgid "No entries in this card's lorebook."
+msgstr "시작하려면 캐릭터 카드를 가져오세요."
+
+msgid "No entries yet. Entries activate when their keywords match the conversation."
+msgstr "검색어와 일치하는 채팅이 없습니다."
+
+msgid "No greeting"
+msgstr "아직 채팅이 없습니다. "
+
+msgid "No looks yet."
+msgstr "홈에서 캐릭터 카드를 열고 채팅을 시작해 보세요."
+
+msgid "No lorebooks yet. Lorebooks inject context when keywords match the conversation."
+msgstr "이 카드의 전설책에 항목이 없습니다."
+
+msgid "No messages yet."
+msgstr "아직 항목이 없습니다. "
+
+msgid "No model list. Use Search Model."
+msgstr "키워드가 대화와 일치하면 항목이 활성화됩니다."
+
+msgid "No models match."
+msgstr "인사말 없음"
+
+msgid "No other chats for this character. Use Chat Options → Start new chat to begin one."
+msgstr "아직 외모가 없습니다."
+
+msgid "No personas yet. Personas tell the AI who you are."
+msgstr "아직 전승서가 없습니다. "
+
+msgid "No presets yet. Presets hold generation parameters (temperature, tokens...)."
+msgstr "지식북은 키워드가 대화와 일치할 때 맥락을 주입합니다."
+
+msgid "No profiles saved."
+msgstr "아직 메시지가 없습니다."
+
+msgid "No profiles yet - save one from this menu first."
+msgstr "모델 목록이 없습니다. "
+
+msgid "No prompts in this preset."
+msgstr "검색 모델을 사용하세요."
+
+msgid "No quick replies. Manage them in Settings → Data."
+msgstr "일치하는 모델이 없습니다."
+
+msgid "No regex scripts. They find/replace text in AI output or prompts (Lua patterns)."
+msgstr "이 캐릭터에 대한 다른 채팅은 없습니다. "
+
+msgid "No release notes yet."
+msgstr "아직 출시 노트가 없습니다."
+
+msgid "None"
+msgstr "없음"
+
+msgid "None (connection defaults)"
+msgstr "없음(연결 기본값)"
+
+msgid "Normal"
+msgstr "보통"
+
+msgid "Not configured"
+msgstr "구성되지 않음"
+
+msgid "Note position"
+msgstr "위치 참고"
+
+msgid "Note role"
+msgstr "메모 역할"
+
+msgid "Nothing is being generated."
+msgstr "아무것도 생성되지 않습니다."
+
+msgid "Nothing to edit."
+msgstr "편집할 내용이 없습니다."
+
+msgid "Nothing to view."
+msgstr "볼 내용이 없습니다."
+
+msgid "Novel"
+msgstr "소설"
+
+msgid "Number"
+msgstr "번호"
+
+msgid "OK"
+msgstr "알았어"
+
+msgid "Off"
+msgstr "끄기"
+
+msgid "Oldest"
+msgstr "가장 오래된"
+
+msgid "Only the newest commits are shown."
+msgstr "최신 커밋만 표시됩니다."
+
+msgid "Only when favorite"
+msgstr "즐겨찾기할 때만"
+
+msgid "Open"
+msgstr "열기"
+
+msgid "Open a chat first to activate a lorebook."
+msgstr "먼저 채팅을 열어 전설책을 활성화하세요."
+
+msgid "Open in browser"
+msgstr "브라우저에서 열기"
+
+msgid "Open in list view"
+msgstr "목록 보기에서 열기"
+
+msgid "Operation failed: "
+msgstr "작업 실패: "
+
+msgid "Options"
+msgstr "옵션"
+
+msgid "Ornament"
+msgstr "장식품"
+
+msgid "Outline user bubbles"
+msgstr "사용자 풍선 개요"
+
+msgid "Page"
+msgstr "페이지"
+
+msgid "Page break per message"
+msgstr "메시지당 페이지 나누기"
+
+msgid "Page-turn scroll for the HTML sandbox"
+msgstr "HTML 샌드박스의 페이지 회전 스크롤"
+
+msgid "Panel"
+msgstr "패널"
+
+msgid "Paragraph spacing"
+msgstr "단락 간격"
+
+msgid "Past Chats"
+msgstr "지난 채팅"
+
+msgid "Persona"
+msgstr "페르소나"
+
+msgid "Personality"
+msgstr "성격"
+
+msgid "Personas"
+msgstr "페르소나"
+
+msgid "Placeholder"
+msgstr "자리 표시자"
+
+msgid "Placeholder sent if you submit an empty message (ST send_if_empty)"
+msgstr "빈 메시지를 제출하면 자리 표시자가 전송됩니다(ST send_if_empty)"
+
+msgid "Placement"
+msgstr "배치"
+
+msgid "Plain"
+msgstr "평야"
+
+msgid "Please give the persona a name."
+msgstr "페르소나의 이름을 지정해 주세요."
+
+msgid "Please give the preset a name."
+msgstr "사전 설정에 이름을 지정하세요."
+
+msgid "Please select a .json preset file."
+msgstr ".json 사전 설정 파일을 선택하세요."
+
+msgid "Please select a .json theme file."
+msgstr ".json 테마 파일을 선택하세요."
+
+msgid "Please select a .jsonl chat file."
+msgstr ".jsonl 채팅 파일을 선택하세요."
+
+msgid "Please select a .ttf or .otf font file."
+msgstr ".ttf 또는 .otf 글꼴 파일을 선택하세요."
+
+msgid "Please select an image file (.png, .jpg, .webp)."
+msgstr "이미지 파일(.png, .jpg, .webp)을 선택하세요."
+
+msgid "Plugin and device usage beside the title dots"
+msgstr "제목 점 옆의 플러그인 및 장치 사용량"
+
+msgid "Portuguese (Brazil)"
+msgstr "포르투갈어(브라질)"
+
+msgid "Position"
+msgstr "위치"
+
+msgid "Preset"
+msgstr "프리셋"
+
+msgid "Preset exported to "
+msgstr "다음으로 내보낸 사전 설정 "
+
+msgid "Preset imported!"
+msgstr "프리셋을 가져왔습니다!"
+
+msgid "Presets"
+msgstr "사전 설정"
+
+msgid "Prevent recursion"
+msgstr "재귀 방지"
+
+msgid "Preview"
+msgstr "미리보기"
+
+msgid "Previous swipe"
+msgstr "이전 스와이프"
+
+msgid "Probability (%)"
+msgstr "확률(%)"
+
+msgid "Profile deleted: "
+msgstr "프로필이 삭제되었습니다: "
+
+msgid "Profile name"
+msgstr "프로필 이름"
+
+msgid "Profile saved: "
+msgstr "프로필이 저장되었습니다: "
+
+msgid "Prompt Manager"
+msgstr "프롬프트 관리자"
+
+msgid "Prompt name"
+msgstr "프롬프트 이름"
+
+msgid "Prompt only"
+msgstr "프롬프트만"
+
+msgid "Provider"
+msgstr "공급자"
+
+msgid "Quick Replies"
+msgstr "빠른 답장"
+
+msgid "Quick Reply"
+msgstr "빠른 답장"
+
+msgid "Quit"
+msgstr "종료"
+
+msgid "Quote"
+msgstr "견적"
+
+msgid "Reasoning"
+msgstr "추론"
+
+msgid "Reasoning auto-parse"
+msgstr "추론 자동 구문 분석"
+
+msgid "Reasoning hidden in the book."
+msgstr "책 속에 숨겨진 추론."
+
+msgid "Reasoning prefix"
+msgstr "추론 접두사"
+
+msgid "Reasoning shown in the book."
+msgstr "책에 나온 추론."
+
+msgid "Reasoning suffix"
+msgstr "추론 접미사"
+
+msgid "Recent chats"
+msgstr "최근 채팅"
+
+msgid "Recent first"
+msgstr "최근순"
+
+msgid "Rectangular"
+msgstr "직사각형"
+
+msgid "Refresh"
+msgstr "새로고침"
+
+msgid "Regenerate"
+msgstr "재생성"
+
+msgid "Regenerate last reply"
+msgstr "마지막 답글 다시 생성"
+
+msgid "Regex Scripts"
+msgstr "정규식 스크립트"
+
+msgid "Regex scripts"
+msgstr "정규식 스크립트"
+
+msgid "Regular"
+msgstr "레귤러"
+
+msgid "Relaxed"
+msgstr "편안한"
+
+msgid "Reload"
+msgstr "새로고침"
+
+msgid "Remind me later"
+msgstr "나중에 알림"
+
+msgid "Remove Favorite"
+msgstr "즐겨찾기 제거"
+
+msgid "Remove Global Default"
+msgstr "전역 기본값 제거"
+
+msgid "Remove Image"
+msgstr "이미지 제거"
+
+msgid "Rename"
+msgstr "이름 바꾸기"
+
+msgid "Rename Chat"
+msgstr "채팅 이름 바꾸기"
+
+msgid "Rename lorebook"
+msgstr "설화집 이름 바꾸기"
+
+msgid "Rename, default, duplicate, export, delete"
+msgstr "이름 바꾸기, 기본값, 복제, 내보내기, 삭제"
+
+msgid "Replace ($1..$9)"
+msgstr "교체($1..$9)"
+
+msgid "Replace all current data with this backup?"
+msgstr "현재 데이터를 모두 이 백업으로 바꾸시겠습니까?"
+
+msgid "Repository"
+msgstr "저장소"
+
+msgid "Request backend"
+msgstr "백엔드 요청"
+
+msgid "Request timeout"
+msgstr "요청 시간 초과"
+
+msgid "Reset"
+msgstr "재설정"
+
+msgid "Reset dashboard settings?"
+msgstr "대시보드 설정을 재설정하시겠습니까?"
+
+msgid "Response was cut by the token limit - use Continue to finish it."
+msgstr "응답이 토큰 한도에 의해 잘렸습니다. 완료하려면 계속을 사용하세요."
+
+msgid "Restart now"
+msgstr "지금 다시 시작"
+
+msgid "Restore"
+msgstr "복원"
+
+msgid "Restore all labels"
+msgstr "모든 라벨 복원"
+
+msgid "Restore complete"
+msgstr "복원 완료"
+
+msgid "Restore defaults"
+msgstr "기본값 복원"
+
+msgid "Retries (429/5xx)"
+msgstr "재시도(429/5xx)"
+
+msgid "Retry"
+msgstr "재시도"
+
+msgid "Reveal"
+msgstr "공개"
+
+msgid "Right"
+msgstr "오른쪽"
+
+msgid "Role"
+msgstr "역할"
+
+msgid "Role @ depth"
+msgstr "역할 @ 깊이"
+
+msgid "Round"
+msgstr "라운드"
+
+msgid "Rounded"
+msgstr "둥근"
+
+msgid "Sandbox page painted by MuPDF from HTML"
+msgstr "HTML에서 MuPDF로 그린 샌드박스 페이지"
+
+msgid "Save"
+msgstr "저장"
+
+msgid "Save as Profile"
+msgstr "프로필로 저장"
+
+msgid "Scenario"
+msgstr "시나리오"
+
+msgid "Screenshot saved"
+msgstr "스크린샷이 저장되었습니다."
+
+msgid "Script"
+msgstr "스크립트"
+
+msgid "Search"
+msgstr "검색"
+
+msgid "Search Model"
+msgstr "모델 검색"
+
+msgid "Search characters"
+msgstr "문자 검색"
+
+msgid "Search chats"
+msgstr "채팅 검색"
+
+msgid "Search font"
+msgstr "글꼴 검색"
+
+msgid "Search…"
+msgstr "검색…"
+
+msgid "Secondary keys"
+msgstr "보조 키"
+
+msgid "Secondary logic"
+msgstr "2차 논리"
+
+msgid "Select"
+msgstr "선택"
+
+msgid "Select API"
+msgstr "API 선택"
+
+msgid "Select API Connection"
+msgstr "API 연결 선택"
+
+msgid "Select Model"
+msgstr "모델 선택"
+
+msgid "Select Persona"
+msgstr "페르소나 선택"
+
+msgid "Select Preset"
+msgstr "사전 설정 선택"
+
+msgid "Select a lorebook .json file."
+msgstr "설화집 .json 파일을 선택하세요."
+
+msgid "Select greeting"
+msgstr "인사말 선택"
+
+msgid "Semi-transparent"
+msgstr "반투명"
+
+msgid "Send"
+msgstr "보내기"
+
+msgid "Send when empty"
+msgstr "비어 있으면 보내기"
+
+msgid "Separator"
+msgstr "구분 기호"
+
+msgid "Set Image"
+msgstr "이미지 설정"
+
+msgid "Set as Active"
+msgstr "활성으로 설정"
+
+msgid "Set as Global Default"
+msgstr "전역 기본값으로 설정"
+
+msgid "Set as default"
+msgstr "기본값으로 설정"
+
+msgid "Settings"
+msgstr "설정"
+
+msgid "Short"
+msgstr "짧은"
+
+msgid "Shot"
+msgstr "샷"
+
+msgid "Show QR code"
+msgstr "QR 코드 표시"
+
+msgid "Show RAM and CPU in the header"
+msgstr "헤더에 RAM 및 CPU 표시"
+
+msgid "Show avatars"
+msgstr "아바타 표시"
+
+msgid "Show colophon"
+msgstr "콜로폰 표시"
+
+msgid "Show cover"
+msgstr "표지 표시"
+
+msgid "Show date"
+msgstr "날짜 표시"
+
+msgid "Show message IDs"
+msgstr "메시지 ID 표시"
+
+msgid "Show more"
+msgstr "더 보기"
+
+msgid "Show on cards"
+msgstr "카드에 표시"
+
+msgid "Show reasoning"
+msgstr "추론 보여주기"
+
+msgid "Show timestamps"
+msgstr "타임스탬프 표시"
+
+msgid "Show token counts"
+msgstr "토큰 수 표시"
+
+msgid "Small"
+msgstr "작은"
+
+msgid "Solid"
+msgstr "솔리드"
+
+msgid "Sort"
+msgstr "정렬"
+
+msgid "Sort characters"
+msgstr "문자 정렬"
+
+msgid "Sort chats"
+msgstr "채팅 정렬"
+
+msgid "Space"
+msgstr "공간"
+
+msgid "Spanish"
+msgstr "스페인어"
+
+msgid "Speaker"
+msgstr "스피커"
+
+msgid "Speaker and time"
+msgstr "발표자와 시간"
+
+msgid "Speakers"
+msgstr "스피커"
+
+msgid "Spoilers"
+msgstr "스포일러"
+
+msgid "Square"
+msgstr "광장"
+
+msgid "Stable"
+msgstr "안정적"
+
+msgid "Start"
+msgstr "시작"
+
+msgid "Start Chat"
+msgstr "채팅 시작"
+
+msgid "Start a look from your current one"
+msgstr "현재 항목부터 살펴보기 시작"
+
+msgid "Start a theme from your current look"
+msgstr "현재 모습에서 테마 시작"
+
+msgid "Start new chat"
+msgstr "새 채팅 시작"
+
+msgid "Starting a new conversation. Tap Write to send a message!"
+msgstr "새로운 대화를 시작합니다. "
+
+msgid "Status"
+msgstr "쓰기를 눌러 메시지를 보내세요!"
+
+msgid "Sticky (messages)"
+msgstr "상태"
+
+msgid "Still"
+msgstr "끈적끈적한(메시지)"
+
+msgid "Stop"
+msgstr "아직도"
+
+msgid "Stop generating"
+msgstr "중지"
+
+msgid "Storage usage"
+msgstr "생성 중지"
+
+msgid "Stream error: "
+msgstr "스토리지 사용량"
+
+msgid "Stream idle timeout"
+msgstr "스트림 오류: "
+
+msgid "Stream refresh"
+msgstr "스트림 유휴 시간 초과"
+
+msgid "Stream update interval"
+msgstr "스트림 새로고침"
+
+msgid "Stream update interval (ms)"
+msgstr "스트림 업데이트 간격"
+
+msgid "Streaming"
+msgstr "스트림 업데이트 간격(ms)"
+
+msgid "Strip think tags into the collapsible reasoning block"
+msgstr "스트리밍"
+
+msgid "Structure"
+msgstr "접을 수 있는 추론 블록으로 생각 태그를 제거합니다."
+
+msgid "Style"
+msgstr "구조"
+
+msgid "Switch Profile"
+msgstr "스타일"
+
+msgid "Sync curl"
+msgstr "프로필 전환"
+
+msgid "Sync socket"
+msgstr "동기화 컬"
+
+msgid "System"
+msgstr "동기화 소켓"
+
+msgid "System Note"
+msgstr "시스템"
+
+msgid "System default"
+msgstr "시스템 노트"
+
+msgid "System messages"
+msgstr "시스템 기본값"
+
+msgid "Table borders"
+msgstr "시스템 메시지"
+
+msgid "Table of contents"
+msgstr "목차"
+
+msgid "Tags"
+msgstr "태그"
+
+msgid "Tall"
+msgstr "키가 큰"
+
+msgid "Test"
+msgstr "테스트"
+
+msgid "Test HTML"
+msgstr "HTML 테스트"
+
+msgid "Testing connection..."
+msgstr "연결 테스트 중..."
+
+msgid "Text"
+msgstr "텍스트"
+
+msgid "Text labels"
+msgstr "텍스트 라벨"
+
+msgid "The book look goes back to the default preset. Labels are kept."
+msgstr "책 모양이 기본 사전 설정으로 돌아갑니다. "
+
+msgid "Theme"
+msgstr "라벨은 보관됩니다."
+
+msgid "Theme actions…"
+msgstr "테마"
+
+msgid "Theme exported to "
+msgstr "테마 작업…"
+
+msgid "Theme for this chat"
+msgstr "테마를 다음으로 내보냈습니다. "
+
+msgid "Theme imported!"
+msgstr "이 채팅의 테마"
+
+msgid "Theme name"
+msgstr "테마를 가져왔습니다!"
+
+msgid "Theme not found."
+msgstr "테마 이름"
+
+msgid "Themes"
+msgstr "테마를 찾을 수 없습니다."
+
+msgid "Themes…"
+msgstr "테마"
+
+msgid "Thinking…"
+msgstr "테마…"
+
+msgid "This profile's connection no longer exists."
+msgstr "생각하다…"
+
+msgid "Time"
+msgstr "이 프로필의 연결은 더 이상 존재하지 않습니다."
+
+msgid "Tokens & creator"
+msgstr "시간"
+
+msgid "Trim incomplete sentences"
+msgstr "토큰 및 생성자"
+
+msgid "True"
+msgstr "불완전한 문장 다듬기"
+
+msgid "Turning it off hides this category and the CSS overlay."
+msgstr "참"
+
+msgid "Type your message..."
+msgstr "이 기능을 끄면 이 카테고리와 CSS 오버레이가 숨겨집니다."
+
+msgid "Unhide"
+msgstr "메시지를 입력하세요..."
+
+msgid "Unknown"
+msgstr "숨기기 해제"
+
+msgid "Unknown character"
+msgstr "알 수 없음"
+
+msgid "Unknown error"
+msgstr "알 수 없는 문자"
+
+msgid "Unset default"
+msgstr "알 수 없는 오류"
+
+msgid "Unsupported chat file. Expected a SillyTavern JSONL chat."
+msgstr "기본값 설정 해제"
+
+msgid "Unsupported file type. Please use .png, .json or .jsonl"
+msgstr "지원되지 않는 채팅 파일입니다. "
+
+msgid "Untitled"
+msgstr "SillyTavern JSONL 채팅이 예상됩니다."
+
+msgid "Up to date"
+msgstr "지원되지 않는 파일 형식입니다. "
+
+msgid "Update available"
+msgstr ".png, .json 또는 .jsonl을 사용하세요."
+
+msgid "Update channel"
+msgstr "제목 없음"
+
+msgid "Update installed"
+msgstr "최신"
+
+msgid "Update now"
+msgstr "업데이트 가능"
+
+msgid "Updates"
+msgstr "채널 업데이트"
+
+msgid "User messages"
+msgstr "사용자 메시지"
+
+msgid "View"
+msgstr "보기"
+
+msgid "View Card"
+msgstr "카드 보기"
+
+msgid "View Full"
+msgstr "전체 보기"
+
+msgid "Visible in the chat, hidden from the AI"
+msgstr "채팅에는 표시되고 AI에는 숨겨집니다."
+
+msgid "Welcome"
+msgstr "환영합니다"
+
+msgid "What's new"
+msgstr "새로운 소식"
+
+msgid "Wide"
+msgstr "와이드"
+
+msgid "Write"
+msgstr "쓰기"
+
+msgid "Write as "
+msgstr "다음과 같이 쓰세요 "
+
+msgid "Write next message"
+msgstr "다음 메시지 작성"
+
+msgid "Write the demo page into themes/pages/ (tap again to reset)"
+msgstr "테마/페이지/에 데모 페이지를 작성합니다(재설정하려면 다시 탭하세요)."
+
+msgid "You"
+msgstr "당신"
+
+msgid "You are in Debug Mode!"
+msgstr "디버그 모드에 있습니다!"
+
+msgid "Your looks"
+msgstr "당신의 외모"
+
+msgid "Your themes"
+msgstr "당신의 테마"
+
+msgid "[Image: %s]"
+msgstr "[이미지: %s]"
+
+msgid "active"
+msgstr "활성"
+
+msgid "assistant"
+msgstr "조수"
+
+msgid "both"
+msgstr "둘 다"
+
+msgid "characters"
+msgstr "문자"
+
+msgid "constant"
+msgstr "상수"
+
+msgid "disabled"
+msgstr "장애인"
+
+msgid "display"
+msgstr "디스플레이"
+
+msgid "e.g. Noto"
+msgstr "예를 들어 "
+
+msgid "e.g. p { margin: 0 0 4px 0; }"
+msgstr "노토"
+
+msgid "entries"
+msgstr "예를 들어 "
+
+msgid "files"
+msgstr "p { 여백: 0 0 4px 0; "
+
+msgid "greetings"
+msgstr "}"
+
+msgid "html_sandbox.html already exists"
+msgstr "항목"
+
+msgid "html_sandbox.html created in themes/pages/"
+msgstr "파일"
+
+msgid "html_sandbox.html reset (backup kept)"
+msgstr "인사"
+
+msgid "marker (dynamic content)"
+msgstr "html_sandbox.html이 이미 존재합니다."
+
+msgid "prompt"
+msgstr "theme/pages/에 생성된 html_sandbox.html"
+
+msgid "prompts"
+msgstr "html_sandbox.html 재설정(백업 보관)"
+
+msgid "system"
+msgstr "마커(동적 콘텐츠)"
+
+msgid "this chat"
+msgstr "프롬프트"
+
+msgid "to"
+msgstr "프롬프트"
+
+msgid "tok"
+msgstr "시스템"
+
+msgid "user"
+msgstr "이 채팅"
+
+msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
+msgstr "계속 새로운 것에 도전하다 보면 분명 ‘어딘가’에 도달하게 될 테니까, ‘아무 데도 가지 못할’까 봐 두려워하지 않아도 돼!"

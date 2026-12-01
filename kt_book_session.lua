@@ -91,6 +91,7 @@ local function read_meta(chat_path)
     return {
         chat_name = meta.chat_name,
         created_at = meta.created_at,
+        character_path = meta.character_path,
     }
 end
 
@@ -122,11 +123,27 @@ local function collect()
     local meta = read_meta(state.chat_path)
     state.meta = meta
     local theme = Session.theme()
+    -- Speaker images for the cover/avatars: the card PNG of the chat's
+    -- character and the active persona's avatar.
+    local character_image = nil
+    if st and st.current_chat_path == state.chat_path then
+        character_image = st.current_character_file
+    end
+    if not character_image then
+        character_image = meta.character_path
+    end
+    local persona_image = nil
+    if app and app._active_persona_avatar then
+        local ok_img, pimg = pcall(app._active_persona_avatar, app)
+        if ok_img then persona_image = pimg end
+    end
     return {
         messages = messages,
         chat_name = meta.chat_name or character_name,
         character_name = character_name,
         persona_name = persona_name,
+        character_image = character_image,
+        persona_image = persona_image,
         created_at = meta.created_at,
         theme = theme,
         labels = theme.labels,
@@ -470,11 +487,19 @@ function Session.open(app, chat_path)
     -- were wiped).
     state.app = app
     local theme = Session.theme()
+    local persona_image = nil
+    if app and app._active_persona_avatar then
+        local ok_img, pimg = pcall(app._active_persona_avatar, app)
+        if ok_img then persona_image = pimg end
+    end
     local data = {
         messages = messages,
         chat_name = meta.chat_name,
         character_name = st and st.current_character,
         persona_name = persona_name,
+        character_image = (st and st.current_chat_path == chat_path)
+            and st.current_character_file or meta.character_path,
+        persona_image = persona_image,
         created_at = meta.created_at,
         theme = theme,
         labels = theme.labels,
@@ -759,24 +784,71 @@ function Session.open_in_list()
     Session.close()
 end
 
-function Session.close()
-    local ui = state.ui
-    local ReaderUI = require("apps/reader/readerui")
-    if ui and ReaderUI.instance == ui then
-        ui:onClose()
-        -- onCloseWidget -> teardown normally; guard against a reader that
-        -- refuses to close (or an already-closed instance).
-        if state.active then
-            Session.teardown(ui)
-        end
-    else
-        Session.teardown()
+-- Guarantee KOReader always has a window (the rakuyomi rule: "koreader
+-- really does not like when there's no ReaderUI nor FileManager"). An empty
+-- UIManager window stack makes the main loop quit KOReader with code 0, and
+-- the Kindle's koreader.sh only restarts on 85 - the frozen e-ink screen.
+-- A live-but-torn-down FileManager instance is reinit'd and re-shown;
+-- otherwise a fresh one is created.
+function Session.ensure_home_screen()
+    local UIManager = require("ui/uimanager")
+    if UIManager.getNthTopWidget and UIManager:getNthTopWidget(1) ~= nil then
+        return false
     end
+    local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
+    if not ok_fm or type(FileManager) ~= "table" then return false end
+    local shown = pcall(function()
+        if FileManager.instance then
+            FileManager.instance:reinit()
+            local on_stack = false
+            for _wi, w in ipairs(UIManager._window_stack or {}) do
+                if w.widget == FileManager.instance then on_stack = true break end
+            end
+            if not on_stack then
+                UIManager:show(FileManager.instance)
+            end
+        else
+            FileManager:showFiles()
+        end
+    end)
+    return shown
+end
+
+function Session.close()
+    -- NEVER close the ReaderUI synchronously from inside its own event
+    -- chain ("Close book" runs inside the reader's menu handler): a
+    -- reentrant UIManager:close wedges the stack on the Kindle. Defer to
+    -- the next tick so every handler finishes first (rakuyomi pattern).
+    -- The token invalidates the tick when the session was already torn
+    -- down meanwhile (e.g. Session.open replacing the book).
+    local UIManager = require("ui/uimanager")
+    local token = (state.close_token or 0) + 1
+    state.close_token = token
+    local ui = state.ui
+    UIManager:nextTick(function()
+        if token ~= state.close_token then return end
+        local ReaderUI = require("apps/reader/readerui")
+        if ui and ReaderUI.instance == ui then
+            ui:onClose()
+            -- onCloseWidget -> teardown normally; guard against a reader that
+            -- refuses to close (or an already-closed instance).
+            if state.active then
+                Session.teardown(ui)
+            end
+        else
+            Session.teardown()
+        end
+        -- Whatever closed the reader, the device must never keep an empty
+        -- window stack (see ensure_home_screen).
+        Session.ensure_home_screen()
+    end)
 end
 
 function Session.teardown(ui)
     if ui and state.ui and ui ~= state.ui then return end
     if not state.active and not state.ui then return end
+    -- Invalidate a pending deferred close (Session.close) from before.
+    state.close_token = (state.close_token or 0) + 1
 
     local app = state.app
     local chat_path = state.chat_path

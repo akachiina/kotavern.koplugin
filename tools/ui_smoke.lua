@@ -1573,15 +1573,17 @@ do
         "update: entry tag of a broken entry")
 
     local commits = {
-        { sha = "cccccccccccccccc", commit = { message = "third\n\nbody", author = { date = "2026-11-20T10:00:00Z" } } },
+        { sha = "cccccccccccccccc", commit = { message = "third\n\nbody line", author = { name = "Dev", date = "2026-11-20T10:00:00Z" } } },
         { sha = "bbbbbbbbbbbbbbbb", commit = { message = "second", author = { date = "2026-11-19T10:00:00Z" } } },
         { sha = "aaaaaaaaaaaaaaa", commit = { message = "first", author = { date = "2026-11-18T10:00:00Z" } } },
     }
     local notes = Update.commit_notes(commits, "bbbbbbbb")
     ok(notes.items and #notes.items == 1 and notes.items[1].sha == "ccccccc",
         "update: commit notes stop at the installed commit")
-    ok(notes.items[1].message == "third" and notes.items[1].date == "2026-11-20T10:00:00Z",
-        "update: commit note carries the first line and the date")
+    ok(notes.items[1].message == "third\n\nbody line"
+        and notes.items[1].author == "Dev"
+        and notes.items[1].date == "2026-11-20T10:00:00Z",
+        "update: commit note carries the FULL message, the author and the date")
     ok(notes.truncated == false, "update: commit notes are not truncated when the anchor is found")
     local all = Update.commit_notes(commits, "")
     ok(#all.items == 3 and all.truncated == false,

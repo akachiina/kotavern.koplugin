@@ -1,0 +1,2168 @@
+# KOTavern Chinese (Simplified) translation.
+# Copyright (C) 2026 KOTavern contributors.
+# Content-Type: text/plain; charset=UTF-8
+# Language: zh_CN
+# NOTE: msgid order matches the sorted extraction in tools (do not reorder).
+
+msgid "%s %s %s"
+msgstr "%s %s %s"
+
+msgid "(copy)"
+msgstr "（副本）"
+
+msgid "(default)"
+msgstr "（默认）"
+
+msgid "(empty)"
+msgstr "（空）"
+
+msgid "(no keys)"
+msgstr "（没有钥匙）"
+
+msgid "0 follows the base font size"
+msgstr "0 遵循基本字体大小"
+
+msgid "1 entry"
+msgstr "1 条记录"
+
+msgid "1 greeting"
+msgstr "1 条问候语"
+
+msgid "@ depth"
+msgstr "@深度"
+
+msgid "AI messages"
+msgstr "人工智能消息"
+
+msgid "AND all secondary"
+msgstr "以及所有次要的"
+
+msgid "AND any secondary"
+msgstr "以及任何中学"
+
+msgid "API Connections"
+msgstr "API 连接"
+
+msgid "API Error: "
+msgstr "API错误： "
+
+msgid "API connection"
+msgstr "API连接"
+
+msgid "About / version"
+msgstr "关于/版本"
+
+msgid "Actions"
+msgstr "行动"
+
+msgid "Actions link per message"
+msgstr "每条消息的操作链接"
+
+msgid "Activate (this chat)"
+msgstr "激活（此聊天）"
+
+msgid "Add"
+msgstr "添加"
+
+msgid "Add System Note"
+msgstr "添加系统备注"
+
+msgid "Add at least one key (or mark as constant)."
+msgstr "添加至少一个键（或标记为常量）。"
+
+msgid "Add to Favorites"
+msgstr "添加到收藏夹"
+
+msgid "Advanced"
+msgstr "高级"
+
+msgid "After character"
+msgstr "字符后"
+
+msgid "Airy"
+msgstr "艾里"
+
+msgid "All"
+msgstr "全部"
+
+msgid "Already generating. Stop the current response first."
+msgstr "已经生成了。"
+
+msgid "Already using this folder."
+msgstr "首先停止当前的响应。"
+
+msgid "Alternate Greetings"
+msgstr "已经在使用该文件夹。"
+
+msgid "Always (no limit)"
+msgstr "备用问候语"
+
+msgid "Always visible"
+msgstr "总是（无限制）"
+
+msgid "Appearance"
+msgstr "始终可见"
+
+msgid "Applies to the List mode only"
+msgstr "外观"
+
+msgid "Apply"
+msgstr "仅适用于列表模式"
+
+msgid "Apply to"
+msgstr "申请"
+
+msgid "Apply to this chat"
+msgstr "适用于"
+
+msgid "Assistant"
+msgstr "申请此聊天"
+
+msgid "Author's Note"
+msgstr "助理"
+
+msgid "Auto-continue"
+msgstr "作者注"
+
+msgid "Auto-continue target"
+msgstr "自动继续目标"
+
+msgid "Auto-continue target (tokens)"
+msgstr "自动继续目标（令牌）"
+
+msgid "Avatar shape"
+msgstr "头像形状"
+
+msgid "Avatar side"
+msgstr "头像侧面"
+
+msgid "Avatar size"
+msgstr "头像尺寸"
+
+msgid "Avatars"
+msgstr "头像"
+
+msgid "Background (curl)"
+msgstr "背景（卷曲）"
+
+msgid "Backup complete"
+msgstr "备份完成"
+
+msgid "Before character"
+msgstr "字符前"
+
+msgid "Before scenario"
+msgstr "场景之前"
+
+msgid "Behavior"
+msgstr "行为"
+
+msgid "Blank = built-in default"
+msgstr "空白 = 内置默认值"
+
+msgid "Bold"
+msgstr "大胆"
+
+msgid "Book"
+msgstr "预订"
+
+msgid "Book actions"
+msgstr "预订行动"
+
+msgid "Book appearance"
+msgstr "书籍外观"
+
+msgid "Book font"
+msgstr "书籍字体"
+
+msgid "Book look"
+msgstr "书看"
+
+msgid "Book preset"
+msgstr "书籍预设"
+
+msgid "Border"
+msgstr "边框"
+
+msgid "Both"
+msgstr "两者都"
+
+msgid "Boxed"
+msgstr "盒装"
+
+msgid "Branch created: "
+msgstr "创建分支： "
+
+msgid "Branch from here"
+msgstr "分支从这里开始"
+
+msgid "Bubble radius"
+msgstr "气泡半径"
+
+msgid "Bubbles"
+msgstr "气泡"
+
+msgid "Built-in looks"
+msgstr "内置外观"
+
+msgid "Built-in themes"
+msgstr "内置主题"
+
+msgid "CSS appended to the chat stylesheet (ST custom_css)"
+msgstr "附加到聊天样式表的 CSS (ST custom_css)"
+
+msgid "Calm"
+msgstr "冷静"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Caption band"
+msgstr "字幕带"
+
+msgid "Card exported to "
+msgstr "卡导出至 "
+
+msgid "Card first message: "
+msgstr "卡第一条消息： "
+
+msgid "Card height"
+msgstr "卡牌高度"
+
+msgid "Case sensitive"
+msgstr "区分大小写"
+
+msgid "Chain a Continue when the reply hits the token limit"
+msgstr "当回复达到令牌限制时链接继续"
+
+msgid "Change API Connection"
+msgstr "更改API连接"
+
+msgid "Character"
+msgstr "性格"
+
+msgid "Character card saved!"
+msgstr "人物卡已保存！"
+
+msgid "Character deleted."
+msgstr "角色已删除。"
+
+msgid "Character duplicated!"
+msgstr "人物重复！"
+
+msgid "Character imported!"
+msgstr "角色导入！"
+
+msgid "Character name"
+msgstr "角色名称"
+
+msgid "Chat"
+msgstr "聊天"
+
+msgid "Chat Name"
+msgstr "聊天名称"
+
+msgid "Chat Options"
+msgstr "聊天选项"
+
+msgid "Chat exported to "
+msgstr "聊天导出到 "
+
+msgid "Chat font"
+msgstr "聊天字体"
+
+msgid "Chat font size"
+msgstr "聊天字体大小"
+
+msgid "Chat footer"
+msgstr "聊天页脚"
+
+msgid "Chat imported!"
+msgstr "聊天记录已导入！"
+
+msgid "Chat mode"
+msgstr "聊天模式"
+
+msgid "Chat name"
+msgstr "聊天名称"
+
+msgid "Chat not fully configured."
+msgstr "聊天未完全配置。"
+
+msgid "Chat style"
+msgstr "聊天风格"
+
+msgid "Chat surface"
+msgstr "聊天面"
+
+msgid "Chat theme"
+msgstr "聊天主题"
+
+msgid "Chat themes"
+msgstr "聊天主题"
+
+msgid "Chat width"
+msgstr "聊天宽度"
+
+msgid "Chat, character or message"
+msgstr "聊天、角色或消息"
+
+msgid "Chats"
+msgstr "聊天记录"
+
+msgid "Check for updates"
+msgstr "检查更新"
+
+msgid "Check for updates automatically"
+msgstr "自动检查更新"
+
+msgid "Checking for updates…"
+msgstr "正在检查更新..."
+
+msgid "Chinese (Simplified)"
+msgstr "中文（简体）"
+
+msgid "Choose provider"
+msgstr "选择提供商"
+
+msgid "Clear"
+msgstr "清除"
+
+msgid "Clear Note"
+msgstr "清除注释"
+
+msgid "Clock, battery and message count above the composer"
+msgstr "作曲家上方的时钟、电池和消息计数"
+
+msgid "Close book"
+msgstr "合上书本"
+
+msgid "Code blocks"
+msgstr "代码块"
+
+msgid "Collapse newlines"
+msgstr "折叠换行符"
+
+msgid "Colophon"
+msgstr "版画"
+
+msgid "Colors"
+msgstr "颜色"
+
+msgid "Columns"
+msgstr "专栏"
+
+msgid "Comma separated"
+msgstr "逗号分隔"
+
+msgid "Comment"
+msgstr "评论"
+
+msgid "Commit"
+msgstr "Commit"
+
+msgid "Commits"
+msgstr "提交"
+
+msgid "Compact"
+msgstr "紧凑型"
+
+msgid "Confirm"
+msgstr "确认"
+
+msgid "Connection"
+msgstr "连接方式"
+
+msgid "Connection working!"
+msgstr "连接工作！"
+
+msgid "Constant (always on)"
+msgstr "恒定（始终开启）"
+
+msgid "Content"
+msgstr "内容"
+
+msgid "Context template prompts"
+msgstr "上下文模板提示"
+
+msgid "Continue"
+msgstr "继续"
+
+msgid "Continue Nudge Prompt"
+msgstr "继续微移提示"
+
+msgid "Continue last reply"
+msgstr "继续上次回复"
+
+msgid "Cooldown (messages)"
+msgstr "冷却时间（消息）"
+
+msgid "Copied!"
+msgstr "复制了！"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Could not copy the font file."
+msgstr "无法复制字体文件。"
+
+msgid "Could not create the book file."
+msgstr "无法创建图书文件。"
+
+msgid "Could not list models: "
+msgstr "无法列出型号： "
+
+msgid "Could not load chat."
+msgstr "无法加载聊天。"
+
+msgid "Could not load the image."
+msgstr "无法加载图像。"
+
+msgid "Could not load this chat."
+msgstr "无法加载此聊天记录。"
+
+msgid "Could not open file."
+msgstr "无法打开文件。"
+
+msgid "Could not parse character card."
+msgstr "无法解析字符卡。"
+
+msgid "Could not parse the lorebook file."
+msgstr "无法解析 lorebook 文件。"
+
+msgid "Could not read the image."
+msgstr "无法读取图像。"
+
+msgid "Could not read this character card."
+msgstr "无法读取此角色卡。"
+
+msgid "Could not save the image."
+msgstr "无法保存图像。"
+
+msgid "Could not save the lorebook."
+msgstr "无法保存传说书。"
+
+msgid "Could not save the screenshot"
+msgstr "无法保存屏幕截图"
+
+msgid "Could not update the book."
+msgstr "无法更新这本书。"
+
+msgid "Could not write html_sandbox.html"
+msgstr "无法写入 html_sandbox.html"
+
+msgid "Cover"
+msgstr "封面"
+
+msgid "Cover image"
+msgstr "封面图片"
+
+msgid "Cover title"
+msgstr "封面标题"
+
+msgid "Covers"
+msgstr "封面"
+
+msgid "Create"
+msgstr "创建"
+
+msgid "Create one from the look you already like"
+msgstr "根据您已经喜欢的外观创建一个"
+
+msgid "Creator Notes"
+msgstr "创作者笔记"
+
+msgid "Current look"
+msgstr "目前的外观"
+
+msgid "Custom"
+msgstr "定制"
+
+msgid "Custom CSS"
+msgstr "自定义CSS"
+
+msgid "Danger zone"
+msgstr "危险区域"
+
+msgid "Dashboard"
+msgstr "仪表板"
+
+msgid "Data"
+msgstr "数据"
+
+msgid "Data folder"
+msgstr "数据文件夹"
+
+msgid "Deactivate (this chat)"
+msgstr "停用（此聊天）"
+
+msgid "Debug"
+msgstr "调试"
+
+msgid "Debug Mode"
+msgstr "调试模式"
+
+msgid "Debug Mode activated"
+msgstr "调试模式已激活"
+
+msgid "Debug Mode active - experimental features enabled."
+msgstr "调试模式处于活动状态 - 启用实验功能。"
+
+msgid "Debug Mode disabled"
+msgstr "调试模式已禁用"
+
+msgid "Default"
+msgstr "默认"
+
+msgid "Default (not sent)"
+msgstr "默认（未发送）"
+
+msgid "Default for every chat"
+msgstr "每次聊天的默认值"
+
+msgid "Default look"
+msgstr "默认外观"
+
+msgid "Default theme"
+msgstr "默认主题"
+
+msgid "Default view"
+msgstr "默认视图"
+
+msgid "Delay (messages)"
+msgstr "延迟（消息）"
+
+msgid "Delay until recursion"
+msgstr "延迟直到递归"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete "
+msgstr "删除 "
+
+msgid "Delete Chat"
+msgstr "删除聊天记录"
+
+msgid "Delete Profile"
+msgstr "删除个人资料"
+
+msgid "Delete character"
+msgstr "删除字符"
+
+msgid "Delete chat"
+msgstr "删除聊天记录"
+
+msgid "Delete connection"
+msgstr "删除连接"
+
+msgid "Delete from here"
+msgstr "从这里删除"
+
+msgid "Delete greeting"
+msgstr "删除问候语"
+
+msgid "Delete lorebook"
+msgstr "删除传说书"
+
+msgid "Delete persona"
+msgstr "删除角色"
+
+msgid "Delete preset"
+msgstr "删除预设"
+
+msgid "Delete script"
+msgstr "删除脚本"
+
+msgid "Delete theme"
+msgstr "删除主题"
+
+msgid "Delete this character and all its chats?"
+msgstr "删除该角色及其所有聊天记录？"
+
+msgid "Delete this chat permanently?"
+msgstr "永久删除此聊天记录吗？"
+
+msgid "Delete this greeting?"
+msgstr "删除这条问候语吗？"
+
+msgid "Delete this message and all after it?"
+msgstr "删除此消息及其之后的所有内容？"
+
+msgid "Delete this message?"
+msgstr "删除这条消息吗？"
+
+msgid "Delete this persona permanently?"
+msgstr "永久删除此角色？"
+
+msgid "Delete this preset permanently?"
+msgstr "永久删除该预设吗？"
+
+msgid "Delete this regex script?"
+msgstr "删除这个正则表达式脚本吗？"
+
+msgid "Delete this theme permanently?"
+msgstr "永久删除这个主题吗？"
+
+msgid "Depth"
+msgstr "深度"
+
+msgid "Description"
+msgstr "描述"
+
+msgid "Description (sent as context to AI)"
+msgstr "描述（作为上下文发送给 AI）"
+
+msgid "Developed by akachiina · GitHub"
+msgstr "由 akachiina 开发 · GitHub"
+
+msgid "Dimmed"
+msgstr "变暗"
+
+msgid "Disabled"
+msgstr "残疾人"
+
+msgid "Display only"
+msgstr "仅显示"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "Download & install"
+msgstr "下载并安装"
+
+msgid "Downloading update…"
+msgstr "正在下载更新..."
+
+msgid "Drop cap"
+msgstr "首字下沉"
+
+msgid "Duplicate"
+msgstr "重复"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "Edit & send"
+msgstr "编辑并发送"
+
+msgid "Edit Card"
+msgstr "编辑卡"
+
+msgid "Edit Character"
+msgstr "编辑角色"
+
+msgid "Edit Connection"
+msgstr "编辑连接"
+
+msgid "Edit Entry"
+msgstr "编辑条目"
+
+msgid "Edit Greeting"
+msgstr "编辑问候语"
+
+msgid "Edit Note"
+msgstr "编辑备注"
+
+msgid "Edit Persona"
+msgstr "编辑角色"
+
+msgid "Edit Preset"
+msgstr "编辑预设"
+
+msgid "Edit Prompt"
+msgstr "编辑提示"
+
+msgid "Edit Quick Reply"
+msgstr "编辑快速回复"
+
+msgid "Edit Script"
+msgstr "编辑脚本"
+
+msgid "Edit Tags"
+msgstr "编辑标签"
+
+msgid "Edit message"
+msgstr "编辑留言"
+
+msgid "Edit the message"
+msgstr "编辑消息"
+
+msgid "Edit your message"
+msgstr "编辑您的消息"
+
+msgid "Edit your message, then Send"
+msgstr "编辑您的消息，然后发送"
+
+msgid "Emoji size"
+msgstr "表情符号大小"
+
+msgid "Empty to disable"
+msgstr "为空则禁用"
+
+msgid "End of chat"
+msgstr "聊天结束"
+
+msgid "English"
+msgstr "英语"
+
+msgid "Enter a name for this chat"
+msgstr "输入此聊天的名称"
+
+msgid "Enter chat name"
+msgstr "输入聊天名称"
+
+msgid "Entry"
+msgstr "参赛作品"
+
+msgid "Error"
+msgstr "错误"
+
+msgid "Every N user messages"
+msgstr "每 N 个用户消息"
+
+msgid "Every renamed text goes back to its default."
+msgstr "每个重命名的文本都会恢复为默认值。"
+
+msgid "Exclude from recursion"
+msgstr "从递归中排除"
+
+msgid "Experimental"
+msgstr "实验性的"
+
+msgid "Export Card"
+msgstr "出口卡"
+
+msgid "Export Chat"
+msgstr "导出聊天记录"
+
+msgid "Export JSON"
+msgstr "导出 JSON"
+
+msgid "Export PNG"
+msgstr "导出 PNG"
+
+msgid "Export TXT"
+msgstr "导出TXT"
+
+msgid "Export backup"
+msgstr "导出备份"
+
+msgid "Export failed."
+msgstr "导出失败。"
+
+msgid "Export failed: "
+msgstr "导出失败： "
+
+msgid "Export failed: could not write file"
+msgstr "导出失败：无法写入文件"
+
+msgid "Export failed: encode error"
+msgstr "导出失败：编码错误"
+
+msgid "Export theme"
+msgstr "导出主题"
+
+msgid "Exporting backup…"
+msgstr "正在导出备份..."
+
+msgid "Failed to duplicate: "
+msgstr "复制失败： "
+
+msgid "Failed to save: "
+msgstr "保存失败： "
+
+msgid "Failed to start streaming."
+msgstr "无法开始串流。"
+
+msgid "Failed: "
+msgstr "失败： "
+
+msgid "False"
+msgstr "错误"
+
+msgid "Favorite star"
+msgstr "最喜欢的明星"
+
+msgid "Favorites"
+msgstr "收藏夹"
+
+msgid "Favorites first"
+msgstr "收藏优先"
+
+msgid "Fill the API URL first, then search models."
+msgstr "先填写API URL，然后搜索模型。"
+
+msgid "Filter"
+msgstr "过滤器"
+
+msgid "Filter characters"
+msgstr "过滤字符"
+
+msgid "Filter models"
+msgstr "过滤器型号"
+
+msgid "Find (Lua pattern)"
+msgstr "查找（Lua模式）"
+
+msgid "First Message"
+msgstr "第一条消息"
+
+msgid "First message for a new chat"
+msgstr "新聊天的第一条消息"
+
+msgid "Flat"
+msgstr "平"
+
+msgid "Follow base size"
+msgstr "遵循底座尺寸"
+
+msgid "Follow system"
+msgstr "关注系统"
+
+msgid "Follow the default"
+msgstr "遵循默认即可"
+
+msgid "Follow the reader"
+msgstr "跟随读者"
+
+msgid "Font installed"
+msgstr "字体已安装"
+
+msgid "Font size"
+msgstr "字体大小"
+
+msgid "Font weight"
+msgstr "字体粗细"
+
+msgid "For every chat"
+msgstr "对于每一次聊天"
+
+msgid "French"
+msgstr "法语"
+
+msgid "From this character card"
+msgstr "从这张人物卡来看"
+
+msgid "Full"
+msgstr "满"
+
+msgid "Full settings"
+msgstr "完整设置"
+
+msgid "Generating…"
+msgstr "生成…"
+
+msgid "Generation prompts"
+msgstr "生成提示"
+
+msgid "Generation timer"
+msgstr "生成定时器"
+
+msgid "German"
+msgstr "德语"
+
+msgid "Give the lorebook a name first."
+msgstr "首先给传说书起个名字。"
+
+msgid "Go to last message"
+msgstr "转到最后一条消息"
+
+msgid "Go to the end"
+msgstr "走到最后"
+
+msgid "Go to the end link"
+msgstr "转到最后链接"
+
+msgid "Greeting"
+msgstr "问候语"
+
+msgid "Greeting for a new chat"
+msgstr "迎接新的聊天"
+
+msgid "Greeting must not be empty."
+msgstr "问候语不能为空。"
+
+msgid "Grid"
+msgstr "网格"
+
+msgid "HTML pagination"
+msgstr "HTML 分页"
+
+msgid "HTML problems:"
+msgstr "HTML 问题："
+
+msgid "HTML reloaded"
+msgstr "HTML 已重新加载"
+
+msgid "Hidden"
+msgstr "隐藏"
+
+msgid "Hide"
+msgstr "隐藏"
+
+msgid "Hide colophon"
+msgstr "隐藏版权页"
+
+msgid "Hide cover"
+msgstr "隐藏封面"
+
+msgid "Hide reasoning"
+msgstr "隐藏推理"
+
+msgid "History trimmed to fit the model's context window."
+msgstr "历史记录被修剪以适合模型的上下文窗口。"
+
+msgid "How often the screen repaints while streaming"
+msgstr "流式传输时屏幕重新绘制的频率"
+
+msgid "Hyphenation"
+msgstr "连字符"
+
+msgid "Image"
+msgstr "图片"
+
+msgid "Impersonate"
+msgstr "冒充"
+
+msgid "Import"
+msgstr "进口"
+
+msgid "Import & Activate"
+msgstr "导入并激活"
+
+msgid "Import Character Card"
+msgstr "导入角色卡"
+
+msgid "Import Chat"
+msgstr "导入聊天记录"
+
+msgid "Import backup"
+msgstr "导入备份"
+
+msgid "Import character"
+msgstr "导入字符"
+
+msgid "Import chat"
+msgstr "导入聊天记录"
+
+msgid "Import failed: "
+msgstr "导入失败： "
+
+msgid "Import failed: invalid theme file."
+msgstr "导入失败：主题文件无效。"
+
+msgid "Import into which character?"
+msgstr "导入到哪个角色？"
+
+msgid "Import theme"
+msgstr "导入主题"
+
+msgid "Import theme…"
+msgstr "导入主题..."
+
+msgid "Importing backup…"
+msgstr "正在导入备份..."
+
+msgid "In prompt"
+msgstr "在提示中"
+
+msgid "In the book"
+msgstr "书中"
+
+msgid "In-chat @ depth"
+msgstr "聊天中@深度"
+
+msgid "Indented"
+msgstr "缩进"
+
+msgid "Injected into the AI context"
+msgstr "注入人工智能环境"
+
+msgid "Inline images"
+msgstr "内嵌图像"
+
+msgid "Insert at depth"
+msgstr "深度插入"
+
+msgid "Insertion order"
+msgstr "广告订单"
+
+msgid "Install font…"
+msgstr "安装字体..."
+
+msgid "Install html_sandbox.html"
+msgstr "安装 html_sandbox.html"
+
+msgid "Installed"
+msgstr "已安装"
+
+msgid "Installed version"
+msgstr "安装版本"
+
+msgid "Interval"
+msgstr "间隔"
+
+msgid "Invalid backup file."
+msgstr "备份文件无效。"
+
+msgid "Invalid color"
+msgstr "颜色无效"
+
+msgid "Invalid folder."
+msgstr "无效的文件夹。"
+
+msgid "Inverted"
+msgstr "倒立的"
+
+msgid "Italian"
+msgstr "意大利语"
+
+msgid "Italics"
+msgstr "斜体"
+
+msgid "Japanese"
+msgstr "日语"
+
+msgid "Justify text"
+msgstr "对齐文本"
+
+msgid "KOTavern"
+msgstr "科塔文"
+
+msgid "KOTavern v"
+msgstr "科塔文 v"
+
+msgid "Keys (comma separated)"
+msgstr "键（逗号分隔）"
+
+msgid "Korean"
+msgstr "韩语"
+
+msgid "Label"
+msgstr "标签"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "Large"
+msgstr "大号"
+
+msgid "Leave empty to use the default"
+msgstr "留空以使用默认值"
+
+msgid "Left"
+msgstr "左"
+
+msgid "Light"
+msgstr "光"
+
+msgid "Line"
+msgstr "线"
+
+msgid "Line spacing"
+msgstr "行距"
+
+msgid "List"
+msgstr "列表"
+
+msgid "List (SillyTavern) or Book (native reader)"
+msgstr "列表（SillyTavern）或书籍（本地读者）"
+
+msgid "Live"
+msgstr "直播"
+
+msgid "Lorebook"
+msgstr "传说书"
+
+msgid "Lorebook active: "
+msgstr "传说书活跃： "
+
+msgid "Lorebook exported"
+msgstr "传说书已导出"
+
+msgid "Lorebook imported: "
+msgstr "传说书导入："
+
+msgid "Lorebook name"
+msgstr "传说书名称"
+
+msgid "Lorebook saved!"
+msgstr "传说书已保存！"
+
+msgid "Lorebooks"
+msgstr "传说书"
+
+msgid "Manage, duplicate, import"
+msgstr "管理、复制、导入"
+
+msgid "Margins"
+msgstr "边距"
+
+msgid "Masked"
+msgstr "蒙面"
+
+msgid "Match whole words"
+msgstr "匹配整个单词"
+
+msgid "Medium"
+msgstr "中等"
+
+msgid "Menus"
+msgstr "菜单"
+
+msgid "Merge same speaker"
+msgstr "合并相同的扬声器"
+
+msgid "Message"
+msgstr "留言"
+
+msgid "Message Actions"
+msgstr "消息操作"
+
+msgid "Message info"
+msgstr "留言信息"
+
+msgid "Message no longer exists."
+msgstr "消息不再存在。"
+
+msgid "Message titles"
+msgstr "消息标题"
+
+msgid "Messages"
+msgstr "留言"
+
+msgid "Minimal"
+msgstr "最小"
+
+msgid "Model"
+msgstr "型号"
+
+msgid "Model ID contains…"
+msgstr "型号 ID 包含..."
+
+msgid "Move Down"
+msgstr "下移"
+
+msgid "Move Up"
+msgstr "向上移动"
+
+msgid "Moving data…"
+msgstr "移动数据..."
+
+msgid "My book look"
+msgstr "我的书看"
+
+msgid "My theme"
+msgstr "我的主题"
+
+msgid "NOT all secondary"
+msgstr "不全是次要的"
+
+msgid "NOT any secondary"
+msgstr "不是任何次要的"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Name A-Z"
+msgstr "名称 A-Z"
+
+msgid "Name Z-A"
+msgstr "名称 Z-A"
+
+msgid "Name and API URL are required."
+msgstr "名称和 API URL 是必需的。"
+
+msgid "Name, creator or tag"
+msgstr "名称、创建者或标签"
+
+msgid "Narrow"
+msgstr "窄"
+
+msgid "Network"
+msgstr "网络"
+
+msgid "New Chat"
+msgstr "新聊天"
+
+msgid "New Connection"
+msgstr "新连接"
+
+msgid "New Entry"
+msgstr "新条目"
+
+msgid "New Greeting"
+msgstr "新的问候语"
+
+msgid "New Lorebook"
+msgstr "新传说书"
+
+msgid "New Persona"
+msgstr "新角色"
+
+msgid "New Preset"
+msgstr "新预设"
+
+msgid "New Prompt"
+msgstr "新提示"
+
+msgid "New Quick Reply"
+msgstr "新的快速回复"
+
+msgid "New Script"
+msgstr "新脚本"
+
+msgid "New connection"
+msgstr "新连接"
+
+msgid "New in %s"
+msgstr "%s 中的新内容"
+
+msgid "New name"
+msgstr "新名称"
+
+msgid "New persona"
+msgstr "新角色"
+
+msgid "New preset"
+msgstr "新预设"
+
+msgid "New script"
+msgstr "新剧本"
+
+msgid "New swipe"
+msgstr "新的滑动"
+
+msgid "New theme"
+msgstr "新主题"
+
+msgid "New theme…"
+msgstr "新主题..."
+
+msgid "Newest"
+msgstr "最新"
+
+msgid "Next"
+msgstr "下一页"
+
+msgid "Next swipe"
+msgstr "下一次滑动"
+
+msgid "No API connection configured."
+msgstr "未配置 API 连接。"
+
+msgid "No API connections available."
+msgstr "没有可用的 API 连接。"
+
+msgid "No API connections yet. Add one to start chatting!"
+msgstr "还没有 API 连接。"
+
+msgid "No active connection."
+msgstr "添加一个即可开始聊天！"
+
+msgid "No alternate greetings yet. Add alternatives to the first message for new chats."
+msgstr "无活动连接。"
+
+msgid "No characters match."
+msgstr "还没有替代的问候语。"
+
+msgid "No characters yet. Import a character card to start."
+msgstr "添加新聊天的第一条消息的替代选项。"
+
+msgid "No chats match your search."
+msgstr "没有字符匹配。"
+
+msgid "No chats yet. Open a character card on Home and start a chat."
+msgstr "还没有角色。"
+
+msgid "No entries in this card's lorebook."
+msgstr "导入角色卡即可开始。"
+
+msgid "No entries yet. Entries activate when their keywords match the conversation."
+msgstr "没有与您的搜索匹配的聊天记录。"
+
+msgid "No greeting"
+msgstr "还没有聊天记录。"
+
+msgid "No looks yet."
+msgstr "在主页上打开角色卡并开始聊天。"
+
+msgid "No lorebooks yet. Lorebooks inject context when keywords match the conversation."
+msgstr "这张卡的传说书中没有条目。"
+
+msgid "No messages yet."
+msgstr "还没有条目。"
+
+msgid "No model list. Use Search Model."
+msgstr "当关键字与对话匹配时，条目就会被激活。"
+
+msgid "No models match."
+msgstr "没有问候语"
+
+msgid "No other chats for this character. Use Chat Options → Start new chat to begin one."
+msgstr "还没有看。"
+
+msgid "No personas yet. Personas tell the AI who you are."
+msgstr "还没有传说书。"
+
+msgid "No presets yet. Presets hold generation parameters (temperature, tokens...)."
+msgstr "当关键字与对话匹配时，Lorebook 会注入上下文。"
+
+msgid "No profiles saved."
+msgstr "还没有消息。"
+
+msgid "No profiles yet - save one from this menu first."
+msgstr "没有型号列表。"
+
+msgid "No prompts in this preset."
+msgstr "使用搜索模型。"
+
+msgid "No quick replies. Manage them in Settings → Data."
+msgstr "没有匹配的型号。"
+
+msgid "No regex scripts. They find/replace text in AI output or prompts (Lua patterns)."
+msgstr "该角色没有其他聊天记录。"
+
+msgid "No release notes yet."
+msgstr "尚无发行说明。"
+
+msgid "None"
+msgstr "无"
+
+msgid "None (connection defaults)"
+msgstr "无（连接默认值）"
+
+msgid "Normal"
+msgstr "正常"
+
+msgid "Not configured"
+msgstr "未配置"
+
+msgid "Note position"
+msgstr "注意位置"
+
+msgid "Note role"
+msgstr "注意作用"
+
+msgid "Nothing is being generated."
+msgstr "什么也没有生成。"
+
+msgid "Nothing to edit."
+msgstr "没什么可编辑的。"
+
+msgid "Nothing to view."
+msgstr "没什么可看的。"
+
+msgid "Novel"
+msgstr "小说"
+
+msgid "Number"
+msgstr "数量"
+
+msgid "OK"
+msgstr "好的"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Oldest"
+msgstr "最古老的"
+
+msgid "Only the newest commits are shown."
+msgstr "仅显示最新的提交。"
+
+msgid "Only when favorite"
+msgstr "只有在最喜欢的时候"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Open a chat first to activate a lorebook."
+msgstr "首先打开聊天来激活传说书。"
+
+msgid "Open in browser"
+msgstr "在浏览器中打开"
+
+msgid "Open in list view"
+msgstr "在列表视图中打开"
+
+msgid "Operation failed: "
+msgstr "操作失败： "
+
+msgid "Options"
+msgstr "选项"
+
+msgid "Ornament"
+msgstr "饰品"
+
+msgid "Outline user bubbles"
+msgstr "概述用户气泡"
+
+msgid "Page"
+msgstr "页面"
+
+msgid "Page break per message"
+msgstr "每条消息的分页符"
+
+msgid "Page-turn scroll for the HTML sandbox"
+msgstr "HTML 沙箱的翻页滚动"
+
+msgid "Panel"
+msgstr "面板"
+
+msgid "Paragraph spacing"
+msgstr "段落间距"
+
+msgid "Past Chats"
+msgstr "过去的聊天记录"
+
+msgid "Persona"
+msgstr "人格面具"
+
+msgid "Personality"
+msgstr "个性"
+
+msgid "Personas"
+msgstr "角色"
+
+msgid "Placeholder"
+msgstr "占位符"
+
+msgid "Placeholder sent if you submit an empty message (ST send_if_empty)"
+msgstr "如果您提交空消息，则发送占位符 (ST send_if_empty)"
+
+msgid "Placement"
+msgstr "安置"
+
+msgid "Plain"
+msgstr "平原"
+
+msgid "Please give the persona a name."
+msgstr "请给角色起一个名字。"
+
+msgid "Please give the preset a name."
+msgstr "请为预设命名。"
+
+msgid "Please select a .json preset file."
+msgstr "请选择 .json 预设文件。"
+
+msgid "Please select a .json theme file."
+msgstr "请选择 .json 主题文件。"
+
+msgid "Please select a .jsonl chat file."
+msgstr "请选择 .jsonl 聊天文件。"
+
+msgid "Please select a .ttf or .otf font file."
+msgstr "请选择 .ttf 或 .otf 字体文件。"
+
+msgid "Please select an image file (.png, .jpg, .webp)."
+msgstr "请选择图像文件（.png、.jpg、.webp）。"
+
+msgid "Plugin and device usage beside the title dots"
+msgstr "标题点旁边的插件和设备使用情况"
+
+msgid "Portuguese (Brazil)"
+msgstr "葡萄牙语（巴西）"
+
+msgid "Position"
+msgstr "职位"
+
+msgid "Preset"
+msgstr "预设"
+
+msgid "Preset exported to "
+msgstr "预设导出到 "
+
+msgid "Preset imported!"
+msgstr "预设已导入！"
+
+msgid "Presets"
+msgstr "预设"
+
+msgid "Prevent recursion"
+msgstr "防止递归"
+
+msgid "Preview"
+msgstr "预览"
+
+msgid "Previous swipe"
+msgstr "上一次滑动"
+
+msgid "Probability (%)"
+msgstr "概率（%）"
+
+msgid "Profile deleted: "
+msgstr "个人资料已删除： "
+
+msgid "Profile name"
+msgstr "个人资料名称"
+
+msgid "Profile saved: "
+msgstr "已保存个人资料： "
+
+msgid "Prompt Manager"
+msgstr "提示管理器"
+
+msgid "Prompt name"
+msgstr "提示名称"
+
+msgid "Prompt only"
+msgstr "仅提示"
+
+msgid "Provider"
+msgstr "提供者"
+
+msgid "Quick Replies"
+msgstr "快速回复"
+
+msgid "Quick Reply"
+msgstr "快速回复"
+
+msgid "Quit"
+msgstr "戒烟"
+
+msgid "Quote"
+msgstr "报价"
+
+msgid "Reasoning"
+msgstr "推理"
+
+msgid "Reasoning auto-parse"
+msgstr "推理自动解析"
+
+msgid "Reasoning hidden in the book."
+msgstr "书中隐藏的推理。"
+
+msgid "Reasoning prefix"
+msgstr "推理前缀"
+
+msgid "Reasoning shown in the book."
+msgstr "书中给出的推理。"
+
+msgid "Reasoning suffix"
+msgstr "推理后缀"
+
+msgid "Recent chats"
+msgstr "最近的聊天记录"
+
+msgid "Recent first"
+msgstr "最近第一"
+
+msgid "Rectangular"
+msgstr "长方形"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Regenerate"
+msgstr "再生"
+
+msgid "Regenerate last reply"
+msgstr "重新生成上次回复"
+
+msgid "Regex Scripts"
+msgstr "正则表达式脚本"
+
+msgid "Regex scripts"
+msgstr "正则表达式脚本"
+
+msgid "Regular"
+msgstr "常规"
+
+msgid "Relaxed"
+msgstr "轻松"
+
+msgid "Reload"
+msgstr "重新加载"
+
+msgid "Remind me later"
+msgstr "稍后提醒我"
+
+msgid "Remove Favorite"
+msgstr "删除收藏夹"
+
+msgid "Remove Global Default"
+msgstr "删除全局默认值"
+
+msgid "Remove Image"
+msgstr "删除图像"
+
+msgid "Rename"
+msgstr "重命名"
+
+msgid "Rename Chat"
+msgstr "重命名聊天"
+
+msgid "Rename lorebook"
+msgstr "重命名传说书"
+
+msgid "Rename, default, duplicate, export, delete"
+msgstr "重命名、默认、复制、导出、删除"
+
+msgid "Replace ($1..$9)"
+msgstr "更换 ($1..$9)"
+
+msgid "Replace all current data with this backup?"
+msgstr "用此备份替换所有当前数据？"
+
+msgid "Repository"
+msgstr "存储库"
+
+msgid "Request backend"
+msgstr "请求后端"
+
+msgid "Request timeout"
+msgstr "请求超时"
+
+msgid "Reset"
+msgstr "重置"
+
+msgid "Reset dashboard settings?"
+msgstr "重置仪表板设置？"
+
+msgid "Response was cut by the token limit - use Continue to finish it."
+msgstr "响应被令牌限制切断 - 使用继续来完成它。"
+
+msgid "Restart now"
+msgstr "立即重新启动"
+
+msgid "Restore"
+msgstr "恢复"
+
+msgid "Restore all labels"
+msgstr "恢复所有标签"
+
+msgid "Restore complete"
+msgstr "恢复完成"
+
+msgid "Restore defaults"
+msgstr "恢复默认设置"
+
+msgid "Retries (429/5xx)"
+msgstr "重试 (429/5xx)"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Reveal"
+msgstr "揭示"
+
+msgid "Right"
+msgstr "右"
+
+msgid "Role"
+msgstr "角色"
+
+msgid "Role @ depth"
+msgstr "角色@深度"
+
+msgid "Round"
+msgstr "圆形"
+
+msgid "Rounded"
+msgstr "圆形"
+
+msgid "Sandbox page painted by MuPDF from HTML"
+msgstr "由 MuPDF 从 HTML 绘制的沙箱页面"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save as Profile"
+msgstr "另存为配置文件"
+
+msgid "Scenario"
+msgstr "场景"
+
+msgid "Screenshot saved"
+msgstr "截图已保存"
+
+msgid "Script"
+msgstr "脚本"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Search Model"
+msgstr "搜索型号"
+
+msgid "Search characters"
+msgstr "搜索字符"
+
+msgid "Search chats"
+msgstr "搜索聊天记录"
+
+msgid "Search font"
+msgstr "搜索字体"
+
+msgid "Search…"
+msgstr "搜索..."
+
+msgid "Secondary keys"
+msgstr "辅助键"
+
+msgid "Secondary logic"
+msgstr "次要逻辑"
+
+msgid "Select"
+msgstr "选择"
+
+msgid "Select API"
+msgstr "选择API"
+
+msgid "Select API Connection"
+msgstr "选择API连接"
+
+msgid "Select Model"
+msgstr "选择型号"
+
+msgid "Select Persona"
+msgstr "选择角色"
+
+msgid "Select Preset"
+msgstr "选择预设"
+
+msgid "Select a lorebook .json file."
+msgstr "选择 lorebook .json 文件。"
+
+msgid "Select greeting"
+msgstr "选择问候语"
+
+msgid "Semi-transparent"
+msgstr "半透明"
+
+msgid "Send"
+msgstr "发送"
+
+msgid "Send when empty"
+msgstr "空时发送"
+
+msgid "Separator"
+msgstr "分离器"
+
+msgid "Set Image"
+msgstr "设置图像"
+
+msgid "Set as Active"
+msgstr "设置为活动状态"
+
+msgid "Set as Global Default"
+msgstr "设置为全局默认值"
+
+msgid "Set as default"
+msgstr "设置为默认值"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Short"
+msgstr "短"
+
+msgid "Shot"
+msgstr "射击"
+
+msgid "Show QR code"
+msgstr "显示二维码"
+
+msgid "Show RAM and CPU in the header"
+msgstr "在标题中显示 RAM 和 CPU"
+
+msgid "Show avatars"
+msgstr "显示头像"
+
+msgid "Show colophon"
+msgstr "显示版权页"
+
+msgid "Show cover"
+msgstr "显示封面"
+
+msgid "Show date"
+msgstr "显示日期"
+
+msgid "Show message IDs"
+msgstr "显示消息 ID"
+
+msgid "Show more"
+msgstr "显示更多"
+
+msgid "Show on cards"
+msgstr "显示在卡片上"
+
+msgid "Show reasoning"
+msgstr "展示推理"
+
+msgid "Show timestamps"
+msgstr "显示时间戳"
+
+msgid "Show token counts"
+msgstr "显示令牌计数"
+
+msgid "Small"
+msgstr "小号"
+
+msgid "Solid"
+msgstr "固体"
+
+msgid "Sort"
+msgstr "排序"
+
+msgid "Sort characters"
+msgstr "对字符进行排序"
+
+msgid "Sort chats"
+msgstr "对聊天进行排序"
+
+msgid "Space"
+msgstr "空间"
+
+msgid "Spanish"
+msgstr "西班牙语"
+
+msgid "Speaker"
+msgstr "扬声器"
+
+msgid "Speaker and time"
+msgstr "演讲嘉宾及时间"
+
+msgid "Speakers"
+msgstr "扬声器"
+
+msgid "Spoilers"
+msgstr "剧透"
+
+msgid "Square"
+msgstr "广场"
+
+msgid "Stable"
+msgstr "稳定"
+
+msgid "Start"
+msgstr "开始"
+
+msgid "Start Chat"
+msgstr "开始聊天"
+
+msgid "Start a look from your current one"
+msgstr "从当前的开始查看"
+
+msgid "Start a theme from your current look"
+msgstr "从您当前的外观开始一个主题"
+
+msgid "Start new chat"
+msgstr "开始新的聊天"
+
+msgid "Starting a new conversation. Tap Write to send a message!"
+msgstr "开始新的对话。"
+
+msgid "Status"
+msgstr "点击“写”即可发送消息！"
+
+msgid "Sticky (messages)"
+msgstr "状态"
+
+msgid "Still"
+msgstr "置顶（消息）"
+
+msgid "Stop"
+msgstr "仍然"
+
+msgid "Stop generating"
+msgstr "停止"
+
+msgid "Storage usage"
+msgstr "停止生成"
+
+msgid "Stream error: "
+msgstr "存储使用情况"
+
+msgid "Stream idle timeout"
+msgstr "流错误： "
+
+msgid "Stream refresh"
+msgstr "流空闲超时"
+
+msgid "Stream update interval"
+msgstr "流刷新"
+
+msgid "Stream update interval (ms)"
+msgstr "码流更新间隔"
+
+msgid "Streaming"
+msgstr "流更新间隔（毫秒）"
+
+msgid "Strip think tags into the collapsible reasoning block"
+msgstr "流媒体"
+
+msgid "Structure"
+msgstr "将思考标签剥离到可折叠推理块中"
+
+msgid "Style"
+msgstr "结构"
+
+msgid "Switch Profile"
+msgstr "风格"
+
+msgid "Sync curl"
+msgstr "开关配置文件"
+
+msgid "Sync socket"
+msgstr "同步卷曲"
+
+msgid "System"
+msgstr "同步插座"
+
+msgid "System Note"
+msgstr "系统"
+
+msgid "System default"
+msgstr "系统说明"
+
+msgid "System messages"
+msgstr "系统默认"
+
+msgid "Table borders"
+msgstr "系统消息"
+
+msgid "Table of contents"
+msgstr "目录"
+
+msgid "Tags"
+msgstr "标签"
+
+msgid "Tall"
+msgstr "高大"
+
+msgid "Test"
+msgstr "测试"
+
+msgid "Test HTML"
+msgstr "测试 HTML"
+
+msgid "Testing connection..."
+msgstr "测试连接..."
+
+msgid "Text"
+msgstr "文字"
+
+msgid "Text labels"
+msgstr "文字标签"
+
+msgid "The book look goes back to the default preset. Labels are kept."
+msgstr "书籍外观返回默认预设。"
+
+msgid "Theme"
+msgstr "标签被保留。"
+
+msgid "Theme actions…"
+msgstr "主题"
+
+msgid "Theme exported to "
+msgstr "主题行动..."
+
+msgid "Theme for this chat"
+msgstr "主题导出到 "
+
+msgid "Theme imported!"
+msgstr "本次聊天的主题"
+
+msgid "Theme name"
+msgstr "主题已导入！"
+
+msgid "Theme not found."
+msgstr "主题名称"
+
+msgid "Themes"
+msgstr "未找到主题。"
+
+msgid "Themes…"
+msgstr "主题"
+
+msgid "Thinking…"
+msgstr "主题…"
+
+msgid "This profile's connection no longer exists."
+msgstr "思考……"
+
+msgid "Time"
+msgstr "此配置文件的连接不再存在。"
+
+msgid "Tokens & creator"
+msgstr "时间"
+
+msgid "Trim incomplete sentences"
+msgstr "代币和创建者"
+
+msgid "True"
+msgstr "修剪不完整的句子"
+
+msgid "Turning it off hides this category and the CSS overlay."
+msgstr "真实"
+
+msgid "Type your message..."
+msgstr "关闭它会隐藏该类别和 CSS 覆盖层。"
+
+msgid "Unhide"
+msgstr "输入您的消息..."
+
+msgid "Unknown"
+msgstr "取消隐藏"
+
+msgid "Unknown character"
+msgstr "未知"
+
+msgid "Unknown error"
+msgstr "未知角色"
+
+msgid "Unset default"
+msgstr "未知错误"
+
+msgid "Unsupported chat file. Expected a SillyTavern JSONL chat."
+msgstr "取消默认设置"
+
+msgid "Unsupported file type. Please use .png, .json or .jsonl"
+msgstr "不支持的聊天文件。"
+
+msgid "Untitled"
+msgstr "预计有 SillyTavern JSONL 聊天。"
+
+msgid "Up to date"
+msgstr "不支持的文件类型。"
+
+msgid "Update available"
+msgstr "请使用 .png、.json 或 .jsonl"
+
+msgid "Update channel"
+msgstr "无题"
+
+msgid "Update installed"
+msgstr "最新"
+
+msgid "Update now"
+msgstr "可用更新"
+
+msgid "Updates"
+msgstr "更新频道"
+
+msgid "User messages"
+msgstr "用户留言"
+
+msgid "View"
+msgstr "查看"
+
+msgid "View Card"
+msgstr "查看卡片"
+
+msgid "View Full"
+msgstr "查看完整内容"
+
+msgid "Visible in the chat, hidden from the AI"
+msgstr "在聊天中可见，对 AI 隐藏"
+
+msgid "Welcome"
+msgstr "欢迎"
+
+msgid "What's new"
+msgstr "有什么新消息"
+
+msgid "Wide"
+msgstr "宽"
+
+msgid "Write"
+msgstr "写"
+
+msgid "Write as "
+msgstr "写为 "
+
+msgid "Write next message"
+msgstr "写下一条消息"
+
+msgid "Write the demo page into themes/pages/ (tap again to reset)"
+msgstr "将演示页面写入themes/pages/（再次点击重置）"
+
+msgid "You"
+msgstr "你"
+
+msgid "You are in Debug Mode!"
+msgstr "您正处于调试模式！"
+
+msgid "Your looks"
+msgstr "你的样子"
+
+msgid "Your themes"
+msgstr "你的主题"
+
+msgid "[Image: %s]"
+msgstr "[图片：%s]"
+
+msgid "active"
+msgstr "活跃的"
+
+msgid "assistant"
+msgstr "助理"
+
+msgid "both"
+msgstr "两者"
+
+msgid "characters"
+msgstr "人物"
+
+msgid "constant"
+msgstr "常数"
+
+msgid "disabled"
+msgstr "残疾人"
+
+msgid "display"
+msgstr "显示"
+
+msgid "e.g. Noto"
+msgstr "例如"
+
+msgid "e.g. p { margin: 0 0 4px 0; }"
+msgstr "能登"
+
+msgid "entries"
+msgstr "例如"
+
+msgid "files"
+msgstr "p { 边距：0 0 4px 0; "
+
+msgid "greetings"
+msgstr "}"
+
+msgid "html_sandbox.html already exists"
+msgstr "条目"
+
+msgid "html_sandbox.html created in themes/pages/"
+msgstr "文件"
+
+msgid "html_sandbox.html reset (backup kept)"
+msgstr "问候"
+
+msgid "marker (dynamic content)"
+msgstr "html_sandbox.html 已经存在"
+
+msgid "prompt"
+msgstr "html_sandbox.html 在主题/页面/中创建"
+
+msgid "prompts"
+msgstr "html_sandbox.html 重置（保留备份）"
+
+msgid "system"
+msgstr "标记（动态内容）"
+
+msgid "this chat"
+msgstr "提示"
+
+msgid "to"
+msgstr "提示"
+
+msgid "tok"
+msgstr "系统"
+
+msgid "user"
+msgstr "这次聊天"
+
+msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
+msgstr "我不该害怕最终“无处可去”，因为只要我肯不断尝试新事物，总有一天会“抵达某个地方”！"
