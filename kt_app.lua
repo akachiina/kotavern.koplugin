@@ -404,6 +404,12 @@ function App:choose_language()
         { label = _("English"), value = "en" },
         { label = _("Portuguese (Brazil)"), value = "pt_BR" },
         { label = _("Spanish"), value = "es" },
+        { label = _("Japanese"), value = "ja" },
+        { label = _("Chinese (Simplified)"), value = "zh_CN" },
+        { label = _("Korean"), value = "ko" },
+        { label = _("German"), value = "de" },
+        { label = _("French"), value = "fr" },
+        { label = _("Italian"), value = "it" },
     }
     local actions = {
         { label = _("Follow system"),
@@ -926,26 +932,34 @@ end
 -- frame and no touch responds: the frozen screen the user reported
 -- ("book actions -> close the book -> 3 dots -> Quit").
 --
--- Put the FileManager back so the device always has a home screen.
+-- The actual restore lives in Session.ensure_home_screen (the rakuyomi
+-- pattern: reinit a torn-down FileManager instance, else showFiles); here
+-- we also re-check on the next tick, because some close paths pop the
+-- stack a tick later.
 function App:_ensure_home_screen()
-    if UIManager:getNthTopWidget(1) ~= nil then return false end
-    local ok, FileManager = pcall(require, "apps/filemanager/filemanager")
-    if not ok or type(FileManager) ~= "table" then return false end
-    local shown, err = pcall(function() FileManager:showFiles() end)
-    if not shown then
-        require("logger").warn("kotavern: cannot restore the file manager:", tostring(err))
-        return false
-    end
-    return true
+    local Session = require("kt_book_session")
+    local ok = pcall(function() Session.ensure_home_screen() end)
+    UIManager:nextTick(function()
+        pcall(function() Session.ensure_home_screen() end)
+    end)
+    return ok
 end
 
 function App:close()
     self:_cancel_generation()
+    -- If the book reader is still on top, close it too (deferred by
+    -- Session.close - never reentrant). Its teardown then triggers the
+    -- home-screen guarantee when the last window goes away.
+    if self.state.book_active then
+        pcall(function() require("kt_book_session").close() end)
+    end
     -- A background update check must never open a dialog on a closed app:
     -- invalidate the pending callback and stop the poll.
     self._opened = false
     self._update_check_token = (self._update_check_token or 0) + 1
     self._update_check_busy = false
+    -- A connection test in flight must not block the next session.
+    self.state.testing_conn_id = nil
     pcall(function() require("kt_update").cancel_bg() end)
     require("ktui/gifanim").stop_all(self)
     require("ktui/sheets").drop_snapshot()
@@ -1102,6 +1116,12 @@ function App:navigate(page, extra)
     if page ~= "theme_edit" then
         self.state.editing_theme_id = nil
     end
+    -- Same for the book look: a stale editing id would pin book_theme() to
+    -- the edited theme and send knob changes to the store instead of the
+    -- live look (the open book would never rebuild).
+    if page ~= "settings_book_edit" then
+        self.state.editing_book_theme_id = nil
+    end
     self.state.page = page
     if extra then
         for k, v in pairs(extra) do
@@ -1118,6 +1138,7 @@ function App:go_back()
     self.state.page = prev
     self.state.previous_page = nil
     self.state.editing_theme_id = nil
+    self.state.editing_book_theme_id = nil
     self:_reset_page_scroll(prev)
     self:refresh(true)
 end
@@ -2300,6 +2321,18 @@ function App:start_new_chat(char_path, char_name)
     Sheets.show(self, { title = _("Select API Connection"), actions = conn_items })
 end
 
+-- SillyTavern parity for new chats: ST names them "<character> -
+-- <humanizedDateTime()>" (YYYY-MM-DD@HHhMMmSSsMMMms - see humanizedDateTime()
+-- in SillyTavern's public/scripts/RossAscends-mods.js) and that name IS the
+-- chat file name. We keep asking for a name, with this one pre-filled.
+function App:_st_chat_default_name(char_name)
+    local now = require("socket").gettime()
+    local ms = math.floor((now % 1) * 1000)
+    return string.format("%s - %s@%sh%sm%ss%03dms",
+        tostring(char_name or "Chat"),
+        os.date("%Y-%m-%d"), os.date("%H"), os.date("%M"), os.date("%S"), ms)
+end
+
 function App:_finalize_new_chat(char_path, char_name, connection)
     local Modals = require("ktui/modals")
     local _ = require("gettext")
@@ -2338,8 +2371,8 @@ function App:_finalize_new_chat(char_path, char_name, connection)
     end
 
     local function proceed_with(greeting)
-        -- Step 3: Name the chat
-        local default_name = "Chat " .. os.date("%Y-%m-%d")
+        -- Step 3: Name the chat (ST-style default, pre-filled; we still ask)
+        local default_name = App:_st_chat_default_name(char_name)
         Modals.input(_("Chat Name"), default_name, _("Enter a name for this chat"), _("Start"), function(chat_name)
             if not chat_name or chat_name == "" then
                 chat_name = default_name
@@ -6748,7 +6781,7 @@ function App:update_channel_label()
     local _ = require("gettext")
     local Update = require("kt_update")
     if Update.normalize_channel(self.state.settings and self.state.settings.update_channel) == "commits" then
-        return _("Artifact (commits)")
+        return _("Commit")
     end
     return _("Stable")
 end
@@ -6757,7 +6790,7 @@ function App:choose_update_channel()
     local _ = require("gettext")
     self:choose_setting("update_channel", _("Update channel"), {
         { label = _("Stable"), value = "stable", icon = "check" },
-        { label = _("Artifact (commits)"), value = "commits", icon = "bolt" },
+        { label = _("Commit"), value = "commits", icon = "bolt" },
     })
 end
 
@@ -6851,12 +6884,17 @@ end
 -- The notes are cached in the settings: the page works offline and keeps
 -- showing the notes of the version the user runs after an install.
 
--- The cache is stale when there is no cache at all, or when a newer update
--- exists whose notes were never fetched (the cache describes ONE tag).
+-- The cache is stale when there is no cache at all, when it was fetched for
+-- ANOTHER channel (switching Stable <-> Commit must swap the screen), or
+-- when a newer update exists whose notes were never fetched (the cache
+-- describes ONE tag).
 function App:_notes_cache_stale(settings)
     settings = settings or self.state.settings
+    local Update = require("kt_update")
     local cache = settings.update_notes_cache
     if type(cache) ~= "table" then return true end
+    local want_channel = Update.normalize_channel(settings.update_channel)
+    if tostring(cache.channel or "") ~= want_channel then return true end
     local entry = settings.update_last_entry
     if type(entry) == "table" and type(entry.tag) == "string" and entry.tag ~= "" then
         if tostring(cache.tag or "") ~= entry.tag then return true end
@@ -6993,6 +7031,12 @@ end
 function App:set_book_theme_key(key, value)
     local BookTheme = require("kt_book_theme")
     local editing = self.state.editing_book_theme_id
+    -- Defense in depth: outside the editor screen the editing id is stale
+    -- (navigate clears it) - a knob changed from the quick dialog over the
+    -- open book must land in the LIVE look, or the book never rebuilds.
+    if editing and self.state.page ~= "settings_book_edit" then
+        editing = nil
+    end
     if editing then
         local themes = Storage.list_book_themes() or {}
         for ti = 1, #themes do

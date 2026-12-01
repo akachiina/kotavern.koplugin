@@ -96,6 +96,8 @@ end
 -- a short or a full SHA; the matching commit itself is NOT part of the list.
 -- truncated = true when the anchor is not in the window (the list is only
 -- the newest N commits, so the installed build may be older than that).
+-- Each item carries the FULL commit message (subject + body) plus the
+-- author name and date - the "What's new" page shows them all.
 function Update.commit_notes(commits, installed_commit)
     local items = {}
     local anchor = tostring(installed_commit or "")
@@ -111,11 +113,11 @@ function Update.commit_notes(commits, installed_commit)
             end
             local commit = type(c.commit) == "table" and c.commit or {}
             local author = type(commit.author) == "table" and commit.author or {}
-            local message = tostring(commit.message or "")
-            message = message:match("^[^\n]*") or ""
+            local message = tostring(commit.message or ""):gsub("^%s+", ""):gsub("%s+$", "")
             items[#items + 1] = {
                 sha = sha:sub(1, 7),
                 message = message,
+                author = tostring(author.name or ""),
                 date = tostring(author.date or ""),
             }
         end
@@ -754,7 +756,7 @@ function Update.notes(opts, installed)
     local channel = Update.normalize_channel(opts.channel)
     local url = (channel == "stable")
         and (repo_api(repo) .. "/releases?per_page=100")
-        or (repo_api(repo) .. "/commits?per_page=30&sha=" .. Update.BRANCH)
+        or (repo_api(repo) .. "/commits?per_page=100&sha=" .. Update.BRANCH)
     local payload, err = api_get(url)
     if not payload then return nil, err end
     return Update.notes_from_payload(channel, payload, installed)
@@ -774,7 +776,7 @@ function Update.notes_bg(opts, installed, callback, deps)
     local channel = Update.normalize_channel(opts.channel)
     local url = (channel == "stable")
         and (repo_api(repo) .. "/releases?per_page=100")
-        or (repo_api(repo) .. "/commits?per_page=30&sha=" .. Update.BRANCH)
+        or (repo_api(repo) .. "/commits?per_page=100&sha=" .. Update.BRANCH)
     return bg_fetch(url, deps, function(okc, payload)
         if not okc then
             callback(false, payload)

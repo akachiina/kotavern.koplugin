@@ -100,8 +100,8 @@ msgstr "Aplicar"
 msgid "Apply to"
 msgstr "Aplicar a"
 
-msgid "Artifact (commits)"
-msgstr "Artifact (commits)"
+msgid "Commit"
+msgstr "Commit"
 
 msgid "Assistant"
 msgstr "Asistente"
@@ -2211,3 +2211,41 @@ msgstr "Modo libro"
 
 msgid "Open chats as a native KOReader book (experimental)"
 msgstr "Abrir chats como un libro nativo de KOReader (experimental)"
+msgid "Preview"
+msgstr "Vista previa"
+
+msgid "Japanese"
+msgstr "Japonés"
+
+msgid "Chinese (Simplified)"
+msgstr "Chino (simplificado)"
+
+msgid "Korean"
+msgstr "Coreano"
+
+msgid "German"
+msgstr "Alemán"
+
+msgid "French"
+msgstr "Francés"
+
+msgid "Italian"
+msgstr "Italiano"
+
+msgid "Cover image"
+msgstr "Imagen de portada"
+
+msgid "Avatars"
+msgstr "Avatares"
+
+msgid "Avatar side"
+msgstr "Lado del avatar"
+
+msgid "Left"
+msgstr "Izquierda"
+
+msgid "Right"
+msgstr "Derecha"
+
+msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
+msgstr "“No debería tener miedo de terminar ‘en ninguna parte’, ¡porque si sigo probando cosas nuevas, eventualmente terminaré ‘en algún lugar’!”"

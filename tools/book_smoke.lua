@@ -435,6 +435,60 @@ do
     local no_images = build({ inline_images = "hidden" })
     ok(no_images:find('<p class="img-placeholder">', 1, true) == nil,
         "T27r: inline_images = hidden drops the image placeholder")
+
+    -- The cover image / avatar knobs must emit real <img> tags (src relative
+    -- to the book dir), and missing files must be skipped silently.
+    local fixture_dir = "/tmp/opencode/kotavern_book_smoke"
+    os.execute("mkdir -p '" .. fixture_dir .. "'")
+    local fixture = fixture_dir .. "/avatar.png"
+    local pf = io.open(fixture, "wb")
+    if pf then pf:write("\137PNG\r\n\26\n") pf:close() end
+    local function build_img(theme, char_img, persona_img)
+        local data = {}
+        for k, v in pairs(base_data) do data[k] = v end
+        data.theme = BookTheme.normalize(theme or {})
+        data.labels = {}
+        data.character_image = char_img
+        data.persona_image = persona_img
+        return Book.build(data)
+    end
+    local function count_plain(s, needle)
+        local n, pos = 0, 1
+        while true do
+            local i = s:find(needle, pos, true)
+            if not i then break end
+            n = n + 1
+            pos = i + #needle
+        end
+        return n
+    end
+    local with_cover = build_img({ cover_image = "both" }, fixture, fixture)
+    ok(with_cover:find('<img class="cover-img" src="', 1, true) ~= nil,
+        "T27s: cover_image emits the cover image")
+    ok(count_plain(with_cover, '<img class="cover-img"') == 2,
+        "T27t: cover_image = both emits two cover images")
+    local with_avatars = build_img({ avatars = "small" }, fixture, fixture)
+    ok(with_avatars:find('<img class="avatar" src="', 1, true) ~= nil,
+        "T27u: avatars emit speaker images")
+    ok(with_avatars:find('width="32"', 1, true) ~= nil,
+        "T27v: avatars = small uses the small size")
+    local avatars_right = build_img({ avatars = "large", avatar_side = "right" },
+        fixture, fixture)
+    ok(avatars_right:find("avatar-right", 1, true) ~= nil
+        and avatars_right:find('width="56"', 1, true) ~= nil,
+        "T27w: avatar_side = right + large")
+    ok(plain:find('class="avatar"', 1, true) == nil
+        and plain:find('class="cover-img"', 1, true) == nil,
+        "T27x: the default theme emits no images")
+    local no_img = build_img({ cover_image = "character", avatars = "small" },
+        "/nonexistent/nope.png", "/nonexistent/nope.png")
+    ok(no_img:find('<img class="cover-img"', 1, true) == nil
+        and no_img:find('<img class="avatar"', 1, true) == nil,
+        "T27y: missing image files are skipped")
+    ok(BookTheme.sig(BookTheme.normalize({ cover_image = "character" }))
+        ~= BookTheme.sig(BookTheme.normalize({})),
+        "T27z: the image knobs are part of the reload signature")
+    os.remove(fixture)
 end
 
 -- === T8..T15: the native reader ==============================================
@@ -521,14 +575,20 @@ do
     Modals.confirm = real_confirm
     Sheets.confirm = real_sheet
 
-    -- The notes cache: stale when a newer entry exists.
+    -- The notes cache: stale when a newer entry exists, or when it was
+    -- fetched for another update channel.
     ok(app2:_notes_cache_stale({}) == true,
         "T32e: no cache means stale")
-    ok(app2:_notes_cache_stale({ update_notes_cache = { tag = "v0.4.0" } }) == false,
+    ok(app2:_notes_cache_stale({ update_notes_cache = { channel = "stable", tag = "v0.4.0" } }) == false,
         "T32f: a cache without a newer entry is fresh")
-    ok(app2:_notes_cache_stale({ update_notes_cache = { tag = "v0.3.0" },
+    ok(app2:_notes_cache_stale({ update_notes_cache = { channel = "stable", tag = "v0.3.0" },
         update_last_entry = { tag = "v0.4.0" } }) == true,
         "T32g: a cache of an older version is stale")
+    ok(app2:_notes_cache_stale({ update_notes_cache = { channel = "commits", tag = "commits:a1b2c3d" } }) == true,
+        "T32h: a cache of another channel is stale (Stable selected)")
+    ok(app2:_notes_cache_stale({ update_channel = "commits",
+        update_notes_cache = { channel = "commits", tag = "commits:a1b2c3d" } }) == false,
+        "T32i: a commits cache is fresh when the Commit channel is selected")
 end
 
 -- === T33: the FIRST open of a book uses the app's book look ===============
@@ -1462,6 +1522,21 @@ UIManager:scheduleIn(15.4, function()
             ok(app.state.settings.chat_mode == "book"
                 and app.state.settings.debug_mode == false,
                 "T19: disabling Debug Mode keeps the Book mode")
+            -- T18b: leaving the book-look editor must clear the editing id, and
+            -- a knob change afterwards must land in the LIVE look (the old bug:
+            -- a stale editing id sent quick-dialog knobs to a store theme, so
+            -- the open book never rebuilt).
+            app:navigate("settings_book_edit", { editing_book_theme_id = "builtin:default" })
+            ok(app.state.editing_book_theme_id == "builtin:default",
+                "T18b1: the editor sets the book editing id")
+            app:navigate("chat")
+            ok(app.state.editing_book_theme_id == nil,
+                "T18b2: leaving the editor clears the book editing id")
+            local was_colophon = app:book_theme().colophon == true
+            app:set_book_theme_key("colophon", not was_colophon)
+            ok(app:book_theme().colophon == (not was_colophon),
+                "T18b3: the knob lands in the live look, not a store theme")
+            app:set_book_theme_key("colophon", was_colophon)
             app:close_book_reader()
             UIManager:scheduleIn(0.4, function()
                 -- T21e: choosing a quick reply sends its configured text via

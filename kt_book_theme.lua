@@ -42,10 +42,13 @@ BookTheme.DEFAULTS = {
     -- Structure (the generated HTML)
     cover = true,
     cover_title = "chat",           -- chat | character | both
+    cover_image = "none",           -- none | character | persona | both
     cover_date = true,
     cover_actions = true,
     toc = false,
     message_title = "speaker",      -- speaker | speaker_time | time | number | none
+    avatars = "none",               -- none | small | large (speaker images)
+    avatar_side = "left",           -- left | right
     user_style = "quote",           -- quote | panel | plain | hidden
     system_style = "dim",           -- dim | plain | hidden
     show_reasoning = false,
@@ -73,7 +76,10 @@ local ENUMS = {
     margin = { narrow = true, normal = true, wide = true },
     paragraph_spacing = { compact = true, normal = true, airy = true },
     cover_title = { chat = true, character = true, both = true },
+    cover_image = { none = true, character = true, persona = true, both = true },
     message_title = { speaker = true, speaker_time = true, time = true, number = true, none = true },
+    avatars = { none = true, small = true, large = true },
+    avatar_side = { left = true, right = true },
     user_style = { quote = true, panel = true, plain = true, hidden = true },
     system_style = { dim = true, plain = true, hidden = true },
     separator = { line = true, ornament = true, space = true, none = true },
@@ -230,6 +236,8 @@ function BookTheme.PRESETS()
         { id = "novel", name = "Novel", theme = preset({
             cover = true,
             cover_title = "character",
+            cover_image = "character",
+            avatars = "small",
             toc = true,
             message_title = "speaker_time",
             separator = "ornament",

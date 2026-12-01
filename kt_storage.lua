@@ -928,8 +928,27 @@ end
 -- Create a new chat for a character
 function Storage.create_chat(character_name, chat_path, chat_name, connection_id, persona_id, preset_id)
     local now = os.time()
-    local chat_id = "chat_" .. tostring(now) .. "_" .. tostring(math.random(1000, 9999))
+    -- ST parity: the chat id is the chat NAME itself - the .jsonl file is
+    -- named after it (like SillyTavern's "<char> - <humanized date>.jsonl").
+    -- Empty names fall back to a generated id; an existing file gets a
+    -- " (n)" suffix so a rename can never overwrite another chat.
+    local chat_id = tostring(chat_name or ""):match("^%s*(.-)%s*$")
+    if chat_id == "" then
+        chat_id = "chat_" .. tostring(now) .. "_" .. tostring(math.random(1000, 9999))
+    end
+    local function exists(p)
+        local f = io.open(p, "r")
+        if f then f:close() return true end
+        return false
+    end
+    local base_id = chat_id
     local path = Storage.chat_path(character_name, chat_id)
+    local n = 2
+    while exists(path) do
+        chat_id = base_id .. " (" .. n .. ")"
+        path = Storage.chat_path(character_name, chat_id)
+        n = n + 1
+    end
 
     local header = {
         chat_metadata = {

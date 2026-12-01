@@ -1087,6 +1087,8 @@ end
 
 -- Test a connection by sending a simple prompt
 -- Forced to the synchronous backend so the result is available immediately.
+-- HARNESS/CLI ONLY: on device this BLOCKS the UI for the whole round trip -
+-- the UI must call test_connection_bg instead.
 function Client:test_connection(connection, on_result)
     local test_msgs = {
         { role = "user", content = "Reply with just 'ok'" },
@@ -1101,6 +1103,23 @@ function Client:test_connection(connection, on_result)
         if on_result then on_result(false, err) end
         return false, err
     end
+end
+
+-- Test a connection WITHOUT freezing the plugin: the request runs as a
+-- detached curl polled from the UI timer (the same curl_bg machinery as
+-- production non-streaming calls), and on_result(ok, content_or_err) fires
+-- asynchronously. Returns immediately.
+function Client:test_connection_bg(connection, on_result)
+    local test_msgs = {
+        { role = "user", content = "Reply with just 'ok'" },
+    }
+    return self:chat_completion(test_msgs, connection, {}, function(content, err)
+        if content then
+            if on_result then on_result(true, content) end
+        else
+            if on_result then on_result(false, err) end
+        end
+    end, "curl_bg")
 end
 
 --- Handle an HTTP error body and return the user-facing message.

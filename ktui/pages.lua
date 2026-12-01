@@ -732,6 +732,15 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
     local cover_title_labels = {
         chat = _("Chat name"), character = _("Character name"), both = _("Both"),
     }
+    local cover_image_labels = {
+        none = _("None"), character = _("Character"), persona = _("Persona"), both = _("Both"),
+    }
+    local avatars_labels = {
+        none = _("None"), small = _("Small"), large = _("Large"),
+    }
+    local avatar_side_labels = {
+        left = _("Left"), right = _("Right"),
+    }
     local message_title_labels = {
         speaker = _("Speaker"), speaker_time = _("Speaker and time"),
         time = _("Time"), number = _("Number"), none = _("None"),
@@ -879,6 +888,30 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
         },
         function(value) app:set_book_theme_key("cover_title", value) end,
         cover_title_labels[theme.cover_title] or theme.cover_title)
+    rows[#rows + 1] = pick_row(_("Cover image"), theme.cover_image,
+        {
+            { label = _("None"), value = "none" },
+            { label = _("Character"), value = "character" },
+            { label = _("Persona"), value = "persona" },
+            { label = _("Both"), value = "both" },
+        },
+        function(value) app:set_book_theme_key("cover_image", value) end,
+        cover_image_labels[theme.cover_image] or theme.cover_image)
+    rows[#rows + 1] = pick_row(_("Avatars"), theme.avatars,
+        {
+            { label = _("None"), value = "none" },
+            { label = _("Small"), value = "small" },
+            { label = _("Large"), value = "large" },
+        },
+        function(value) app:set_book_theme_key("avatars", value) end,
+        avatars_labels[theme.avatars] or theme.avatars)
+    rows[#rows + 1] = pick_row(_("Avatar side"), theme.avatar_side,
+        {
+            { label = _("Left"), value = "left" },
+            { label = _("Right"), value = "right" },
+        },
+        function(value) app:set_book_theme_key("avatar_side", value) end,
+        avatar_side_labels[theme.avatar_side] or theme.avatar_side)
     rows[#rows + 1] = toggle_row(_("Show date"), theme.cover_date, "cover_date")
     rows[#rows + 1] = toggle_row(_("Go to the end link"), theme.cover_actions, "cover_actions")
     rows[#rows + 1] = toggle_row(_("Table of contents"), theme.toc, "toc")
@@ -1783,28 +1816,105 @@ function Pages.settings_network(view, bb, x, y, w, h, scroll)
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 end
 
+-- A face with CJK coverage for the language preview quote (ja/zh/ko render
+-- as tofu in the default canvas face). KOReader bundles NotoSansCJK; find it
+-- in the font list by path. Returns nil when no CJK font is installed.
+local function cjk_face(size)
+    local ok_font, Font = pcall(require, "ui/font")
+    if not ok_font or not Font or type(Font.getFace) ~= "function" then return nil end
+    local ok_fl, FontList = pcall(require, "fontlist")
+    if ok_fl and FontList and type(FontList.getFontList) == "function" then
+        for _i, path in ipairs(FontList:getFontList() or {}) do
+            if type(path) == "string" and path:lower():find("cjk") then
+                local ok, face = pcall(Font.getFace, Font, path, size)
+                if ok and face then return face end
+            end
+        end
+    end
+    return nil
+end
+
+-- The demo quote shown on the Language page: translated with the selected
+-- language (it is a msgid), with the author's name kept as-is. An easter
+-- egg from Ninomae Ina'nis.
+local function language_preview_text()
+    local _ = require("gettext")
+    return _("“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”")
+end
+
 function Pages.settings_language(view, bb, x, y, w, h, scroll)
     local app = view.app
-    local rows = {
-        {
-            text = _("Language"),
-            value = function()
-                local lang = app:active_lang() or "en"
-                local labels = {
-                    ["pt_BR"] = _("Portuguese (Brazil)"),
-                    ["pt"] = _("Portuguese (Brazil)"),
-                    ["es"] = _("Spanish"),
-                    ["en"] = _("English"),
-                }
-                local prefix = lang:match("^([a-zA-Z]+)")
-                return labels[lang] or labels[prefix] or lang
-            end,
-            callback = function()
-                app:choose_language()
-            end,
-        },
+    local m = Theme.metrics()
+    local pad = m.pad
+    local gutter = Theme.scrollbar_w()
+    P.rect(bb, x, y, w, h, Theme.bg)
+
+    local lang_labels = {
+        ["pt_BR"] = _("Portuguese (Brazil)"),
+        ["pt"] = _("Portuguese (Brazil)"),
+        ["es"] = _("Spanish"),
+        ["en"] = _("English"),
+        ["ja"] = _("Japanese"),
+        ["zh_CN"] = _("Chinese (Simplified)"),
+        ["zh"] = _("Chinese (Simplified)"),
+        ["ko"] = _("Korean"),
+        ["de"] = _("German"),
+        ["fr"] = _("French"),
+        ["it"] = _("Italian"),
     }
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+    local function lang_label()
+        local lang = app:active_lang() or "en"
+        local prefix = lang:match("^([a-zA-Z]+)")
+        return lang_labels[lang] or lang_labels[prefix] or lang
+    end
+
+    -- The language row on top (same look as the other settings sections).
+    local row_h = math.max(m.touch_min, Theme.line_h("small") + Theme.scale(14))
+    local row_y = y + Theme.scale(6)
+    Widgets.row(view, bb, {
+        x = x + pad, y = row_y, w = w - pad * 2 - gutter,
+        h = row_h, icon = "comments", title = _("Language"),
+        value = lang_label(), chevron = true,
+        on_tap = function() app:choose_language() end,
+    })
+
+    -- The live preview below: the quote in the selected language, centered
+    -- and larger, with the author's name (never translated) under it.
+    local quote = language_preview_text()
+    local qx = x + pad
+    local qw = w - pad * 2 - gutter
+    local qy = row_y + row_h + Theme.scale(16)
+    local qh = h - (qy - y)
+    if qh > Theme.scale(40) then
+        P.box(bb, qx, qy, qw, qh, {
+            border = true, border_size = 1, border_color = Theme.soft,
+            background = Theme.panel, radius = Theme.scale(8),
+        })
+        local inner_x = qx + Theme.scale(14)
+        local inner_w = qw - Theme.scale(28)
+        local cy = qy + Theme.scale(12)
+        P.center_text(bb, _("Preview"), inner_x, cy, inner_w, "tiny",
+            { color = Theme.muted })
+        cy = cy + Theme.line_h("tiny") + Theme.scale(10)
+
+        -- Bigger, highlighted quote. When the text carries CJK glyphs the
+        -- default face lacks them: swap in a CJK font at the same size.
+        local quote_size = Theme.get_base_font_size() + 5 -- the "title" size
+        local face = nil
+        if quote:find("[\227-\239]") then -- 3-byte UTF-8: CJK/kana/hangul
+            face = cjk_face(quote_size)
+        end
+        local quote_h = qy + qh - Theme.scale(34) - cy
+        if quote_h > Theme.line_h("title") then
+            P.paragraph(bb, quote, inner_x, cy, inner_w, quote_h, "title",
+                { align = "center", face = face, color = Theme.ink })
+        end
+        P.center_text(bb, "— Ninomae Ina'nis", inner_x, qy + qh - Theme.scale(30),
+            inner_w, "small", { color = Theme.muted })
+    end
+
+    Scroll.set_list_bounds(view, x, y, w, h, h)
+    return 0
 end
 
 function Pages.settings_data(view, bb, x, y, w, h, scroll)
@@ -2151,7 +2261,7 @@ end
 
 -- === Release notes ("What's new") ==========================================
 -- The cached release notes (stable) or the commits since the installed one
--- (artifact). The markdown is parsed with ktui/md and painted with the canvas
+-- (commit channel). The markdown is parsed with ktui/md and painted with the canvas
 -- primitives: no MuPDF, no bitmap per block. Every text block is clipped to
 -- the content area (a block scrolled half out of view must not bleed under
 -- the header).
@@ -2217,13 +2327,18 @@ function Pages.release_notes(view, bb, x, y, w, h, scroll)
         add(_("Installed version") .. " · " .. sub, "tiny", false, Theme.muted)
     end
 
-    -- The artifact channel: one block per commit since the installed one.
+    -- The commit channel: one block per commit since the installed one,
+    -- with the full message (subject + body), the author and the date.
     for _ci, item in ipairs(items) do
         add(tostring(item.sha or "") .. " · " .. plain(item.message or ""),
             "default", false, nil)
+        local meta_line = tostring(item.author or "")
         local date = tostring(item.date or "")
         if date ~= "" then
-            add(date, "tiny", false, Theme.muted)
+            meta_line = (meta_line ~= "" and (meta_line .. " · ") or "") .. date
+        end
+        if meta_line ~= "" then
+            add(meta_line, "tiny", false, Theme.muted)
         end
     end
     if cache.truncated then
@@ -3581,20 +3696,35 @@ function Pages.connections(view, bb, x, y, w, h, scroll)
     local row_h = fit_row_h(h - (list_top - y),
         math.max(Theme.metrics().touch_min, default_lh + tiny_lh + Theme.scale(14)), gap)
 
+    -- The test runs in the BACKGROUND (curl_bg): tapping the bolt must never
+    -- freeze the plugin while the provider answers. One test at a time -
+    -- the guard lives on the app state so it survives repaints.
     local function test_connection(conn)
         local Client = require("kt_client")
-        local client = Client:new()
+        local app = view.app
+        if app.state.testing_conn_id ~= nil then
+            UIManager:show(InfoMessage:new{ text = _("Testing connection..."), timeout = 2 })
+            return
+        end
+        app.state.testing_conn_id = conn.id
         UIManager:show(InfoMessage:new{ text = _("Testing connection...") })
-        client:test_connection(conn, function(ok, result)
+        view:refresh(true)
+        local client = Client:new()
+        client:test_connection_bg(conn, function(ok, result)
+            if app.state.testing_conn_id == conn.id then
+                app.state.testing_conn_id = nil
+            end
+            if not app._opened or not app.view then return end
+            view:refresh(true)
             if ok then
                 UIManager:show(InfoMessage:new{ text = _("Connection working!"), timeout = 2 })
             else
                 UIManager:show(InfoMessage:new{
-                    text = view.app:report_api_error{
+                    text = app:report_api_error{
                         prefix = _("Failed: "),
                         connection = conn,
                         model = conn.model_id,
-                        backend = "curl_sync(test)",
+                        backend = "curl_bg(test)",
                         message = tostring(result),
                     },
                     timeout = 4,
@@ -3660,9 +3790,13 @@ function Pages.connections(view, bb, x, y, w, h, scroll)
         -- Row hit FIRST; the two icon buttons below register after and win
         -- their squares (hitboxes are checked in reverse order).
         P.hit(view, row_x, cy, row_w, row_h, function() conn_actions(conn) end, "conn:" .. tostring(conn.id))
+        -- While this connection is being tested the bolt is disabled (no hit)
+        -- and dimmed: the request is in flight in the background.
+        local testing = view.app.state.testing_conn_id == conn.id
         Widgets.icon_button(view, bb, {
             x = test_x, y = cy + math.floor((row_h - btn_s) / 2), s = btn_s,
-            icon = "bolt", on_tap = function() test_connection(conn) end,
+            icon = "bolt", enabled = not testing,
+            on_tap = function() test_connection(conn) end,
         })
         Widgets.icon_button(view, bb, {
             x = menu_x, y = cy + math.floor((row_h - btn_s) / 2), s = btn_s,

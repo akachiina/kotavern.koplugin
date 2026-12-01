@@ -70,6 +70,57 @@ local function safe_chat_id(chat_path)
     return id
 end
 
+local function file_exists(path)
+    local f = io.open(path, "r")
+    if f then f:close() return true end
+    return false
+end
+
+local function split_path(p)
+    local parts = {}
+    for seg in tostring(p or ""):gmatch("[^/]+") do
+        parts[#parts + 1] = seg
+    end
+    return parts
+end
+
+-- crengine resolves <img src> against the DOCUMENT's directory; every book
+-- lives directly in book_dir(), so image paths are emitted relative to it.
+local function rel_img_src(img_path)
+    if type(img_path) ~= "string" or img_path == "" or not file_exists(img_path) then
+        return nil
+    end
+    local base = split_path(book_dir())
+    local target = split_path(img_path)
+    local i = 1
+    while i <= #base and i <= #target and base[i] == target[i] do
+        i = i + 1
+    end
+    local parts = {}
+    for _u = 1, #base - (i - 1) do
+        parts[#parts + 1] = ".."
+    end
+    for j = i, #target do
+        parts[#parts + 1] = target[j]
+    end
+    local rel = table.concat(parts, "/")
+    if rel == "" then rel = "." end
+    return rel
+end
+
+-- The image shown for a speaker: the character card for the assistant, the
+-- persona avatar for the user. Returns nil when there is nothing to show.
+local function avatar_src_for(role, data, theme)
+    if theme.avatars == "none" then return nil end
+    local img = nil
+    if role == "user" then
+        img = data.persona_image
+    elseif role ~= "system" then
+        img = data.character_image
+    end
+    return img and rel_img_src(img) or nil
+end
+
 function Book.dir()
     return book_dir()
 end
@@ -294,6 +345,9 @@ local function stylesheet(theme)
         ".message-title { margin: 1.2em 0 .2em; }",
         ".speaker { font-size: .85em; font-weight: bold; letter-spacing: .03em; }",
         ".message-meta { font-size: .8em; opacity: .7; margin-left: .6em; }",
+        ".cover-img { margin: .8em 0; }",
+        ".message-title .avatar { vertical-align: middle; margin-right: .5em; }",
+        ".message-title.avatar-right .avatar { margin-right: 0; margin-left: .5em; }",
         '.ktemoji { font-family: "Noto Emoji"; }',
         ".ktdet { font-weight: bold; text-decoration: none !important; }",
         ".ktspl { display: inline-block; background: #555; color: #555 !important;",
@@ -617,19 +671,37 @@ local function message_html(msg, index, data, theme, labels, prev)
         local toc_text = (speaker_text or "") .. " · " .. number
         out[#out + 1] = '<h2 class="toc-entry">' .. esc(toc_text) .. "</h2>"
     end
-    if kind ~= "none" then
+    -- The speaker avatar (character card / persona image), when enabled. It
+    -- rides in the title block; with titles off it still gets its own line.
+    local avatar_src = avatar_src_for(role, data, theme)
+    local avatar_px = theme.avatars == "large" and 56 or 32
+    local avatar_html = avatar_src and
+        ('<img class="avatar" src="' .. esc(avatar_src) .. '" width="' .. avatar_px
+            .. '" height="' .. avatar_px .. '">') or nil
+
+    if kind ~= "none" or avatar_html then
         local merged = false
         if theme.merge_speakers and prev and prev.role == role
             and speaker_for(prev, data, labels) == speaker then
             merged = true
         end
         if not merged then
-            out[#out + 1] = '<div class="message-title">'
+            local title_class = "message-title"
+            if avatar_html and theme.avatar_side == "right" then
+                title_class = title_class .. " avatar-right"
+            end
+            out[#out + 1] = '<div class="' .. title_class .. '">'
+            if avatar_html and theme.avatar_side ~= "right" then
+                out[#out + 1] = avatar_html
+            end
             if speaker_text then
                 out[#out + 1] = '<span class="speaker">' .. esc(speaker_text) .. "</span>"
             end
             if meta_text then
                 out[#out + 1] = '<span class="message-meta">' .. esc(meta_text) .. "</span>"
+            end
+            if avatar_html and theme.avatar_side == "right" then
+                out[#out + 1] = avatar_html
             end
             out[#out + 1] = "</div>"
         end
@@ -717,6 +789,23 @@ function Book.build(data)
         end
         out[#out + 1] = '<div class="cover">'
         out[#out + 1] = '<div class="book-title">' .. esc(cover_title) .. "</div>"
+        -- The cover image(s): the character card and/or the persona avatar.
+        if theme.cover_image ~= "none" then
+            local cover_imgs = {}
+            if (theme.cover_image == "character" or theme.cover_image == "both") then
+                cover_imgs[#cover_imgs + 1] = data.character_image
+            end
+            if (theme.cover_image == "persona" or theme.cover_image == "both") then
+                cover_imgs[#cover_imgs + 1] = data.persona_image
+            end
+            for _ci, im in ipairs(cover_imgs) do
+                local src = rel_img_src(im)
+                if src then
+                    out[#out + 1] = '<img class="cover-img" src="' .. esc(src)
+                        .. '" width="220">'
+                end
+            end
+        end
         local subtitle = {}
         if data.character_name and theme.cover_title ~= "character" then
             table.insert(subtitle, esc(data.character_name))
