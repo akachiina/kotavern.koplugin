@@ -1765,6 +1765,9 @@ msgstr "Visible en el chat, oculto de la IA"
 msgid "Welcome"
 msgstr "Bienvenido"
 
+msgid "Welcome to KOTavern"
+msgstr "Bienvenido a KOTavern"
+
 msgid "Write"
 msgstr "Escribir"
 

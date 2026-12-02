@@ -784,20 +784,23 @@ function Session.open_in_list()
     Session.close()
 end
 
--- Guarantee KOReader always has a window (the rakuyomi rule: "koreader
--- really does not like when there's no ReaderUI nor FileManager"). An empty
--- UIManager window stack makes the main loop quit KOReader with code 0, and
--- the Kindle's koreader.sh only restarts on 85 - the frozen e-ink screen.
--- A live-but-torn-down FileManager instance is reinit'd and re-shown;
--- otherwise a fresh one is created.
-function Session.ensure_home_screen()
+-- Restore the FileManager if no native reader is left. When exiting the
+-- plugin, transient dialogs must not mask the absence of a real host window.
+-- Other callers can keep the conservative empty-stack-only behavior.
+function Session.ensure_home_screen(force)
     local UIManager = require("ui/uimanager")
-    if UIManager.getNthTopWidget and UIManager:getNthTopWidget(1) ~= nil then
+    if force then
+        local ok_reader, ReaderUI = pcall(require, "apps/reader/readerui")
+        if ok_reader and ReaderUI.instance then return false end
+    elseif UIManager.getNthTopWidget and UIManager:getNthTopWidget(1) ~= nil then
         return false
     end
     local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
-    if not ok_fm or type(FileManager) ~= "table" then return false end
-    local shown = pcall(function()
+    if not ok_fm or type(FileManager) ~= "table" then
+        logger.warn("kotavern/book: cannot load FileManager:", tostring(FileManager))
+        return false
+    end
+    local shown, err = pcall(function()
         if FileManager.instance then
             FileManager.instance:reinit()
             local on_stack = false
@@ -811,36 +814,52 @@ function Session.ensure_home_screen()
             FileManager:showFiles()
         end
     end)
+    if not shown then
+        logger.warn("kotavern/book: cannot restore FileManager:", tostring(err))
+    end
     return shown
 end
 
+-- Close our book reader from a deferred tick, after its input handler.
+function Session.close_now()
+    local ReaderUI = require("apps/reader/readerui")
+    local ui = state.ui
+    if ui and ReaderUI.instance == ui then
+        local closed, err = pcall(function() ui:onClose() end)
+        if not closed then
+            logger.warn("kotavern/book: cannot close reader:", tostring(err))
+            return false
+        end
+        -- onCloseWidget -> teardown normally; guard against a reader that
+        -- refuses to close (or an already-closed instance).
+        if state.active then
+            Session.teardown(ui)
+        end
+    else
+        Session.teardown()
+    end
+    return true
+end
+
 function Session.close()
-    -- NEVER close the ReaderUI synchronously from inside its own event
-    -- chain ("Close book" runs inside the reader's menu handler): a
-    -- reentrant UIManager:close wedges the stack on the Kindle. Defer to
-    -- the next tick so every handler finishes first (rakuyomi pattern).
-    -- The token invalidates the tick when the session was already torn
-    -- down meanwhile (e.g. Session.open replacing the book).
+    -- Defer to the next tick so every event handler finishes first (the
+    -- rakuyomi closeReaderUi pattern: the whole close happens in ONE
+    -- nextTick). The token invalidates the tick when the session was
+    -- already torn down meanwhile (e.g. Session.open replacing the book).
     local UIManager = require("ui/uimanager")
     local token = (state.close_token or 0) + 1
     state.close_token = token
-    local ui = state.ui
     UIManager:nextTick(function()
         if token ~= state.close_token then return end
-        local ReaderUI = require("apps/reader/readerui")
-        if ui and ReaderUI.instance == ui then
-            ui:onClose()
-            -- onCloseWidget -> teardown normally; guard against a reader that
-            -- refuses to close (or an already-closed instance).
-            if state.active then
-                Session.teardown(ui)
-            end
-        else
-            Session.teardown()
+        local ok, err = pcall(function()
+            Session.close_now()
+            -- Whatever closed the reader, the device must never keep an
+            -- empty window stack (see ensure_home_screen).
+            Session.ensure_home_screen()
+        end)
+        if not ok then
+            logger.warn("kotavern/book: deferred close failed:", tostring(err))
         end
-        -- Whatever closed the reader, the device must never keep an empty
-        -- window stack (see ensure_home_screen).
-        Session.ensure_home_screen()
     end)
 end
 

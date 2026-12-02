@@ -922,37 +922,29 @@ end
 
 -- Make sure KOReader is left with a window.
 --
--- The book mode REPLACES the FileManager: the native reader closes it
--- (frontend/apps/reader/readerui.lua doShowReader ->
--- FileManager.instance:onClose()), so the plugin's canvas view can be
--- the LAST widget on the UIManager stack. Closing it leaves the stack
--- EMPTY, and an empty stack makes the UIManager tear down ("No dialogs
--- left to show") - which EXITS KOReader (exit code 0; the Kindle's
--- koreader.sh only restarts on 85). The e-ink keeps the plugin's last
--- frame and no touch responds: the frozen screen the user reported
--- ("book actions -> close the book -> 3 dots -> Quit").
+-- Book mode can replace FileManager when ReaderUI opens. Once the book and
+-- canvas are closed, transient dialogs are not a safe host for KOReader:
+-- they can disappear and leave the UIManager window stack empty.
 --
--- The actual restore lives in Session.ensure_home_screen (the rakuyomi
--- pattern: reinit a torn-down FileManager instance, else showFiles); here
--- we also re-check on the next tick, because some close paths pop the
--- stack a tick later.
+-- The actual restore lives in Session.ensure_home_screen. On exit, follow
+-- Rakuyomi's FileManager reinit/showFiles rule rather than treating a
+-- transient dialog as a safe host.
 function App:_ensure_home_screen()
     local Session = require("kt_book_session")
-    local ok = pcall(function() Session.ensure_home_screen() end)
-    UIManager:nextTick(function()
-        pcall(function() Session.ensure_home_screen() end)
-    end)
+    return Session.ensure_home_screen(true)
+end
+
+local function close_step(name, action)
+    local ok, err = pcall(action)
+    if not ok then
+        require("logger").warn("kotavern: close failed at " .. name .. ":", tostring(err))
+    end
     return ok
 end
 
 function App:close()
-    self:_cancel_generation()
-    -- If the book reader is still on top, close it too (deferred by
-    -- Session.close - never reentrant). Its teardown then triggers the
-    -- home-screen guarantee when the last window goes away.
-    if self.state.book_active then
-        pcall(function() require("kt_book_session").close() end)
-    end
+    -- Invalidate pending work before returning to the host UI.
+    close_step("generation", function() self:_cancel_generation() end)
     -- A background update check must never open a dialog on a closed app:
     -- invalidate the pending callback and stop the poll.
     self._opened = false
@@ -960,21 +952,29 @@ function App:close()
     self._update_check_busy = false
     -- A connection test in flight must not block the next session.
     self.state.testing_conn_id = nil
-    pcall(function() require("kt_update").cancel_bg() end)
-    require("ktui/gifanim").stop_all(self)
-    require("ktui/sheets").drop_snapshot()
-    -- Release the heavy caches BEFORE the view goes away: the chat HTML
-    -- pipeline holds a MuPDF document + a tall bitmap per live message
-    -- (tens of MB on a long chat) and nothing ever freed them, so the
-    -- memory survived the Quit (the frozen screen on the Kindle).
-    require("ktui/chat_bubbles").free_all(self)
-    require("ktui/kthtml").free_all(self)
-    if self.view then
-        UIManager:close(self.view)
-    end
-    -- Never leave KOReader without a window (see _ensure_home_screen).
-    self:_ensure_home_screen()
-    I18n.uninstall()
+    close_step("update", function() require("kt_update").cancel_bg() end)
+    close_step("animation", function() require("ktui/gifanim").stop_all(self) end)
+    close_step("sheet", function() require("ktui/sheets").drop_snapshot() end)
+    -- Release the chat HTML documents and bitmaps before dropping the view.
+    close_step("chat cache", function() require("ktui/chat_bubbles").free_all(self) end)
+    close_step("HTML cache", function() require("ktui/kthtml").free_all(self) end)
+
+    -- Like Rakuyomi, close the owned reader and restore FileManager in one
+    -- deferred callback, after the current event handler has finished.
+    local view = self.view
+    local book_active = self.state.book_active
+    UIManager:nextTick(function()
+        if book_active then
+            close_step("book", function() require("kt_book_session").close_now() end)
+        end
+        if view then
+            close_step("view", function() UIManager:close(view) end)
+        end
+        -- Restore the device language before constructing FileManager's UI.
+        -- Always attempt both steps even if an earlier close failed.
+        close_step("language", function() I18n.uninstall() end)
+        close_step("file manager", function() self:_ensure_home_screen() end)
+    end)
 end
 
 -- Ghost-healing for our own no-flash repaints. The core only promotes

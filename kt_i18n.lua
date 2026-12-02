@@ -1,6 +1,21 @@
 local I18n = {}
 local ok_logger, logger = pcall(require, "logger")
-local plugin_dir = (debug.getinfo(1, "S").source:match("^@(.+)/[^/]+%.lua$") or ".")
+
+-- Resolve the module directory while its relative source path is valid.
+-- Catalog lookup must keep working if the process later changes directory.
+local function resolve_plugin_dir()
+    local dir = (debug.getinfo(1, "S").source:match("^@(.+)/[^/]+%.lua$") or ".")
+    if dir:sub(1, 1) ~= "/" then
+        local ok, absolute = pcall(function()
+            return require("ffi/util").realpath(dir)
+        end)
+        if ok and type(absolute) == "string" and absolute ~= "" then
+            return absolute
+        end
+    end
+    return dir
+end
+local plugin_dir = resolve_plugin_dir()
 local installed = false
 local gettext_ref = nil
 local original_change_lang = nil

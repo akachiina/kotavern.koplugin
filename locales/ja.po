@@ -8,133 +8,133 @@ msgid "%s %s %s"
 msgstr "%s %s %s"
 
 msgid "(copy)"
-msgstr "(コピー)"
+msgstr "（コピー）"
 
 msgid "(default)"
-msgstr "(デフォルト)"
+msgstr "（デフォルト）"
 
 msgid "(empty)"
-msgstr "(空)"
+msgstr "（空）"
 
 msgid "(no keys)"
-msgstr "(鍵はありません)"
+msgstr "（キーなし）"
 
 msgid "0 follows the base font size"
-msgstr "0 は基本フォント サイズに従います"
+msgstr "0は基本フォントサイズに従います"
 
 msgid "1 entry"
-msgstr "1件のエントリー"
+msgstr "1件"
 
 msgid "1 greeting"
-msgstr "1 挨拶"
+msgstr "あいさつ1件"
 
 msgid "@ depth"
-msgstr "@深さ"
+msgstr "@ 深度"
 
 msgid "AI messages"
-msgstr "AIメッセージ"
+msgstr "AIのメッセージ"
 
 msgid "AND all secondary"
-msgstr "そしてすべてのセカンダリ"
+msgstr "かつ副キーすべて"
 
 msgid "AND any secondary"
-msgstr "そして任意の二次"
+msgstr "かつ副キーのいずれか"
 
 msgid "API Connections"
 msgstr "API接続"
 
 msgid "API Error: "
-msgstr "API エラー: "
+msgstr "APIエラー: "
 
 msgid "API connection"
 msgstr "API接続"
 
 msgid "About / version"
-msgstr "バージョンについて"
+msgstr "このアプリについて／バージョン"
 
 msgid "Actions"
-msgstr "アクション"
+msgstr "操作"
 
 msgid "Actions link per message"
-msgstr "メッセージごとのアクションリンク"
+msgstr "各メッセージに操作リンクを表示"
 
 msgid "Activate (this chat)"
-msgstr "(このチャット) を有効にする"
+msgstr "このチャットで有効化"
 
 msgid "Add"
 msgstr "追加"
 
 msgid "Add System Note"
-msgstr "システムノートを追加"
+msgstr "システムメモを追加"
 
 msgid "Add at least one key (or mark as constant)."
-msgstr "少なくとも 1 つのキーを追加します (または定数としてマークします)。"
+msgstr "キーを1つ以上追加するか、常時有効に設定してください。"
 
 msgid "Add to Favorites"
 msgstr "お気に入りに追加"
 
 msgid "Advanced"
-msgstr "上級者向け"
+msgstr "詳細設定"
 
 msgid "After character"
 msgstr "キャラクターの後"
 
 msgid "Airy"
-msgstr "風通しの良い"
+msgstr "ゆったり"
 
 msgid "All"
 msgstr "すべて"
 
 msgid "Already generating. Stop the current response first."
-msgstr "すでに生成中です。"
+msgstr "生成中です。まず現在の応答を停止してください。"
 
 msgid "Already using this folder."
-msgstr "まず現在の応答を停止します。"
-
-msgid "Alternate Greetings"
 msgstr "すでにこのフォルダーを使用しています。"
 
-msgid "Always (no limit)"
-msgstr "代替の挨拶"
+msgid "Alternate Greetings"
+msgstr "別のあいさつ"
 
-msgid "Always visible"
+msgid "Always (no limit)"
 msgstr "常に（制限なし）"
 
-msgid "Appearance"
-msgstr "常に表示される"
+msgid "Always visible"
+msgstr "常に表示"
 
-msgid "Applies to the List mode only"
+msgid "Appearance"
 msgstr "外観"
 
+msgid "Applies to the List mode only"
+msgstr "リストモードにのみ適用"
+
 msgid "Apply"
-msgstr "リストモードのみに適用されます"
+msgstr "適用"
 
 msgid "Apply to"
-msgstr "申し込む"
+msgstr "適用先"
 
 msgid "Apply to this chat"
-msgstr "申請先"
+msgstr "このチャットに適用"
 
 msgid "Assistant"
-msgstr "このチャットに申し込む"
-
-msgid "Author's Note"
 msgstr "アシスタント"
 
+msgid "Author's Note"
+msgstr "作者のメモ"
+
 msgid "Auto-continue"
-msgstr "著者のメモ"
+msgstr "自動続行"
 
 msgid "Auto-continue target"
-msgstr "自動継続ターゲット"
+msgstr "自動続行の目標"
 
 msgid "Auto-continue target (tokens)"
-msgstr "自動継続対象（トークン）"
+msgstr "自動続行の目標（トークン）"
 
 msgid "Avatar shape"
-msgstr "アバターの形状"
+msgstr "アバターの形"
 
 msgid "Avatar side"
-msgstr "アバター側"
+msgstr "アバターの位置"
 
 msgid "Avatar size"
 msgstr "アバターのサイズ"
@@ -143,64 +143,64 @@ msgid "Avatars"
 msgstr "アバター"
 
 msgid "Background (curl)"
-msgstr "背景（カール）"
+msgstr "バックグラウンド（curl）"
 
 msgid "Backup complete"
 msgstr "バックアップが完了しました"
 
 msgid "Before character"
-msgstr "文字の前"
+msgstr "キャラクターの前"
 
 msgid "Before scenario"
-msgstr "シナリオ前"
+msgstr "シナリオの前"
 
 msgid "Behavior"
-msgstr "行動"
+msgstr "動作"
 
 msgid "Blank = built-in default"
-msgstr "空白 = 組み込みのデフォルト"
+msgstr "空欄の場合は組み込みのデフォルト"
 
 msgid "Bold"
 msgstr "太字"
 
 msgid "Book"
-msgstr "本"
+msgstr "ブック"
 
 msgid "Book actions"
-msgstr "予約アクション"
+msgstr "ブックの操作"
 
 msgid "Book appearance"
-msgstr "書籍出演"
+msgstr "ブックの外観"
 
 msgid "Book font"
-msgstr "ブックフォント"
+msgstr "ブックのフォント"
 
 msgid "Book look"
-msgstr "本の外観"
+msgstr "ブックの外観"
 
 msgid "Book preset"
-msgstr "ブックプリセット"
+msgstr "ブックのプリセット"
 
 msgid "Border"
-msgstr "境界線"
+msgstr "枠線"
 
 msgid "Both"
 msgstr "両方"
 
 msgid "Boxed"
-msgstr "箱入り"
+msgstr "枠付き"
 
 msgid "Branch created: "
-msgstr "ブランチが作成されました: "
+msgstr "分岐を作成しました: "
 
 msgid "Branch from here"
-msgstr "ここから分岐します"
+msgstr "ここから分岐"
 
 msgid "Bubble radius"
-msgstr "バブルの半径"
+msgstr "吹き出しの角丸"
 
 msgid "Bubbles"
-msgstr "泡"
+msgstr "吹き出し"
 
 msgid "Built-in looks"
 msgstr "組み込みの外観"
@@ -209,19 +209,19 @@ msgid "Built-in themes"
 msgstr "組み込みのテーマ"
 
 msgid "CSS appended to the chat stylesheet (ST custom_css)"
-msgstr "チャット スタイルシートに追加される CSS (ST Custom_css)"
+msgstr "チャットのスタイルシートに追加するCSS（ST custom_css）"
 
 msgid "Calm"
-msgstr "穏やかな"
+msgstr "落ち着いた"
 
 msgid "Cancel"
 msgstr "キャンセル"
 
 msgid "Caption band"
-msgstr "キャプションバンド"
+msgstr "キャプション帯"
 
 msgid "Card exported to "
-msgstr "カードのエクスポート先 "
+msgstr "カードの保存先: "
 
 msgid "Card first message: "
 msgstr "カードの最初のメッセージ: "
@@ -230,13 +230,13 @@ msgid "Card height"
 msgstr "カードの高さ"
 
 msgid "Case sensitive"
-msgstr "大文字と小文字を区別する"
+msgstr "大文字と小文字を区別"
 
 msgid "Chain a Continue when the reply hits the token limit"
-msgstr "応答がトークン制限に達したときに続行をチェーンする"
+msgstr "返信がトークン上限に達したら続行を自動実行"
 
 msgid "Change API Connection"
-msgstr "API接続の変更"
+msgstr "API接続を変更"
 
 msgid "Character"
 msgstr "キャラクター"
@@ -245,13 +245,13 @@ msgid "Character card saved!"
 msgstr "キャラクターカードを保存しました！"
 
 msgid "Character deleted."
-msgstr "キャラクターが削除されました。"
+msgstr "キャラクターを削除しました。"
 
 msgid "Character duplicated!"
-msgstr "キャラクターが重複しました！"
+msgstr "キャラクターを複製しました！"
 
 msgid "Character imported!"
-msgstr "キャラクターがインポートされました！"
+msgstr "キャラクターをインポートしました！"
 
 msgid "Character name"
 msgstr "キャラクター名"
@@ -263,22 +263,22 @@ msgid "Chat Name"
 msgstr "チャット名"
 
 msgid "Chat Options"
-msgstr "チャットオプション"
+msgstr "チャットのオプション"
 
 msgid "Chat exported to "
-msgstr "チャットのエクスポート先 "
+msgstr "チャットの保存先: "
 
 msgid "Chat font"
-msgstr "チャットフォント"
+msgstr "チャットのフォント"
 
 msgid "Chat font size"
 msgstr "チャットのフォントサイズ"
 
 msgid "Chat footer"
-msgstr "チャットフッター"
+msgstr "チャットのフッター"
 
 msgid "Chat imported!"
-msgstr "チャットがインポートされました!"
+msgstr "チャットをインポートしました！"
 
 msgid "Chat mode"
 msgstr "チャットモード"
@@ -287,13 +287,13 @@ msgid "Chat name"
 msgstr "チャット名"
 
 msgid "Chat not fully configured."
-msgstr "チャットが完全に構成されていません。"
+msgstr "チャットの設定が完了していません。"
 
 msgid "Chat style"
-msgstr "チャットスタイル"
+msgstr "チャットのスタイル"
 
 msgid "Chat surface"
-msgstr "チャット面"
+msgstr "チャットの背景"
 
 msgid "Chat theme"
 msgstr "チャットのテーマ"
@@ -302,7 +302,7 @@ msgid "Chat themes"
 msgstr "チャットのテーマ"
 
 msgid "Chat width"
-msgstr "チャット幅"
+msgstr "チャットの幅"
 
 msgid "Chat, character or message"
 msgstr "チャット、キャラクター、メッセージ"
@@ -311,37 +311,37 @@ msgid "Chats"
 msgstr "チャット"
 
 msgid "Check for updates"
-msgstr "アップデートをチェックする"
+msgstr "更新を確認"
 
 msgid "Check for updates automatically"
-msgstr "アップデートを自動的にチェックする"
+msgstr "更新を自動的に確認"
 
 msgid "Checking for updates…"
-msgstr "アップデートをチェック中…"
+msgstr "更新を確認中…"
 
 msgid "Chinese (Simplified)"
 msgstr "中国語（簡体字）"
 
 msgid "Choose provider"
-msgstr "プロバイダーの選択"
+msgstr "プロバイダーを選択"
 
 msgid "Clear"
 msgstr "クリア"
 
 msgid "Clear Note"
-msgstr "クリアノート"
+msgstr "メモを消去"
 
 msgid "Clock, battery and message count above the composer"
-msgstr "時計、バッテリー、メッセージ数はコンポーザーの上に表示されます"
+msgstr "入力欄の上に時計、バッテリー、メッセージ数を表示"
 
 msgid "Close book"
-msgstr "本を閉じる"
+msgstr "ブックを閉じる"
 
 msgid "Code blocks"
 msgstr "コードブロック"
 
 msgid "Collapse newlines"
-msgstr "改行を折りたたむ"
+msgstr "連続する改行をまとめる"
 
 msgid "Colophon"
 msgstr "奥付"
@@ -350,7 +350,7 @@ msgid "Colors"
 msgstr "色"
 
 msgid "Columns"
-msgstr "コラム"
+msgstr "列数"
 
 msgid "Comma separated"
 msgstr "カンマ区切り"
@@ -368,16 +368,16 @@ msgid "Compact"
 msgstr "コンパクト"
 
 msgid "Confirm"
-msgstr "確認する"
+msgstr "確認"
 
 msgid "Connection"
 msgstr "接続"
 
 msgid "Connection working!"
-msgstr "接続が機能しています!"
+msgstr "接続に成功しました！"
 
 msgid "Constant (always on)"
-msgstr "一定（常にオン）"
+msgstr "常時有効"
 
 msgid "Content"
 msgstr "内容"
@@ -386,16 +386,16 @@ msgid "Context template prompts"
 msgstr "コンテキストテンプレートのプロンプト"
 
 msgid "Continue"
-msgstr "続ける"
+msgstr "続行"
 
 msgid "Continue Nudge Prompt"
-msgstr "プロンプトのナッジを続行"
+msgstr "続行を促すプロンプト"
 
 msgid "Continue last reply"
-msgstr "前回の返信を続ける"
+msgstr "最後の返信を続ける"
 
 msgid "Cooldown (messages)"
-msgstr "クールダウン (メッセージ)"
+msgstr "クールダウン（メッセージ数）"
 
 msgid "Copied!"
 msgstr "コピーしました！"
@@ -410,7 +410,7 @@ msgid "Could not create the book file."
 msgstr "ブックファイルを作成できませんでした。"
 
 msgid "Could not list models: "
-msgstr "モデルをリストできませんでした: "
+msgstr "モデル一覧を取得できませんでした: "
 
 msgid "Could not load chat."
 msgstr "チャットを読み込めませんでした。"
@@ -428,7 +428,7 @@ msgid "Could not parse character card."
 msgstr "キャラクターカードを解析できませんでした。"
 
 msgid "Could not parse the lorebook file."
-msgstr "ロアブック ファイルを解析できませんでした。"
+msgstr "ロアブックファイルを解析できませんでした。"
 
 msgid "Could not read the image."
 msgstr "画像を読み取れませんでした。"
@@ -446,31 +446,31 @@ msgid "Could not save the screenshot"
 msgstr "スクリーンショットを保存できませんでした"
 
 msgid "Could not update the book."
-msgstr "本を更新できませんでした。"
+msgstr "ブックを更新できませんでした。"
 
 msgid "Could not write html_sandbox.html"
-msgstr "html_sandbox.html を書き込めませんでした"
+msgstr "html_sandbox.htmlを書き込めませんでした"
 
 msgid "Cover"
-msgstr "カバー"
+msgstr "表紙"
 
 msgid "Cover image"
 msgstr "表紙画像"
 
 msgid "Cover title"
-msgstr "表紙タイトル"
+msgstr "表紙のタイトル"
 
 msgid "Covers"
-msgstr "カバー"
+msgstr "表紙"
 
 msgid "Create"
 msgstr "作成"
 
 msgid "Create one from the look you already like"
-msgstr "すでに気に入った外観から作成"
+msgstr "お気に入りの外観から作成"
 
 msgid "Creator Notes"
-msgstr "クリエイターノート"
+msgstr "作成者のメモ"
 
 msgid "Current look"
 msgstr "現在の外観"
@@ -482,7 +482,7 @@ msgid "Custom CSS"
 msgstr "カスタムCSS"
 
 msgid "Danger zone"
-msgstr "危険地帯"
+msgstr "危険な操作"
 
 msgid "Dashboard"
 msgstr "ダッシュボード"
@@ -491,10 +491,10 @@ msgid "Data"
 msgstr "データ"
 
 msgid "Data folder"
-msgstr "データフォルダ"
+msgstr "データフォルダー"
 
 msgid "Deactivate (this chat)"
-msgstr "(このチャット) を無効にする"
+msgstr "このチャットで無効化"
 
 msgid "Debug"
 msgstr "デバッグ"
@@ -503,19 +503,19 @@ msgid "Debug Mode"
 msgstr "デバッグモード"
 
 msgid "Debug Mode activated"
-msgstr "デバッグモードが有効化されました"
+msgstr "デバッグモードを有効にしました"
 
 msgid "Debug Mode active - experimental features enabled."
-msgstr "デバッグ モードがアクティブ - 実験的な機能が有効になっています。"
+msgstr "デバッグモードが有効です。実験的機能を使用できます。"
 
 msgid "Debug Mode disabled"
-msgstr "デバッグモードが無効になっています"
+msgstr "デバッグモードを無効にしました"
 
 msgid "Default"
 msgstr "デフォルト"
 
 msgid "Default (not sent)"
-msgstr "デフォルト (送信されません)"
+msgstr "デフォルト（送信しない）"
 
 msgid "Default for every chat"
 msgstr "すべてのチャットのデフォルト"
@@ -527,100 +527,100 @@ msgid "Default theme"
 msgstr "デフォルトのテーマ"
 
 msgid "Default view"
-msgstr "デフォルトのビュー"
+msgstr "デフォルト表示"
 
 msgid "Delay (messages)"
-msgstr "遅延 (メッセージ)"
+msgstr "遅延（メッセージ数）"
 
 msgid "Delay until recursion"
-msgstr "再帰までの遅延"
+msgstr "再帰まで遅延"
 
 msgid "Delete"
 msgstr "削除"
 
 msgid "Delete "
-msgstr "削除 "
+msgstr "削除: "
 
 msgid "Delete Chat"
-msgstr "チャットの削除"
+msgstr "チャットを削除"
 
 msgid "Delete Profile"
-msgstr "プロフィールの削除"
+msgstr "プロフィールを削除"
 
 msgid "Delete character"
-msgstr "文字の削除"
+msgstr "キャラクターを削除"
 
 msgid "Delete chat"
-msgstr "チャットを削除する"
+msgstr "チャットを削除"
 
 msgid "Delete connection"
-msgstr "接続の削除"
+msgstr "接続を削除"
 
 msgid "Delete from here"
-msgstr "ここから削除"
+msgstr "ここから先を削除"
 
 msgid "Delete greeting"
-msgstr "挨拶文の削除"
+msgstr "あいさつを削除"
 
 msgid "Delete lorebook"
-msgstr "伝承書の削除"
+msgstr "ロアブックを削除"
 
 msgid "Delete persona"
-msgstr "ペルソナの削除"
+msgstr "ペルソナを削除"
 
 msgid "Delete preset"
-msgstr "プリセットの削除"
+msgstr "プリセットを削除"
 
 msgid "Delete script"
-msgstr "スクリプトの削除"
+msgstr "スクリプトを削除"
 
 msgid "Delete theme"
-msgstr "テーマの削除"
+msgstr "テーマを削除"
 
 msgid "Delete this character and all its chats?"
-msgstr "このキャラクターとそのチャットをすべて削除しますか?"
+msgstr "このキャラクターとすべてのチャットを削除しますか？"
 
 msgid "Delete this chat permanently?"
-msgstr "このチャットを完全に削除しますか?"
+msgstr "このチャットを完全に削除しますか？"
 
 msgid "Delete this greeting?"
-msgstr "この挨拶を削除しますか?"
+msgstr "このあいさつを削除しますか？"
 
 msgid "Delete this message and all after it?"
-msgstr "このメッセージとその後のメッセージをすべて削除しますか?"
+msgstr "このメッセージとそれ以降をすべて削除しますか？"
 
 msgid "Delete this message?"
-msgstr "このメッセージを削除しますか?"
+msgstr "このメッセージを削除しますか？"
 
 msgid "Delete this persona permanently?"
-msgstr "このペルソナを完全に削除しますか?"
+msgstr "このペルソナを完全に削除しますか？"
 
 msgid "Delete this preset permanently?"
-msgstr "このプリセットを完全に削除しますか?"
+msgstr "このプリセットを完全に削除しますか？"
 
 msgid "Delete this regex script?"
-msgstr "この正規表現スクリプトを削除しますか?"
+msgstr "この正規表現スクリプトを削除しますか？"
 
 msgid "Delete this theme permanently?"
-msgstr "このテーマを完全に削除しますか?"
+msgstr "このテーマを完全に削除しますか？"
 
 msgid "Depth"
-msgstr "奥行き"
+msgstr "深度"
 
 msgid "Description"
 msgstr "説明"
 
 msgid "Description (sent as context to AI)"
-msgstr "説明 (コンテキストとして AI に送信)"
+msgstr "説明（AIにコンテキストとして送信）"
 
 msgid "Developed by akachiina · GitHub"
-msgstr "開発者: akachiina · GitHub"
+msgstr "開発: akachiina · GitHub"
 
 msgid "Dimmed"
-msgstr "淡色表示"
+msgstr "薄暗く"
 
 msgid "Disabled"
-msgstr "障害者"
+msgstr "無効"
 
 msgid "Display only"
 msgstr "表示のみ"
@@ -629,16 +629,16 @@ msgid "Done"
 msgstr "完了"
 
 msgid "Download & install"
-msgstr "ダウンロードとインストール"
+msgstr "ダウンロードしてインストール"
 
 msgid "Downloading update…"
-msgstr "アップデートをダウンロード中…"
+msgstr "更新をダウンロード中…"
 
 msgid "Drop cap"
 msgstr "ドロップキャップ"
 
 msgid "Duplicate"
-msgstr "重複"
+msgstr "複製"
 
 msgid "Edit"
 msgstr "編集"
@@ -647,70 +647,70 @@ msgid "Edit & send"
 msgstr "編集して送信"
 
 msgid "Edit Card"
-msgstr "カードの編集"
+msgstr "カードを編集"
 
 msgid "Edit Character"
-msgstr "キャラクターの編集"
+msgstr "キャラクターを編集"
 
 msgid "Edit Connection"
-msgstr "接続の編集"
+msgstr "接続を編集"
 
 msgid "Edit Entry"
-msgstr "エントリーの編集"
+msgstr "エントリーを編集"
 
 msgid "Edit Greeting"
-msgstr "挨拶の編集"
+msgstr "あいさつを編集"
 
 msgid "Edit Note"
-msgstr "メモの編集"
+msgstr "メモを編集"
 
 msgid "Edit Persona"
-msgstr "ペルソナの編集"
+msgstr "ペルソナを編集"
 
 msgid "Edit Preset"
-msgstr "プリセットの編集"
+msgstr "プリセットを編集"
 
 msgid "Edit Prompt"
-msgstr "プロンプトの編集"
+msgstr "プロンプトを編集"
 
 msgid "Edit Quick Reply"
-msgstr "クイック返信を編集する"
+msgstr "クイック返信を編集"
 
 msgid "Edit Script"
-msgstr "スクリプトの編集"
+msgstr "スクリプトを編集"
 
 msgid "Edit Tags"
-msgstr "タグの編集"
+msgstr "タグを編集"
 
 msgid "Edit message"
-msgstr "メッセージを編集する"
+msgstr "メッセージを編集"
 
 msgid "Edit the message"
-msgstr "メッセージを編集する"
+msgstr "メッセージを編集"
 
 msgid "Edit your message"
-msgstr "メッセージを編集する"
+msgstr "自分のメッセージを編集"
 
 msgid "Edit your message, then Send"
-msgstr "メッセージを編集して送信します"
+msgstr "メッセージを編集して送信"
 
 msgid "Emoji size"
 msgstr "絵文字のサイズ"
 
 msgid "Empty to disable"
-msgstr "無効にする場合は空にします"
+msgstr "空欄で無効"
 
 msgid "End of chat"
-msgstr "チャットの終了"
+msgstr "チャットの終わり"
 
 msgid "English"
 msgstr "英語"
 
 msgid "Enter a name for this chat"
-msgstr "このチャットの名前を入力してください"
+msgstr "このチャットの名前を入力"
 
 msgid "Enter chat name"
-msgstr "チャット名を入力してください"
+msgstr "チャット名を入力"
 
 msgid "Entry"
 msgstr "エントリー"
@@ -719,34 +719,34 @@ msgid "Error"
 msgstr "エラー"
 
 msgid "Every N user messages"
-msgstr "N ユーザーメッセージごと"
+msgstr "ユーザーメッセージN件ごと"
 
 msgid "Every renamed text goes back to its default."
-msgstr "名前を変更したテキストはすべてデフォルトに戻ります。"
+msgstr "変更したすべてのテキストをデフォルトに戻します。"
 
 msgid "Exclude from recursion"
-msgstr "再帰から除外する"
+msgstr "再帰から除外"
 
 msgid "Experimental"
 msgstr "実験的"
 
 msgid "Export Card"
-msgstr "エクスポートカード"
+msgstr "カードをエクスポート"
 
 msgid "Export Chat"
-msgstr "チャットのエクスポート"
+msgstr "チャットをエクスポート"
 
 msgid "Export JSON"
-msgstr "JSONのエクスポート"
+msgstr "JSONをエクスポート"
 
 msgid "Export PNG"
-msgstr "PNG をエクスポート"
+msgstr "PNGをエクスポート"
 
 msgid "Export TXT"
-msgstr "TXTのエクスポート"
+msgstr "TXTをエクスポート"
 
 msgid "Export backup"
-msgstr "バックアップのエクスポート"
+msgstr "バックアップをエクスポート"
 
 msgid "Export failed."
 msgstr "エクスポートに失敗しました。"
@@ -755,16 +755,16 @@ msgid "Export failed: "
 msgstr "エクスポートに失敗しました: "
 
 msgid "Export failed: could not write file"
-msgstr "エクスポートに失敗しました: ファイルを書き込めませんでした"
+msgstr "エクスポートに失敗しました: ファイルを書き込めません"
 
 msgid "Export failed: encode error"
-msgstr "エクスポート失敗: エンコードエラー"
+msgstr "エクスポートに失敗しました: エンコードエラー"
 
 msgid "Export theme"
-msgstr "テーマのエクスポート"
+msgstr "テーマをエクスポート"
 
 msgid "Exporting backup…"
-msgstr "バックアップをエクスポートしています…"
+msgstr "バックアップをエクスポート中…"
 
 msgid "Failed to duplicate: "
 msgstr "複製に失敗しました: "
@@ -773,7 +773,7 @@ msgid "Failed to save: "
 msgstr "保存に失敗しました: "
 
 msgid "Failed to start streaming."
-msgstr "ストリーミングの開始に失敗しました。"
+msgstr "ストリーミングを開始できませんでした。"
 
 msgid "Failed: "
 msgstr "失敗しました: "
@@ -782,28 +782,28 @@ msgid "False"
 msgstr "偽"
 
 msgid "Favorite star"
-msgstr "好きなスター"
+msgstr "お気に入りの星"
 
 msgid "Favorites"
 msgstr "お気に入り"
 
 msgid "Favorites first"
-msgstr "まずはお気に入り"
+msgstr "お気に入りを優先"
 
 msgid "Fill the API URL first, then search models."
-msgstr "まず API URL を入力してから、モデルを検索します。"
+msgstr "先にAPI URLを入力してからモデルを検索してください。"
 
 msgid "Filter"
 msgstr "フィルター"
 
 msgid "Filter characters"
-msgstr "フィルタ文字"
+msgstr "キャラクターを絞り込む"
 
 msgid "Filter models"
-msgstr "フィルターモデル"
+msgstr "モデルを絞り込む"
 
 msgid "Find (Lua pattern)"
-msgstr "検索 (Lua パターン)"
+msgstr "検索（Luaパターン）"
 
 msgid "First Message"
 msgstr "最初のメッセージ"
@@ -815,28 +815,28 @@ msgid "Flat"
 msgstr "フラット"
 
 msgid "Follow base size"
-msgstr "ベースサイズに従う"
+msgstr "基本サイズに従う"
 
 msgid "Follow system"
-msgstr "フォローシステム"
+msgstr "システムに従う"
 
 msgid "Follow the default"
-msgstr "デフォルトに従ってください"
+msgstr "デフォルトに従う"
 
 msgid "Follow the reader"
-msgstr "読者をフォローする"
+msgstr "リーダーに従う"
 
 msgid "Font installed"
-msgstr "フォントがインストールされています"
+msgstr "フォントをインストールしました"
 
 msgid "Font size"
 msgstr "フォントサイズ"
 
 msgid "Font weight"
-msgstr "フォントの太さ"
+msgstr "文字の太さ"
 
 msgid "For every chat"
-msgstr "すべてのチャットについて"
+msgstr "すべてのチャットに適用"
 
 msgid "French"
 msgstr "フランス語"
@@ -845,10 +845,10 @@ msgid "From this character card"
 msgstr "このキャラクターカードから"
 
 msgid "Full"
-msgstr "フル"
+msgstr "全体"
 
 msgid "Full settings"
-msgstr "完全な設定"
+msgstr "詳細設定"
 
 msgid "Generating…"
 msgstr "生成中…"
@@ -863,58 +863,58 @@ msgid "German"
 msgstr "ドイツ語"
 
 msgid "Give the lorebook a name first."
-msgstr "まずロアブックに名前を付けます。"
+msgstr "先にロアブックの名前を入力してください。"
 
 msgid "Go to last message"
-msgstr "最後のメッセージに移動"
+msgstr "最後のメッセージへ"
 
 msgid "Go to the end"
-msgstr "最後まで行く"
+msgstr "最後へ移動"
 
 msgid "Go to the end link"
-msgstr "最後のリンクに移動します"
+msgstr "最後へ移動するリンク"
 
 msgid "Greeting"
-msgstr "ご挨拶"
+msgstr "あいさつ"
 
 msgid "Greeting for a new chat"
-msgstr "新しいチャットへのご挨拶"
+msgstr "新しいチャットのあいさつ"
 
 msgid "Greeting must not be empty."
-msgstr "挨拶は空であってはなりません。"
+msgstr "あいさつを空にすることはできません。"
 
 msgid "Grid"
 msgstr "グリッド"
 
 msgid "HTML pagination"
-msgstr "HTMLのページネーション"
+msgstr "HTMLのページ分割"
 
 msgid "HTML problems:"
-msgstr "HTML の問題:"
+msgstr "HTMLの問題:"
 
 msgid "HTML reloaded"
-msgstr "HTMLがリロードされました"
+msgstr "HTMLを再読み込みしました"
 
 msgid "Hidden"
-msgstr "隠された"
+msgstr "非表示"
 
 msgid "Hide"
-msgstr "隠す"
+msgstr "非表示"
 
 msgid "Hide colophon"
-msgstr "奥付を隠す"
+msgstr "奥付を非表示"
 
 msgid "Hide cover"
-msgstr "カバーを隠す"
+msgstr "表紙を非表示"
 
 msgid "Hide reasoning"
-msgstr "推論を隠す"
+msgstr "思考過程を非表示"
 
 msgid "History trimmed to fit the model's context window."
-msgstr "モデルのコンテキスト ウィンドウに合わせて履歴がトリミングされました。"
+msgstr "モデルのコンテキスト長に収まるよう履歴を短縮しました。"
 
 msgid "How often the screen repaints while streaming"
-msgstr "ストリーミング中に画面が再描画される頻度"
+msgstr "ストリーミング中の画面更新頻度"
 
 msgid "Hyphenation"
 msgstr "ハイフネーション"
@@ -923,40 +923,40 @@ msgid "Image"
 msgstr "画像"
 
 msgid "Impersonate"
-msgstr "なりすます"
+msgstr "ユーザーとして生成"
 
 msgid "Import"
 msgstr "インポート"
 
 msgid "Import & Activate"
-msgstr "インポートとアクティブ化"
+msgstr "インポートして有効化"
 
 msgid "Import Character Card"
 msgstr "キャラクターカードをインポート"
 
 msgid "Import Chat"
-msgstr "チャットのインポート"
+msgstr "チャットをインポート"
 
 msgid "Import backup"
-msgstr "バックアップのインポート"
+msgstr "バックアップをインポート"
 
 msgid "Import character"
-msgstr "キャラクターのインポート"
+msgstr "キャラクターをインポート"
 
 msgid "Import chat"
-msgstr "チャットをインポートする"
+msgstr "チャットをインポート"
 
 msgid "Import failed: "
 msgstr "インポートに失敗しました: "
 
 msgid "Import failed: invalid theme file."
-msgstr "インポートに失敗しました: テーマ ファイルが無効です。"
+msgstr "インポートに失敗しました: 無効なテーマファイルです。"
 
 msgid "Import into which character?"
-msgstr "どの文字にインポートしますか?"
+msgstr "どのキャラクターにインポートしますか？"
 
 msgid "Import theme"
-msgstr "テーマのインポート"
+msgstr "テーマをインポート"
 
 msgid "Import theme…"
 msgstr "テーマをインポート…"
@@ -965,79 +965,79 @@ msgid "Importing backup…"
 msgstr "バックアップをインポート中…"
 
 msgid "In prompt"
-msgstr "プロンプト中"
+msgstr "プロンプト内"
 
 msgid "In the book"
-msgstr "本の中で"
+msgstr "ブック内"
 
 msgid "In-chat @ depth"
-msgstr "チャット内@深さ"
+msgstr "チャット内 @ 深度"
 
 msgid "Indented"
-msgstr "インデント"
+msgstr "字下げ"
 
 msgid "Injected into the AI context"
-msgstr "AI コンテキストに注入"
+msgstr "AIのコンテキストに挿入"
 
 msgid "Inline images"
-msgstr "インライン画像"
+msgstr "本文中の画像"
 
 msgid "Insert at depth"
-msgstr "奥まで挿入"
+msgstr "指定した深度に挿入"
 
 msgid "Insertion order"
-msgstr "広告掲載オーダー"
+msgstr "挿入順"
 
 msgid "Install font…"
 msgstr "フォントをインストール…"
 
 msgid "Install html_sandbox.html"
-msgstr "html_sandbox.html をインストールする"
+msgstr "html_sandbox.htmlをインストール"
 
 msgid "Installed"
 msgstr "インストール済み"
 
 msgid "Installed version"
-msgstr "インストールされているバージョン"
+msgstr "インストール済みのバージョン"
 
 msgid "Interval"
 msgstr "間隔"
 
 msgid "Invalid backup file."
-msgstr "無効なバックアップ ファイルです。"
+msgstr "無効なバックアップファイルです。"
 
 msgid "Invalid color"
-msgstr "無効な色です"
+msgstr "無効な色"
 
 msgid "Invalid folder."
 msgstr "無効なフォルダーです。"
 
 msgid "Inverted"
-msgstr "反転した"
+msgstr "反転"
 
 msgid "Italian"
 msgstr "イタリア語"
 
 msgid "Italics"
-msgstr "イタリック体"
+msgstr "斜体"
 
 msgid "Japanese"
 msgstr "日本語"
 
 msgid "Justify text"
-msgstr "テキストを両端揃えにする"
+msgstr "両端揃え"
 
 msgid "KOTavern"
-msgstr "コタバーン"
+msgstr "KOTavern"
 
 msgid "KOTavern v"
-msgstr "コタバーンv"
+msgstr "KOTavern v"
 
 msgid "Keys (comma separated)"
-msgstr "キー (カンマ区切り)"
+msgstr "キー（カンマ区切り）"
 
 msgid "Korean"
-msgstr "韓国人"
+msgstr "韓国語"
 
 msgid "Label"
 msgstr "ラベル"
@@ -1049,7 +1049,7 @@ msgid "Large"
 msgstr "大"
 
 msgid "Leave empty to use the default"
-msgstr "デフォルトを使用するには空のままにしてください"
+msgstr "デフォルトを使う場合は空欄"
 
 msgid "Left"
 msgstr "左"
@@ -1058,7 +1058,7 @@ msgid "Light"
 msgstr "ライト"
 
 msgid "Line"
-msgstr "ライン"
+msgstr "線"
 
 msgid "Line spacing"
 msgstr "行間"
@@ -1067,7 +1067,7 @@ msgid "List"
 msgstr "リスト"
 
 msgid "List (SillyTavern) or Book (native reader)"
-msgstr "リスト (SillyTavern) またはブック (ネイティブ リーダー)"
+msgstr "リスト（SillyTavern）またはブック（標準リーダー）"
 
 msgid "Live"
 msgstr "ライブ"
@@ -1076,19 +1076,19 @@ msgid "Lorebook"
 msgstr "ロアブック"
 
 msgid "Lorebook active: "
-msgstr "アクティブなロアブック: "
+msgstr "有効なロアブック: "
 
 msgid "Lorebook exported"
-msgstr "伝承書がエクスポートされました"
+msgstr "ロアブックをエクスポートしました"
 
 msgid "Lorebook imported: "
-msgstr "インポートされた伝承本:"
+msgstr "ロアブックをインポートしました: "
 
 msgid "Lorebook name"
-msgstr "伝承書の名前"
+msgstr "ロアブック名"
 
 msgid "Lorebook saved!"
-msgstr "ロアブックを保存しました!"
+msgstr "ロアブックを保存しました！"
 
 msgid "Lorebooks"
 msgstr "ロアブック"
@@ -1100,10 +1100,10 @@ msgid "Margins"
 msgstr "余白"
 
 msgid "Masked"
-msgstr "マスクされた"
+msgstr "隠す"
 
 msgid "Match whole words"
-msgstr "単語全体と一致する"
+msgstr "単語全体に一致"
 
 msgid "Medium"
 msgstr "中"
@@ -1112,13 +1112,13 @@ msgid "Menus"
 msgstr "メニュー"
 
 msgid "Merge same speaker"
-msgstr "同じスピーカーを結合する"
+msgstr "同じ発言者の連続メッセージをまとめる"
 
 msgid "Message"
 msgstr "メッセージ"
 
 msgid "Message Actions"
-msgstr "メッセージアクション"
+msgstr "メッセージの操作"
 
 msgid "Message info"
 msgstr "メッセージ情報"
@@ -1127,7 +1127,7 @@ msgid "Message no longer exists."
 msgstr "メッセージはもう存在しません。"
 
 msgid "Message titles"
-msgstr "メッセージのタイトル"
+msgstr "メッセージの見出し"
 
 msgid "Messages"
 msgstr "メッセージ"
@@ -1139,34 +1139,34 @@ msgid "Model"
 msgstr "モデル"
 
 msgid "Model ID contains…"
-msgstr "モデルIDには…が含まれます"
+msgstr "モデルIDに含まれる文字…"
 
 msgid "Move Down"
-msgstr "下に移動"
+msgstr "下へ移動"
 
 msgid "Move Up"
-msgstr "上に移動"
+msgstr "上へ移動"
 
 msgid "Moving data…"
 msgstr "データを移動中…"
 
 msgid "My book look"
-msgstr "私の本の見た目"
+msgstr "自分のブックの外観"
 
 msgid "My theme"
-msgstr "私のテーマ"
+msgstr "自分のテーマ"
 
 msgid "NOT all secondary"
-msgstr "すべてが二次的なものではない"
+msgstr "副キーすべてに一致しない"
 
 msgid "NOT any secondary"
-msgstr "二次的なものではありません"
+msgstr "副キーのどれにも一致しない"
 
 msgid "Name"
 msgstr "名前"
 
 msgid "Name A-Z"
-msgstr "名前 A ～ Z"
+msgstr "名前 A-Z"
 
 msgid "Name Z-A"
 msgstr "名前 Z-A"
@@ -1175,7 +1175,7 @@ msgid "Name and API URL are required."
 msgstr "名前とAPI URLは必須です。"
 
 msgid "Name, creator or tag"
-msgstr "名前、作成者、またはタグ"
+msgstr "名前、作成者、タグ"
 
 msgid "Narrow"
 msgstr "狭い"
@@ -1190,13 +1190,13 @@ msgid "New Connection"
 msgstr "新しい接続"
 
 msgid "New Entry"
-msgstr "新規エントリー"
+msgstr "新しいエントリー"
 
 msgid "New Greeting"
-msgstr "新しいご挨拶"
+msgstr "新しいあいさつ"
 
 msgid "New Lorebook"
-msgstr "新しい伝承書"
+msgstr "新しいロアブック"
 
 msgid "New Persona"
 msgstr "新しいペルソナ"
@@ -1217,7 +1217,7 @@ msgid "New connection"
 msgstr "新しい接続"
 
 msgid "New in %s"
-msgstr "%s の新機能"
+msgstr "%sの新機能"
 
 msgid "New name"
 msgstr "新しい名前"
@@ -1232,7 +1232,7 @@ msgid "New script"
 msgstr "新しいスクリプト"
 
 msgid "New swipe"
-msgstr "新しいスワイプ"
+msgstr "新しい候補"
 
 msgid "New theme"
 msgstr "新しいテーマ"
@@ -1241,88 +1241,88 @@ msgid "New theme…"
 msgstr "新しいテーマ…"
 
 msgid "Newest"
-msgstr "最新の"
+msgstr "新しい順"
 
 msgid "Next"
 msgstr "次へ"
 
 msgid "Next swipe"
-msgstr "次のスワイプ"
+msgstr "次の候補"
 
 msgid "No API connection configured."
-msgstr "API 接続が設定されていません。"
+msgstr "API接続が設定されていません。"
 
 msgid "No API connections available."
-msgstr "使用可能な API 接続がありません。"
+msgstr "利用可能なAPI接続がありません。"
 
 msgid "No API connections yet. Add one to start chatting!"
-msgstr "まだ API 接続がありません。"
+msgstr "API接続がありません。追加してチャットを始めましょう！"
 
 msgid "No active connection."
-msgstr "チャットを開始するには、1 つ追加してください。"
+msgstr "有効な接続がありません。"
 
 msgid "No alternate greetings yet. Add alternatives to the first message for new chats."
-msgstr "アクティブな接続がありません。"
+msgstr "別のあいさつはまだありません。新しいチャットの最初のメッセージに別候補を追加できます。"
 
 msgid "No characters match."
-msgstr "代替の挨拶はまだありません。"
+msgstr "一致するキャラクターがありません。"
 
 msgid "No characters yet. Import a character card to start."
-msgstr "新しいチャットの最初のメッセージに代替案を追加します。"
+msgstr "キャラクターがいません。キャラクターカードをインポートしてください。"
 
 msgid "No chats match your search."
-msgstr "一致する文字がありません。"
+msgstr "検索に一致するチャットがありません。"
 
 msgid "No chats yet. Open a character card on Home and start a chat."
-msgstr "まだ文字がありません。"
+msgstr "チャットがありません。ホームでキャラクターカードを開き、チャットを始めてください。"
 
 msgid "No entries in this card's lorebook."
-msgstr "キャラクターカードをインポートして開始します。"
+msgstr "このカードのロアブックにエントリーはありません。"
 
 msgid "No entries yet. Entries activate when their keywords match the conversation."
-msgstr "検索に一致するチャットはありません。"
+msgstr "エントリーがありません。会話にキーワードが一致すると有効になります。"
 
 msgid "No greeting"
-msgstr "まだチャットはありません。"
+msgstr "あいさつなし"
 
 msgid "No looks yet."
-msgstr "ホームでキャラクターカードを開いてチャットを開始します。"
+msgstr "外観がまだありません。"
 
 msgid "No lorebooks yet. Lorebooks inject context when keywords match the conversation."
-msgstr "このカードのロアブックには記載がありません。"
+msgstr "ロアブックがありません。キーワードが会話に一致するとコンテキストが挿入されます。"
 
 msgid "No messages yet."
-msgstr "まだエントリーはありません。"
+msgstr "メッセージはまだありません。"
 
 msgid "No model list. Use Search Model."
-msgstr "エントリは、キーワードが会話と一致するとアクティブになります。"
+msgstr "モデル一覧がありません。「モデルを検索」を使用してください。"
 
 msgid "No models match."
-msgstr "挨拶なし"
+msgstr "一致するモデルがありません。"
 
 msgid "No other chats for this character. Use Chat Options → Start new chat to begin one."
-msgstr "まだ見た目はありません。"
+msgstr "このキャラクターに他のチャットはありません。「チャットのオプション」→「新しいチャットを開始」で作成できます。"
 
 msgid "No personas yet. Personas tell the AI who you are."
-msgstr "まだ伝承本はありません。 "
+msgstr "ペルソナがありません。ペルソナはあなたが誰かをAIに伝えます。"
 
 msgid "No presets yet. Presets hold generation parameters (temperature, tokens...)."
-msgstr "Lorebooks は、キーワードが会話に一致する場合にコンテキストを挿入します。"
+msgstr "プリセットがありません。プリセットには生成パラメーター（temperature、トークンなど）を保存します。"
 
 msgid "No profiles saved."
-msgstr "まだメッセージはありません。"
+msgstr "保存済みのプロフィールはありません。"
 
 msgid "No profiles yet - save one from this menu first."
-msgstr "モデルリストはありません。"
+msgstr "プロフィールがありません。まずこのメニューから保存してください。"
 
 msgid "No prompts in this preset."
-msgstr "検索モデルを使用します。"
+msgstr "このプリセットにプロンプトはありません。"
 
 msgid "No quick replies. Manage them in Settings → Data."
-msgstr "一致するモデルはありません。"
+msgstr "クイック返信がありません。「設定」→「データ」で管理できます。"
 
 msgid "No regex scripts. They find/replace text in AI output or prompts (Lua patterns)."
-msgstr "このキャラクターに関する他のチャットはありません。"
+msgstr "正規表現スクリプトがありません。AIの出力やプロンプトのテキストを検索・置換できます（Luaパターン）。"
 
 msgid "No release notes yet."
 msgstr "リリースノートはまだありません。"
@@ -1331,28 +1331,28 @@ msgid "None"
 msgstr "なし"
 
 msgid "None (connection defaults)"
-msgstr "なし (接続のデフォルト)"
+msgstr "なし（接続のデフォルト）"
 
 msgid "Normal"
-msgstr "ノーマル"
+msgstr "標準"
 
 msgid "Not configured"
 msgstr "未設定"
 
 msgid "Note position"
-msgstr "音符の位置"
+msgstr "メモの位置"
 
 msgid "Note role"
-msgstr "ノートの役割"
+msgstr "メモのロール"
 
 msgid "Nothing is being generated."
-msgstr "何も生成されていません。"
+msgstr "生成中の内容はありません。"
 
 msgid "Nothing to edit."
-msgstr "編集するものはありません。"
+msgstr "編集する内容がありません。"
 
 msgid "Nothing to view."
-msgstr "何も表示されません。"
+msgstr "表示する内容がありません。"
 
 msgid "Novel"
 msgstr "小説"
@@ -1367,37 +1367,37 @@ msgid "Off"
 msgstr "オフ"
 
 msgid "Oldest"
-msgstr "最古の"
+msgstr "古い順"
 
 msgid "Only the newest commits are shown."
-msgstr "最新のコミットのみが表示されます。"
+msgstr "最新のコミットのみ表示しています。"
 
 msgid "Only when favorite"
-msgstr "お気に入りの時だけ"
+msgstr "お気に入りのみ"
 
 msgid "Open"
 msgstr "開く"
 
 msgid "Open a chat first to activate a lorebook."
-msgstr "まずチャットを開いて伝承書をアクティブにします。"
+msgstr "ロアブックを有効にするには、まずチャットを開いてください。"
 
 msgid "Open in browser"
-msgstr "ブラウザで開く"
+msgstr "ブラウザーで開く"
 
 msgid "Open in list view"
-msgstr "リストビューで開く"
+msgstr "リスト表示で開く"
 
 msgid "Operation failed: "
-msgstr "操作が失敗しました: "
+msgstr "操作に失敗しました: "
 
 msgid "Options"
 msgstr "オプション"
 
 msgid "Ornament"
-msgstr "オーナメント"
+msgstr "装飾"
 
 msgid "Outline user bubbles"
-msgstr "ユーザーバブルの概要を説明する"
+msgstr "ユーザーの吹き出しに枠線を付ける"
 
 msgid "Page"
 msgstr "ページ"
@@ -1406,7 +1406,7 @@ msgid "Page break per message"
 msgstr "メッセージごとに改ページ"
 
 msgid "Page-turn scroll for the HTML sandbox"
-msgstr "HTMLサンドボックスのページめくりスクロール"
+msgstr "HTMLサンドボックスをページ単位でスクロール"
 
 msgid "Panel"
 msgstr "パネル"
@@ -1430,76 +1430,76 @@ msgid "Placeholder"
 msgstr "プレースホルダー"
 
 msgid "Placeholder sent if you submit an empty message (ST send_if_empty)"
-msgstr "空のメッセージを送信した場合に送信されるプレースホルダー (ST send_if_empty)"
+msgstr "空のメッセージを送信したときに代わりに送るテキスト（ST send_if_empty）"
 
 msgid "Placement"
-msgstr "配置"
+msgstr "適用先"
 
 msgid "Plain"
 msgstr "プレーン"
 
 msgid "Please give the persona a name."
-msgstr "ペルソナに名前を付けてください。"
+msgstr "ペルソナの名前を入力してください。"
 
 msgid "Please give the preset a name."
-msgstr "プリセットに名前を付けてください。"
+msgstr "プリセットの名前を入力してください。"
 
 msgid "Please select a .json preset file."
-msgstr ".json プリセット ファイルを選択してください。"
+msgstr "プリセットの.jsonファイルを選択してください。"
 
 msgid "Please select a .json theme file."
-msgstr ".json テーマ ファイルを選択してください。"
+msgstr "テーマの.jsonファイルを選択してください。"
 
 msgid "Please select a .jsonl chat file."
-msgstr ".jsonl チャット ファイルを選択してください。"
+msgstr "チャットの.jsonlファイルを選択してください。"
 
 msgid "Please select a .ttf or .otf font file."
-msgstr ".ttf または .otf フォント ファイルを選択してください。"
+msgstr ".ttfまたは.otfフォントファイルを選択してください。"
 
 msgid "Please select an image file (.png, .jpg, .webp)."
 msgstr "画像ファイル（.png、.jpg、.webp）を選択してください。"
 
 msgid "Plugin and device usage beside the title dots"
-msgstr "タイトルのドットの横にあるプラグインとデバイスの使用状況"
+msgstr "タイトルの三点ボタンの横にプラグインと端末の使用状況を表示"
 
 msgid "Portuguese (Brazil)"
-msgstr "ポルトガル語 (ブラジル)"
+msgstr "ポルトガル語（ブラジル）"
 
 msgid "Position"
-msgstr "ポジション"
+msgstr "位置"
 
 msgid "Preset"
 msgstr "プリセット"
 
 msgid "Preset exported to "
-msgstr "プリセットのエクスポート先 "
+msgstr "プリセットの保存先: "
 
 msgid "Preset imported!"
-msgstr "プリセットがインポートされました！"
+msgstr "プリセットをインポートしました！"
 
 msgid "Presets"
 msgstr "プリセット"
 
 msgid "Prevent recursion"
-msgstr "再帰の防止"
+msgstr "再帰を防ぐ"
 
 msgid "Preview"
 msgstr "プレビュー"
 
 msgid "Previous swipe"
-msgstr "前のスワイプ"
+msgstr "前の候補"
 
 msgid "Probability (%)"
-msgstr "確率 (%)"
+msgstr "確率（%）"
 
 msgid "Profile deleted: "
-msgstr "プロファイルが削除されました: "
+msgstr "プロフィールを削除しました: "
 
 msgid "Profile name"
-msgstr "プロファイル名"
+msgstr "プロフィール名"
 
 msgid "Profile saved: "
-msgstr "保存されたプロファイル: "
+msgstr "プロフィールを保存しました: "
 
 msgid "Prompt Manager"
 msgstr "プロンプトマネージャー"
@@ -1520,46 +1520,46 @@ msgid "Quick Reply"
 msgstr "クイック返信"
 
 msgid "Quit"
-msgstr "やめる"
+msgstr "終了"
 
 msgid "Quote"
 msgstr "引用"
 
 msgid "Reasoning"
-msgstr "推論"
+msgstr "思考過程"
 
 msgid "Reasoning auto-parse"
-msgstr "推論の自動解析"
+msgstr "思考過程を自動解析"
 
 msgid "Reasoning hidden in the book."
-msgstr "本の中に隠された推理。"
+msgstr "ブック内で思考過程を非表示にしました。"
 
 msgid "Reasoning prefix"
-msgstr "推論接頭語"
+msgstr "思考過程の接頭辞"
 
 msgid "Reasoning shown in the book."
-msgstr "本の中で示された推論。"
+msgstr "ブック内で思考過程を表示します。"
 
 msgid "Reasoning suffix"
-msgstr "推論接尾辞"
+msgstr "思考過程の接尾辞"
 
 msgid "Recent chats"
 msgstr "最近のチャット"
 
 msgid "Recent first"
-msgstr "最近の最初"
+msgstr "最近のものから"
 
 msgid "Rectangular"
 msgstr "長方形"
 
 msgid "Refresh"
-msgstr "リフレッシュ"
+msgstr "更新"
 
 msgid "Regenerate"
-msgstr "再生する"
+msgstr "再生成"
 
 msgid "Regenerate last reply"
-msgstr "最後の返信を再生成する"
+msgstr "最後の返信を再生成"
 
 msgid "Regex Scripts"
 msgstr "正規表現スクリプト"
@@ -1568,70 +1568,70 @@ msgid "Regex scripts"
 msgstr "正規表現スクリプト"
 
 msgid "Regular"
-msgstr "レギュラー"
+msgstr "標準"
 
 msgid "Relaxed"
-msgstr "リラックスした"
+msgstr "ゆったり"
 
 msgid "Reload"
-msgstr "リロード"
+msgstr "再読み込み"
 
 msgid "Remind me later"
-msgstr "後で思い出してください"
+msgstr "後で通知"
 
 msgid "Remove Favorite"
-msgstr "お気に入りを削除"
+msgstr "お気に入りから削除"
 
 msgid "Remove Global Default"
-msgstr "グローバルデフォルトの削除"
+msgstr "全体のデフォルトを解除"
 
 msgid "Remove Image"
-msgstr "画像の削除"
+msgstr "画像を削除"
 
 msgid "Rename"
-msgstr "名前の変更"
+msgstr "名前を変更"
 
 msgid "Rename Chat"
-msgstr "チャット名の変更"
+msgstr "チャット名を変更"
 
 msgid "Rename lorebook"
-msgstr "ロアブックの名前を変更"
+msgstr "ロアブック名を変更"
 
 msgid "Rename, default, duplicate, export, delete"
 msgstr "名前変更、デフォルト、複製、エクスポート、削除"
 
 msgid "Replace ($1..$9)"
-msgstr "交換 ($1..$9)"
+msgstr "置換（$1..$9）"
 
 msgid "Replace all current data with this backup?"
-msgstr "現在のデータをすべてこのバックアップに置き換えますか?"
+msgstr "現在のすべてのデータをこのバックアップで置き換えますか？"
 
 msgid "Repository"
 msgstr "リポジトリ"
 
 msgid "Request backend"
-msgstr "リクエストバックエンド"
+msgstr "リクエストのバックエンド"
 
 msgid "Request timeout"
-msgstr "リクエストタイムアウト"
+msgstr "リクエストのタイムアウト"
 
 msgid "Reset"
 msgstr "リセット"
 
 msgid "Reset dashboard settings?"
-msgstr "ダッシュボードの設定をリセットしますか?"
+msgstr "ダッシュボードの設定をリセットしますか？"
 
 msgid "Response was cut by the token limit - use Continue to finish it."
-msgstr "応答がトークン制限によって切断されました - 続行を使用して終了します。"
+msgstr "応答がトークン上限で途切れました。「続行」で続きを生成できます。"
 
 msgid "Restart now"
-msgstr "今すぐ再起動してください"
+msgstr "今すぐ再起動"
 
 msgid "Restore"
 msgstr "復元"
 
 msgid "Restore all labels"
-msgstr "すべてのラベルを復元する"
+msgstr "すべてのラベルを戻す"
 
 msgid "Restore complete"
 msgstr "復元が完了しました"
@@ -1640,31 +1640,31 @@ msgid "Restore defaults"
 msgstr "デフォルトに戻す"
 
 msgid "Retries (429/5xx)"
-msgstr "再試行 (429/5xx)"
+msgstr "再試行回数（429/5xx）"
 
 msgid "Retry"
 msgstr "再試行"
 
 msgid "Reveal"
-msgstr "明らかにする"
+msgstr "表示"
 
 msgid "Right"
 msgstr "右"
 
 msgid "Role"
-msgstr "役割"
+msgstr "ロール"
 
 msgid "Role @ depth"
-msgstr "役割@深さ"
+msgstr "ロール @ 深度"
 
 msgid "Round"
-msgstr "ラウンド"
+msgstr "円形"
 
 msgid "Rounded"
-msgstr "丸い"
+msgstr "角丸"
 
 msgid "Sandbox page painted by MuPDF from HTML"
-msgstr "HTML から MuPDF によってペイントされたサンドボックス ページ"
+msgstr "MuPDFがHTMLから描画するサンドボックスページ"
 
 msgid "Save"
 msgstr "保存"
@@ -1676,7 +1676,7 @@ msgid "Scenario"
 msgstr "シナリオ"
 
 msgid "Screenshot saved"
-msgstr "スクリーンショットが保存されました"
+msgstr "スクリーンショットを保存しました"
 
 msgid "Script"
 msgstr "スクリプト"
@@ -1685,49 +1685,49 @@ msgid "Search"
 msgstr "検索"
 
 msgid "Search Model"
-msgstr "検索モデル"
+msgstr "モデルを検索"
 
 msgid "Search characters"
-msgstr "検索文字"
+msgstr "キャラクターを検索"
 
 msgid "Search chats"
-msgstr "チャットを検索する"
+msgstr "チャットを検索"
 
 msgid "Search font"
-msgstr "フォントの検索"
+msgstr "フォントを検索"
 
 msgid "Search…"
 msgstr "検索…"
 
 msgid "Secondary keys"
-msgstr "二次キー"
+msgstr "副キー"
 
 msgid "Secondary logic"
-msgstr "二次ロジック"
+msgstr "副キーの条件"
 
 msgid "Select"
 msgstr "選択"
 
 msgid "Select API"
-msgstr "APIの選択"
+msgstr "APIを選択"
 
 msgid "Select API Connection"
-msgstr "API接続の選択"
+msgstr "API接続を選択"
 
 msgid "Select Model"
-msgstr "モデルの選択"
+msgstr "モデルを選択"
 
 msgid "Select Persona"
-msgstr "ペルソナの選択"
+msgstr "ペルソナを選択"
 
 msgid "Select Preset"
-msgstr "プリセットの選択"
+msgstr "プリセットを選択"
 
 msgid "Select a lorebook .json file."
-msgstr "Lorebook .json ファイルを選択します。"
+msgstr "ロアブックの.jsonファイルを選択してください。"
 
 msgid "Select greeting"
-msgstr "挨拶を選択"
+msgstr "あいさつを選択"
 
 msgid "Semi-transparent"
 msgstr "半透明"
@@ -1739,28 +1739,28 @@ msgid "Send when empty"
 msgstr "空のときに送信"
 
 msgid "Separator"
-msgstr "セパレータ"
+msgstr "区切り"
 
 msgid "Set Image"
-msgstr "画像を設定する"
+msgstr "画像を設定"
 
 msgid "Set as Active"
-msgstr "アクティブとして設定"
+msgstr "有効にする"
 
 msgid "Set as Global Default"
-msgstr "グローバルデフォルトとして設定"
+msgstr "全体のデフォルトに設定"
 
 msgid "Set as default"
-msgstr "デフォルトとして設定"
+msgstr "デフォルトに設定"
 
 msgid "Settings"
 msgstr "設定"
 
 msgid "Short"
-msgstr "ショート"
+msgstr "短い"
 
 msgid "Shot"
-msgstr "ショット"
+msgstr "撮影"
 
 msgid "Show QR code"
 msgstr "QRコードを表示"
@@ -1769,19 +1769,19 @@ msgid "Show RAM and CPU in the header"
 msgstr "ヘッダーにRAMとCPUを表示"
 
 msgid "Show avatars"
-msgstr "アバターを表示する"
+msgstr "アバターを表示"
 
 msgid "Show colophon"
-msgstr "奥付を表示する"
+msgstr "奥付を表示"
 
 msgid "Show cover"
 msgstr "表紙を表示"
 
 msgid "Show date"
-msgstr "上映日"
+msgstr "日付を表示"
 
 msgid "Show message IDs"
-msgstr "メッセージIDを表示する"
+msgstr "メッセージIDを表示"
 
 msgid "Show more"
 msgstr "もっと見る"
@@ -1790,139 +1790,139 @@ msgid "Show on cards"
 msgstr "カードに表示"
 
 msgid "Show reasoning"
-msgstr "推論を示す"
+msgstr "思考過程を表示"
 
 msgid "Show timestamps"
-msgstr "タイムスタンプを表示する"
+msgstr "時刻を表示"
 
 msgid "Show token counts"
-msgstr "トークン数を表示する"
+msgstr "トークン数を表示"
 
 msgid "Small"
 msgstr "小"
 
 msgid "Solid"
-msgstr "固体"
+msgstr "塗りつぶし"
 
 msgid "Sort"
 msgstr "並べ替え"
 
 msgid "Sort characters"
-msgstr "文字を並べ替える"
+msgstr "キャラクターを並べ替え"
 
 msgid "Sort chats"
-msgstr "チャットを並べ替える"
+msgstr "チャットを並べ替え"
 
 msgid "Space"
-msgstr "宇宙"
+msgstr "空白"
 
 msgid "Spanish"
 msgstr "スペイン語"
 
 msgid "Speaker"
-msgstr "スピーカー"
+msgstr "発言者"
 
 msgid "Speaker and time"
-msgstr "講演者と時間"
+msgstr "発言者と時刻"
 
 msgid "Speakers"
-msgstr "スピーカー"
+msgstr "発言者"
 
 msgid "Spoilers"
 msgstr "ネタバレ"
 
 msgid "Square"
-msgstr "正方形"
+msgstr "四角"
 
 msgid "Stable"
-msgstr "安定した"
+msgstr "安定版"
 
 msgid "Start"
-msgstr "スタート"
+msgstr "開始"
 
 msgid "Start Chat"
-msgstr "チャットを開始する"
+msgstr "チャットを開始"
 
 msgid "Start a look from your current one"
-msgstr "現在のものから見てみましょう"
+msgstr "現在の外観から作成"
 
 msgid "Start a theme from your current look"
-msgstr "現在の外観からテーマを開始する"
+msgstr "現在の外観からテーマを作成"
 
 msgid "Start new chat"
-msgstr "新しいチャットを開始する"
+msgstr "新しいチャットを開始"
 
 msgid "Starting a new conversation. Tap Write to send a message!"
-msgstr "新しい会話を開始します。 "
+msgstr "新しい会話を始めます。「書く」をタップしてメッセージを送信しましょう！"
 
 msgid "Status"
-msgstr "「書く」をタップしてメッセージを送信してください。"
+msgstr "状態"
 
 msgid "Sticky (messages)"
-msgstr "ステータス"
+msgstr "保持（メッセージ数）"
 
 msgid "Still"
-msgstr "付箋（メッセージ）"
+msgstr "静止"
 
 msgid "Stop"
-msgstr "それでも"
-
-msgid "Stop generating"
 msgstr "停止"
 
+msgid "Stop generating"
+msgstr "生成を停止"
+
 msgid "Storage usage"
-msgstr "生成を停止する"
+msgstr "ストレージ使用量"
 
 msgid "Stream error: "
-msgstr "ストレージの使用量"
-
-msgid "Stream idle timeout"
 msgstr "ストリームエラー: "
 
+msgid "Stream idle timeout"
+msgstr "ストリーム無通信タイムアウト"
+
 msgid "Stream refresh"
-msgstr "ストリームアイドルタイムアウト"
+msgstr "ストリーム更新"
 
 msgid "Stream update interval"
-msgstr "ストリームの更新"
+msgstr "ストリームの更新間隔"
 
 msgid "Stream update interval (ms)"
-msgstr "ストリーム更新間隔"
+msgstr "ストリームの更新間隔（ミリ秒）"
 
 msgid "Streaming"
-msgstr "ストリーム更新間隔 (ミリ秒)"
-
-msgid "Strip think tags into the collapsible reasoning block"
 msgstr "ストリーミング"
 
+msgid "Strip think tags into the collapsible reasoning block"
+msgstr "thinkタグ内を折りたたみ可能な思考過程に移す"
+
 msgid "Structure"
-msgstr "think タグを折りたたみ可能な推論ブロックに取り除きます。"
+msgstr "構成"
 
 msgid "Style"
-msgstr "構造"
-
-msgid "Switch Profile"
 msgstr "スタイル"
 
+msgid "Switch Profile"
+msgstr "プロフィールを切り替え"
+
 msgid "Sync curl"
-msgstr "プロファイルの切り替え"
+msgstr "同期 curl"
 
 msgid "Sync socket"
-msgstr "同期カール"
-
-msgid "System"
 msgstr "同期ソケット"
 
-msgid "System Note"
+msgid "System"
 msgstr "システム"
 
-msgid "System default"
-msgstr "システムノート"
+msgid "System Note"
+msgstr "システムメモ"
 
-msgid "System messages"
+msgid "System default"
 msgstr "システムのデフォルト"
 
-msgid "Table borders"
+msgid "System messages"
 msgstr "システムメッセージ"
+
+msgid "Table borders"
+msgstr "表の罫線"
 
 msgid "Table of contents"
 msgstr "目次"
@@ -1931,16 +1931,16 @@ msgid "Tags"
 msgstr "タグ"
 
 msgid "Tall"
-msgstr "背が高い"
+msgstr "高い"
 
 msgid "Test"
 msgstr "テスト"
 
 msgid "Test HTML"
-msgstr "HTMLをテストする"
+msgstr "HTMLをテスト"
 
 msgid "Testing connection..."
-msgstr "接続をテストしています..."
+msgstr "接続をテスト中..."
 
 msgid "Text"
 msgstr "テキスト"
@@ -1949,154 +1949,157 @@ msgid "Text labels"
 msgstr "テキストラベル"
 
 msgid "The book look goes back to the default preset. Labels are kept."
-msgstr "本の外観はデフォルトのプリセットに戻ります。"
+msgstr "ブックの外観をデフォルトのプリセットに戻します。ラベルは保持されます。"
 
 msgid "Theme"
-msgstr "ラベルは保管されています。"
+msgstr "テーマ"
 
 msgid "Theme actions…"
-msgstr "テーマ"
+msgstr "テーマの操作…"
 
 msgid "Theme exported to "
-msgstr "テーマアクション…"
+msgstr "テーマの保存先: "
 
 msgid "Theme for this chat"
-msgstr "テーマのエクスポート先 "
-
-msgid "Theme imported!"
 msgstr "このチャットのテーマ"
 
-msgid "Theme name"
-msgstr "テーマをインポートしました!"
+msgid "Theme imported!"
+msgstr "テーマをインポートしました！"
 
-msgid "Theme not found."
+msgid "Theme name"
 msgstr "テーマ名"
 
-msgid "Themes"
+msgid "Theme not found."
 msgstr "テーマが見つかりません。"
 
-msgid "Themes…"
+msgid "Themes"
 msgstr "テーマ"
 
-msgid "Thinking…"
+msgid "Themes…"
 msgstr "テーマ…"
 
-msgid "This profile's connection no longer exists."
+msgid "Thinking…"
 msgstr "考え中…"
 
+msgid "This profile's connection no longer exists."
+msgstr "このプロフィールの接続は存在しません。"
+
 msgid "Time"
-msgstr "このプロファイルの接続はもう存在しません。"
+msgstr "時刻"
 
 msgid "Tokens & creator"
-msgstr "時間"
+msgstr "トークンと作成者"
 
 msgid "Trim incomplete sentences"
-msgstr "トークンとクリエイター"
+msgstr "未完了の文を削除"
 
 msgid "True"
-msgstr "不完全な文をトリミングする"
+msgstr "真"
 
 msgid "Turning it off hides this category and the CSS overlay."
-msgstr "本当"
+msgstr "オフにすると、このカテゴリーとCSSオーバーレイが非表示になります。"
 
 msgid "Type your message..."
-msgstr "これをオフにすると、このカテゴリと CSS オーバーレイが非表示になります。"
+msgstr "メッセージを入力..."
 
 msgid "Unhide"
-msgstr "メッセージを入力してください..."
-
-msgid "Unknown"
 msgstr "再表示"
 
-msgid "Unknown character"
+msgid "Unknown"
 msgstr "不明"
 
-msgid "Unknown error"
-msgstr "不明な文字"
+msgid "Unknown character"
+msgstr "不明なキャラクター"
 
-msgid "Unset default"
+msgid "Unknown error"
 msgstr "不明なエラー"
 
+msgid "Unset default"
+msgstr "デフォルトを解除"
+
 msgid "Unsupported chat file. Expected a SillyTavern JSONL chat."
-msgstr "デフォルトの設定を解除する"
+msgstr "未対応のチャットファイルです。SillyTavernのJSONLチャットを指定してください。"
 
 msgid "Unsupported file type. Please use .png, .json or .jsonl"
-msgstr "サポートされていないチャット ファイルです。 "
+msgstr "未対応のファイル形式です。.png、.json、.jsonlを使用してください"
 
 msgid "Untitled"
-msgstr "SillyTavern JSONL チャットが期待されていました。"
-
-msgid "Up to date"
-msgstr "サポートされていないファイル形式です。 "
-
-msgid "Update available"
-msgstr ".png、.json、または .jsonl を使用してください。"
-
-msgid "Update channel"
 msgstr "無題"
 
+msgid "Up to date"
+msgstr "最新です"
+
+msgid "Update available"
+msgstr "更新があります"
+
+msgid "Update channel"
+msgstr "更新チャンネル"
+
 msgid "Update installed"
-msgstr "最新の状態"
+msgstr "更新をインストールしました"
 
 msgid "Update now"
-msgstr "利用可能なアップデート"
+msgstr "今すぐ更新"
 
 msgid "Updates"
-msgstr "チャンネルを更新する"
+msgstr "更新"
 
 msgid "User messages"
 msgstr "ユーザーメッセージ"
 
 msgid "View"
-msgstr "見る"
+msgstr "表示"
 
 msgid "View Card"
-msgstr "ビューカード"
+msgstr "カードを表示"
 
 msgid "View Full"
-msgstr "全文を見る"
+msgstr "全体を表示"
 
 msgid "Visible in the chat, hidden from the AI"
-msgstr "チャットには表示されますが、AI には表示されません"
+msgstr "チャットに表示し、AIには送信しない"
 
 msgid "Welcome"
 msgstr "ようこそ"
 
+msgid "Welcome to KOTavern"
+msgstr "KOTavernへようこそ"
+
 msgid "What's new"
-msgstr "新機能"
+msgstr "更新内容"
 
 msgid "Wide"
-msgstr "ワイド"
+msgstr "広い"
 
 msgid "Write"
 msgstr "書く"
 
 msgid "Write as "
-msgstr "として書く "
+msgstr "次の名前で書く: "
 
 msgid "Write next message"
 msgstr "次のメッセージを書く"
 
 msgid "Write the demo page into themes/pages/ (tap again to reset)"
-msgstr "デモ ページを テーマ/ページ/ に書き込みます (リセットするにはもう一度タップします)"
+msgstr "デモページをthemes/pages/に書き込みます（もう一度タップでリセット）"
 
 msgid "You"
 msgstr "あなた"
 
 msgid "You are in Debug Mode!"
-msgstr "デバッグモードになりました!"
+msgstr "デバッグモードが有効です！"
 
 msgid "Your looks"
-msgstr "あなたの容姿"
+msgstr "自分の外観"
 
 msgid "Your themes"
-msgstr "あなたのテーマ"
+msgstr "自分のテーマ"
 
 msgid "[Image: %s]"
-msgstr "[画像: %s]"
+msgstr "［画像: %s］"
 
 msgid "active"
-msgstr "アクティブな"
+msgstr "有効"
 
 msgid "assistant"
 msgstr "アシスタント"
@@ -2108,61 +2111,61 @@ msgid "characters"
 msgstr "キャラクター"
 
 msgid "constant"
-msgstr "定数"
+msgstr "常時有効"
 
 msgid "disabled"
-msgstr "無効化された"
+msgstr "無効"
 
 msgid "display"
-msgstr "ディスプレイ"
+msgstr "表示"
 
 msgid "e.g. Noto"
-msgstr "例:"
+msgstr "例: Noto"
 
 msgid "e.g. p { margin: 0 0 4px 0; }"
-msgstr "能登"
+msgstr "例: p { margin: 0 0 4px 0; }"
 
 msgid "entries"
-msgstr "例: "
+msgstr "件"
 
 msgid "files"
-msgstr "p { マージン: 0 0 4px 0; "
-
-msgid "greetings"
-msgstr "}"
-
-msgid "html_sandbox.html already exists"
-msgstr "エントリ"
-
-msgid "html_sandbox.html created in themes/pages/"
 msgstr "ファイル"
 
+msgid "greetings"
+msgstr "あいさつ"
+
+msgid "html_sandbox.html already exists"
+msgstr "html_sandbox.htmlはすでに存在します"
+
+msgid "html_sandbox.html created in themes/pages/"
+msgstr "themes/pages/にhtml_sandbox.htmlを作成しました"
+
 msgid "html_sandbox.html reset (backup kept)"
-msgstr "ご挨拶"
+msgstr "html_sandbox.htmlをリセットしました（バックアップを保持）"
 
 msgid "marker (dynamic content)"
-msgstr "html_sandbox.html はすでに存在します"
+msgstr "マーカー（動的コンテンツ）"
 
 msgid "prompt"
-msgstr "html_sandbox.html はテーマ/pages/ に作成されます"
+msgstr "プロンプト"
 
 msgid "prompts"
-msgstr "html_sandbox.html リセット (バックアップは保持)"
+msgstr "プロンプト"
 
 msgid "system"
-msgstr "マーカー (動的コンテンツ)"
-
-msgid "this chat"
-msgstr "プロンプト"
-
-msgid "to"
-msgstr "プロンプト"
-
-msgid "tok"
 msgstr "システム"
 
-msgid "user"
+msgid "this chat"
 msgstr "このチャット"
 
+msgid "to"
+msgstr "へ"
+
+msgid "tok"
+msgstr "トークン"
+
+msgid "user"
+msgstr "ユーザー"
+
 msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
-msgstr "新しいことに挑戦し続ければ、いずれ『どこか』にたどり着くのだから、『どこにも行き着かない』なんて恐れなくていい！"
+msgstr "「新しいことに挑戦し続ければ、いつかは『どこか』にたどり着くのだから、『どこにも行けない』なんて恐れなくていい！」"

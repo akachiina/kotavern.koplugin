@@ -17,10 +17,10 @@ msgid "(empty)"
 msgstr "(vide)"
 
 msgid "(no keys)"
-msgstr "(pas de clés)"
+msgstr "(aucune clé)"
 
 msgid "0 follows the base font size"
-msgstr "0 suit la taille de police de base"
+msgstr "0 utilise la taille de police de base"
 
 msgid "1 entry"
 msgstr "1 entrée"
@@ -32,19 +32,19 @@ msgid "@ depth"
 msgstr "@ profondeur"
 
 msgid "AI messages"
-msgstr "Messages d'IA"
+msgstr "Messages de l’IA"
 
 msgid "AND all secondary"
-msgstr "ET tout le secondaire"
+msgstr "ET toutes les clés secondaires"
 
 msgid "AND any secondary"
-msgstr "ET tout secondaire"
+msgstr "ET au moins une clé secondaire"
 
 msgid "API Connections"
 msgstr "Connexions API"
 
 msgid "API Error: "
-msgstr "Erreur API : "
+msgstr "Erreur API : "
 
 msgid "API connection"
 msgstr "Connexion API"
@@ -56,10 +56,10 @@ msgid "Actions"
 msgstr "Actions"
 
 msgid "Actions link per message"
-msgstr "Lien d'actions par message"
+msgstr "Lien d’action par message"
 
 msgid "Activate (this chat)"
-msgstr "Activer (ce chat)"
+msgstr "Activer pour cette discussion"
 
 msgid "Add"
 msgstr "Ajouter"
@@ -68,7 +68,7 @@ msgid "Add System Note"
 msgstr "Ajouter une note système"
 
 msgid "Add at least one key (or mark as constant)."
-msgstr "Ajoutez au moins une clé (ou marquez comme constante)."
+msgstr "Ajoutez au moins une clé ou marquez l’entrée comme constante."
 
 msgid "Add to Favorites"
 msgstr "Ajouter aux favoris"
@@ -86,64 +86,64 @@ msgid "All"
 msgstr "Tout"
 
 msgid "Already generating. Stop the current response first."
-msgstr "Générant déjà. "
+msgstr "Une génération est déjà en cours. Arrêtez d’abord la réponse actuelle."
 
 msgid "Already using this folder."
-msgstr "Arrêtez d'abord la réponse actuelle."
+msgstr "Ce dossier est déjà utilisé."
 
 msgid "Alternate Greetings"
-msgstr "J'utilise déjà ce dossier."
-
-msgid "Always (no limit)"
 msgstr "Salutations alternatives"
 
-msgid "Always visible"
-msgstr "Toujours (pas de limite)"
+msgid "Always (no limit)"
+msgstr "Toujours (sans limite)"
 
-msgid "Appearance"
+msgid "Always visible"
 msgstr "Toujours visible"
 
-msgid "Applies to the List mode only"
+msgid "Appearance"
 msgstr "Apparence"
 
+msgid "Applies to the List mode only"
+msgstr "S’applique uniquement au mode liste"
+
 msgid "Apply"
-msgstr "S'applique uniquement au mode Liste"
+msgstr "Appliquer"
 
 msgid "Apply to"
-msgstr "Postuler"
+msgstr "Appliquer à"
 
 msgid "Apply to this chat"
-msgstr "Postuler à"
+msgstr "Appliquer à cette discussion"
 
 msgid "Assistant"
-msgstr "Postuler à ce chat"
+msgstr "Assistant"
 
 msgid "Author's Note"
-msgstr "Assistante"
+msgstr "Note de l’auteur"
 
 msgid "Auto-continue"
-msgstr "Note de l'auteur"
+msgstr "Continuation automatique"
 
 msgid "Auto-continue target"
-msgstr "Cible de poursuite automatique"
+msgstr "Objectif de continuation automatique"
 
 msgid "Auto-continue target (tokens)"
-msgstr "Cible de poursuite automatique (jetons)"
+msgstr "Objectif de continuation automatique (tokens)"
 
 msgid "Avatar shape"
-msgstr "Forme d'avatar"
+msgstr "Forme de l’avatar"
 
 msgid "Avatar side"
-msgstr "Côté avatar"
+msgstr "Position de l’avatar"
 
 msgid "Avatar size"
-msgstr "Taille de l'avatar"
+msgstr "Taille de l’avatar"
 
 msgid "Avatars"
 msgstr "Avatars"
 
 msgid "Background (curl)"
-msgstr "Fond (boucle)"
+msgstr "En arrière-plan (curl)"
 
 msgid "Backup complete"
 msgstr "Sauvegarde terminée"
@@ -158,10 +158,10 @@ msgid "Behavior"
 msgstr "Comportement"
 
 msgid "Blank = built-in default"
-msgstr "Vide = valeur par défaut intégrée"
+msgstr "Vide = valeur intégrée par défaut"
 
 msgid "Bold"
-msgstr "Audacieux"
+msgstr "Gras"
 
 msgid "Book"
 msgstr "Livre"
@@ -170,40 +170,40 @@ msgid "Book actions"
 msgstr "Actions du livre"
 
 msgid "Book appearance"
-msgstr "Apparition du livre"
+msgstr "Apparence du livre"
 
 msgid "Book font"
 msgstr "Police du livre"
 
 msgid "Book look"
-msgstr "Regard de livre"
+msgstr "Style du livre"
 
 msgid "Book preset"
-msgstr "Livre prédéfini"
+msgstr "Préréglage du livre"
 
 msgid "Border"
-msgstr "Frontière"
+msgstr "Bordure"
 
 msgid "Both"
 msgstr "Les deux"
 
 msgid "Boxed"
-msgstr "En boîte"
+msgstr "Encadré"
 
 msgid "Branch created: "
-msgstr "Branche créée : "
+msgstr "Branche créée : "
 
 msgid "Branch from here"
-msgstr "Branche d'ici"
+msgstr "Créer une branche ici"
 
 msgid "Bubble radius"
-msgstr "Rayon de la bulle"
+msgstr "Arrondi des bulles"
 
 msgid "Bubbles"
 msgstr "Bulles"
 
 msgid "Built-in looks"
-msgstr "Looks intégrés"
+msgstr "Styles intégrés"
 
 msgid "Built-in themes"
 msgstr "Thèmes intégrés"
@@ -221,79 +221,79 @@ msgid "Caption band"
 msgstr "Bande de légende"
 
 msgid "Card exported to "
-msgstr "Carte exportée vers "
+msgstr "Carte exportée vers : "
 
 msgid "Card first message: "
-msgstr "Premier message de la carte : "
+msgstr "Premier message de la carte : "
 
 msgid "Card height"
-msgstr "Hauteur de la carte"
+msgstr "Hauteur des cartes"
 
 msgid "Case sensitive"
-msgstr "Sensible à la casse"
+msgstr "Respecter la casse"
 
 msgid "Chain a Continue when the reply hits the token limit"
-msgstr "Enchaînez un Continue lorsque la réponse atteint la limite de jetons"
+msgstr "Continuer automatiquement si la réponse atteint la limite de tokens"
 
 msgid "Change API Connection"
-msgstr "Modifier la connexion API"
+msgstr "Changer de connexion API"
 
 msgid "Character"
-msgstr "Caractère"
+msgstr "Personnage"
 
 msgid "Character card saved!"
-msgstr "Carte de personnage enregistrée !"
+msgstr "Carte du personnage enregistrée !"
 
 msgid "Character deleted."
-msgstr "Caractère supprimé."
+msgstr "Personnage supprimé."
 
 msgid "Character duplicated!"
-msgstr "Caractère dupliqué!"
+msgstr "Personnage dupliqué !"
 
 msgid "Character imported!"
-msgstr "Personnage importé !"
+msgstr "Personnage importé !"
 
 msgid "Character name"
 msgstr "Nom du personnage"
 
 msgid "Chat"
-msgstr "Discuter"
+msgstr "Discussion"
 
 msgid "Chat Name"
-msgstr "Nom du chat"
+msgstr "Nom de la discussion"
 
 msgid "Chat Options"
 msgstr "Options de discussion"
 
 msgid "Chat exported to "
-msgstr "Discussion exportée vers "
+msgstr "Discussion exportée vers : "
 
 msgid "Chat font"
 msgstr "Police de discussion"
 
 msgid "Chat font size"
-msgstr "Taille de la police du chat"
+msgstr "Taille de la police de discussion"
 
 msgid "Chat footer"
-msgstr "Pied de page du chat"
+msgstr "Pied de discussion"
 
 msgid "Chat imported!"
-msgstr "Chat importé !"
+msgstr "Discussion importée !"
 
 msgid "Chat mode"
-msgstr "Mode discussion"
+msgstr "Mode de discussion"
 
 msgid "Chat name"
-msgstr "Nom du chat"
+msgstr "Nom de la discussion"
 
 msgid "Chat not fully configured."
-msgstr "Chat pas entièrement configuré."
+msgstr "La discussion n’est pas entièrement configurée."
 
 msgid "Chat style"
 msgstr "Style de discussion"
 
 msgid "Chat surface"
-msgstr "Surface de discussion"
+msgstr "Fond de la discussion"
 
 msgid "Chat theme"
 msgstr "Thème de discussion"
@@ -302,10 +302,10 @@ msgid "Chat themes"
 msgstr "Thèmes de discussion"
 
 msgid "Chat width"
-msgstr "Largeur de discussion"
+msgstr "Largeur de la discussion"
 
 msgid "Chat, character or message"
-msgstr "Chat, personnage ou message"
+msgstr "Discussion, personnage ou message"
 
 msgid "Chats"
 msgstr "Discussions"
@@ -314,16 +314,16 @@ msgid "Check for updates"
 msgstr "Vérifier les mises à jour"
 
 msgid "Check for updates automatically"
-msgstr "Rechercher automatiquement les mises à jour"
+msgstr "Vérifier automatiquement les mises à jour"
 
 msgid "Checking for updates…"
-msgstr "Vérification des mises à jour…"
+msgstr "Recherche de mises à jour…"
 
 msgid "Chinese (Simplified)"
-msgstr "Chinois (simplifié)"
+msgstr "Chinois simplifié"
 
 msgid "Choose provider"
-msgstr "Choisir le fournisseur"
+msgstr "Choisir un fournisseur"
 
 msgid "Clear"
 msgstr "Effacer"
@@ -332,7 +332,7 @@ msgid "Clear Note"
 msgstr "Effacer la note"
 
 msgid "Clock, battery and message count above the composer"
-msgstr "Horloge, batterie et nombre de messages au-dessus du compositeur"
+msgstr "Heure, batterie et nombre de messages au-dessus de la zone de saisie"
 
 msgid "Close book"
 msgstr "Fermer le livre"
@@ -341,10 +341,10 @@ msgid "Code blocks"
 msgstr "Blocs de code"
 
 msgid "Collapse newlines"
-msgstr "Réduire les nouvelles lignes"
+msgstr "Réduire les sauts de ligne successifs"
 
 msgid "Colophon"
-msgstr "Colophon"
+msgstr "Page de fin"
 
 msgid "Colors"
 msgstr "Couleurs"
@@ -362,10 +362,10 @@ msgid "Commit"
 msgstr "Commit"
 
 msgid "Commits"
-msgstr "S'engage"
+msgstr "Commits"
 
 msgid "Compact"
-msgstr "Compacte"
+msgstr "Compact"
 
 msgid "Confirm"
 msgstr "Confirmer"
@@ -374,31 +374,31 @@ msgid "Connection"
 msgstr "Connexion"
 
 msgid "Connection working!"
-msgstr "La connexion fonctionne !"
+msgstr "Connexion établie !"
 
 msgid "Constant (always on)"
-msgstr "Constant (toujours allumé)"
+msgstr "Constante (toujours active)"
 
 msgid "Content"
 msgstr "Contenu"
 
 msgid "Context template prompts"
-msgstr "Invites du modèle de contexte"
+msgstr "Prompts du modèle de contexte"
 
 msgid "Continue"
 msgstr "Continuer"
 
 msgid "Continue Nudge Prompt"
-msgstr "Continuer l'invite de déplacement"
+msgstr "Prompt d’incitation à continuer"
 
 msgid "Continue last reply"
 msgstr "Continuer la dernière réponse"
 
 msgid "Cooldown (messages)"
-msgstr "Temps de recharge (messages)"
+msgstr "Délai de réactivation (messages)"
 
 msgid "Copied!"
-msgstr "Copié!"
+msgstr "Copié !"
 
 msgid "Copy"
 msgstr "Copier"
@@ -407,49 +407,49 @@ msgid "Could not copy the font file."
 msgstr "Impossible de copier le fichier de police."
 
 msgid "Could not create the book file."
-msgstr "Impossible de créer le fichier livre."
+msgstr "Impossible de créer le fichier du livre."
 
 msgid "Could not list models: "
-msgstr "Impossible de lister les modèles : "
+msgstr "Impossible de lister les modèles : "
 
 msgid "Could not load chat."
-msgstr "Impossible de charger le chat."
+msgstr "Impossible de charger la discussion."
 
 msgid "Could not load the image."
-msgstr "Impossible de charger l'image."
+msgstr "Impossible de charger l’image."
 
 msgid "Could not load this chat."
-msgstr "Impossible de charger ce chat."
+msgstr "Impossible de charger cette discussion."
 
 msgid "Could not open file."
-msgstr "Impossible d'ouvrir le fichier."
+msgstr "Impossible d’ouvrir le fichier."
 
 msgid "Could not parse character card."
-msgstr "Impossible d'analyser la carte de personnage."
+msgstr "Impossible d’analyser la carte de personnage."
 
 msgid "Could not parse the lorebook file."
-msgstr "Impossible d'analyser le fichier du livre d'histoire."
+msgstr "Impossible d’analyser le fichier du lorebook."
 
 msgid "Could not read the image."
-msgstr "Impossible de lire l'image."
+msgstr "Impossible de lire l’image."
 
 msgid "Could not read this character card."
 msgstr "Impossible de lire cette carte de personnage."
 
 msgid "Could not save the image."
-msgstr "Impossible d'enregistrer l'image."
+msgstr "Impossible d’enregistrer l’image."
 
 msgid "Could not save the lorebook."
-msgstr "Impossible de sauvegarder le livre d'histoire."
+msgstr "Impossible d’enregistrer le lorebook."
 
 msgid "Could not save the screenshot"
-msgstr "Impossible d'enregistrer la capture d'écran"
+msgstr "Impossible d’enregistrer la capture d’écran"
 
 msgid "Could not update the book."
 msgstr "Impossible de mettre à jour le livre."
 
 msgid "Could not write html_sandbox.html"
-msgstr "Impossible d'écrire html_sandbox.html"
+msgstr "Impossible d’écrire html_sandbox.html"
 
 msgid "Cover"
 msgstr "Couverture"
@@ -458,7 +458,7 @@ msgid "Cover image"
 msgstr "Image de couverture"
 
 msgid "Cover title"
-msgstr "Titre de la couverture"
+msgstr "Titre de couverture"
 
 msgid "Covers"
 msgstr "Couvertures"
@@ -467,13 +467,13 @@ msgid "Create"
 msgstr "Créer"
 
 msgid "Create one from the look you already like"
-msgstr "Créez-en un à partir du look que vous aimez déjà"
+msgstr "Créer à partir d’un style existant"
 
 msgid "Creator Notes"
 msgstr "Notes du créateur"
 
 msgid "Current look"
-msgstr "Look actuel"
+msgstr "Style actuel"
 
 msgid "Custom"
 msgstr "Personnalisé"
@@ -494,7 +494,7 @@ msgid "Data folder"
 msgstr "Dossier de données"
 
 msgid "Deactivate (this chat)"
-msgstr "Désactiver (ce chat)"
+msgstr "Désactiver pour cette discussion"
 
 msgid "Debug"
 msgstr "Débogage"
@@ -506,7 +506,7 @@ msgid "Debug Mode activated"
 msgstr "Mode débogage activé"
 
 msgid "Debug Mode active - experimental features enabled."
-msgstr "Mode débogage actif - fonctionnalités expérimentales activées."
+msgstr "Mode débogage actif : les fonctions expérimentales sont activées."
 
 msgid "Debug Mode disabled"
 msgstr "Mode débogage désactivé"
@@ -518,10 +518,10 @@ msgid "Default (not sent)"
 msgstr "Par défaut (non envoyé)"
 
 msgid "Default for every chat"
-msgstr "Par défaut pour chaque chat"
+msgstr "Valeur par défaut pour toutes les discussions"
 
 msgid "Default look"
-msgstr "Aspect par défaut"
+msgstr "Style par défaut"
 
 msgid "Default theme"
 msgstr "Thème par défaut"
@@ -530,43 +530,43 @@ msgid "Default view"
 msgstr "Vue par défaut"
 
 msgid "Delay (messages)"
-msgstr "Retard (messages)"
+msgstr "Délai (messages)"
 
 msgid "Delay until recursion"
-msgstr "Délai jusqu'à la récursion"
+msgstr "Retarder jusqu’à la récursion"
 
 msgid "Delete"
 msgstr "Supprimer"
 
 msgid "Delete "
-msgstr "Supprimer "
+msgstr "Supprimer : "
 
 msgid "Delete Chat"
-msgstr "Supprimer le chat"
+msgstr "Supprimer la discussion"
 
 msgid "Delete Profile"
 msgstr "Supprimer le profil"
 
 msgid "Delete character"
-msgstr "Supprimer un caractère"
+msgstr "Supprimer le personnage"
 
 msgid "Delete chat"
-msgstr "Supprimer le chat"
+msgstr "Supprimer la discussion"
 
 msgid "Delete connection"
 msgstr "Supprimer la connexion"
 
 msgid "Delete from here"
-msgstr "Supprimer d'ici"
+msgstr "Supprimer à partir d’ici"
 
 msgid "Delete greeting"
-msgstr "Supprimer le message d'accueil"
+msgstr "Supprimer la salutation"
 
 msgid "Delete lorebook"
-msgstr "Supprimer le livre d'histoire"
+msgstr "Supprimer le lorebook"
 
 msgid "Delete persona"
-msgstr "Supprimer le personnage"
+msgstr "Supprimer le persona"
 
 msgid "Delete preset"
 msgstr "Supprimer le préréglage"
@@ -578,46 +578,46 @@ msgid "Delete theme"
 msgstr "Supprimer le thème"
 
 msgid "Delete this character and all its chats?"
-msgstr "Supprimer ce personnage et toutes ses discussions ?"
+msgstr "Supprimer ce personnage et toutes ses discussions ?"
 
 msgid "Delete this chat permanently?"
-msgstr "Supprimer définitivement ce chat ?"
+msgstr "Supprimer définitivement cette discussion ?"
 
 msgid "Delete this greeting?"
-msgstr "Supprimer ce message d'accueil ?"
+msgstr "Supprimer cette salutation ?"
 
 msgid "Delete this message and all after it?"
-msgstr "Supprimer ce message et tout ce qui suit ?"
+msgstr "Supprimer ce message et tous les suivants ?"
 
 msgid "Delete this message?"
-msgstr "Supprimer ce message ?"
+msgstr "Supprimer ce message ?"
 
 msgid "Delete this persona permanently?"
-msgstr "Supprimer définitivement ce personnage ?"
+msgstr "Supprimer définitivement ce persona ?"
 
 msgid "Delete this preset permanently?"
-msgstr "Supprimer définitivement ce préréglage ?"
+msgstr "Supprimer définitivement ce préréglage ?"
 
 msgid "Delete this regex script?"
-msgstr "Supprimer ce script regex ?"
+msgstr "Supprimer ce script regex ?"
 
 msgid "Delete this theme permanently?"
-msgstr "Supprimer définitivement ce thème ?"
+msgstr "Supprimer définitivement ce thème ?"
 
 msgid "Depth"
 msgstr "Profondeur"
 
 msgid "Description"
-msgstr "Descriptif"
+msgstr "Description"
 
 msgid "Description (sent as context to AI)"
-msgstr "Description (envoyée comme contexte à l'IA)"
+msgstr "Description (envoyée comme contexte à l’IA)"
 
 msgid "Developed by akachiina · GitHub"
-msgstr "Développé par Akachiina · GitHub"
+msgstr "Développé par akachiina · GitHub"
 
 msgid "Dimmed"
-msgstr "Estompé"
+msgstr "Atténué"
 
 msgid "Disabled"
 msgstr "Désactivé"
@@ -656,22 +656,22 @@ msgid "Edit Connection"
 msgstr "Modifier la connexion"
 
 msgid "Edit Entry"
-msgstr "Modifier l'entrée"
+msgstr "Modifier l’entrée"
 
 msgid "Edit Greeting"
-msgstr "Modifier le message d'accueil"
+msgstr "Modifier la salutation"
 
 msgid "Edit Note"
 msgstr "Modifier la note"
 
 msgid "Edit Persona"
-msgstr "Modifier le personnage"
+msgstr "Modifier le persona"
 
 msgid "Edit Preset"
 msgstr "Modifier le préréglage"
 
 msgid "Edit Prompt"
-msgstr "Modifier l'invite"
+msgstr "Modifier le prompt"
 
 msgid "Edit Quick Reply"
 msgstr "Modifier la réponse rapide"
@@ -680,7 +680,7 @@ msgid "Edit Script"
 msgstr "Modifier le script"
 
 msgid "Edit Tags"
-msgstr "Modifier les balises"
+msgstr "Modifier les étiquettes"
 
 msgid "Edit message"
 msgstr "Modifier le message"
@@ -689,28 +689,28 @@ msgid "Edit the message"
 msgstr "Modifier le message"
 
 msgid "Edit your message"
-msgstr "Modifiez votre message"
+msgstr "Modifier votre message"
 
 msgid "Edit your message, then Send"
-msgstr "Modifiez votre message, puis envoyez"
+msgstr "Modifiez votre message, puis envoyez-le"
 
 msgid "Emoji size"
-msgstr "Taille des émoticônes"
+msgstr "Taille des émojis"
 
 msgid "Empty to disable"
-msgstr "Vide à désactiver"
+msgstr "Laisser vide pour désactiver"
 
 msgid "End of chat"
-msgstr "Fin du chat"
+msgstr "Fin de la discussion"
 
 msgid "English"
 msgstr "Anglais"
 
 msgid "Enter a name for this chat"
-msgstr "Entrez un nom pour cette discussion"
+msgstr "Saisir un nom pour cette discussion"
 
 msgid "Enter chat name"
-msgstr "Entrez le nom du chat"
+msgstr "Saisir le nom de la discussion"
 
 msgid "Entry"
 msgstr "Entrée"
@@ -722,94 +722,94 @@ msgid "Every N user messages"
 msgstr "Tous les N messages utilisateur"
 
 msgid "Every renamed text goes back to its default."
-msgstr "Chaque texte renommé revient à sa valeur par défaut."
+msgstr "Tous les textes renommés retrouvent leur valeur par défaut."
 
 msgid "Exclude from recursion"
-msgstr "Exclure de la récursivité"
+msgstr "Exclure de la récursion"
 
 msgid "Experimental"
 msgstr "Expérimental"
 
 msgid "Export Card"
-msgstr "Carte d'exportation"
+msgstr "Exporter la carte"
 
 msgid "Export Chat"
 msgstr "Exporter la discussion"
 
 msgid "Export JSON"
-msgstr "Exporter JSON"
+msgstr "Exporter en JSON"
 
 msgid "Export PNG"
-msgstr "Exporter PNG"
+msgstr "Exporter en PNG"
 
 msgid "Export TXT"
-msgstr "Exporter TXT"
+msgstr "Exporter en TXT"
 
 msgid "Export backup"
 msgstr "Exporter la sauvegarde"
 
 msgid "Export failed."
-msgstr "L'exportation a échoué."
+msgstr "Échec de l’exportation."
 
 msgid "Export failed: "
-msgstr "Échec de l'exportation : "
+msgstr "Échec de l’exportation : "
 
 msgid "Export failed: could not write file"
-msgstr "Échec de l'exportation : impossible d'écrire le fichier"
+msgstr "Échec de l’exportation : impossible d’écrire le fichier"
 
 msgid "Export failed: encode error"
-msgstr "Échec de l'exportation : erreur d'encodage"
+msgstr "Échec de l’exportation : erreur d’encodage"
 
 msgid "Export theme"
-msgstr "Thème d'exportation"
+msgstr "Exporter le thème"
 
 msgid "Exporting backup…"
 msgstr "Exportation de la sauvegarde…"
 
 msgid "Failed to duplicate: "
-msgstr "Échec de la duplication : "
+msgstr "Échec de la duplication : "
 
 msgid "Failed to save: "
-msgstr "Échec de l'enregistrement : "
+msgstr "Échec de l’enregistrement : "
 
 msgid "Failed to start streaming."
-msgstr "Échec du démarrage de la diffusion."
+msgstr "Impossible de démarrer la diffusion."
 
 msgid "Failed: "
-msgstr "Échec : "
+msgstr "Échec : "
 
 msgid "False"
 msgstr "Faux"
 
 msgid "Favorite star"
-msgstr "Étoile préférée"
+msgstr "Étoile de favori"
 
 msgid "Favorites"
 msgstr "Favoris"
 
 msgid "Favorites first"
-msgstr "Favoris d'abord"
+msgstr "Favoris en premier"
 
 msgid "Fill the API URL first, then search models."
-msgstr "Remplissez d'abord l'URL de l'API, puis recherchez des modèles."
+msgstr "Saisissez d’abord l’URL de l’API, puis recherchez les modèles."
 
 msgid "Filter"
 msgstr "Filtrer"
 
 msgid "Filter characters"
-msgstr "Filtrer les caractères"
+msgstr "Filtrer les personnages"
 
 msgid "Filter models"
 msgstr "Filtrer les modèles"
 
 msgid "Find (Lua pattern)"
-msgstr "Trouver (modèle Lua)"
+msgstr "Rechercher (motif Lua)"
 
 msgid "First Message"
 msgstr "Premier message"
 
 msgid "First message for a new chat"
-msgstr "Premier message pour un nouveau chat"
+msgstr "Premier message d’une nouvelle discussion"
 
 msgid "Flat"
 msgstr "Plat"
@@ -821,10 +821,10 @@ msgid "Follow system"
 msgstr "Suivre le système"
 
 msgid "Follow the default"
-msgstr "Suivez la valeur par défaut"
+msgstr "Suivre le réglage par défaut"
 
 msgid "Follow the reader"
-msgstr "Suivez le lecteur"
+msgstr "Suivre le lecteur"
 
 msgid "Font installed"
 msgstr "Police installée"
@@ -833,10 +833,10 @@ msgid "Font size"
 msgstr "Taille de la police"
 
 msgid "Font weight"
-msgstr "Poids de la police"
+msgstr "Graisse de la police"
 
 msgid "For every chat"
-msgstr "Pour chaque conversation"
+msgstr "Pour toutes les discussions"
 
 msgid "French"
 msgstr "Français"
@@ -845,43 +845,43 @@ msgid "From this character card"
 msgstr "De cette carte de personnage"
 
 msgid "Full"
-msgstr "Plein"
+msgstr "Complet"
 
 msgid "Full settings"
-msgstr "Paramètres complets"
+msgstr "Tous les paramètres"
 
 msgid "Generating…"
-msgstr "Générer…"
+msgstr "Génération en cours…"
 
 msgid "Generation prompts"
-msgstr "Invites de génération"
+msgstr "Prompts de génération"
 
 msgid "Generation timer"
-msgstr "Minuterie de génération"
+msgstr "Chronomètre de génération"
 
 msgid "German"
 msgstr "Allemand"
 
 msgid "Give the lorebook a name first."
-msgstr "Donnez d’abord un nom au livre d’histoire."
+msgstr "Donnez d’abord un nom au lorebook."
 
 msgid "Go to last message"
 msgstr "Aller au dernier message"
 
 msgid "Go to the end"
-msgstr "Aller jusqu'au bout"
+msgstr "Aller à la fin"
 
 msgid "Go to the end link"
-msgstr "Allez au lien de fin"
+msgstr "Lien vers la fin"
 
 msgid "Greeting"
 msgstr "Salutation"
 
 msgid "Greeting for a new chat"
-msgstr "Salutation pour une nouvelle conversation"
+msgstr "Salutation d’une nouvelle discussion"
 
 msgid "Greeting must not be empty."
-msgstr "Le message d'accueil ne doit pas être vide."
+msgstr "La salutation ne peut pas être vide."
 
 msgid "Grid"
 msgstr "Grille"
@@ -890,19 +890,19 @@ msgid "HTML pagination"
 msgstr "Pagination HTML"
 
 msgid "HTML problems:"
-msgstr "Problèmes HTML :"
+msgstr "Problèmes HTML :"
 
 msgid "HTML reloaded"
 msgstr "HTML rechargé"
 
 msgid "Hidden"
-msgstr "Caché"
+msgstr "Masqué"
 
 msgid "Hide"
 msgstr "Masquer"
 
 msgid "Hide colophon"
-msgstr "Masquer le colophon"
+msgstr "Masquer la page de fin"
 
 msgid "Hide cover"
 msgstr "Masquer la couverture"
@@ -911,19 +911,19 @@ msgid "Hide reasoning"
 msgstr "Masquer le raisonnement"
 
 msgid "History trimmed to fit the model's context window."
-msgstr "Historique découpé pour s'adapter à la fenêtre contextuelle du modèle."
+msgstr "L’historique a été réduit pour respecter la fenêtre de contexte du modèle."
 
 msgid "How often the screen repaints while streaming"
-msgstr "À quelle fréquence l'écran se repeint pendant la diffusion"
+msgstr "Fréquence de rafraîchissement pendant la diffusion"
 
 msgid "Hyphenation"
 msgstr "Césure"
 
 msgid "Image"
-msgstr "Images"
+msgstr "Image"
 
 msgid "Impersonate"
-msgstr "Usurper l'identité"
+msgstr "Rédiger comme l’utilisateur"
 
 msgid "Import"
 msgstr "Importer"
@@ -935,64 +935,64 @@ msgid "Import Character Card"
 msgstr "Importer une carte de personnage"
 
 msgid "Import Chat"
-msgstr "Importer une conversation"
+msgstr "Importer une discussion"
 
 msgid "Import backup"
 msgstr "Importer une sauvegarde"
 
 msgid "Import character"
-msgstr "Importer un caractère"
+msgstr "Importer un personnage"
 
 msgid "Import chat"
 msgstr "Importer une discussion"
 
 msgid "Import failed: "
-msgstr "Échec de l'importation : "
+msgstr "Échec de l’importation : "
 
 msgid "Import failed: invalid theme file."
-msgstr "Échec de l'importation : fichier de thème non valide."
+msgstr "Échec de l’importation : fichier de thème invalide."
 
 msgid "Import into which character?"
-msgstr "Importer dans quel personnage ?"
+msgstr "Dans quel personnage importer ?"
 
 msgid "Import theme"
 msgstr "Importer un thème"
 
 msgid "Import theme…"
-msgstr "Importer le thème…"
+msgstr "Importer un thème…"
 
 msgid "Importing backup…"
 msgstr "Importation de la sauvegarde…"
 
 msgid "In prompt"
-msgstr "À l'invite"
+msgstr "Dans le prompt"
 
 msgid "In the book"
 msgstr "Dans le livre"
 
 msgid "In-chat @ depth"
-msgstr "Dans le chat @ profondeur"
+msgstr "Dans la discussion @ profondeur"
 
 msgid "Indented"
 msgstr "En retrait"
 
 msgid "Injected into the AI context"
-msgstr "Injecté dans le contexte de l'IA"
+msgstr "Injecté dans le contexte de l’IA"
 
 msgid "Inline images"
-msgstr "Images en ligne"
+msgstr "Images dans le texte"
 
 msgid "Insert at depth"
-msgstr "Insérer en profondeur"
+msgstr "Insérer à la profondeur"
 
 msgid "Insertion order"
-msgstr "Ordre d'insertion"
+msgstr "Ordre d’insertion"
 
 msgid "Install font…"
-msgstr "Installer la police…"
+msgstr "Installer une police…"
 
 msgid "Install html_sandbox.html"
-msgstr "Installez html_sandbox.html"
+msgstr "Installer html_sandbox.html"
 
 msgid "Installed"
 msgstr "Installé"
@@ -1025,13 +1025,13 @@ msgid "Japanese"
 msgstr "Japonais"
 
 msgid "Justify text"
-msgstr "Justifier le texte"
+msgstr "Texte justifié"
 
 msgid "KOTavern"
-msgstr "KOTaverne"
+msgstr "KOTavern"
 
 msgid "KOTavern v"
-msgstr "KOTaverne v"
+msgstr "KOTavern v"
 
 msgid "Keys (comma separated)"
 msgstr "Clés (séparées par des virgules)"
@@ -1040,7 +1040,7 @@ msgid "Korean"
 msgstr "Coréen"
 
 msgid "Label"
-msgstr "Étiquette"
+msgstr "Libellé"
 
 msgid "Language"
 msgstr "Langue"
@@ -1049,49 +1049,49 @@ msgid "Large"
 msgstr "Grand"
 
 msgid "Leave empty to use the default"
-msgstr "Laissez vide pour utiliser la valeur par défaut"
+msgstr "Laisser vide pour utiliser la valeur par défaut"
 
 msgid "Left"
 msgstr "Gauche"
 
 msgid "Light"
-msgstr "Lumière"
+msgstr "Clair"
 
 msgid "Line"
 msgstr "Ligne"
 
 msgid "Line spacing"
-msgstr "Espacement des lignes"
+msgstr "Interligne"
 
 msgid "List"
 msgstr "Liste"
 
 msgid "List (SillyTavern) or Book (native reader)"
-msgstr "Liste (SillyTavern) ou Livre (lecteur natif)"
+msgstr "Liste (SillyTavern) ou livre (lecteur natif)"
 
 msgid "Live"
 msgstr "En direct"
 
 msgid "Lorebook"
-msgstr "Livre d'histoire"
+msgstr "Lorebook"
 
 msgid "Lorebook active: "
-msgstr "Livre d'histoire actif : "
+msgstr "Lorebook actif : "
 
 msgid "Lorebook exported"
-msgstr "Livre d'histoire exporté"
+msgstr "Lorebook exporté"
 
 msgid "Lorebook imported: "
-msgstr "Livre d'histoire importé :"
+msgstr "Lorebook importé : "
 
 msgid "Lorebook name"
-msgstr "Nom du livre d'histoire"
+msgstr "Nom du lorebook"
 
 msgid "Lorebook saved!"
-msgstr "Livre d'histoire sauvegardé !"
+msgstr "Lorebook enregistré !"
 
 msgid "Lorebooks"
-msgstr "Livres d'histoire"
+msgstr "Lorebooks"
 
 msgid "Manage, duplicate, import"
 msgstr "Gérer, dupliquer, importer"
@@ -1103,7 +1103,7 @@ msgid "Masked"
 msgstr "Masqué"
 
 msgid "Match whole words"
-msgstr "Faire correspondre des mots entiers"
+msgstr "Mots entiers uniquement"
 
 msgid "Medium"
 msgstr "Moyen"
@@ -1112,19 +1112,19 @@ msgid "Menus"
 msgstr "Menus"
 
 msgid "Merge same speaker"
-msgstr "Fusionner le même haut-parleur"
+msgstr "Fusionner les messages consécutifs du même interlocuteur"
 
 msgid "Message"
 msgstr "Message"
 
 msgid "Message Actions"
-msgstr "Actions des messages"
+msgstr "Actions du message"
 
 msgid "Message info"
-msgstr "Informations sur les messages"
+msgstr "Informations sur le message"
 
 msgid "Message no longer exists."
-msgstr "Le message n'existe plus."
+msgstr "Le message n’existe plus."
 
 msgid "Message titles"
 msgstr "Titres des messages"
@@ -1133,49 +1133,49 @@ msgid "Messages"
 msgstr "Messages"
 
 msgid "Minimal"
-msgstr "Minime"
+msgstr "Minimal"
 
 msgid "Model"
 msgstr "Modèle"
 
 msgid "Model ID contains…"
-msgstr "L’ID du modèle contient…"
+msgstr "L’identifiant du modèle contient…"
 
 msgid "Move Down"
-msgstr "Descendre"
+msgstr "Déplacer vers le bas"
 
 msgid "Move Up"
-msgstr "Monter"
+msgstr "Déplacer vers le haut"
 
 msgid "Moving data…"
-msgstr "Déplacement de données…"
+msgstr "Déplacement des données…"
 
 msgid "My book look"
-msgstr "Mon look de livre"
+msgstr "Mon style de livre"
 
 msgid "My theme"
 msgstr "Mon thème"
 
 msgid "NOT all secondary"
-msgstr "PAS tous secondaires"
+msgstr "PAS toutes les clés secondaires"
 
 msgid "NOT any secondary"
-msgstr "PAS de secondaire"
+msgstr "AUCUNE clé secondaire"
 
 msgid "Name"
 msgstr "Nom"
 
 msgid "Name A-Z"
-msgstr "Nom A-Z"
+msgstr "Nom A–Z"
 
 msgid "Name Z-A"
-msgstr "Nom Z-A"
+msgstr "Nom Z–A"
 
 msgid "Name and API URL are required."
-msgstr "Le nom et l’URL de l’API sont requis."
+msgstr "Le nom et l’URL de l’API sont obligatoires."
 
 msgid "Name, creator or tag"
-msgstr "Nom, créateur ou tag"
+msgstr "Nom, créateur ou étiquette"
 
 msgid "Narrow"
 msgstr "Étroit"
@@ -1193,46 +1193,46 @@ msgid "New Entry"
 msgstr "Nouvelle entrée"
 
 msgid "New Greeting"
-msgstr "Nouveau message d'accueil"
+msgstr "Nouvelle salutation"
 
 msgid "New Lorebook"
-msgstr "Nouveau livre d'histoire"
+msgstr "Nouveau lorebook"
 
 msgid "New Persona"
-msgstr "Nouveau personnage"
+msgstr "Nouveau persona"
 
 msgid "New Preset"
 msgstr "Nouveau préréglage"
 
 msgid "New Prompt"
-msgstr "Nouvelle invite"
+msgstr "Nouveau prompt"
 
 msgid "New Quick Reply"
 msgstr "Nouvelle réponse rapide"
 
 msgid "New Script"
-msgstr "Nouveau scénario"
+msgstr "Nouveau script"
 
 msgid "New connection"
 msgstr "Nouvelle connexion"
 
 msgid "New in %s"
-msgstr "Nouveau dans %s"
+msgstr "Nouveautés de %s"
 
 msgid "New name"
 msgstr "Nouveau nom"
 
 msgid "New persona"
-msgstr "Nouveau personnage"
+msgstr "Nouveau persona"
 
 msgid "New preset"
 msgstr "Nouveau préréglage"
 
 msgid "New script"
-msgstr "Nouveau scénario"
+msgstr "Nouveau script"
 
 msgid "New swipe"
-msgstr "Nouveau coup"
+msgstr "Nouvelle variante de réponse"
 
 msgid "New theme"
 msgstr "Nouveau thème"
@@ -1241,13 +1241,13 @@ msgid "New theme…"
 msgstr "Nouveau thème…"
 
 msgid "Newest"
-msgstr "Le plus récent"
+msgstr "Plus récents d’abord"
 
 msgid "Next"
 msgstr "Suivant"
 
 msgid "Next swipe"
-msgstr "Balayage suivant"
+msgstr "Variante suivante"
 
 msgid "No API connection configured."
 msgstr "Aucune connexion API configurée."
@@ -1256,103 +1256,103 @@ msgid "No API connections available."
 msgstr "Aucune connexion API disponible."
 
 msgid "No API connections yet. Add one to start chatting!"
-msgstr "Aucune connexion API pour l'instant. "
+msgstr "Aucune connexion API. Ajoutez-en une pour discuter !"
 
 msgid "No active connection."
-msgstr "Ajoutez-en un pour commencer à discuter !"
-
-msgid "No alternate greetings yet. Add alternatives to the first message for new chats."
 msgstr "Aucune connexion active."
 
+msgid "No alternate greetings yet. Add alternatives to the first message for new chats."
+msgstr "Aucune salutation alternative. Ajoutez-en pour les nouvelles discussions."
+
 msgid "No characters match."
-msgstr "Pas encore de salutations alternatives. "
+msgstr "Aucun personnage correspondant."
 
 msgid "No characters yet. Import a character card to start."
-msgstr "Ajoutez des alternatives au premier message pour les nouvelles discussions."
+msgstr "Aucun personnage. Importez une carte pour commencer."
 
 msgid "No chats match your search."
-msgstr "Aucun caractère ne correspond."
+msgstr "Aucune discussion ne correspond à votre recherche."
 
 msgid "No chats yet. Open a character card on Home and start a chat."
-msgstr "Aucun personnage pour l'instant. "
+msgstr "Aucune discussion. Ouvrez une carte de personnage depuis l’accueil et démarrez une discussion."
 
 msgid "No entries in this card's lorebook."
-msgstr "Importez une carte de personnage pour commencer."
+msgstr "Aucune entrée dans le lorebook de cette carte."
 
 msgid "No entries yet. Entries activate when their keywords match the conversation."
-msgstr "Aucun chat ne correspond à votre recherche."
+msgstr "Aucune entrée. Elles s’activent lorsque leurs mots-clés correspondent à la conversation."
 
 msgid "No greeting"
-msgstr "Pas encore de discussions. "
+msgstr "Aucune salutation"
 
 msgid "No looks yet."
-msgstr "Ouvrez une carte de personnage sur Accueil et démarrez une discussion."
+msgstr "Aucun style pour le moment."
 
 msgid "No lorebooks yet. Lorebooks inject context when keywords match the conversation."
-msgstr "Aucune entrée dans le livre d'histoire de cette carte."
+msgstr "Aucun lorebook. Ils ajoutent du contexte lorsque leurs mots-clés correspondent à la conversation."
 
 msgid "No messages yet."
-msgstr "Aucune entrée pour l'instant. "
+msgstr "Aucun message pour le moment."
 
 msgid "No model list. Use Search Model."
-msgstr "Les entrées s'activent lorsque leurs mots-clés correspondent à la conversation."
+msgstr "Aucune liste de modèles. Utilisez « Rechercher un modèle »."
 
 msgid "No models match."
-msgstr "Pas de salutation"
+msgstr "Aucun modèle correspondant."
 
 msgid "No other chats for this character. Use Chat Options → Start new chat to begin one."
-msgstr "Aucun look pour l'instant."
+msgstr "Aucune autre discussion pour ce personnage. Utilisez Options de discussion → Démarrer une nouvelle discussion."
 
 msgid "No personas yet. Personas tell the AI who you are."
-msgstr "Pas encore de livres d'histoire. "
+msgstr "Aucun persona. Il indique à l’IA qui vous êtes."
 
 msgid "No presets yet. Presets hold generation parameters (temperature, tokens...)."
-msgstr "Les livres d'histoire injectent du contexte lorsque les mots-clés correspondent à la conversation."
+msgstr "Aucun préréglage. Il contient les paramètres de génération (température, tokens…)."
 
 msgid "No profiles saved."
-msgstr "Aucun message pour l'instant."
+msgstr "Aucun profil enregistré."
 
 msgid "No profiles yet - save one from this menu first."
-msgstr "Aucune liste de modèles. "
+msgstr "Aucun profil : enregistrez-en d’abord un depuis ce menu."
 
 msgid "No prompts in this preset."
-msgstr "Utilisez le modèle de recherche."
+msgstr "Aucun prompt dans ce préréglage."
 
 msgid "No quick replies. Manage them in Settings → Data."
-msgstr "Aucun modèle ne correspond."
+msgstr "Aucune réponse rapide. Gérez-les dans Paramètres → Données."
 
 msgid "No regex scripts. They find/replace text in AI output or prompts (Lua patterns)."
-msgstr "Aucun autre chat pour ce personnage. "
+msgstr "Aucun script regex. Ils recherchent et remplacent du texte dans les réponses de l’IA ou les prompts (motifs Lua)."
 
 msgid "No release notes yet."
-msgstr "Aucune note de version pour l'instant."
+msgstr "Aucune note de version pour le moment."
 
 msgid "None"
 msgstr "Aucun"
 
 msgid "None (connection defaults)"
-msgstr "Aucun (paramètres de connexion par défaut)"
+msgstr "Aucun (valeurs de la connexion)"
 
 msgid "Normal"
-msgstr "Normale"
+msgstr "Normal"
 
 msgid "Not configured"
 msgstr "Non configuré"
 
 msgid "Note position"
-msgstr "Position des notes"
+msgstr "Position de la note"
 
 msgid "Note role"
-msgstr "Noter le rôle"
+msgstr "Rôle de la note"
 
 msgid "Nothing is being generated."
-msgstr "Rien n'est généré."
+msgstr "Aucune génération en cours."
 
 msgid "Nothing to edit."
 msgstr "Rien à modifier."
 
 msgid "Nothing to view."
-msgstr "Rien à voir."
+msgstr "Rien à afficher."
 
 msgid "Novel"
 msgstr "Roman"
@@ -1361,25 +1361,25 @@ msgid "Number"
 msgstr "Numéro"
 
 msgid "OK"
-msgstr "D'accord"
+msgstr "OK"
 
 msgid "Off"
 msgstr "Désactivé"
 
 msgid "Oldest"
-msgstr "Le plus ancien"
+msgstr "Plus anciens d’abord"
 
 msgid "Only the newest commits are shown."
 msgstr "Seuls les commits les plus récents sont affichés."
 
 msgid "Only when favorite"
-msgstr "Seulement quand je suis favori"
+msgstr "Uniquement en favori"
 
 msgid "Open"
-msgstr "Ouvert"
+msgstr "Ouvrir"
 
 msgid "Open a chat first to activate a lorebook."
-msgstr "Ouvrez d’abord une discussion pour activer un livre d’histoire."
+msgstr "Ouvrez d’abord une discussion pour activer un lorebook."
 
 msgid "Open in browser"
 msgstr "Ouvrir dans le navigateur"
@@ -1388,25 +1388,25 @@ msgid "Open in list view"
 msgstr "Ouvrir en mode liste"
 
 msgid "Operation failed: "
-msgstr "L'opération a échoué : "
+msgstr "Échec de l’opération : "
 
 msgid "Options"
-msgstr "Possibilités"
+msgstr "Options"
 
 msgid "Ornament"
 msgstr "Ornement"
 
 msgid "Outline user bubbles"
-msgstr "Décrire les bulles utilisateur"
+msgstr "Encadrer les bulles de l’utilisateur"
 
 msgid "Page"
-msgstr "Pages"
+msgstr "Page"
 
 msgid "Page break per message"
 msgstr "Saut de page par message"
 
 msgid "Page-turn scroll for the HTML sandbox"
-msgstr "Défilement de changement de page pour le bac à sable HTML"
+msgstr "Défilement par page du bac à sable HTML"
 
 msgid "Panel"
 msgstr "Panneau"
@@ -1415,100 +1415,100 @@ msgid "Paragraph spacing"
 msgstr "Espacement des paragraphes"
 
 msgid "Past Chats"
-msgstr "Discussions passées"
+msgstr "Discussions précédentes"
 
 msgid "Persona"
-msgstr "Personnalité"
+msgstr "Persona"
 
 msgid "Personality"
 msgstr "Personnalité"
 
 msgid "Personas"
-msgstr "Personnages"
+msgstr "Personas"
 
 msgid "Placeholder"
-msgstr "Espace réservé"
+msgstr "Texte de remplacement"
 
 msgid "Placeholder sent if you submit an empty message (ST send_if_empty)"
-msgstr "Espace réservé envoyé si vous soumettez un message vide (ST send_if_empty)"
+msgstr "Texte envoyé à la place d’un message vide (ST send_if_empty)"
 
 msgid "Placement"
 msgstr "Emplacement"
 
 msgid "Plain"
-msgstr "Plaine"
+msgstr "Simple"
 
 msgid "Please give the persona a name."
-msgstr "Veuillez donner un nom au personnage."
+msgstr "Donnez un nom au persona."
 
 msgid "Please give the preset a name."
-msgstr "Veuillez donner un nom au préréglage."
+msgstr "Donnez un nom au préréglage."
 
 msgid "Please select a .json preset file."
-msgstr "Veuillez sélectionner un fichier prédéfini .json."
+msgstr "Sélectionnez un fichier de préréglage .json."
 
 msgid "Please select a .json theme file."
-msgstr "Veuillez sélectionner un fichier de thème .json."
+msgstr "Sélectionnez un fichier de thème .json."
 
 msgid "Please select a .jsonl chat file."
-msgstr "Veuillez sélectionner un fichier de discussion .jsonl."
+msgstr "Sélectionnez un fichier de discussion .jsonl."
 
 msgid "Please select a .ttf or .otf font file."
-msgstr "Veuillez sélectionner un fichier de police .ttf ou .otf."
+msgstr "Sélectionnez un fichier de police .ttf ou .otf."
 
 msgid "Please select an image file (.png, .jpg, .webp)."
-msgstr "Veuillez sélectionner un fichier image (.png, .jpg, .webp)."
+msgstr "Sélectionnez un fichier image (.png, .jpg, .webp)."
 
 msgid "Plugin and device usage beside the title dots"
-msgstr "Utilisation du plugin et de l'appareil à côté des points du titre"
+msgstr "Utilisation du plugin et de l’appareil près du menu du titre"
 
 msgid "Portuguese (Brazil)"
 msgstr "Portugais (Brésil)"
 
 msgid "Position"
-msgstr "Poste"
+msgstr "Position"
 
 msgid "Preset"
 msgstr "Préréglage"
 
 msgid "Preset exported to "
-msgstr "Préréglage exporté vers "
+msgstr "Préréglage exporté vers : "
 
 msgid "Preset imported!"
-msgstr "Préréglage importé !"
+msgstr "Préréglage importé !"
 
 msgid "Presets"
 msgstr "Préréglages"
 
 msgid "Prevent recursion"
-msgstr "Prévenir la récursion"
+msgstr "Empêcher la récursion"
 
 msgid "Preview"
 msgstr "Aperçu"
 
 msgid "Previous swipe"
-msgstr "Balayage précédent"
+msgstr "Variante précédente"
 
 msgid "Probability (%)"
 msgstr "Probabilité (%)"
 
 msgid "Profile deleted: "
-msgstr "Profil supprimé : "
+msgstr "Profil supprimé : "
 
 msgid "Profile name"
 msgstr "Nom du profil"
 
 msgid "Profile saved: "
-msgstr "Profil enregistré : "
+msgstr "Profil enregistré : "
 
 msgid "Prompt Manager"
-msgstr "Gestionnaire d'invites"
+msgstr "Gestionnaire de prompts"
 
 msgid "Prompt name"
-msgstr "Nom d'invite"
+msgstr "Nom du prompt"
 
 msgid "Prompt only"
-msgstr "Invite uniquement"
+msgstr "Prompt uniquement"
 
 msgid "Provider"
 msgstr "Fournisseur"
@@ -1529,25 +1529,25 @@ msgid "Reasoning"
 msgstr "Raisonnement"
 
 msgid "Reasoning auto-parse"
-msgstr "Analyse automatique du raisonnement"
+msgstr "Analyser automatiquement le raisonnement"
 
 msgid "Reasoning hidden in the book."
-msgstr "Raisonnement caché dans le livre."
+msgstr "Raisonnement masqué dans le livre."
 
 msgid "Reasoning prefix"
-msgstr "Préfixe de raisonnement"
+msgstr "Préfixe du raisonnement"
 
 msgid "Reasoning shown in the book."
-msgstr "Raisonnement montré dans le livre."
+msgstr "Raisonnement affiché dans le livre."
 
 msgid "Reasoning suffix"
-msgstr "Suffixe de raisonnement"
+msgstr "Suffixe du raisonnement"
 
 msgid "Recent chats"
 msgstr "Discussions récentes"
 
 msgid "Recent first"
-msgstr "Récent en premier"
+msgstr "Plus récents d’abord"
 
 msgid "Rectangular"
 msgstr "Rectangulaire"
@@ -1562,13 +1562,13 @@ msgid "Regenerate last reply"
 msgstr "Régénérer la dernière réponse"
 
 msgid "Regex Scripts"
-msgstr "Scripts d'expression régulière"
+msgstr "Scripts regex"
 
 msgid "Regex scripts"
-msgstr "Scripts d'expression régulière"
+msgstr "Scripts regex"
 
 msgid "Regular"
-msgstr "Régulier"
+msgstr "Normal"
 
 msgid "Relaxed"
 msgstr "Détendu"
@@ -1577,16 +1577,16 @@ msgid "Reload"
 msgstr "Recharger"
 
 msgid "Remind me later"
-msgstr "Rappelle-moi plus tard"
+msgstr "Me le rappeler plus tard"
 
 msgid "Remove Favorite"
-msgstr "Supprimer le favori"
+msgstr "Retirer des favoris"
 
 msgid "Remove Global Default"
-msgstr "Supprimer la valeur par défaut globale"
+msgstr "Retirer la valeur globale par défaut"
 
 msgid "Remove Image"
-msgstr "Supprimer l'image"
+msgstr "Supprimer l’image"
 
 msgid "Rename"
 msgstr "Renommer"
@@ -1595,34 +1595,34 @@ msgid "Rename Chat"
 msgstr "Renommer la discussion"
 
 msgid "Rename lorebook"
-msgstr "Renommer le livre d'histoire"
+msgstr "Renommer le lorebook"
 
 msgid "Rename, default, duplicate, export, delete"
-msgstr "Renommer, par défaut, dupliquer, exporter, supprimer"
+msgstr "Renommer, définir par défaut, dupliquer, exporter, supprimer"
 
 msgid "Replace ($1..$9)"
-msgstr "Remplacer (1 $..9 $)"
+msgstr "Remplacer ($1..$9)"
 
 msgid "Replace all current data with this backup?"
-msgstr "Remplacer toutes les données actuelles par cette sauvegarde ?"
+msgstr "Remplacer toutes les données actuelles par cette sauvegarde ?"
 
 msgid "Repository"
-msgstr "Référentiel"
+msgstr "Dépôt"
 
 msgid "Request backend"
-msgstr "Demander le back-end"
+msgstr "Moteur de requête"
 
 msgid "Request timeout"
-msgstr "Expiration du délai de demande"
+msgstr "Délai d’expiration de la requête"
 
 msgid "Reset"
 msgstr "Réinitialiser"
 
 msgid "Reset dashboard settings?"
-msgstr "Réinitialiser les paramètres du tableau de bord ?"
+msgstr "Réinitialiser les paramètres du tableau de bord ?"
 
 msgid "Response was cut by the token limit - use Continue to finish it."
-msgstr "La réponse a été réduite par la limite de jetons - utilisez Continuer pour la terminer."
+msgstr "La réponse a été coupée à la limite de tokens. Utilisez « Continuer » pour la terminer."
 
 msgid "Restart now"
 msgstr "Redémarrer maintenant"
@@ -1631,7 +1631,7 @@ msgid "Restore"
 msgstr "Restaurer"
 
 msgid "Restore all labels"
-msgstr "Restaurer toutes les étiquettes"
+msgstr "Restaurer tous les libellés"
 
 msgid "Restore complete"
 msgstr "Restauration terminée"
@@ -1649,7 +1649,7 @@ msgid "Reveal"
 msgstr "Révéler"
 
 msgid "Right"
-msgstr "À droite"
+msgstr "Droite"
 
 msgid "Role"
 msgstr "Rôle"
@@ -1664,31 +1664,31 @@ msgid "Rounded"
 msgstr "Arrondi"
 
 msgid "Sandbox page painted by MuPDF from HTML"
-msgstr "Page sandbox peinte par MuPDF à partir de HTML"
+msgstr "Page du bac à sable rendue par MuPDF à partir du HTML"
 
 msgid "Save"
 msgstr "Enregistrer"
 
 msgid "Save as Profile"
-msgstr "Enregistrer en tant que profil"
+msgstr "Enregistrer comme profil"
 
 msgid "Scenario"
 msgstr "Scénario"
 
 msgid "Screenshot saved"
-msgstr "Capture d'écran enregistrée"
+msgstr "Capture d’écran enregistrée"
 
 msgid "Script"
-msgstr "Scénario"
+msgstr "Script"
 
 msgid "Search"
 msgstr "Rechercher"
 
 msgid "Search Model"
-msgstr "Modèle de recherche"
+msgstr "Rechercher un modèle"
 
 msgid "Search characters"
-msgstr "Rechercher des caractères"
+msgstr "Rechercher des personnages"
 
 msgid "Search chats"
 msgstr "Rechercher des discussions"
@@ -1706,28 +1706,28 @@ msgid "Secondary logic"
 msgstr "Logique secondaire"
 
 msgid "Select"
-msgstr "Sélectionnez"
+msgstr "Sélectionner"
 
 msgid "Select API"
-msgstr "Sélectionnez l'API"
+msgstr "Sélectionner l’API"
 
 msgid "Select API Connection"
-msgstr "Sélectionnez la connexion API"
+msgstr "Sélectionner une connexion API"
 
 msgid "Select Model"
-msgstr "Sélectionnez le modèle"
+msgstr "Sélectionner un modèle"
 
 msgid "Select Persona"
-msgstr "Sélectionnez un personnage"
+msgstr "Sélectionner un persona"
 
 msgid "Select Preset"
-msgstr "Sélectionnez le préréglage"
+msgstr "Sélectionner un préréglage"
 
 msgid "Select a lorebook .json file."
-msgstr "Sélectionnez un fichier .json de livre de connaissances."
+msgstr "Sélectionnez un fichier .json de lorebook."
 
 msgid "Select greeting"
-msgstr "Sélectionnez le message d'accueil"
+msgstr "Sélectionner une salutation"
 
 msgid "Semi-transparent"
 msgstr "Semi-transparent"
@@ -1736,19 +1736,19 @@ msgid "Send"
 msgstr "Envoyer"
 
 msgid "Send when empty"
-msgstr "Envoyer lorsqu'il est vide"
+msgstr "Envoyer si vide"
 
 msgid "Separator"
 msgstr "Séparateur"
 
 msgid "Set Image"
-msgstr "Définir l'image"
+msgstr "Définir l’image"
 
 msgid "Set as Active"
 msgstr "Définir comme actif"
 
 msgid "Set as Global Default"
-msgstr "Définir comme valeur par défaut globale"
+msgstr "Définir comme valeur globale par défaut"
 
 msgid "Set as default"
 msgstr "Définir par défaut"
@@ -1760,19 +1760,19 @@ msgid "Short"
 msgstr "Court"
 
 msgid "Shot"
-msgstr "Tir"
+msgstr "Capture"
 
 msgid "Show QR code"
 msgstr "Afficher le code QR"
 
 msgid "Show RAM and CPU in the header"
-msgstr "Afficher la RAM et le CPU dans l'en-tête"
+msgstr "Afficher la RAM et le CPU dans l’en-tête"
 
 msgid "Show avatars"
 msgstr "Afficher les avatars"
 
 msgid "Show colophon"
-msgstr "Afficher le colophon"
+msgstr "Afficher la page de fin"
 
 msgid "Show cover"
 msgstr "Afficher la couverture"
@@ -1781,7 +1781,7 @@ msgid "Show date"
 msgstr "Afficher la date"
 
 msgid "Show message IDs"
-msgstr "Afficher les identifiants des messages"
+msgstr "Afficher les ID des messages"
 
 msgid "Show more"
 msgstr "Afficher plus"
@@ -1790,25 +1790,25 @@ msgid "Show on cards"
 msgstr "Afficher sur les cartes"
 
 msgid "Show reasoning"
-msgstr "Montrer le raisonnement"
+msgstr "Afficher le raisonnement"
 
 msgid "Show timestamps"
 msgstr "Afficher les horodatages"
 
 msgid "Show token counts"
-msgstr "Afficher le nombre de jetons"
+msgstr "Afficher le nombre de tokens"
 
 msgid "Small"
 msgstr "Petit"
 
 msgid "Solid"
-msgstr "Solide"
+msgstr "Plein"
 
 msgid "Sort"
 msgstr "Trier"
 
 msgid "Sort characters"
-msgstr "Trier les caractères"
+msgstr "Trier les personnages"
 
 msgid "Sort chats"
 msgstr "Trier les discussions"
@@ -1820,16 +1820,16 @@ msgid "Spanish"
 msgstr "Espagnol"
 
 msgid "Speaker"
-msgstr "Haut-parleur"
+msgstr "Interlocuteur"
 
 msgid "Speaker and time"
-msgstr "Intervenant et heure"
+msgstr "Interlocuteur et heure"
 
 msgid "Speakers"
-msgstr "Haut-parleurs"
+msgstr "Interlocuteurs"
 
 msgid "Spoilers"
-msgstr "Spoilers"
+msgstr "Divulgâcheurs"
 
 msgid "Square"
 msgstr "Carré"
@@ -1838,100 +1838,100 @@ msgid "Stable"
 msgstr "Stable"
 
 msgid "Start"
-msgstr "Commencer"
+msgstr "Démarrer"
 
 msgid "Start Chat"
-msgstr "Démarrer le chat"
+msgstr "Démarrer la discussion"
 
 msgid "Start a look from your current one"
-msgstr "Commencez un look à partir de votre look actuel"
+msgstr "Créer à partir du style actuel"
 
 msgid "Start a theme from your current look"
-msgstr "Commencez un thème à partir de votre look actuel"
+msgstr "Créer un thème à partir du style actuel"
 
 msgid "Start new chat"
 msgstr "Démarrer une nouvelle discussion"
 
 msgid "Starting a new conversation. Tap Write to send a message!"
-msgstr "Démarrer une nouvelle conversation. "
+msgstr "Une nouvelle conversation commence. Touchez « Écrire » pour envoyer un message !"
 
 msgid "Status"
-msgstr "Appuyez sur Écrire pour envoyer un message !"
+msgstr "État"
 
 msgid "Sticky (messages)"
-msgstr "Statut"
+msgstr "Persistance (messages)"
 
 msgid "Still"
-msgstr "Collant (messages)"
+msgstr "Fixe"
 
 msgid "Stop"
-msgstr "Encore"
-
-msgid "Stop generating"
 msgstr "Arrêter"
 
-msgid "Storage usage"
-msgstr "Arrêter de générer"
+msgid "Stop generating"
+msgstr "Arrêter la génération"
 
-msgid "Stream error: "
+msgid "Storage usage"
 msgstr "Utilisation du stockage"
 
+msgid "Stream error: "
+msgstr "Erreur de diffusion : "
+
 msgid "Stream idle timeout"
-msgstr "Erreur de flux : "
+msgstr "Délai d’inactivité du flux"
 
 msgid "Stream refresh"
-msgstr "Délai d'inactivité du flux"
-
-msgid "Stream update interval"
 msgstr "Actualisation du flux"
 
+msgid "Stream update interval"
+msgstr "Intervalle d’actualisation du flux"
+
 msgid "Stream update interval (ms)"
-msgstr "Intervalle de mise à jour du flux"
+msgstr "Intervalle d’actualisation du flux (ms)"
 
 msgid "Streaming"
-msgstr "Intervalle de mise à jour du flux (ms)"
-
-msgid "Strip think tags into the collapsible reasoning block"
 msgstr "Diffusion en continu"
 
-msgid "Structure"
-msgstr "Supprimez les balises de réflexion dans le bloc de raisonnement pliable"
+msgid "Strip think tags into the collapsible reasoning block"
+msgstr "Placer le contenu des balises think dans le bloc de raisonnement repliable"
 
-msgid "Style"
+msgid "Structure"
 msgstr "Structure"
 
-msgid "Switch Profile"
+msgid "Style"
 msgstr "Style"
 
-msgid "Sync curl"
+msgid "Switch Profile"
 msgstr "Changer de profil"
 
+msgid "Sync curl"
+msgstr "curl synchrone"
+
 msgid "Sync socket"
-msgstr "Boucle de synchronisation"
+msgstr "Socket synchrone"
 
 msgid "System"
-msgstr "Prise de synchronisation"
-
-msgid "System Note"
 msgstr "Système"
 
+msgid "System Note"
+msgstr "Note système"
+
 msgid "System default"
-msgstr "Remarque système"
+msgstr "Valeur système par défaut"
 
 msgid "System messages"
-msgstr "Valeur par défaut du système"
+msgstr "Messages système"
 
 msgid "Table borders"
-msgstr "Messages système"
+msgstr "Bordures des tableaux"
 
 msgid "Table of contents"
 msgstr "Table des matières"
 
 msgid "Tags"
-msgstr "Balises"
+msgstr "Étiquettes"
 
 msgid "Tall"
-msgstr "Grand"
+msgstr "Haut"
 
 msgid "Test"
 msgstr "Tester"
@@ -1940,130 +1940,133 @@ msgid "Test HTML"
 msgstr "Tester le HTML"
 
 msgid "Testing connection..."
-msgstr "Test de connexion..."
+msgstr "Test de la connexion..."
 
 msgid "Text"
 msgstr "Texte"
 
 msgid "Text labels"
-msgstr "Étiquettes de texte"
+msgstr "Libellés de texte"
 
 msgid "The book look goes back to the default preset. Labels are kept."
-msgstr "L'apparence du livre revient au préréglage par défaut. "
+msgstr "Le style du livre revient au préréglage par défaut. Les libellés sont conservés."
 
 msgid "Theme"
-msgstr "Les étiquettes sont conservées."
-
-msgid "Theme actions…"
 msgstr "Thème"
 
+msgid "Theme actions…"
+msgstr "Actions du thème…"
+
 msgid "Theme exported to "
-msgstr "Actions thématiques…"
+msgstr "Thème exporté vers : "
 
 msgid "Theme for this chat"
-msgstr "Thème exporté vers "
+msgstr "Thème de cette discussion"
 
 msgid "Theme imported!"
-msgstr "Thème pour cette discussion"
+msgstr "Thème importé !"
 
 msgid "Theme name"
-msgstr "Thème importé !"
-
-msgid "Theme not found."
 msgstr "Nom du thème"
 
-msgid "Themes"
+msgid "Theme not found."
 msgstr "Thème introuvable."
 
-msgid "Themes…"
+msgid "Themes"
 msgstr "Thèmes"
 
-msgid "Thinking…"
+msgid "Themes…"
 msgstr "Thèmes…"
 
+msgid "Thinking…"
+msgstr "Réflexion en cours…"
+
 msgid "This profile's connection no longer exists."
-msgstr "Penser…"
+msgstr "La connexion de ce profil n’existe plus."
 
 msgid "Time"
-msgstr "La connexion de ce profil n'existe plus."
+msgstr "Heure"
 
 msgid "Tokens & creator"
-msgstr "Temps"
+msgstr "Tokens et créateur"
 
 msgid "Trim incomplete sentences"
-msgstr "Jetons et créateur"
+msgstr "Supprimer les phrases incomplètes"
 
 msgid "True"
-msgstr "Couper les phrases incomplètes"
-
-msgid "Turning it off hides this category and the CSS overlay."
 msgstr "Vrai"
 
+msgid "Turning it off hides this category and the CSS overlay."
+msgstr "La désactivation masque cette catégorie et la superposition CSS."
+
 msgid "Type your message..."
-msgstr "Le désactiver masque cette catégorie et la superposition CSS."
+msgstr "Saisissez votre message..."
 
 msgid "Unhide"
-msgstr "Tapez votre message..."
+msgstr "Afficher à nouveau"
 
 msgid "Unknown"
-msgstr "Afficher"
-
-msgid "Unknown character"
 msgstr "Inconnu"
 
-msgid "Unknown error"
+msgid "Unknown character"
 msgstr "Personnage inconnu"
 
-msgid "Unset default"
+msgid "Unknown error"
 msgstr "Erreur inconnue"
 
+msgid "Unset default"
+msgstr "Retirer la valeur par défaut"
+
 msgid "Unsupported chat file. Expected a SillyTavern JSONL chat."
-msgstr "Désactiver la valeur par défaut"
+msgstr "Fichier de discussion non pris en charge. Un fichier JSONL SillyTavern est attendu."
 
 msgid "Unsupported file type. Please use .png, .json or .jsonl"
-msgstr "Fichier de discussion non pris en charge. "
+msgstr "Type de fichier non pris en charge. Utilisez .png, .json ou .jsonl"
 
 msgid "Untitled"
-msgstr "Attendu un chat SillyTavern JSONL."
-
-msgid "Up to date"
-msgstr "Type de fichier non pris en charge. "
-
-msgid "Update available"
-msgstr "Veuillez utiliser .png, .json ou .jsonl"
-
-msgid "Update channel"
 msgstr "Sans titre"
 
-msgid "Update installed"
+msgid "Up to date"
 msgstr "À jour"
 
-msgid "Update now"
+msgid "Update available"
 msgstr "Mise à jour disponible"
 
+msgid "Update channel"
+msgstr "Canal de mise à jour"
+
+msgid "Update installed"
+msgstr "Mise à jour installée"
+
+msgid "Update now"
+msgstr "Mettre à jour maintenant"
+
 msgid "Updates"
-msgstr "Mettre à jour la chaîne"
+msgstr "Mises à jour"
 
 msgid "User messages"
-msgstr "Messages utilisateur"
+msgstr "Messages de l’utilisateur"
 
 msgid "View"
-msgstr "Voir"
+msgstr "Afficher"
 
 msgid "View Card"
 msgstr "Voir la carte"
 
 msgid "View Full"
-msgstr "Afficher en entier"
+msgstr "Voir en entier"
 
 msgid "Visible in the chat, hidden from the AI"
-msgstr "Visible dans le chat, caché à l'IA"
+msgstr "Visible dans la discussion, masqué à l’IA"
 
 msgid "Welcome"
 msgstr "Bienvenue"
 
+msgid "Welcome to KOTavern"
+msgstr "Bienvenue sur KOTavern"
+
 msgid "What's new"
-msgstr "Quoi de neuf"
+msgstr "Nouveautés"
 
 msgid "Wide"
 msgstr "Large"
@@ -2072,28 +2075,28 @@ msgid "Write"
 msgstr "Écrire"
 
 msgid "Write as "
-msgstr "Écrivez comme "
+msgstr "Écrire en tant que : "
 
 msgid "Write next message"
-msgstr "Écrire le prochain message"
+msgstr "Écrire le message suivant"
 
 msgid "Write the demo page into themes/pages/ (tap again to reset)"
-msgstr "Écrivez la page de démonstration dans thèmes/pages/ (appuyez à nouveau pour réinitialiser)"
+msgstr "Écrire la page de démonstration dans themes/pages/ (toucher à nouveau pour réinitialiser)"
 
 msgid "You"
 msgstr "Vous"
 
 msgid "You are in Debug Mode!"
-msgstr "Vous êtes en mode débogage !"
+msgstr "Le mode débogage est actif !"
 
 msgid "Your looks"
-msgstr "Vos regards"
+msgstr "Mes styles"
 
 msgid "Your themes"
-msgstr "Vos thèmes"
+msgstr "Mes thèmes"
 
 msgid "[Image: %s]"
-msgstr "[Image : %s]"
+msgstr "[Image : %s]"
 
 msgid "active"
 msgstr "actif"
@@ -2108,61 +2111,61 @@ msgid "characters"
 msgstr "personnages"
 
 msgid "constant"
-msgstr "constante"
+msgstr "constant"
 
 msgid "disabled"
 msgstr "désactivé"
 
 msgid "display"
-msgstr "afficher"
+msgstr "affichage"
 
 msgid "e.g. Noto"
-msgstr "par ex. "
+msgstr "p. ex. Noto"
 
 msgid "e.g. p { margin: 0 0 4px 0; }"
-msgstr "Non"
+msgstr "p. ex. p { margin: 0 0 4px 0; }"
 
 msgid "entries"
-msgstr "par ex. "
-
-msgid "files"
-msgstr "p { marge : 0 0 4px 0 ; "
-
-msgid "greetings"
-msgstr "}"
-
-msgid "html_sandbox.html already exists"
 msgstr "entrées"
 
-msgid "html_sandbox.html created in themes/pages/"
+msgid "files"
 msgstr "fichiers"
 
-msgid "html_sandbox.html reset (backup kept)"
+msgid "greetings"
 msgstr "salutations"
 
-msgid "marker (dynamic content)"
+msgid "html_sandbox.html already exists"
 msgstr "html_sandbox.html existe déjà"
 
-msgid "prompt"
-msgstr "html_sandbox.html créé dans thèmes/pages/"
+msgid "html_sandbox.html created in themes/pages/"
+msgstr "html_sandbox.html créé dans themes/pages/"
 
-msgid "prompts"
+msgid "html_sandbox.html reset (backup kept)"
 msgstr "html_sandbox.html réinitialisé (sauvegarde conservée)"
 
+msgid "marker (dynamic content)"
+msgstr "Marqueur (contenu dynamique)"
+
+msgid "prompt"
+msgstr "prompt"
+
+msgid "prompts"
+msgstr "prompts"
+
 msgid "system"
-msgstr "marqueur (contenu dynamique)"
-
-msgid "this chat"
-msgstr "invite"
-
-msgid "to"
-msgstr "invite"
-
-msgid "tok"
 msgstr "système"
 
-msgid "user"
+msgid "this chat"
 msgstr "cette discussion"
 
+msgid "to"
+msgstr "à"
+
+msgid "tok"
+msgstr "tokens"
+
+msgid "user"
+msgstr "utilisateur"
+
 msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
-msgstr "« Je ne devrais pas avoir peur de finir « nulle part », puisque si je continue d'essayer de nouvelles choses, je finirai par arriver « quelque part » ! »"
+msgstr "« Je ne devrais pas avoir peur de n’arriver nulle part : si je continue d’essayer de nouvelles choses, je finirai bien par arriver quelque part ! »"
