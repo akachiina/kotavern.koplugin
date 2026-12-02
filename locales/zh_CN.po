@@ -415,6 +415,9 @@ msgstr "无法获取模型列表："
 msgid "Could not load chat."
 msgstr "无法加载聊天。"
 
+msgid "Could not load release notes."
+msgstr "无法加载更新说明。"
+
 msgid "Could not load the image."
 msgstr "无法加载图片。"
 
@@ -1072,6 +1075,9 @@ msgstr "列表（SillyTavern）或书籍（原生阅读器）"
 msgid "Live"
 msgstr "实时"
 
+msgid "Loading release notes…"
+msgstr "正在加载更新说明…"
+
 msgid "Lorebook"
 msgstr "世界书"
 
@@ -1230,6 +1236,9 @@ msgstr "新建预设"
 
 msgid "New script"
 msgstr "新建脚本"
+
+msgid "New since your installation"
+msgstr "安装后的更新"
 
 msgid "New swipe"
 msgstr "新建候选回复"
@@ -1548,6 +1557,9 @@ msgstr "最近的聊天"
 
 msgid "Recent first"
 msgstr "最近优先"
+
+msgid "Recent history"
+msgstr "最近的历史记录"
 
 msgid "Rectangular"
 msgstr "矩形"

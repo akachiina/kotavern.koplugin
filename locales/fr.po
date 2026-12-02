@@ -415,6 +415,9 @@ msgstr "Impossible de lister les modèles : "
 msgid "Could not load chat."
 msgstr "Impossible de charger la discussion."
 
+msgid "Could not load release notes."
+msgstr "Impossible de charger les notes de version."
+
 msgid "Could not load the image."
 msgstr "Impossible de charger l’image."
 
@@ -1072,6 +1075,9 @@ msgstr "Liste (SillyTavern) ou livre (lecteur natif)"
 msgid "Live"
 msgstr "En direct"
 
+msgid "Loading release notes…"
+msgstr "Chargement des notes de version…"
+
 msgid "Lorebook"
 msgstr "Lorebook"
 
@@ -1230,6 +1236,9 @@ msgstr "Nouveau préréglage"
 
 msgid "New script"
 msgstr "Nouveau script"
+
+msgid "New since your installation"
+msgstr "Nouveautés depuis l’installation"
 
 msgid "New swipe"
 msgstr "Nouvelle variante de réponse"
@@ -1548,6 +1557,9 @@ msgstr "Discussions récentes"
 
 msgid "Recent first"
 msgstr "Plus récents d’abord"
+
+msgid "Recent history"
+msgstr "Historique récent"
 
 msgid "Rectangular"
 msgstr "Rectangulaire"

@@ -337,6 +337,9 @@ msgstr "No se pudieron listar los modelos: "
 msgid "Could not load chat."
 msgstr "No se pudo cargar el chat."
 
+msgid "Could not load release notes."
+msgstr "No se pudieron cargar las notas de la versión."
+
 msgid "Could not load the image."
 msgstr "No se pudo cargar la imagen."
 
@@ -889,6 +892,9 @@ msgstr "Lista (SillyTavern) o Libro (lector nativo)"
 msgid "Live"
 msgstr "En vivo"
 
+msgid "Loading release notes…"
+msgstr "Cargando notas de la versión…"
+
 msgid "Lorebook"
 msgstr "Lorebook"
 
@@ -1029,6 +1035,9 @@ msgstr "Nuevo preset"
 
 msgid "New script"
 msgstr "Nuevo script"
+
+msgid "New since your installation"
+msgstr "Novedades desde la instalación"
 
 msgid "New swipe"
 msgstr "Nueva alternativa"
@@ -1326,6 +1335,9 @@ msgstr "Chats recientes"
 
 msgid "Recent first"
 msgstr "Recientes primero"
+
+msgid "Recent history"
+msgstr "Historial reciente"
 
 msgid "Refresh"
 msgstr "Actualizar"

@@ -587,8 +587,24 @@ do
     ok(app2:_notes_cache_stale({ update_notes_cache = { channel = "commits", tag = "commits:a1b2c3d" } }) == true,
         "T32h: a cache of another channel is stale (Stable selected)")
     ok(app2:_notes_cache_stale({ update_channel = "commits",
-        update_notes_cache = { channel = "commits", tag = "commits:a1b2c3d" } }) == false,
-        "T32i: a commits cache is fresh when the Commit channel is selected")
+        update_notes_cache = { channel = "commits", tag = "commits:a1b2c3d" } }) == true,
+        "T32i: the old commit-diff cache is refreshed into a history")
+    ok(app2:_notes_cache_stale({ update_channel = "commits",
+        update_notes_cache = {
+            channel = "commits", tag = "commits:a1b2c3d", history_version = 1,
+        } }) == false,
+        "T32j: a commit history cache for the selected channel is fresh")
+    ok(app2:_notes_cache_stale({ update_channel = "commits",
+        installed_build = { channel = "commits", version = "0.1.1", commit = "bbbbbbb" },
+        update_notes_cache = { channel = "commits", history_version = 1,
+            tag = "commits:aaaaaaa", installed_commit = "aaaaaaa" },
+    }) == true, "T32k: installing a new commit invalidates the history classification")
+    ok(app2:_notes_cache_stale({ update_channel = "commits",
+        update_last_entry = { channel = "stable", tag = "v0.1.1" },
+        update_notes_cache = {
+            channel = "commits", tag = "commits:a1b2c3d", history_version = 1,
+        },
+    }) == false, "T32l: an update entry from another channel does not stale the cache")
 end
 
 -- === T33: the FIRST open of a book uses the app's book look ===============

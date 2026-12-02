@@ -415,6 +415,9 @@ msgstr "モデル一覧を取得できませんでした: "
 msgid "Could not load chat."
 msgstr "チャットを読み込めませんでした。"
 
+msgid "Could not load release notes."
+msgstr "リリースノートを読み込めませんでした。"
+
 msgid "Could not load the image."
 msgstr "画像を読み込めませんでした。"
 
@@ -1072,6 +1075,9 @@ msgstr "リスト（SillyTavern）またはブック（標準リーダー）"
 msgid "Live"
 msgstr "ライブ"
 
+msgid "Loading release notes…"
+msgstr "リリースノートを読み込み中…"
+
 msgid "Lorebook"
 msgstr "ロアブック"
 
@@ -1230,6 +1236,9 @@ msgstr "新しいプリセット"
 
 msgid "New script"
 msgstr "新しいスクリプト"
+
+msgid "New since your installation"
+msgstr "インストール後の更新"
 
 msgid "New swipe"
 msgstr "新しい候補"
@@ -1548,6 +1557,9 @@ msgstr "最近のチャット"
 
 msgid "Recent first"
 msgstr "最近のものから"
+
+msgid "Recent history"
+msgstr "最近の履歴"
 
 msgid "Rectangular"
 msgstr "長方形"

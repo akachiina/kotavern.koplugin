@@ -415,6 +415,9 @@ msgstr "모델 목록을 가져오지 못했습니다: "
 msgid "Could not load chat."
 msgstr "채팅을 불러오지 못했습니다."
 
+msgid "Could not load release notes."
+msgstr "릴리스 노트를 불러오지 못했습니다."
+
 msgid "Could not load the image."
 msgstr "이미지를 불러오지 못했습니다."
 
@@ -1072,6 +1075,9 @@ msgstr "목록 (SillyTavern) 또는 책 (기본 리더)"
 msgid "Live"
 msgstr "실시간"
 
+msgid "Loading release notes…"
+msgstr "릴리스 노트를 불러오는 중…"
+
 msgid "Lorebook"
 msgstr "로어북"
 
@@ -1230,6 +1236,9 @@ msgstr "새 프리셋"
 
 msgid "New script"
 msgstr "새 스크립트"
+
+msgid "New since your installation"
+msgstr "설치 후 새 변경 사항"
 
 msgid "New swipe"
 msgstr "새 응답 후보"
@@ -1548,6 +1557,9 @@ msgstr "최근 채팅"
 
 msgid "Recent first"
 msgstr "최근순"
+
+msgid "Recent history"
+msgstr "최근 기록"
 
 msgid "Rectangular"
 msgstr "직사각형"

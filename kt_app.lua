@@ -353,12 +353,12 @@ function App:toggle_setting(key)
     self:refresh(true)
 end
 
-function App:choose_setting(key, title, options)
+function App:choose_setting(key, title, options, on_change)
     local Sheets = require("ktui/sheets")
     local _ = require("gettext")
     local current = self.state.settings[key]
     local actions = {}
-    for _, opt in ipairs(options or {}) do
+    for _oi, opt in ipairs(options or {}) do
         table.insert(actions, {
             label = opt.label or tostring(opt.value),
             icon = opt.icon,
@@ -366,6 +366,7 @@ function App:choose_setting(key, title, options)
             on_tap = function()
                 self:save_setting(key, opt.value)
                 self:refresh(true)
+                if on_change then on_change(opt.value) end
             end,
         })
     end
@@ -950,6 +951,9 @@ function App:close()
     self._opened = false
     self._update_check_token = (self._update_check_token or 0) + 1
     self._update_check_busy = false
+    self._notes_token = (self._notes_token or 0) + 1
+    self.state.notes_loading = false
+    self.state.notes_error = false
     -- A connection test in flight must not block the next session.
     self.state.testing_conn_id = nil
     close_step("update", function() require("kt_update").cancel_bg() end)
@@ -6641,6 +6645,23 @@ App.UPDATE_CHECK_INTERVAL = 24 * 3600
 -- "Remind me later": how long the prompt stays quiet.
 App.UPDATE_SNOOZE = 24 * 3600
 
+local function record_update_check(settings, channel)
+    local checked_at = os.time()
+    if type(settings.update_checked_by_channel) ~= "table" then
+        settings.update_checked_by_channel = {}
+    end
+    settings.update_checked_by_channel[channel] = checked_at
+    settings.update_checked_at = checked_at -- compatibility with older versions
+end
+
+local function record_update_entry(settings, channel, entry)
+    if type(settings.update_entries_by_channel) ~= "table" then
+        settings.update_entries_by_channel = {}
+    end
+    settings.update_entries_by_channel[channel] = entry
+    settings.update_last_entry = entry -- compatibility with older versions
+end
+
 -- Schedule the automatic check one second after the app is shown (the first
 -- paint is never delayed by it).
 function App:_schedule_update_check()
@@ -6660,8 +6681,14 @@ function App:_auto_check_updates()
     if not self._opened then return end
     if s.update_auto_check == false then return end
     local now = os.time()
+    local channel = Update.normalize_channel(s.update_channel)
     if now < (tonumber(s.update_snooze_until) or 0) then return end
-    if now - (tonumber(s.update_checked_at) or 0) < App.UPDATE_CHECK_INTERVAL then return end
+    local checks = type(s.update_checked_by_channel) == "table"
+        and s.update_checked_by_channel or nil
+    local checked = checks and tonumber(checks[channel]) or nil
+    -- The old shared timestamp cannot identify its channel reliably (a
+    -- failed check also updated it). Start the new per-channel clock fresh.
+    if now - (checked or 0) < App.UPDATE_CHECK_INTERVAL then return end
     if self._update_check_busy then return end
 
     local repo = Util.trim(tostring(s.update_repo or ""))
@@ -6671,22 +6698,29 @@ function App:_auto_check_updates()
     self._update_check_token = (self._update_check_token or 0) + 1
     local token = self._update_check_token
     self._update_check_busy = true
-    Update.check_bg({
+    local started, start_error = Update.check_bg({
         repo = repo,
-        channel = Update.normalize_channel(s.update_channel),
+        channel = channel,
     }, function(ok, res)
         if token ~= self._update_check_token then return end
         self._update_check_busy = false
         if not self._opened then return end
-        s.update_checked_at = os.time()
-        Storage.save_settings(s)
-        if not ok then return end -- a failed check stays silent
-        s.update_last_entry = {
+        if s.update_auto_check == false then return end
+        local current_repo = Util.trim(tostring(s.update_repo or ""))
+        if current_repo == "" then current_repo = Update.default_repo() end
+        if Update.normalize_channel(s.update_channel) ~= channel or current_repo ~= repo then
+            self:_schedule_update_check()
+            return
+        end
+        -- A failed/offline attempt must not suppress the next check for a day.
+        if not ok then return end
+        record_update_check(s, channel)
+        record_update_entry(s, channel, {
             channel = res.channel,
             version = res.version,
             commit = res.commit,
             tag = Update.entry_tag(res),
-        }
+        })
         Storage.save_settings(s)
         local installed = Update.installed_build(s.installed_build)
         local prompt = Update.should_prompt(res, installed, s)
@@ -6721,6 +6755,18 @@ function App:_auto_check_updates()
                 Storage.save_settings(s)
             end)
     end)
+    if not started then
+        self._update_check_busy = false
+        -- Release notes and update checks share one network slot. A busy
+        -- slot is temporary; an invalid repository is not.
+        if not start_error then
+            UIManager:scheduleIn(0.5, function()
+                if self._opened and token == self._update_check_token then
+                    self:_auto_check_updates()
+                end
+            end)
+        end
+    end
 end
 
 -- Download + install + the restart offer. Shared by the automatic prompt
@@ -6791,7 +6837,11 @@ function App:choose_update_channel()
     self:choose_setting("update_channel", _("Update channel"), {
         { label = _("Stable"), value = "stable", icon = "check" },
         { label = _("Commit"), value = "commits", icon = "bolt" },
-    })
+    }, function()
+        if self.state.settings.update_auto_check ~= false then
+            self:_schedule_update_check()
+        end
+    end)
 end
 
 function App:prompt_update_repo()
@@ -6838,8 +6888,16 @@ function App:check_updates_now()
         self:refresh(true)
         return
     end
+    record_update_check(s, Update.normalize_channel(s.update_channel))
+    record_update_entry(s, Update.normalize_channel(s.update_channel), {
+        channel = res.channel,
+        version = res.version,
+        commit = res.commit,
+        tag = Update.entry_tag(res),
+    })
     local installed = Update.installed_build(s.installed_build)
     if not Update.is_newer(res, installed) then
+        Storage.save_settings(s)
         self.state.update_status = _("Up to date")
         UIManager:show(InfoMessage:new{ text = _("Up to date"), timeout = 3 })
         self:refresh(true)
@@ -6848,13 +6906,6 @@ function App:check_updates_now()
     local tag = res.channel == "commits" and ("commits " .. tostring(res.commit or ""))
         or ("v" .. tostring(res.version or "?"))
     self.state.update_status = tag
-    s.update_checked_at = os.time()
-    s.update_last_entry = {
-        channel = res.channel,
-        version = res.version,
-        commit = res.commit,
-        tag = Update.entry_tag(res),
-    }
     -- The release body came with the check: cache it instead of asking the
     -- network a second time for the same page.
     if res.channel == "stable" and type(res.body) == "string" then
@@ -6895,7 +6946,13 @@ function App:_notes_cache_stale(settings)
     if type(cache) ~= "table" then return true end
     local want_channel = Update.normalize_channel(settings.update_channel)
     if tostring(cache.channel or "") ~= want_channel then return true end
-    local entry = settings.update_last_entry
+    if want_channel == "commits" then
+        if cache.history_version ~= 1 then return true end
+        local installed = Update.installed_build(settings.installed_build)
+        local anchor = installed.channel == "commits" and installed.commit or ""
+        if tostring(cache.installed_commit or "") ~= tostring(anchor or "") then return true end
+    end
+    local entry = Update.last_entry(settings, want_channel)
     if type(entry) == "table" and type(entry.tag) == "string" and entry.tag ~= "" then
         if tostring(cache.tag or "") ~= entry.tag then return true end
     end
@@ -6914,25 +6971,74 @@ end
 function App:refresh_release_notes()
     local Update = require("kt_update")
     local s = self.state.settings
+    if self.state.notes_loading then return false end
     local repo = Util.trim(tostring(s.update_repo or ""))
     if repo == "" then
         repo = Update.default_repo()
     end
+    local channel = Update.normalize_channel(s.update_channel)
+    local installed = Update.installed_build(s.installed_build)
+    local installed_sig = table.concat({
+        tostring(installed.channel or ""), tostring(installed.version or ""),
+        tostring(installed.commit or ""),
+    }, "|")
     local self_ref = self
-    local started = Update.notes_bg({
-        repo = repo,
-        channel = Update.normalize_channel(s.update_channel),
-    }, Update.installed_build(s.installed_build), function(ok, notes)
-        if not ok then
-            -- Keep the old cache: the page shows what it has.
+    self._notes_token = (self._notes_token or 0) + 1
+    local token = self._notes_token
+    self.state.notes_loading = true
+    self.state.notes_error = false
+    local function finish(ok, notes)
+        if token ~= self_ref._notes_token then return end
+        self_ref.state.notes_loading = false
+        local current_repo = Util.trim(tostring(s.update_repo or ""))
+        if current_repo == "" then current_repo = Update.default_repo() end
+        local current = Update.installed_build(s.installed_build)
+        local current_sig = table.concat({
+            tostring(current.channel or ""), tostring(current.version or ""),
+            tostring(current.commit or ""),
+        }, "|")
+        local matches = Update.normalize_channel(s.update_channel) == channel
+            and current_repo == repo and current_sig == installed_sig
+        if matches then
+            if ok and type(notes) == "table" then
+                notes.fetched_at = os.time()
+                s.update_notes_cache = notes
+                Storage.save_settings(s)
+            else
+                self_ref.state.notes_error = true
+            end
+        end
+        self_ref:refresh(true)
+        if not matches and self_ref._opened and self_ref.state.page == "release_notes" then
+            UIManager:nextTick(function()
+                if self_ref._opened and self_ref.state.page == "release_notes"
+                    and token == self_ref._notes_token and not self_ref.state.notes_loading then
+                    self_ref:refresh_release_notes()
+                end
+            end)
+        end
+    end
+    local attempt
+    attempt = function()
+        if token ~= self_ref._notes_token then return end
+        if not self_ref._opened then
+            self_ref.state.notes_loading = false
             return
         end
-        notes.fetched_at = os.time()
-        s.update_notes_cache = notes
-        Storage.save_settings(s)
-        self_ref:refresh(true)
-    end)
-    return started
+        local started, err = Update.notes_bg({ repo = repo, channel = channel },
+            installed, finish)
+        if not started then
+            if err then
+                finish(false, err)
+            else
+                -- An automatic update check already owns the shared slot.
+                UIManager:scheduleIn(0.5, attempt)
+            end
+        end
+    end
+    attempt()
+    self:refresh(true)
+    return true
 end
 
 -- === Book look (the Book-mode theme) =======================================
