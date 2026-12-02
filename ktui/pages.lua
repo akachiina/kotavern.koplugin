@@ -2226,7 +2226,7 @@ function Pages.settings_updates(view, bb, x, y, w, h, scroll)
             value = function()
                 -- When something newer exists the row says so: the page then
                 -- shows the NEW notes (that is what "what's new" means).
-                local entry = app.state.settings.update_last_entry
+                local entry = Update.last_entry(app.state.settings)
                 if type(entry) == "table" and entry.tag then
                     local installed = Update.installed_build(app.state.settings.installed_build)
                     if Update.is_newer({ channel = entry.channel, version = entry.version,
@@ -2241,8 +2241,10 @@ function Pages.settings_updates(view, bb, x, y, w, h, scroll)
         { text = _("Check for updates automatically"), icon = "refresh", toggle = true,
             value = function() return app.state.settings.update_auto_check ~= false end,
             callback = function()
-                app:save_setting("update_auto_check",
-                    app.state.settings.update_auto_check == false)
+                local enabled = app.state.settings.update_auto_check == false
+                app:save_setting("update_auto_check", enabled)
+                app:refresh(true)
+                if enabled then app:_schedule_update_check() end
             end },
         { text = _("Check for updates"), icon = "download",
             callback = function() app:check_updates_now() end },
@@ -2260,8 +2262,8 @@ function Pages.release_notes_offset(scroll, entry_top)
 end
 
 -- === Release notes ("What's new") ==========================================
--- The cached release notes (stable) or the commits since the installed one
--- (commit channel). The markdown is parsed with ktui/md and painted with the canvas
+-- The cached release notes (stable) or recent commit history (commit channel).
+-- The markdown is parsed with ktui/md and painted with the canvas
 -- primitives: no MuPDF, no bitmap per block. Every text block is clipped to
 -- the content area (a block scrolled half out of view must not bleed under
 -- the header).
@@ -2272,29 +2274,64 @@ function Pages.release_notes(view, bb, x, y, w, h, scroll)
     local m = Theme.metrics()
     local pad = m.pad
     local gutter = Theme.scrollbar_w()
-    local cache = app.state.settings.update_notes_cache or {}
+    local settings = app.state.settings
+    local cache = type(settings.update_notes_cache) == "table" and settings.update_notes_cache or {}
+    local Update = require("kt_update")
+    if cache.channel and Update.normalize_channel(cache.channel)
+        ~= Update.normalize_channel(settings.update_channel) then
+        -- Keep the old cache for offline use if its channel is selected again,
+        -- but never present it as the currently selected channel's notes.
+        cache = {}
+    end
     local list_x = x + pad
     local list_w = w - pad * 2 - gutter
-    local list_y = y + Theme.scale(6)
-    local list_h = h - (list_y - y)
     local gap = Theme.scale(8)
+    local button_h = Theme.btn_h()
+    local button_y = y + Theme.scale(6)
+    local measured_button_w = Widgets.button_width(_("Refresh"), "refresh")
+    local button_w = math.min(list_w, measured_button_w)
+    Widgets.button(view, bb, {
+        x = list_x + list_w - button_w, y = button_y, w = button_w, h = button_h,
+        label = _("Refresh"), icon = "refresh", kind = "secondary",
+        enabled = not app.state.notes_loading,
+        hit_label = "release_notes:refresh",
+        on_tap = function() app:refresh_release_notes() end,
+    })
+    local list_y = button_y + button_h + gap
+    local list_h = math.max(0, h - (list_y - y))
 
     local title = tostring(cache.title or "")
     local version = tostring(cache.version or "")
     local commit = tostring(cache.commit or "")
     local items = (type(cache.items) == "table") and cache.items or {}
     local body = (type(cache.body) == "string") and cache.body or ""
+    local status = app.state.notes_loading and _("Loading release notes…")
+        or (app.state.notes_error and _("Could not load release notes.") or nil)
+    local history_truncated = cache.truncated
+    if cache.channel == "commits" and cache.history_version == 1 then
+        local installed = Update.installed_build(settings.installed_build)
+        local anchor = installed.channel == "commits" and installed.commit or ""
+        if tostring(cache.installed_commit or "") ~= tostring(anchor or "") then
+            local history = Update.classify_history(items, anchor)
+            items = history.items
+            history_truncated = history.truncated
+        end
+    end
 
     if title == "" and version == "" and commit == "" and #items == 0 and body == "" then
         Widgets.empty_state(view, bb, {
             x = x, y = list_y, w = w, h = list_h,
             icon = "info-circle",
-            text = _("No release notes yet."),
-            action = { label = _("Check for updates"), icon = "download",
-                on_tap = function() app:check_updates_now() end },
+            text = status or _("No release notes yet."),
         })
         Scroll.set_list_bounds(view, x, y, w, h, h)
         return 0
+    end
+    if status then
+        local status_w = math.max(0, list_w - button_w - gap)
+        local fitted = Widgets.fit_text(status, status_w, "tiny")
+        P.vcenter_text(bb, fitted, list_x, button_y, status_w, button_h, "tiny",
+            { color = Theme.muted })
     end
 
     -- Inline markdown markers are stripped: the canvas renderer paints plain
@@ -2306,13 +2343,34 @@ function Pages.release_notes(view, bb, x, y, w, h, scroll)
         return s
     end
 
+    -- Reuse wrapped-line counts while scrolling; measuring every commit on
+    -- each repaint is expensive on e-ink devices. Invalidate when the cache,
+    -- viewport, UI language, or font size changes.
+    local gettext_table = require("gettext").translation
+    local font_size = Theme.get_base_font_size()
+    local measurements = view._release_notes_measurements
+    if not measurements or not rawequal(measurements.cache, cache)
+        or measurements.width ~= list_w or measurements.font_size ~= font_size
+        or not rawequal(measurements.language, gettext_table) then
+        measurements = {
+            cache = cache, width = list_w, font_size = font_size,
+            language = gettext_table, lines = {},
+        }
+        view._release_notes_measurements = measurements
+    end
     local entries = {}
     local function add(text, role, bold, color)
         if text == nil or text == "" then return end
-        local lines = P.paragraph_line_count(text, list_w, role or "default", { bold = bold })
-        local lh = Theme.line_h(role or "default")
+        role = role or "default"
+        local key = role .. "\0" .. (bold and "1" or "0") .. "\0" .. text
+        local lines = measurements.lines[key]
+        if not lines then
+            lines = P.paragraph_line_count(text, list_w, role, { bold = bold })
+            measurements.lines[key] = lines
+        end
+        local lh = Theme.line_h(role)
         entries[#entries + 1] = {
-            text = text, role = role or "default", bold = bold, color = color,
+            text = text, role = role, bold = bold, color = color,
             h = math.max(lh, lines * lh),
         }
     end
@@ -2320,28 +2378,55 @@ function Pages.release_notes(view, bb, x, y, w, h, scroll)
     -- Header: what these notes are about.
     local head = title ~= "" and title or _("Commits")
     add(head, "default", true, nil)
-    local sub = (cache.channel == "commits") and commit or version
-    if cache.target == "new" then
-        add(_("New in %s"):format(sub ~= "" and sub or "?"), "tiny", false, Theme.muted)
-    elseif sub ~= "" then
-        add(_("Installed version") .. " · " .. sub, "tiny", false, Theme.muted)
+    if cache.channel == "commits" then
+        for _ci, item in ipairs(items) do
+            if item.installed then
+                add(_("Installed version") .. " · " .. tostring(item.sha or ""),
+                    "tiny", false, Theme.muted)
+                break
+            end
+        end
+    elseif cache.target == "new" then
+        add(_("New in %s"):format(version ~= "" and version or "?"), "tiny", false, Theme.muted)
+    elseif version ~= "" then
+        add(_("Installed version") .. " · " .. version, "tiny", false, Theme.muted)
     end
 
-    -- The commit channel: one block per commit since the installed one,
-    -- with the full message (subject + body), the author and the date.
+    -- Newer commits and the installed/older history remain separate, while
+    -- the complete message (including its body) stays readable.
+    local new_heading, history_heading = false, false
     for _ci, item in ipairs(items) do
-        add(tostring(item.sha or "") .. " · " .. plain(item.message or ""),
-            "default", false, nil)
+        if item.is_new and not new_heading then
+            add(_("New since your installation"), "small", true, Theme.muted)
+            new_heading = true
+        elseif not item.is_new and not history_heading then
+            add(_("Recent history"), "small", true, Theme.muted)
+            history_heading = true
+        end
+        local message = plain(item.message or "")
+        local subject, body = message:match("^([^\n]*)\n(.*)$")
+        if not subject then
+            subject, body = message, ""
+        end
+        body = body:gsub("^\n+", "")
+        local installed_prefix = item.installed and (_("Installed") .. " · ") or ""
+        add(installed_prefix .. subject, "default", true, nil)
+        add(body, "default", false, nil)
         local meta_line = tostring(item.author or "")
         local date = tostring(item.date or "")
+        date = date:match("^(%d%d%d%d%-%d%d%-%d%d)T") or date
         if date ~= "" then
             meta_line = (meta_line ~= "" and (meta_line .. " · ") or "") .. date
+        end
+        local sha = tostring(item.sha or "")
+        if sha ~= "" then
+            meta_line = (meta_line ~= "" and (meta_line .. " · ") or "") .. sha
         end
         if meta_line ~= "" then
             add(meta_line, "tiny", false, Theme.muted)
         end
     end
-    if cache.truncated then
+    if history_truncated then
         -- The installed commit is older than the window: the list is partial.
         add(_("Only the newest commits are shown."), "tiny", false, Theme.muted)
     end
@@ -2397,7 +2482,7 @@ function Pages.release_notes(view, bb, x, y, w, h, scroll)
             local off = Pages.release_notes_offset(sc, entry.top)
             P.scrollable_paragraph(bb, entry.text, list_x, draw_y, list_w,
                 math.max(Theme.line_h(entry.role), visible_h), entry.role, off,
-                { bold = entry.bold, color = entry.color })
+                { bold = entry.bold, color = entry.color, bgcolor = Theme.bg })
         end
     end
     Scroll.set_list_bounds(view, x, y, w, h, list_h)

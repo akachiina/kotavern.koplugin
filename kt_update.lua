@@ -73,6 +73,26 @@ function Update.normalize_channel(channel)
     return "stable"
 end
 
+-- Preserve the last result for each channel; older settings only have the
+-- single legacy update_last_entry.
+function Update.last_entry(settings, channel)
+    if type(settings) ~= "table" then return nil end
+    local wanted = Update.normalize_channel(channel or settings.update_channel)
+    local entries = settings.update_entries_by_channel
+    if type(entries) == "table" and type(entries[wanted]) == "table" then
+        local entry = entries[wanted]
+        if not entry.channel or Update.normalize_channel(entry.channel) == wanted then
+            return entry
+        end
+    end
+    local legacy = settings.update_last_entry
+    if type(legacy) == "table"
+        and (not legacy.channel or Update.normalize_channel(legacy.channel) == wanted) then
+        return legacy
+    end
+    return nil
+end
+
 -- The identity of an update candidate: "v0.3.0" for a release, "commits:<sha>"
 -- for a repo snapshot. It is the key of the "Cancel" (skip this version)
 -- state and the label of the update prompt.
@@ -92,6 +112,18 @@ function Update.entry_tag(entry)
     return nil
 end
 
+-- GitHub returns abbreviated SHAs for installed snapshots as well as full
+-- SHAs in commit lists. Only compare prefixes long enough to identify a
+-- commit; do not treat an empty or very short value as a match.
+local function same_commit(left, right)
+    local a = tostring(left or ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
+    local b = tostring(right or ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
+    if a == "" or b == "" then return false end
+    if a == b then return true end
+    if #a < 7 or #b < 7 then return false end
+    return a:sub(1, #b) == b or b:sub(1, #a) == a
+end
+
 -- The commits newer than the installed one, newest first. The anchor may be
 -- a short or a full SHA; the matching commit itself is NOT part of the list.
 -- truncated = true when the anchor is not in the window (the list is only
@@ -106,8 +138,7 @@ function Update.commit_notes(commits, installed_commit)
     for _ci, c in ipairs(commits or {}) do
         if type(c) == "table" then
             local sha = tostring(c.sha or "")
-            if anchor ~= "" and sha ~= ""
-                and (sha:sub(1, #anchor) == anchor or anchor:sub(1, #sha) == sha) then
+            if same_commit(anchor, sha) then
                 found = true
                 break
             end
@@ -116,6 +147,7 @@ function Update.commit_notes(commits, installed_commit)
             local message = tostring(commit.message or ""):gsub("^%s+", ""):gsub("%s+$", "")
             items[#items + 1] = {
                 sha = sha:sub(1, 7),
+                full_sha = sha,
                 message = message,
                 author = tostring(author.name or ""),
                 date = tostring(author.date or ""),
@@ -126,6 +158,42 @@ function Update.commit_notes(commits, installed_commit)
         truncated = (anchor ~= "" and not found),
         items = items,
     }
+end
+
+-- Reclassify cached history without mutating it: an install can change the
+-- anchor while the device is offline.
+function Update.classify_history(items, installed_commit)
+    local all = { items = {} }
+    local anchor = tostring(installed_commit or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    local installed_index = nil
+    for _ci, item in ipairs(items or {}) do
+        if type(item) == "table" then
+            local copy = {}
+            for key, value in pairs(item) do
+                copy[key] = value
+            end
+            copy.is_new, copy.installed = nil, nil
+            all.items[#all.items + 1] = copy
+            if not installed_index and same_commit(anchor, item.full_sha or item.sha) then
+                installed_index = #all.items
+            end
+        end
+    end
+    if installed_index then
+        for i, item in ipairs(all.items) do
+            item.is_new = i < installed_index
+            item.installed = i == installed_index
+        end
+    end
+    all.new_count = installed_index and (installed_index - 1) or 0
+    all.truncated = anchor ~= "" and not installed_index
+    return all
+end
+
+-- Keep the whole fetched window for the history page. Only commits preceding
+-- a known installed anchor can honestly be labelled as new.
+function Update.commit_history(commits, installed_commit)
+    return Update.classify_history(Update.commit_notes(commits, "").items, installed_commit)
 end
 
 -- === Trust validation =========================================================
@@ -550,7 +618,12 @@ local function bg_fetch(url, deps, callback)
         local fs = io.open(status_file, "r")
         local content = fs and (fs:read("*a") or "") or ""
         if fs then fs:close() end
-        if content:match("%d%d%d") then
+        local status = tonumber(content:match("%d%d%d"))
+        if status then
+            if status < 200 or status >= 300 then
+                finish(false, "GitHub returned HTTP " .. tostring(status) .. ".")
+                return
+            end
             local body = ""
             local bf = io.open(body_file, "r")
             if bf then
@@ -655,8 +728,9 @@ function Update.is_newer(entry, installed)
     installed = installed or {}
     if not entry or type(entry) ~= "table" then return false end
     if entry.channel == "commits" then
+        if type(entry.commit) ~= "string" or entry.commit == "" then return false end
         if installed.channel == "commits" and installed.commit then
-            return tostring(entry.commit) ~= tostring(installed.commit)
+            return not same_commit(entry.commit, installed.commit)
         end
         return true -- switching channels always offers the build
     end
@@ -678,14 +752,15 @@ function Update.notes_from_payload(channel, payload, installed)
         if type(payload) ~= "table" then
             return nil, "Could not read the commit list."
         end
-        local list = Update.commit_notes(payload, installed.commit or "")
+        local anchor = installed.channel == "commits" and installed.commit or ""
+        local list = Update.commit_history(payload, anchor)
         local newest = ""
         if type(payload[1]) == "table" then
             newest = tostring(payload[1].sha or ""):sub(1, 7)
         end
         return {
             channel = "commits",
-            target = (#list.items > 0) and "new" or "installed",
+            target = (list.new_count > 0) and "new" or "installed",
             title = _("Commits"),
             version = nil,
             commit = newest,
@@ -693,6 +768,9 @@ function Update.notes_from_payload(channel, payload, installed)
             body = "",
             items = list.items,
             truncated = list.truncated,
+            history_version = 1,
+            new_count = list.new_count,
+            installed_commit = anchor,
         }
     end
 

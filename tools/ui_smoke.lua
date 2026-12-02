@@ -1558,6 +1558,13 @@ do
         and Update.is_newer({ channel = "commits", commit = "bbb" }, { channel = "commits", commit = "aaa" })
         and not Update.is_newer({ channel = "commits", commit = "aaa" }, { channel = "commits", commit = "aaa" }),
         "update: newer detection per channel")
+    ok(not Update.is_newer({ channel = "commits", commit = "a1b2c3d" },
+            { channel = "commits", commit = "a1b2c3d123456789" })
+        and not Update.is_newer({ channel = "commits", commit = "a1b2c3d123456789" },
+            { channel = "commits", commit = "a1b2c3d" })
+        and Update.is_newer({ channel = "commits", commit = "abc" },
+            { channel = "commits", commit = "abcdef00" }),
+        "update: full and abbreviated forms of the installed commit are equivalent")
     local okc2, errc2 = Update.check({ repo = "not-a-repo", channel = "stable" })
     ok(okc2 == false, "update: malformed repo rejected (" .. tostring(errc2) .. ")")
 end
@@ -1594,6 +1601,29 @@ do
     ok(Update.commit_notes(nil, "") and #Update.commit_notes(nil, "").items == 0,
         "update: commit notes of an empty list")
 
+    -- The page is a history, not only a diff against the installed commit.
+    local latest_history = Update.notes_from_payload("commits", commits,
+        { channel = "commits", commit = "cccccccc" })
+    ok(latest_history and #latest_history.items == 3
+        and latest_history.items[1].installed == true
+        and latest_history.items[2].message == "second",
+        "update: up-to-date commit builds still show the installed commit and history")
+    local mixed_history = Update.notes_from_payload("commits", commits,
+        { channel = "commits", commit = "bbbbbbbb" })
+    ok(mixed_history and #mixed_history.items == 3
+        and mixed_history.new_count == 1 and mixed_history.target == "new"
+        and mixed_history.items[1].is_new == true
+        and mixed_history.items[1].message == "third\n\nbody line"
+        and mixed_history.items[1].author == "Dev"
+        and mixed_history.items[2].installed == true
+        and not mixed_history.items[3].is_new,
+        "update: history distinguishes newer, installed and older commits")
+    local unknown_history = Update.notes_from_payload("commits", commits,
+        { channel = "commits", commit = "dddddddd" })
+    ok(unknown_history and #unknown_history.items == 3 and unknown_history.truncated
+        and not unknown_history.items[1].is_new and not unknown_history.items[1].installed,
+        "update: an absent installed commit keeps history without inventing new commits")
+
     local bg = Update.api_bg_cmd("https://api.github.com/x", "/tmp/body", "/tmp/status")
     ok(bg:find("https://api.github.com/x", 1, true) ~= nil
         and bg:find("/tmp/body", 1, true) ~= nil
@@ -1612,6 +1642,11 @@ do
         .. '"assets":[{"name":"kotavern.koplugin-0.4.0.zip",'
         .. '"browser_download_url":"https://github.com/o/r/releases/download/v0.4.0/kotavern.koplugin-0.4.0.zip",'
         .. '"digest":"sha256:' .. string.rep("c", 64) .. '"}]}]'
+    local stable_notes = Update.notes_from_payload("stable", require("json").decode(fixture),
+        { channel = "stable", version = "0.3.0" })
+    ok(stable_notes and stable_notes.channel == "stable"
+        and stable_notes.target == "new" and stable_notes.body == "notes here",
+        "update: Stable release notes remain unchanged by Commit history")
     local got = nil
     local queue = {}
     local started = Update.check_bg({ repo = "o/r", channel = "stable" },
@@ -1637,6 +1672,75 @@ do
         "update: the background check parses the fixture release")
     ok(got ~= nil and got[2] and got[2].body == "notes here",
         "update: the background check carries the release body")
+    Update.cancel_bg()
+
+    local notes_result
+    local notes_queue = {}
+    local notes_started = Update.notes_bg({ repo = "o/r", channel = "commits" }, {},
+        function(okc, result) notes_result = { okc, result } end, {
+            cmd = function(body_file, status_file)
+                return "printf '%s' '{\"message\":\"rate limited\"}' > " .. body_file
+                    .. " && printf '429' > " .. status_file
+            end,
+            sched = function(fn) notes_queue[#notes_queue + 1] = fn end,
+        })
+    local notes_tries = 0
+    while not notes_result and notes_tries < 200 do
+        notes_tries = notes_tries + 1
+        local fn = table.remove(notes_queue, 1)
+        if fn then fn() end
+        socket.sleep(0.02)
+    end
+    ok(notes_started and notes_result and notes_result[1] == false,
+        "update: HTTP errors never turn into empty commit histories")
+    Update.cancel_bg()
+
+    local commit_fixture = '[{"sha":"aaaaaaaaaaaaaaaa","commit":{"message":"latest",'
+        .. '"author":{"name":"Author","date":"2026-12-02T10:00:00Z"}}},'
+        .. '{"sha":"bbbbbbbbbbbbbbbb","commit":{"message":"older","author":{}}}]'
+    local commit_check
+    local check_queue = {}
+    local commit_check_started = Update.check_bg({ repo = "o/r", channel = "commits" },
+        function(okc, result) commit_check = { okc, result } end, {
+            cmd = function(body_file, status_file)
+                return "printf '%s' '" .. commit_fixture .. "' > " .. body_file
+                    .. " && printf '200' > " .. status_file
+            end,
+            sched = function(fn) check_queue[#check_queue + 1] = fn end,
+        })
+    local check_tries = 0
+    while not commit_check and check_tries < 200 do
+        check_tries = check_tries + 1
+        local fn = table.remove(check_queue, 1)
+        if fn then fn() end
+        socket.sleep(0.02)
+    end
+    ok(commit_check_started and commit_check and commit_check[1]
+        and commit_check[2].channel == "commits" and commit_check[2].commit == "aaaaaaa",
+        "update: background Commit check decodes the newest GitHub SHA")
+    Update.cancel_bg()
+    notes_result = nil
+    notes_queue = {}
+    notes_started = Update.notes_bg({ repo = "o/r", channel = "commits" },
+        { channel = "commits", commit = "aaaaaaa" },
+        function(okc, result) notes_result = { okc, result } end, {
+            cmd = function(body_file, status_file)
+                return "printf '%s' '" .. commit_fixture .. "' > " .. body_file
+                    .. " && printf '200' > " .. status_file
+            end,
+            sched = function(fn) notes_queue[#notes_queue + 1] = fn end,
+        })
+    notes_tries = 0
+    while not notes_result and notes_tries < 200 do
+        notes_tries = notes_tries + 1
+        local fn = table.remove(notes_queue, 1)
+        if fn then fn() end
+        socket.sleep(0.02)
+    end
+    ok(notes_started and notes_result and notes_result[1]
+        and #notes_result[2].items == 2 and notes_result[2].items[1].installed
+        and notes_result[2].items[1].author == "Author",
+        "update: background Commit fetch returns installed and older history")
     Update.cancel_bg()
 
     ok(Update.should_prompt({ channel = "stable", version = "0.3.0" },
@@ -1674,24 +1778,459 @@ do
     dump(bb, "release_notes")
 
     local app2 = fake_app({ page = "release_notes" })
+    app2.state.settings.update_channel = "commits"
+    app2.state.settings.installed_build = {
+        channel = "commits", version = "0.1.1", commit = "bbbbbbb",
+    }
     app2.state.settings.update_notes_cache = {
-        channel = "commits", target = "new", title = "Commits", items = {
-            { sha = "abc1234", message = "a commit", date = "2026-11-20" },
+        channel = "commits", target = "new", title = "Commits", history_version = 1,
+        commit = "aaaaaaa", installed_commit = "bbbbbbb", items = {
+            { sha = "aaaaaaa", message = "New commit\n\nFull body", author = "A",
+                date = "2026-11-22T10:04:35Z", is_new = true },
+            { sha = "bbbbbbb", message = "Installed commit", installed = true },
+            { sha = "ccccccc", message = "Older commit" },
         }, body = "", truncated = false,
     }
+    local refresh_calls = 0
+    function app2:refresh_release_notes() refresh_calls = refresh_calls + 1 end
+    local view2 = { app = app2, hitboxes = {} }
+    local recorded = {}
+    local real_count = P.paragraph_line_count
+    P.paragraph_line_count = function(text, ...)
+        recorded[tostring(text)] = true
+        return real_count(text, ...)
+    end
     local bb2 = new_bb()
     local okp2, err2 = pcall(function()
-        Pages.release_notes({ app = app2, hitboxes = {} }, bb2, 0, 0, VW, VH - Theme.metrics().nav_h, 0)
+        Pages.release_notes(view2, bb2, 0, 0, VW, VH - Theme.metrics().nav_h, 0)
     end)
+    P.paragraph_line_count = real_count
     ok(okp2, "release notes: the commits channel renders (" .. tostring(err2) .. ")")
+    dump(bb2, "release_notes_commits")
+    local GT = require("gettext")
+    ok(recorded[GT("New since your installation")] and recorded[GT("Recent history")]
+        and recorded[GT("Installed") .. " · Installed commit"]
+        and recorded["New commit"] and recorded["Full body"]
+        and recorded["A · 2026-11-22 · aaaaaaa"],
+        "release notes: subjects and full bodies precede author, date and hash")
+    local refresh_hit
+    for index, hit in ipairs(view2.hitboxes) do
+        if hit.label == "release_notes:refresh" then refresh_hit = hit end
+    end
+    if refresh_hit then refresh_hit.callback() end
+    ok(refresh_hit ~= nil and refresh_calls == 1,
+        "release notes: manual refresh is available even with cached notes")
+
+    -- After installing while offline the cached data is still useful, but
+    -- its old "new/installed" flags must follow the current installed SHA.
+    app2.state.settings.installed_build.commit = "aaaaaaa"
+    recorded = {}
+    P.paragraph_line_count = function(text, ...)
+        recorded[tostring(text)] = true
+        return real_count(text, ...)
+    end
+    Pages.release_notes({ app = app2, hitboxes = {} }, new_bb(), 0, 0, VW, VH, 0)
+    P.paragraph_line_count = real_count
+    ok(recorded[GT("Installed") .. " · New commit"] and recorded[GT("Recent history")]
+        and not recorded[GT("New since your installation")],
+        "release notes: offline cached history follows the newly installed commit")
+    app2.state.settings.installed_build.commit = "bbbbbbb"
+
+    -- Scrolling must not remeasure every commit in the same cached window.
+    local large_items = {}
+    for index = 1, 100 do
+        large_items[index] = { sha = tostring(index), message = "Commit body " .. index }
+    end
+    local large_app = fake_app({ page = "release_notes", settings = {
+        update_channel = "commits",
+        update_notes_cache = { channel = "commits", title = "Commits", items = large_items },
+    } })
+    function large_app:refresh_release_notes() end
+    local large_view = { app = large_app, hitboxes = {} }
+    local measures = 0
+    P.paragraph_line_count = function(...)
+        measures = measures + 1
+        return real_count(...)
+    end
+    local history_scroll = Pages.release_notes(large_view, new_bb(), 0, 0, VW, VH, 0)
+    local initial_measures = measures
+    large_view.hitboxes = {}
+    Pages.release_notes(large_view, new_bb(), 0, 0, VW, VH, 100)
+    local bottom_visible = false
+    local real_paragraph = P.scrollable_paragraph
+    P.scrollable_paragraph = function(bb, text, ...)
+        if text == "Commit body 100" then bottom_visible = true end
+        return real_paragraph(bb, text, ...)
+    end
+    Pages.release_notes(large_view, new_bb(), 0, 0, VW, VH, history_scroll)
+    P.scrollable_paragraph = real_paragraph
+    local repeated_measures = measures
+    Pages.release_notes(large_view, new_bb(), 0, 0, VW - 40, VH, 0)
+    P.paragraph_line_count = real_count
+    ok(initial_measures > 90 and repeated_measures == initial_measures
+        and measures > repeated_measures,
+        "release notes: scrolling reuses measurements and resizing invalidates them")
+    ok(history_scroll > 0 and bottom_visible,
+        "release notes: the last of 100 commits is reachable by scrolling")
+
+    local long_body = string.rep("long change description ", 25)
+    local long_app = fake_app({ page = "release_notes", settings = {
+        update_channel = "commits",
+        update_notes_cache = { channel = "commits", title = "Commits", items = {
+            { sha = "1234567", message = "Long commit\n\n" .. long_body },
+        } },
+    } })
+    function long_app:refresh_release_notes() end
+    local long_body_scroll
+    local original_scrollable = P.scrollable_paragraph
+    P.scrollable_paragraph = function(bb, text, ...)
+        local max_scroll, line_height = original_scrollable(bb, text, ...)
+        if text == long_body then long_body_scroll = max_scroll end
+        return max_scroll, line_height
+    end
+    Pages.release_notes({ app = long_app, hitboxes = {} }, new_bb(), 0, 0, VW, VH, 0)
+    P.scrollable_paragraph = original_scrollable
+    ok(long_body_scroll == 0,
+        "release notes: a fully visible multiline commit body is not clipped")
+
+    local original_theme = Theme.get_theme()
+    local original_paragraph = P.scrollable_paragraph
+    local paragraphs, matching_backgrounds = 0, 0
+    Theme.set_theme("inverted")
+    P.scrollable_paragraph = function(bb, text, px, py, pw, ph, role, offset, opts)
+        paragraphs = paragraphs + 1
+        if opts and rawequal(opts.bgcolor, Theme.bg) then
+            matching_backgrounds = matching_backgrounds + 1
+        end
+        return original_paragraph(bb, text, px, py, pw, ph, role, offset, opts)
+    end
+    Pages.release_notes({ app = app2, hitboxes = {} }, new_bb(), 0, 0, VW, VH, 0)
+    P.scrollable_paragraph = original_paragraph
+    Theme.set_theme(original_theme)
+    ok(paragraphs > 0 and matching_backgrounds == paragraphs,
+        "release notes: text backgrounds follow the inverted theme")
 
     -- No cache at all: the empty state, no crash.
     local app3 = fake_app({ page = "release_notes" })
+    local empty_refreshes = 0
+    function app3:refresh_release_notes() empty_refreshes = empty_refreshes + 1 end
+    local view3 = { app = app3, hitboxes = {} }
     local bb3 = new_bb()
     local okp3, err3 = pcall(function()
-        Pages.release_notes({ app = app3, hitboxes = {} }, bb3, 0, 0, VW, VH - Theme.metrics().nav_h, 0)
+        Pages.release_notes(view3, bb3, 0, 0, VW, VH - Theme.metrics().nav_h, 0)
     end)
     ok(okp3, "release notes: the empty cache renders (" .. tostring(err3) .. ")")
+    for index, hit in ipairs(view3.hitboxes) do
+        if hit.label == "release_notes:refresh" then hit.callback() end
+    end
+    ok(empty_refreshes == 1, "release notes: the empty page can refresh its own data")
+    local real_empty = Widgets.empty_state
+    local empty_text
+    Widgets.empty_state = function(v, bb, opts) empty_text = opts.text end
+    app3.state.notes_loading = true
+    view3.hitboxes = {}
+    Pages.release_notes(view3, new_bb(), 0, 0, VW, VH, 0)
+    ok(empty_text == GT("Loading release notes…")
+        and not has_hit(view3, "release_notes:refresh"),
+        "release notes: an empty page shows loading and disables repeated refresh")
+    app3.state.notes_loading = false
+    app3.state.notes_error = true
+    view3.hitboxes = {}
+    Pages.release_notes(view3, new_bb(), 0, 0, VW, VH, 0)
+    Widgets.empty_state = real_empty
+    ok(empty_text == GT("Could not load release notes.")
+        and has_hit(view3, "release_notes:refresh"),
+        "release notes: an empty failed refresh shows an error and can be retried")
+
+    local mismatch_app = fake_app({ page = "release_notes", notes_error = true,
+        settings = { update_channel = "commits", update_notes_cache = {
+            channel = "stable", title = "Other channel", body = "Wrong release",
+        } },
+    })
+    function mismatch_app:refresh_release_notes() end
+    empty_text = nil
+    Widgets.empty_state = function(v, bb, opts) empty_text = opts.text end
+    Pages.release_notes({ app = mismatch_app, hitboxes = {} }, new_bb(), 0, 0, VW, VH, 0)
+    Widgets.empty_state = real_empty
+    ok(empty_text == GT("Could not load release notes."),
+        "release notes: an offline cache from another channel is not mislabelled as current")
+end
+
+-- === 4m-quater. Update toggle and per-channel automatic checks ==============
+do
+    local App = require("kt_app")
+    local Update = require("kt_update")
+    local Store = require("kt_storage")
+    local GT = require("gettext")
+    local app = fake_app({ page = "settings_updates" })
+    setmetatable(app, { __index = App })
+    local refreshes = 0
+    local scheduled_checks = 0
+    function app:save_setting(key, value) self.state.settings[key] = value end
+    function app:refresh() refreshes = refreshes + 1 end
+    function app:_schedule_update_check() scheduled_checks = scheduled_checks + 1 end
+    local view = { app = app, hitboxes = {} }
+    local seen
+    local real_row = Widgets.row
+    Widgets.row = function(v, bb, opts)
+        if opts.title == GT("Check for updates automatically") then
+            seen = opts.toggle_value
+        end
+        return real_row(v, bb, opts)
+    end
+    local function paint_and_tap()
+        view.hitboxes = {}
+        Pages.settings_updates(view, new_bb(), 0, 0, VW, VH, 0)
+        local painted = seen
+        for index, hit in ipairs(view.hitboxes) do
+            if hit.label == "row:" .. GT("Check for updates automatically") then
+                hit.callback()
+                return painted
+            end
+        end
+        return nil
+    end
+    local first = paint_and_tap()
+    local second = paint_and_tap()
+    Widgets.row = real_row
+    ok(first == true and second == false and refreshes == 2 and scheduled_checks == 1
+        and app.state.settings.update_auto_check == true,
+        "update: toggle repaints in both directions and schedules a check when enabled")
+
+    local Sheets = require("ktui/sheets")
+    local real_sheet = Sheets.show
+    local channel_sheet
+    Sheets.show = function(owner, spec) channel_sheet = spec end
+    app:choose_update_channel()
+    Sheets.show = real_sheet
+    for index, action in ipairs((channel_sheet and channel_sheet.actions) or {}) do
+        if action.label == GT("Commit") then action.on_tap() end
+    end
+    ok(app.state.settings.update_channel == "commits" and scheduled_checks == 2,
+        "update: selecting Commit schedules its automatic check without reopening")
+    app.state.settings.update_auto_check = false
+    channel_sheet = nil
+    Sheets.show = function(owner, spec) channel_sheet = spec end
+    app:choose_update_channel()
+    Sheets.show = real_sheet
+    for index, action in ipairs((channel_sheet and channel_sheet.actions) or {}) do
+        if action.label == GT("Stable") then action.on_tap() end
+    end
+    ok(app.state.settings.update_channel == "stable" and scheduled_checks == 2,
+        "update: changing channel while automatic checks are disabled schedules nothing")
+    app.state.settings.update_channel = "commits"
+    app.state.settings.installed_build = { channel = "stable", version = "0.1.1" }
+    app.state.settings.update_last_entry = {
+        channel = "stable", version = "9.9.9", tag = "v9.9.9",
+    }
+    local notes_value
+    Widgets.row = function(v, bb, opts)
+        if opts.title == GT("What's new") then notes_value = opts.value end
+        return real_row(v, bb, opts)
+    end
+    Pages.settings_updates(view, new_bb(), 0, 0, VW, VH, 0)
+    Widgets.row = real_row
+    ok(notes_value ~= GT("Update available"),
+        "update: a Stable result does not advertise an update in the Commit channel")
+    app.state.settings.update_entries_by_channel = {
+        commits = { channel = "commits", commit = "ccccccc", tag = "commits:ccccccc" },
+    }
+    notes_value = nil
+    Widgets.row = function(v, bb, opts)
+        if opts.title == GT("What's new") then notes_value = opts.value end
+        return real_row(v, bb, opts)
+    end
+    Pages.settings_updates(view, new_bb(), 0, 0, VW, VH, 0)
+    Widgets.row = real_row
+    ok(notes_value == GT("Update available"),
+        "update: switching back to Commit preserves its previously detected update")
+
+    local real_check = Update.check_bg
+    local real_save = Store.save_settings
+    local real_modals = package.loaded["ktui/modals"]
+    local prompt_count = 0
+    package.loaded["ktui/modals"] = {
+        update_prompt = function() prompt_count = prompt_count + 1 end,
+    }
+    Store.save_settings = function() return true end
+    local calls, callback = 0, nil
+    Update.check_bg = function(opts, cb)
+        calls = calls + 1
+        callback = cb
+        ok(opts.channel == "commits", "update: automatic request targets Commit")
+        return true
+    end
+    local now = os.time()
+    local auto = setmetatable({
+        _opened = true,
+        state = { settings = {
+            update_auto_check = true, update_channel = "commits",
+            update_checked_at = now,
+            update_last_entry = { channel = "stable", tag = "v0.1.1" },
+            installed_build = { channel = "commits", version = "0.1.1", commit = "bbbbbbb" },
+        } },
+    }, { __index = App })
+    local stale_retries = 0
+    function auto:_schedule_update_check() stale_retries = stale_retries + 1 end
+    auto:_auto_check_updates()
+    ok(calls == 1 and callback ~= nil,
+        "update: a recent Stable check does not suppress the first Commit check")
+    if callback then
+        callback(true, { channel = "commits", commit = "bbbbbbb" })
+    end
+    ok(type(auto.state.settings.update_checked_by_channel) == "table"
+        and type(auto.state.settings.update_checked_by_channel.commits) == "number",
+        "update: Commit check records its own timestamp")
+    local legacy = setmetatable({
+        _opened = true,
+        state = { settings = {
+            update_auto_check = true, update_channel = "commits", update_checked_at = now,
+            update_last_entry = { channel = "commits", tag = "commits:bbbbbbb" },
+            installed_build = { channel = "commits", version = "0.1.1", commit = "bbbbbbb" },
+        } },
+    }, { __index = App })
+    local calls_before_legacy = calls
+    callback = nil
+    legacy:_auto_check_updates()
+    ok(calls == calls_before_legacy + 1,
+        "update: a legacy shared timestamp cannot block the first per-channel check")
+    if callback then callback(true, { channel = "commits", commit = "bbbbbbb" }) end
+    auto.state.settings.update_checked_by_channel = { commits = now }
+    calls = 0
+    auto:_auto_check_updates()
+    ok(calls == 0, "update: a recent Commit check respects its own interval")
+
+    auto.state.settings.update_checked_by_channel = {}
+    callback = nil
+    auto.state.settings.update_checked_at = 0
+    auto:_auto_check_updates()
+    if callback then callback(true, { channel = "commits", commit = "ccccccc" }) end
+    ok(prompt_count == 1 and auto.state.settings.update_last_entry.commit == "ccccccc"
+        and type(auto.state.settings.update_entries_by_channel) == "table"
+        and auto.state.settings.update_entries_by_channel.commits.commit == "ccccccc",
+        "update: a newer Commit automatically opens the update prompt")
+
+    auto.state.settings.update_checked_by_channel = {}
+    callback = nil
+    prompt_count = 0
+    auto:_auto_check_updates()
+    auto.state.settings.update_auto_check = false
+    if callback then callback(true, { channel = "commits", commit = "ccccccc" }) end
+    ok(callback ~= nil and prompt_count == 0 and not auto._update_check_busy,
+        "update: disabling automatic checks ignores an in-flight result")
+
+    auto.state.settings.update_auto_check = true
+    auto.state.settings.update_checked_by_channel = {}
+    callback = nil
+    auto:_auto_check_updates()
+    auto.state.settings.update_channel = "stable"
+    auto.state.settings.update_last_entry = { channel = "stable", tag = "v0.1.1" }
+    if callback then callback(true, { channel = "commits", commit = "ccccccc" }) end
+    ok(callback ~= nil and auto.state.settings.update_last_entry.channel == "stable"
+        and not auto._update_check_busy and prompt_count == 0 and stale_retries == 1,
+        "update: a late Commit response retries the new channel without showing stale data")
+
+    auto.state.settings.update_channel = "commits"
+    auto.state.settings.update_checked_by_channel = {}
+    callback = nil
+    auto:_auto_check_updates()
+    if callback then callback(false, "offline") end
+    local failed_without_timestamp = not auto.state.settings.update_checked_by_channel.commits
+    calls, callback = 0, nil
+    auto:_auto_check_updates()
+    ok(failed_without_timestamp and calls == 1 and callback ~= nil,
+        "update: a failed Commit check can retry when connectivity returns")
+    if callback then callback(true, { channel = "commits", commit = "bbbbbbb" }) end
+    auto.state.settings.update_checked_by_channel = {}
+    local attempted = false
+    Update.check_bg = function() attempted = true return false end
+    local real_schedule = UIManager.scheduleIn
+    local scheduled = {}
+    UIManager.scheduleIn = function(self, delay, fn) scheduled[#scheduled + 1] = fn end
+    auto:_auto_check_updates()
+    ok(attempted and not auto._update_check_busy and #scheduled == 1,
+        "update: a busy background slot schedules an automatic retry")
+    UIManager.scheduleIn = real_schedule
+    local real_check_sync = Update.check
+    local real_force_repaint, real_show = UIManager.forceRePaint, UIManager.show
+    package.loaded["ktui/modals"].status = function() end
+    package.loaded["ktui/modals"].close_status = function() end
+    UIManager.forceRePaint = function() end
+    UIManager.show = function() end
+    Update.check = function(opts)
+        return true, { channel = opts.channel, commit = "bbbbbbb" }
+    end
+    local manual = setmetatable({ state = { settings = {
+        update_channel = "commits",
+        installed_build = { channel = "commits", version = "0.1.1", commit = "bbbbbbb" },
+    } } }, { __index = App })
+    function manual:refresh() end
+    manual:check_updates_now()
+    ok(type(manual.state.settings.update_checked_by_channel) == "table"
+        and type(manual.state.settings.update_checked_by_channel.commits) == "number"
+        and manual.state.settings.update_last_entry.commit == "bbbbbbb",
+        "update: an up-to-date manual Commit check records its channel and result")
+    Update.check = real_check_sync
+    UIManager.forceRePaint, UIManager.show = real_force_repaint, real_show
+    Update.check_bg = real_check
+    Store.save_settings = real_save
+    package.loaded["ktui/modals"] = real_modals
+end
+
+-- === 4m-quinquies. Notes cache and background request races =================
+do
+    local App = require("kt_app")
+    local Update = require("kt_update")
+    local Store = require("kt_storage")
+    local app = fake_app({ page = "release_notes", settings = {
+        update_channel = "commits",
+        update_notes_cache = { channel = "commits", title = "offline cache" },
+    } })
+    setmetatable(app, { __index = App })
+    app._opened = true
+    function app:refresh() end
+    local real_notes, real_save = Update.notes_bg, Store.save_settings
+    local real_schedule = UIManager.scheduleIn
+    local attempts, callback, scheduled, last_channel = 0, nil, {}, nil
+    Store.save_settings = function() return true end
+    UIManager.scheduleIn = function(self, delay, fn) scheduled[#scheduled + 1] = fn end
+    Update.notes_bg = function(opts, installed, cb)
+        attempts = attempts + 1
+        last_channel = opts.channel
+        if attempts == 1 then return false end
+        callback = cb
+        return true
+    end
+    app:refresh_release_notes()
+    ok(app.state.notes_loading and #scheduled == 1
+        and app.state.settings.update_notes_cache.title == "offline cache",
+        "release notes: a busy update check queues the notes and preserves the offline cache")
+    if scheduled[1] then scheduled[1]() end
+    ok(attempts == 2 and callback ~= nil,
+        "release notes: queued request starts when the shared slot is free")
+    if callback then callback(false, "offline") end
+    ok(not app.state.notes_loading and app.state.notes_error == true
+        and app.state.settings.update_notes_cache.title == "offline cache",
+        "release notes: a failed refresh keeps the cached notes")
+
+    scheduled = {}
+    app:refresh_release_notes()
+    app.state.settings.update_channel = "stable"
+    if callback then
+        callback(true, { channel = "commits", title = "stale response", items = {} })
+    end
+    ok(not app.state.notes_loading
+        and app.state.settings.update_notes_cache.title == "offline cache" and #scheduled == 1,
+        "release notes: a stale channel result queues fresh notes without replacing the cache")
+    if scheduled[1] then scheduled[1]() end
+    ok(last_channel == "stable" and app.state.notes_loading,
+        "release notes: the new channel loads after a stale response")
+    if callback then callback(true, { channel = "stable", title = "fresh notes" }) end
+    ok(not app.state.notes_loading and not app.state.notes_error
+        and app.state.settings.update_notes_cache.title == "fresh notes",
+        "release notes: a successful background refresh updates the cache")
+    Update.notes_bg, Store.save_settings = real_notes, real_save
+    UIManager.scheduleIn = real_schedule
 end
 
 -- === 4n. Nav labels follow the active language (never frozen) ==================
@@ -2780,6 +3319,7 @@ do
     Store.load_settings = function()
         return { theme = "light", streaming = false, update_channel = "commits",
             plugin_lang = "es", default_preset_id = "p1", last_seen_chats = 123,
+            update_checked_by_channel = { stable = 111, commits = 222 },
             installed_build = { channel = "commits", version = "0.1.0" } }
     end
     Store.save_settings = function() end -- migrations must not touch disk here
@@ -2792,6 +3332,10 @@ do
     ok(s.last_seen_chats == 123, "settings: last_seen survives reboot")
     ok(type(s.installed_build) == "table" and s.installed_build.channel == "commits",
         "settings: installed_build survives reboot")
+    ok(type(s.update_checked_by_channel) == "table"
+        and s.update_checked_by_channel.stable == 111
+        and s.update_checked_by_channel.commits == 222,
+        "settings: per-channel update-check timestamps survive reboot")
     ok(s.stream_refresh == "calm", "settings: missing defaults still filled")
     ok(s.streaming == false, "settings: explicit false not clobbered")
     Store.load_settings, Store.save_settings = real_load, real_save

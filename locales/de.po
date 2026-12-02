@@ -415,6 +415,9 @@ msgstr "Modelle konnten nicht aufgelistet werden: "
 msgid "Could not load chat."
 msgstr "Chat konnte nicht geladen werden."
 
+msgid "Could not load release notes."
+msgstr "Versionshinweise konnten nicht geladen werden."
+
 msgid "Could not load the image."
 msgstr "Bild konnte nicht geladen werden."
 
@@ -1072,6 +1075,9 @@ msgstr "Liste (SillyTavern) oder Buch (nativer Reader)"
 msgid "Live"
 msgstr "Live"
 
+msgid "Loading release notes…"
+msgstr "Versionshinweise werden geladen…"
+
 msgid "Lorebook"
 msgstr "Lorebook"
 
@@ -1230,6 +1236,9 @@ msgstr "Neue Voreinstellung"
 
 msgid "New script"
 msgstr "Neues Skript"
+
+msgid "New since your installation"
+msgstr "Neu seit der Installation"
 
 msgid "New swipe"
 msgstr "Neue Antwortvariante"
@@ -1548,6 +1557,9 @@ msgstr "Letzte Chats"
 
 msgid "Recent first"
 msgstr "Neueste zuerst"
+
+msgid "Recent history"
+msgstr "Letzter Verlauf"
 
 msgid "Rectangular"
 msgstr "Rechteckig"
