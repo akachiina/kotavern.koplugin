@@ -1700,14 +1700,27 @@ UIManager:scheduleIn(15.4, function()
                 -- reported after "book actions -> close the book -> Quit".
                 local window_before = UIManager:getNthTopWidget(1)
                 app.view:onClose()
-                local window_after = UIManager:getNthTopWidget(1)
-                ok(window_before ~= nil and window_after ~= nil,
-                    "T27: the Quit leaves KOReader with a window (the FileManager came back)")
-                require("kt_i18n").install()
+                -- The Quit defers the whole window-stack teardown to a nextTick
+                -- (rakuyomi pattern), so assert after that tick has run.
+                UIManager:scheduleIn(0.15, function()
+                    local window_after = UIManager:getNthTopWidget(1)
+                    ok(window_before ~= nil and window_after ~= nil,
+                        "T27: the Quit leaves KOReader with a window (the FileManager came back)")
+                    local file_manager_on_stack = false
+                    for index = 1, #UIManager._window_stack do
+                        if UIManager._window_stack[index].widget == FileManager.instance
+                            and FileManager.instance ~= nil then
+                            file_manager_on_stack = true
+                        end
+                    end
+                    ok(file_manager_on_stack,
+                        "T27b: FileManager itself, not merely a transient widget, is on the stack")
+                    require("kt_i18n").install()
 
-                print(string.format("\n%d checks, %d failures", checks, fails))
-                UIManager:quit()
-                os.exit(fails == 0 and 0 or 1)
+                    print(string.format("\n%d checks, %d failures", checks, fails))
+                    UIManager:quit()
+                    os.exit(fails == 0 and 0 or 1)
+                end)
             end)
         end)
     end)

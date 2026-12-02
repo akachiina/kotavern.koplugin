@@ -46,7 +46,7 @@ local function page_title(view)
     local page = state.page
     local Storage = require("kt_storage")
     if page == "dashboard" then
-        return _("%s %s %s"):format(_("Welcome"), _("to"), _("KOTavern"))
+        return _("Welcome to KOTavern")
     elseif page == "chats" then
         local visible = view.app:chats_visible()
         local total = tostring(#(state.chats_index or {}))
@@ -433,7 +433,9 @@ function Header.draw(view, bb, x, y, w)
             P.center_text_box(bb, "K", x + pad, ly, logo_s, logo_s, "title", { bold = true })
         end
         title_x = x + pad + logo_s + Theme.scale(14)
-        P.vcenter_text(bb, page_title(view), title_x, y, math.max(0, kebab_x - Theme.scale(6) - stats_w - title_x), h, "title", { bold = true, color = h_ink })
+        local title_w = math.max(0, kebab_x - Theme.scale(6) - stats_w - title_x)
+        local title = Widgets.fit_text(page_title(view), title_w, "title", { bold = true })
+        P.vcenter_text(bb, title, title_x, y, title_w, h, "title", { bold = true, color = h_ink })
     else
         -- ZenPM back: dedicated 46px square, CENTERED in the titlebar band
         -- (not full-height), with a chevron SVG. No background box: the

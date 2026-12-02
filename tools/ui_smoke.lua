@@ -1737,9 +1737,47 @@ do
     local saved_lang = GT.current_lang
     GT.changeLang("es")
     ok(GT.translation[MSG] == "Actualización del stream", "i18n: switch to es applies")
+    -- Every shipped locale must load through the same hook (a plugin-only
+    -- msgid proves OUR catalog loaded, not KOReader core's). The expected
+    -- string is read from the .po itself: this tests the LOADER, not the
+    -- translation quality.
+    local plugin_root = debug.getinfo(1, "S").source:sub(2):match("^(.*)/tools/") or "."
+    for _, lang in ipairs({ "ja", "zh_CN", "ko", "de", "fr", "it" }) do
+        local want = nil
+        local f = io.open(plugin_root .. "/locales/" .. lang .. ".po", "r")
+        if f then
+            local body = f:read("*a")
+            f:close()
+            want = body:match('msgid "' .. MSG:gsub("%W", "%%%0") .. '"\nmsgstr "([^"]*)"')
+        end
+        GT.changeLang(lang)
+        local got = GT.translation[MSG]
+        ok(want ~= nil and type(got) == "string" and got == want,
+            "i18n: locale " .. lang .. " loads (want=" .. tostring(want)
+            .. " got=" .. tostring(got) .. ")")
+    end
     GT.changeLang(saved_lang)
     ok(GT.translation[MSG] == "Atualização do stream", "i18n: switch back restores pt")
     I18n.uninstall() -- leave the global table as found
+    -- Loading through a relative module path must not make later catalog
+    -- lookups depend on the process working directory.
+    local lfs = require("libs/libkoreader-lfs")
+    local old_dir = lfs.currentdir()
+    local relative_i18n
+    local translated
+    local path_ok, path_error = pcall(function()
+        assert(lfs.chdir(plugin_root))
+        relative_i18n = assert(loadfile("./kt_i18n.lua"))()
+        relative_i18n.install()
+        assert(lfs.chdir(old_dir))
+        GT.changeLang("ja")
+        translated = GT.translation[MSG]
+    end)
+    if relative_i18n then relative_i18n.uninstall() end
+    lfs.chdir(old_dir)
+    ok(path_ok and translated == "ストリーム更新",
+        "i18n: relative module path survives a working-directory change ("
+        .. tostring(path_error or translated) .. ")")
     st.readSetting = real_read
     ok(GT.translation[MSG] == nil, "i18n: global state clean afterwards")
 end
@@ -2445,6 +2483,58 @@ do
     ok(app.state.settings.plugin_lang == nil
         and GT.translation[MSG] == "Atualização do stream",
         "lang: follow clears + restores device pt")
+    -- Exercise the actual header's menu after choosing Japanese, not just the
+    -- gettext table: the reported bug was Portuguese text in this menu.
+    app:choose_language()
+    local want_japanese = GT("Japanese")
+    local japanese_action
+    for index, action in ipairs(app.state.sheet.actions) do
+        if action.label == want_japanese then japanese_action = action end
+    end
+    if japanese_action then japanese_action.on_tap() end
+    local real_modal = package.loaded["ktui/modals"]
+    local menu_rows
+    package.loaded["ktui/modals"] = {
+        actions = function(title, rows) menu_rows = rows end,
+    }
+    local menu_app = fake_app({ page = "settings" })
+    local menu_view = { app = menu_app, hitboxes = {} }
+    Header.draw(menu_view, new_bb(), 0, 0, VW)
+    for index, hit in ipairs(menu_view.hitboxes) do
+        if hit.label == "header_kebab" then hit.callback() end
+    end
+    package.loaded["ktui/modals"] = real_modal
+    local quit_text = menu_rows and menu_rows[#menu_rows] and menu_rows[#menu_rows].text
+    ok(japanese_action ~= nil and quit_text == "終了",
+        "lang: Japanese picker translates the actual kebab Quit row")
+    local primitives = require("ktui/primitives")
+    local real_vcenter = primitives.vcenter_text
+    local heading
+    primitives.vcenter_text = function(bb, text, ...)
+        if not heading then heading = text end
+        return real_vcenter(bb, text, ...)
+    end
+    local home_view = { app = fake_app({ page = "dashboard" }), hitboxes = {} }
+    Header.draw(home_view, new_bb(), 0, 0, VW)
+    primitives.vcenter_text = real_vcenter
+    ok(heading == "KOTavernへようこそ",
+        "lang: Japanese welcome heading uses natural word order")
+    GT.changeLang("de")
+    local narrow_heading
+    primitives.vcenter_text = function(bb, text, ...)
+        if not narrow_heading then narrow_heading = text end
+        return real_vcenter(bb, text, ...)
+    end
+    local narrow_view = { app = fake_app({ page = "dashboard" }), hitboxes = {} }
+    Header.draw(narrow_view, new_bb(), 0, 0, 260)
+    primitives.vcenter_text = real_vcenter
+    local title_width = 0
+    for index, hit in ipairs(narrow_view.hitboxes) do
+        if hit.label == "header_title" then title_width = hit.w end
+    end
+    ok(narrow_heading ~= nil and title_width > 0
+        and primitives.text_size(narrow_heading, nil, "title", { bold = true }).w <= title_width,
+        "lang: translated welcome heading fits its narrow title area")
     -- Closing restores the entry (device) language, never the picked one.
     GT.changeLang("es")
     I18n.uninstall()
@@ -8871,8 +8961,18 @@ do
     package.loaded["apps/filemanager/filemanager"] = {
         showFiles = function() home_shown = home_shown + 1 end,
     }
-    -- An empty window stack: the plugin was the last window.
-    UIManager.getNthTopWidget = function() return nil end
+    -- Isolate these callbacks from unrelated tasks queued by earlier tests.
+    local real_next_tick = UIManager.nextTick
+    local pending = {}
+    UIManager.nextTick = function(self, callback)
+        pending[#pending + 1] = callback
+    end
+    local function drain_ticks()
+        while #pending > 0 do
+            local callback = table.remove(pending, 1)
+            callback()
+        end
+    end
     local app3 = setmetatable({
         state = {
             page = "chat", settings = {}, scroll = {}, messages = {},
@@ -8880,15 +8980,61 @@ do
             is_generating = false,
         },
     }, { __index = App })
+    -- The reader and canvas must be closed before restoring FileManager,
+    -- even if an unrelated modal is still on the UIManager stack.
+    local Session = require("kt_book_session")
+    local real_close_now = Session.close_now
+    local I18n = require("kt_i18n")
+    local real_uninstall = I18n.uninstall
+    local order = {}
+    Session.close_now = function() order[#order + 1] = "reader" end
+    I18n.uninstall = function() order[#order + 1] = "language" end
+    UIManager.getNthTopWidget = function() return { modal = true } end
+    local real_reader = package.loaded["apps/reader/readerui"]
+    package.loaded["apps/reader/readerui"] = {}
+    package.loaded["apps/filemanager/filemanager"].showFiles = function()
+        home_shown = home_shown + 1
+        order[#order + 1] = "home"
+    end
+    local closes = {}
+    local real_close = UIManager.close
+    UIManager.close = function(self, w)
+        closes[#closes + 1] = w
+        order[#order + 1] = "view"
+    end
+    local fake_view = { tag = "fakeview" }
+    app3.view = fake_view
+    app3.state.book_active = true
     app3:close()
-    ok(home_shown == 1,
-        "quit: the close brings the file manager back when it was the last window (shown="
-        .. home_shown .. ")")
-    -- Another window is open: the FileManager stays closed.
-    UIManager.getNthTopWidget = function() return { fake = "filemanager" } end
+    ok(#closes == 0, "quit: the close does NOT touch the window stack synchronously")
+    drain_ticks()
+    ok(#closes == 1 and closes[1] == fake_view,
+        "quit: the view is closed on the deferred tick")
+    ok(table.concat(order, ",") == "reader,view,language,home",
+        "quit: reader, view and language close before restoring FileManager under a modal (got "
+        .. table.concat(order, ",") .. ")")
+    Session.close_now = real_close_now
+    UIManager.close = real_close
+    I18n.uninstall = real_uninstall
+    -- An unrelated reader is the host: preserve it rather than hiding it
+    -- behind a new FileManager when the plugin exits.
+    package.loaded["apps/reader/readerui"].instance = { name = "host reader" }
+    app3.state.book_active = nil
+    app3.view = nil
     app3:close()
+    drain_ticks()
     ok(home_shown == 1,
-        "quit: the close leaves the file manager alone when another window is open")
+        "quit: a host reader remains visible")
+    package.loaded["apps/reader/readerui"].instance = nil
+    app3.view = fake_view
+    UIManager.close = function() error("injected view-close failure") end
+    app3:close()
+    drain_ticks()
+    ok(home_shown == 2,
+        "quit: a view-close error does not prevent FileManager restoration")
+    UIManager.close = real_close
+    package.loaded["apps/reader/readerui"] = real_reader
+    UIManager.nextTick = real_next_tick
     UIManager.getNthTopWidget = real_top
     package.loaded["apps/filemanager/filemanager"] = real_fm
     require("kt_i18n").install()
