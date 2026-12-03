@@ -6782,6 +6782,12 @@ do
     local sheet = app4.state.sheet
     ok(sheet ~= nil and #sheet.actions == 5,
         "book look: the preset sheet offers the four presets plus Custom")
+    local overwritten_labels = false
+    function app4:set_book_theme_key(key, value)
+        if key == "labels" then overwritten_labels = true end
+    end
+    if sheet and sheet.actions[2] then sheet.actions[2].on_tap() end
+    ok(not overwritten_labels, "book look: choosing a preset preserves custom labels")
 end
 
 -- === 4w-quin. The book labels page =========================================
@@ -6849,6 +6855,52 @@ do
     ok(app:find_book_theme(id) ~= nil,
         "book themes: the app finds a stored theme")
 
+    -- Exercise the painted sheet hitboxes, not the action callbacks directly.
+    local Sheets = require("ktui/sheets")
+    local previous_modals = package.loaded["ktui/modals"]
+    package.loaded["ktui/modals"] = {}
+    local view = { app = app, hitboxes = {} }
+    function view:refresh() end
+    app.view = view
+    local function tap_sheet(label)
+        view.hitboxes = {}
+        Sheets.draw(view, new_bb())
+        for _hi, hit in ipairs(view.hitboxes) do
+            if hit.label == "sheet:" .. label then hit.callback(); return true end
+        end
+        return false
+    end
+    app.navigate = App.navigate
+    app:show_book_theme_actions(found)
+    local edit_tapped = tap_sheet(require("gettext")("Edit"))
+    ok(edit_tapped and app.state.page == "settings_book_edit"
+        and app.state.editing_book_theme_id == id,
+        "book themes: tapping Edit opens the selected theme editor")
+    app.state.page = "settings_book_themes"
+    app.state.editing_book_theme_id = nil
+    app:show_book_theme_actions(found)
+    local default_tapped = tap_sheet(require("gettext")("Set as default"))
+    ok(default_tapped and app.state.settings.book_theme_id == id,
+        "book themes: tapping Set as default applies the selected theme")
+    app:show_book_builtin_actions(builtins[2])
+    local apply_tapped = tap_sheet(require("gettext")("Apply"))
+    ok(apply_tapped and app.state.settings.book_theme_id == builtins[2].id,
+        "book themes: tapping Apply selects a built-in theme")
+    app:show_book_theme_actions(found)
+    local delete_tapped = tap_sheet(require("gettext")("Delete"))
+    ok(delete_tapped and app.state.sheet and app.state.sheet.confirm == true,
+        "book themes: tapping Delete opens confirmation")
+    if app.state.sheet and app.state.sheet.confirm then
+        tap_sheet("ok")
+    end
+    ok(app:find_book_theme(id) == nil,
+        "book themes: confirming deletion removes the selected theme")
+    themes = Storage.list_book_themes() or {}
+    themes[#themes + 1] = found
+    Storage.save_book_themes(themes)
+    package.loaded["ktui/modals"] = previous_modals
+    function app:navigate(page, extra) self._nav = page end
+
     -- Duplicating a built-in makes a USER copy (the code stays read-only).
     local copy_id = app:duplicate_book_theme(builtins[2].id)
     ok(copy_id ~= nil and copy_id:sub(1, 8) ~= "builtin:",
@@ -6881,6 +6933,53 @@ do
     app:refresh_book_theme()
     ok(app:book_theme().cover == false,
         "book themes: the per-chat theme wins over the default")
+
+    app.state.page = "settings_book_labels"
+    app.state.editing_book_theme_id = id
+    app:set_book_label("actions", "Custom actions")
+    local edited = app:find_book_theme(id)
+    ok(edited.theme.labels.actions == "Custom actions",
+        "book themes: label edits belong to the selected theme")
+    app:reset_book_labels()
+    edited = app:find_book_theme(id)
+    ok(edited.theme.labels.actions == nil,
+        "book themes: resetting labels updates the selected theme")
+    app.state.page = "settings_book_edit"
+    app:set_book_theme_key("cover", false)
+    app:reset_book_look()
+    edited = app:find_book_theme(id)
+    ok(edited.theme.cover == true,
+        "book themes: restoring defaults updates the selected theme")
+    app.navigate = App.navigate
+    app:navigate("settings_book_labels")
+    local stayed = app.state.editing_book_theme_id == id
+    app:go_back()
+    ok(stayed and app.state.page == "settings_book_edit"
+        and app.state.editing_book_theme_id == id,
+        "book themes: labels navigation retains the edited theme on return")
+    function app:navigate(page, extra) self._nav = page end
+    app.state.editing_book_theme_id = nil
+
+    local previous_load_chat = Storage.load_chat
+    Storage.load_chat = function()
+        return { header = { chat_metadata = { book_theme_id = builtins[2].id } }, messages = {} }
+    end
+    app:_load_chat_state("Character", "/tmp/book-theme-test.jsonl", nil)
+    ok(app.state.current_chat_book_theme_id == builtins[2].id
+        and app:book_theme().page_break == true,
+        "book themes: loading a chat restores and applies its book theme")
+    Storage.load_chat = previous_load_chat
+    app.state.current_chat_path = nil
+    app.state.current_chat_book_theme_id = builtins[2].id
+    app:refresh_book_theme()
+    app:set_book_theme_key("font_size", 24)
+    app:refresh_book_theme()
+    ok(app:book_theme().font_size == 24 and app:book_theme().page_break == true,
+        "book themes: editing a built-in preserves the change and its original look")
+    local fork_id = app.state.current_chat_book_theme_id
+    if fork_id and fork_id:sub(1, 8) ~= "builtin:" then
+        app:delete_book_theme(fork_id)
+    end
 
     -- Clean up the fixture theme.
     local clean = {}

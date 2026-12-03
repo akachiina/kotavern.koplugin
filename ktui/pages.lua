@@ -800,10 +800,12 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
                     label = preset_labels[id] or preset.name,
                     checked = (theme.preset == id),
                     on_tap = function()
-                        -- A preset replaces the whole look.
+                        -- Keep user labels and the look's name when applying a preset.
                         local copy = BookTheme.normalize(preset.theme)
                         for key, value in pairs(copy) do
-                            app:set_book_theme_key(key, value)
+                            if key ~= "labels" and key ~= "name" and key ~= "preset" then
+                                app:set_book_theme_key(key, value)
+                            end
                         end
                         app:set_book_theme_key("preset", id)
                     end,
