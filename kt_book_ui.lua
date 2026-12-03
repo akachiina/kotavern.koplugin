@@ -624,7 +624,7 @@ function BookUI.book_appearance(app)
         for _oi, option in ipairs(options) do
             rows[#rows + 1] = {
                 text = option.label,
-                checked = option.value == current,
+                checked_func = function() return option.value == current end,
                 callback = function() on_pick(option.value) end,
             }
         end
@@ -640,7 +640,10 @@ function BookUI.book_appearance(app)
                 local rows = {
                     {
                         text = _("Follow the default"),
-                        checked = (app.state.current_chat_book_theme_id == ""),
+                        checked_func = function()
+                            return not app.state.current_chat_book_theme_id
+                                or app.state.current_chat_book_theme_id == ""
+                        end,
                         callback = function() app:set_chat_book_theme("") end,
                     },
                 }
@@ -648,7 +651,7 @@ function BookUI.book_appearance(app)
                     local id = builtin.id
                     rows[#rows + 1] = {
                         text = builtin.name,
-                        checked = (app.state.current_chat_book_theme_id == id),
+                        checked_func = function() return app.state.current_chat_book_theme_id == id end,
                         callback = function() app:set_chat_book_theme(id) end,
                     }
                 end
@@ -656,7 +659,7 @@ function BookUI.book_appearance(app)
                     local id = entry.id
                     rows[#rows + 1] = {
                         text = entry.name or "?",
-                        checked = (app.state.current_chat_book_theme_id == id),
+                        checked_func = function() return app.state.current_chat_book_theme_id == id end,
                         callback = function() app:set_chat_book_theme(id) end,
                     }
                 end

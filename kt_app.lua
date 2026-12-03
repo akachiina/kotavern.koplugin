@@ -1130,7 +1130,7 @@ function App:navigate(page, extra)
     -- Same for the book look: a stale editing id would pin book_theme() to
     -- the edited theme and send knob changes to the store instead of the
     -- live look (the open book would never rebuild).
-    if page ~= "settings_book_edit" then
+    if page ~= "settings_book_edit" and page ~= "settings_book_labels" then
         self.state.editing_book_theme_id = nil
     end
     self.state.page = page
@@ -1149,7 +1149,9 @@ function App:go_back()
     self.state.page = prev
     self.state.previous_page = nil
     self.state.editing_theme_id = nil
-    self.state.editing_book_theme_id = nil
+    if prev ~= "settings_book_edit" then
+        self.state.editing_book_theme_id = nil
+    end
     self:_reset_page_scroll(prev)
     self:refresh(true)
 end
@@ -2541,6 +2543,8 @@ function App:_load_chat_state(char_name, chat_path, connection)
     -- Per-chat bubble theme (Chat Options > Bubble theme). A nil key means
     -- "follow the global default"; "" would never be stored (nil instead).
     self.state.current_chat_bubble_theme_id = metadata.bubble_theme_id or nil
+    self.state.current_chat_book_theme_id = metadata.book_theme_id or nil
+    self:refresh_book_theme()
     self.state.current_connection = active_connection
     self.state.messages = chat_data.messages or {}
     self.state.chat_first_mes = ""
@@ -3466,6 +3470,9 @@ function App:open_past_chat(chat)
     local connection_id = chat_data.chat_metadata and chat_data.chat_metadata.connection_id
     self.state.current_chat_id = chat_data.chat_metadata and chat_data.chat_metadata.chat_id or chat.id
     self.state.current_chat_path = chat.path
+    local book_meta = chat_data.header and chat_data.header.chat_metadata or {}
+    self.state.current_chat_book_theme_id = book_meta.book_theme_id or nil
+    self:refresh_book_theme()
     self.state.current_character = chat.character_name or self.state.current_character
     self.state.current_character_file = (chat_data.chat_metadata and chat_data.chat_metadata.character_path)
         or self.state.current_character_file
@@ -7293,7 +7300,8 @@ function App:set_book_theme_key(key, value)
     -- Defense in depth: outside the editor screen the editing id is stale
     -- (navigate clears it) - a knob changed from the quick dialog over the
     -- open book must land in the LIVE look, or the book never rebuilds.
-    if editing and self.state.page ~= "settings_book_edit" then
+    if editing and self.state.page ~= "settings_book_edit"
+        and self.state.page ~= "settings_book_labels" then
         editing = nil
     end
     if editing then
@@ -7303,7 +7311,7 @@ function App:set_book_theme_key(key, value)
             if t.id == editing then
                 local th = BookTheme.normalize(t.theme)
                 th[key] = value
-                th.preset = "custom"
+                if key ~= "preset" then th.preset = "custom" end
                 t.theme = th
                 Storage.save_book_themes(themes)
                 if self:active_book_theme_id() == editing then
@@ -7325,7 +7333,7 @@ function App:set_book_theme_key(key, value)
                 if t.id == active then
                     local th = BookTheme.normalize(t.theme)
                     th[key] = value
-                    th.preset = "custom"
+                    if key ~= "preset" then th.preset = "custom" end
                     t.theme = th
                     Storage.save_book_themes(themes)
                     self:apply_book_theme(th)
@@ -7334,11 +7342,23 @@ function App:set_book_theme_key(key, value)
                 end
             end
         end
-        -- A built-in is read-only: the edit becomes the live look.
+        -- Keep built-ins immutable: fork the selected look and retain its scope.
+        if entry and tostring(entry.id):sub(1, 8) == "builtin:" then
+            local copy_id = self:duplicate_book_theme(active)
+            if not copy_id then return end
+            if self.state.current_chat_book_theme_id
+                and self.state.current_chat_book_theme_id ~= "" then
+                self:set_chat_book_theme(copy_id)
+            else
+                self:apply_book_theme_id(copy_id)
+            end
+            self:set_book_theme_key(key, value)
+            return
+        end
     end
     local theme = BookTheme.from_settings(self.state.settings)
     theme[key] = value
-    theme.preset = "custom"
+    if key ~= "preset" then theme.preset = "custom" end
     self:_save_book_theme(BookTheme.normalize(theme))
 end
 
@@ -7566,8 +7586,7 @@ function App:create_book_theme()
 end
 
 function App:set_book_label(key, value)
-    local BookTheme = require("kt_book_theme")
-    local theme = BookTheme.from_settings(self.state.settings)
+    local theme = self:book_theme()
     local labels = {}
     for k, v in pairs(theme.labels or {}) do labels[k] = v end
     if value == nil or value == "" then
@@ -7575,30 +7594,28 @@ function App:set_book_label(key, value)
     else
         labels[key] = tostring(value):sub(1, 120)
     end
-    theme.labels = labels
-    theme.preset = "custom"
-    self:_save_book_theme(BookTheme.normalize(theme))
+    self:set_book_theme_key("labels", labels)
 end
 
 function App:reset_book_labels()
-    local BookTheme = require("kt_book_theme")
-    local theme = BookTheme.from_settings(self.state.settings)
-    theme.labels = {}
-    theme.preset = "custom"
-    self:_save_book_theme(BookTheme.normalize(theme))
+    self:set_book_theme_key("labels", {})
 end
 
 -- Back to the default preset, but the user's labels are KEPT (the reset
 -- dialog promises it).
 function App:reset_book_look()
     local BookTheme = require("kt_book_theme")
-    local current = BookTheme.from_settings(self.state.settings)
+    local current = (self.state.editing_book_theme_id or self:active_book_theme_id())
+        and self:book_theme() or BookTheme.from_settings(self.state.settings)
     for _pi, preset in ipairs(BookTheme.PRESETS()) do
         if preset.id == "default" then
             local theme = BookTheme.normalize(preset.theme)
             theme.labels = current.labels
             theme.preset = "default"
-            self:_save_book_theme(theme)
+            for key, value in pairs(theme) do
+                if key ~= "preset" and key ~= "name" then self:set_book_theme_key(key, value) end
+            end
+            self:set_book_theme_key("preset", "default")
             return true
         end
     end
@@ -7616,14 +7633,14 @@ function App:show_book_theme_actions(entry)
     local actions = {}
     actions[#actions + 1] = {
         label = _("Edit"), icon = "edit",
-        callback = function()
+        on_tap = function()
             self_ref:navigate("settings_book_edit", { editing_book_theme_id = id })
         end,
     }
     if self.state.in_chat_context == true then
         actions[#actions + 1] = {
             label = _("Apply to this chat"), icon = "check",
-            callback = function()
+            on_tap = function()
                 self_ref:set_chat_book_theme(id)
                 self_ref:navigate("settings_book")
             end,
@@ -7632,7 +7649,7 @@ function App:show_book_theme_actions(entry)
     actions[#actions + 1] = {
         label = is_default and _("Unset default") or _("Set as default"),
         icon = "star",
-        callback = function()
+        on_tap = function()
             self_ref:save_setting("book_theme_id", is_default and "" or id)
             self_ref:refresh_book_theme()
             self_ref:refresh(true)
@@ -7640,14 +7657,14 @@ function App:show_book_theme_actions(entry)
     }
     actions[#actions + 1] = {
         label = _("Rename"), icon = "edit",
-        callback = function()
+        on_tap = function()
             Modals.input(_("Theme name"), entry.name or "", _("Theme name"), _("Save"),
                 function(text) self_ref:rename_book_theme(id, text) end)
         end,
     }
     actions[#actions + 1] = {
         label = _("Duplicate"), icon = "copy",
-        callback = function()
+        on_tap = function()
             local copy_id = self_ref:duplicate_book_theme(id)
             if copy_id then
                 self_ref:navigate("settings_book_edit", { editing_book_theme_id = copy_id })
@@ -7656,11 +7673,11 @@ function App:show_book_theme_actions(entry)
     }
     actions[#actions + 1] = {
         label = _("Export theme"), icon = "upload",
-        callback = function() self_ref:export_book_theme(id) end,
+        on_tap = function() self_ref:export_book_theme(id) end,
     }
     actions[#actions + 1] = {
         label = _("Delete"), icon = "trash", danger = true,
-        callback = function()
+        on_tap = function()
             Sheets.confirm(self_ref, {
                 title = _("Delete theme"),
                 text = _("Delete this theme permanently?"),
@@ -7681,14 +7698,14 @@ function App:show_book_builtin_actions(builtin)
     local actions = {
         {
             label = _("Apply"), icon = "check",
-            callback = function()
+            on_tap = function()
                 self_ref:apply_book_theme_id(id)
                 self_ref:navigate("settings_book")
             end,
         },
         {
             label = _("Duplicate"), icon = "copy",
-            callback = function()
+            on_tap = function()
                 local copy_id = self_ref:duplicate_book_theme(id)
                 if copy_id then
                     self_ref:navigate("settings_book_edit", { editing_book_theme_id = copy_id })
@@ -7697,7 +7714,7 @@ function App:show_book_builtin_actions(builtin)
         },
         {
             label = _("Export theme"), icon = "upload",
-            callback = function() self_ref:export_book_theme(id) end,
+            on_tap = function() self_ref:export_book_theme(id) end,
         },
     }
     Sheets.show(self, { title = builtin.name or _("Theme"), actions = actions })

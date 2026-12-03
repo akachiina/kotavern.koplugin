@@ -1192,11 +1192,22 @@ UIManager:scheduleIn(6.0, function()
             size_row.callback()
             ok(#captured == 2, "T30d: the font size row opens its picker")
             local picker = captured[2] and captured[2].rows or {}
+            local current_size = app:book_theme().font_size
+            local selected = find_row(picker, current_size == 0 and _("Follow the reader") or tostring(current_size))
+            ok(selected and selected.checked_func and selected.checked_func(),
+                "T30: current font size is marked in the native picker")
             local pick = find_row(picker, "22")
             if pick then pick.callback() end
             ok(written ~= nil and written.key == "font_size" and written.value == 22,
                 "T30e: the picker writes the book theme")
         end
+        app.state.current_chat_book_theme_id = nil
+        local theme_row = find_row(rows, _("Theme"))
+        if theme_row then theme_row.callback() end
+        local theme_picker = captured[#captured] and captured[#captured].rows or {}
+        local follow = find_row(theme_picker, _("Follow the default"))
+        ok(follow and follow.checked_func and follow.checked_func(),
+            "T30: absent chat override marks Follow the default")
         Modals.actions = real_actions
         app.set_book_theme_key = real_set
         app.state.settings.book_theme = nil
