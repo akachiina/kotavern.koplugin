@@ -1483,6 +1483,9 @@ msgstr "Rótulos de texto"
 msgid "The book look goes back to the default preset. Labels are kept."
 msgstr "A aparência do livro volta para a predefinição padrão. Os rótulos são mantidos."
 
+msgid "The exact changes for this update are unavailable."
+msgstr "As alterações exatas desta atualização não estão disponíveis."
+
 msgid "Thinking…"
 msgstr "Pensando…"
 

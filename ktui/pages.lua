@@ -2229,7 +2229,18 @@ function Pages.settings_updates(view, bb, x, y, w, h, scroll)
                 local entry = Update.last_entry(app.state.settings)
                 if type(entry) == "table" and entry.tag then
                     local installed = Update.installed_build(app.state.settings.installed_build)
-                    if Update.is_newer({ channel = entry.channel, version = entry.version,
+                    if installed.channel == "unknown" then
+                        local observations = app.state.settings.unknown_build_observations
+                        local channel = Update.normalize_channel(app.state.settings.update_channel)
+                        local observed = type(observations) == "table" and observations[channel] or nil
+                        if type(observed) == "table" and observed.repo == shown_repo
+                            and observed.fingerprint == app.state.settings.build_fingerprint then
+                            installed = observed.entry
+                        else
+                            installed = nil
+                        end
+                    end
+                    if installed and Update.is_newer({ channel = entry.channel, version = entry.version,
                         commit = entry.commit }, installed) then
                         return _("Update available")
                     end

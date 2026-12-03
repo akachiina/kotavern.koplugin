@@ -27,6 +27,25 @@ function Modals.info(text)
     Modals.close_status()
 end
 
+function Modals.show_update_notice(text, on_close, on_history)
+    local TextViewer = require("ui/widget/textviewer")
+    local dialog
+    dialog = TextViewer:new{
+        title = _("What's new"),
+        text = text,
+        buttons_table = { {
+            { text = _("Recent history"), callback = function()
+                dialog:onClose()
+                if on_history then UIManager:nextTick(on_history) end
+            end },
+            { text = _("OK"), callback = function() dialog:onClose() end },
+        } },
+        close_callback = on_close,
+    }
+    UIManager:show(dialog)
+    return dialog
+end
+
 
 
 function Modals.status(text)

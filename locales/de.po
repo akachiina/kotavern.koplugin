@@ -1963,6 +1963,9 @@ msgstr "Textbeschriftungen"
 msgid "The book look goes back to the default preset. Labels are kept."
 msgstr "Das Buchdesign wird auf die Standardvorlage zurückgesetzt. Beschriftungen bleiben erhalten."
 
+msgid "The exact changes for this update are unavailable."
+msgstr "Die genauen Änderungen dieses Updates sind nicht verfügbar."
+
 msgid "Theme"
 msgstr "Design"
 

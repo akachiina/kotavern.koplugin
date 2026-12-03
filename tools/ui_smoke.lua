@@ -1695,9 +1695,9 @@ do
         "update: HTTP errors never turn into empty commit histories")
     Update.cancel_bg()
 
-    local commit_fixture = '[{"sha":"aaaaaaaaaaaaaaaa","commit":{"message":"latest",'
+    local commit_fixture = '[{"sha":"' .. string.rep("a", 40) .. '","commit":{"message":"latest",'
         .. '"author":{"name":"Author","date":"2026-12-02T10:00:00Z"}}},'
-        .. '{"sha":"bbbbbbbbbbbbbbbb","commit":{"message":"older","author":{}}}]'
+        .. '{"sha":"' .. string.rep("b", 40) .. '","commit":{"message":"older","author":{}}}]'
     local commit_check
     local check_queue = {}
     local commit_check_started = Update.check_bg({ repo = "o/r", channel = "commits" },
@@ -1718,6 +1718,42 @@ do
     ok(commit_check_started and commit_check and commit_check[1]
         and commit_check[2].channel == "commits" and commit_check[2].commit == "aaaaaaa",
         "update: background Commit check decodes the newest GitHub SHA")
+    ok(commit_check_started and commit_check and commit_check[1]
+        and commit_check[2].download_url
+            == "https://github.com/o/r/archive/" .. string.rep("a", 40) .. ".zip",
+        "update: Commit download is pinned to the exact checked SHA")
+    ok(commit_check_started and commit_check and commit_check[1]
+        and commit_check[2].full_commit == string.rep("a", 40)
+        and commit_check[2].repo == "o/r",
+        "update: Commit candidate retains the exact SHA and source repository")
+    Update.cancel_bg()
+    local real_popen = io.popen
+    io.popen = function()
+        return { read = function() return commit_fixture end, close = function() end }
+    end
+    local sync_ok, sync_entry = Update.check({ repo = "o/r", channel = "commits" })
+    io.popen = real_popen
+    ok(sync_ok and sync_entry.download_url
+        == "https://github.com/o/r/archive/" .. string.rep("a", 40) .. ".zip",
+        "update: manual Commit checks also pin downloads to the checked SHA")
+    local malformed, malformed_queue = nil, {}
+    Update.check_bg({ repo = "o/r", channel = "commits" },
+        function(okc, result) malformed = { okc, result } end, {
+            cmd = function(body_file, status_file)
+                return "printf '%s' '[{\"sha\":\"abcdef0\"}]' > " .. body_file
+                    .. " && printf '200' > " .. status_file
+            end,
+            sched = function(fn) malformed_queue[#malformed_queue + 1] = fn end,
+        })
+    local malformed_tries = 0
+    while not malformed and malformed_tries < 200 do
+        malformed_tries = malformed_tries + 1
+        local fn = table.remove(malformed_queue, 1)
+        if fn then fn() end
+        socket.sleep(0.02)
+    end
+    ok(malformed and malformed[1] == false,
+        "update: incomplete GitHub SHAs cannot produce an unpinned download")
     Update.cancel_bg()
     notes_result = nil
     notes_queue = {}
@@ -9991,6 +10027,563 @@ do
     end
 
     HtmlBoxWidget.setContent = orig_set
+end
+
+-- The installed package identity must survive a change of directory but react
+-- to changed shipped files, never to local data or manager metadata.
+do
+    local loaded, Identity = pcall(require, "kt_build_identity")
+    ok(loaded and type(Identity.fingerprint) == "function",
+        "build identity: fingerprinting is available")
+    if loaded and type(Identity.fingerprint) == "function" then
+        local lfs = require("libs/libkoreader-lfs")
+        local root = os.tmpname()
+        os.remove(root)
+        assert(lfs.mkdir(root))
+        assert(lfs.mkdir(root .. "/a"))
+        assert(lfs.mkdir(root .. "/b"))
+        assert(lfs.mkdir(root .. "/a/assets"))
+        assert(lfs.mkdir(root .. "/b/assets"))
+        local function write(path, value)
+            local f = assert(io.open(path, "wb"))
+            f:write(value)
+            f:close()
+        end
+        write(root .. "/a/main.lua", "main")
+        write(root .. "/a/VERSION", "1.0")
+        write(root .. "/a/assets/icon.svg", "icon")
+        write(root .. "/b/assets/icon.svg", "icon")
+        write(root .. "/b/VERSION", "1.0")
+        write(root .. "/b/main.lua", "main")
+        local a = Identity.fingerprint(root .. "/a")
+        local b = Identity.fingerprint(root .. "/b")
+        ok(type(a) == "string" and a == b,
+            "build identity: same package has the same identity across paths")
+        local worker = coroutine.create(function()
+            return Identity.fingerprint(root .. "/a", coroutine.yield)
+        end)
+        local turns, finished, result = 0, true, nil
+        while coroutine.status(worker) ~= "dead" and turns < 100 do
+            turns = turns + 1
+            finished, result = coroutine.resume(worker)
+            if not finished then break end
+        end
+        ok(finished and turns > 1 and result == a,
+            "build identity: fingerprinting can yield between chunks without changing the hash")
+        write(root .. "/b/local-settings.json", "user data")
+        write(root .. "/b/.manager", "metadata")
+        write(root .. "/b/main.lua.tmp", "temporary")
+        ok(Identity.fingerprint(root .. "/b") == a,
+            "build identity: local and temporary files do not change identity")
+        assert(lfs.mkdir(root .. "/b/assets/kotavern"))
+        write(root .. "/b/assets/kotavern/settings.json", "user data")
+        ok(Identity.fingerprint(root .. "/b", nil, root .. "/b/assets/kotavern") == a,
+            "build identity: a custom data folder inside the plugin is excluded")
+        write(root .. "/b/VERSION", "2.0")
+        ok(Identity.fingerprint(root .. "/b") ~= a,
+            "build identity: a changed version file changes identity")
+        write(root .. "/b/VERSION", "1.0")
+        write(root .. "/b/assets/icon.svg", "different")
+        ok(Identity.fingerprint(root .. "/b") ~= a,
+            "build identity: changed asset changes identity")
+        write(root .. "/b/assets/icon.svg", "icon")
+        write(root .. "/b/assets/extra.svg", "new")
+        ok(Identity.fingerprint(root .. "/b") ~= a,
+            "build identity: added asset changes identity")
+        os.remove(root .. "/b/assets/extra.svg")
+        os.remove(root .. "/b/main.lua")
+        ok(Identity.fingerprint(root .. "/b") ~= a,
+            "build identity: removed source changes identity")
+        ok(Identity.fingerprint(root .. "/missing") == nil,
+            "build identity: missing package reports failure")
+        local old_open = io.open
+        io.open = function(path, mode)
+            if path == root .. "/a/main.lua" then
+                return {
+                    seek = function(self, whence) return whence == "end" and 4 or 0 end,
+                    read = function() return nil, "read error" end,
+                    close = function() end,
+                }
+            end
+            return old_open(path, mode)
+        end
+        local unreadable = Identity.fingerprint(root .. "/a")
+        io.open = old_open
+        ok(unreadable == nil, "build identity: a short or failed read cannot establish a fingerprint")
+        os.remove(root .. "/a/assets/icon.svg")
+        os.remove(root .. "/b/assets/icon.svg")
+        os.remove(root .. "/a/main.lua")
+        os.remove(root .. "/a/VERSION")
+        os.remove(root .. "/b/VERSION")
+        os.remove(root .. "/b/local-settings.json")
+        os.remove(root .. "/b/.manager")
+        os.remove(root .. "/b/main.lua.tmp")
+        os.remove(root .. "/b/assets/kotavern/settings.json")
+        lfs.rmdir(root .. "/b/assets/kotavern")
+        lfs.rmdir(root .. "/a/assets")
+        lfs.rmdir(root .. "/b/assets")
+        lfs.rmdir(root .. "/a")
+        lfs.rmdir(root .. "/b")
+        lfs.rmdir(root)
+    end
+end
+
+do
+    local loaded, Notice = pcall(require, "kt_update_notice")
+    ok(loaded and type(Notice.observe) == "function" and type(Notice.acknowledge) == "function",
+        "update notice: persistent identity state machine is available")
+    if loaded and type(Notice.observe) == "function" then
+        local settings = { unrelated = "preserved" }
+        ok(not Notice.observe(settings, "old") and not settings.build_notice_pending,
+            "update notice: first installation establishes a baseline without a popup")
+        ok(Notice.observe(settings, "new") and settings.build_notice_pending
+            and settings.build_notice_pending.from_identity == "old"
+            and settings.build_notice_pending.to_identity == "new"
+            and settings.unrelated == "preserved",
+            "update notice: an externally replaced package creates a pending notice")
+        ok(not Notice.observe(settings, "new") and settings.build_notice_pending ~= nil,
+            "update notice: reopening without acknowledging keeps the notice")
+        Notice.observe(settings, "newer")
+        ok(settings.build_notice_pending.from_identity == "old"
+            and settings.build_notice_pending.to_identity == "newer",
+            "update notice: successive unseen updates retain the first baseline")
+        Notice.acknowledge(settings, "new")
+        ok(settings.build_notice_pending ~= nil,
+            "update notice: a stale dialog cannot acknowledge a newer update")
+        Notice.acknowledge(settings, "newer")
+        ok(not settings.build_notice_pending and not Notice.observe(settings, "newer"),
+            "update notice: closing the current notice suppresses repeats")
+        ok(not Notice.observe(settings, nil) and settings.build_fingerprint == "newer",
+            "update notice: failed fingerprints do not change the baseline")
+    end
+end
+
+do
+    local Notice = require("kt_update_notice")
+    ok(type(Notice.notes_for_transition) == "function",
+        "update notice: exact transition notes are available")
+    if type(Notice.notes_for_transition) == "function" then
+        local cache = { channel = "commits", repo = "owner/repo", items = {
+            { sha = "ddddddd", message = "Future" },
+            { sha = "ccccccc", message = "Installed update", author = "A", date = "2026-12-02" },
+            { sha = "bbbbbbb", message = "Earlier update" },
+            { sha = "aaaaaaa", message = "Previous version" },
+        } }
+        local before = { channel = "commits", commit = "aaaaaaa" }
+        local after = { channel = "commits", commit = "ccccccc" }
+        local text = Notice.notes_for_transition(cache, before, after, "owner/repo")
+        ok(type(text) == "string" and text:find("Installed update", 1, true)
+            and text:find("Earlier update", 1, true)
+            and not text:find("Future", 1, true)
+            and not text:find("Previous version", 1, true),
+            "update notice: exact interval excludes future and previous commits")
+        ok(Notice.notes_for_transition(cache, before, after, "other/repo") == nil
+            and Notice.notes_for_transition(cache, { channel = "commits", commit = "eeeeeee" },
+                after, "owner/repo") == nil,
+            "update notice: wrong repository or missing anchor cannot claim an exact interval")
+        ok(Notice.notes_for_transition({ channel = "stable", repo = "owner/repo",
+                version = "1.2.0", body = "Stable notes" },
+            { channel = "stable", version = "1.1.0" },
+            { channel = "stable", version = "1.2.0" }, "owner/repo") == "v1.2.0\n\nStable notes",
+            "update notice: stable notes identify the matching release and repository")
+    end
+end
+
+do
+    local App = require("kt_app")
+    local Identity = require("kt_build_identity")
+    local Store = require("kt_storage")
+    local Modals = require("ktui/modals")
+    ok(type(App._start_build_notice) == "function",
+        "update notice: startup checks the installed package")
+    if type(App._start_build_notice) == "function" then
+        local old_fingerprint, old_next = Identity.fingerprint, UIManager.nextTick
+        local old_after = UIManager.tickAfterNext
+        local old_save, old_show = Store.save_settings, Modals.show_update_notice
+        local queue, current, shown, closed, displayed, after_paint = {}, "first", 0, nil, nil, false
+        Identity.fingerprint = function() return current end
+        UIManager.nextTick = function(self, fn) queue[#queue + 1] = fn end
+        UIManager.tickAfterNext = function(self, fn) after_paint = true self:nextTick(fn) end
+        Store.save_settings = function() return true end
+        Modals.show_update_notice = function(text, on_close, on_history)
+            shown = shown + 1
+            closed = on_close
+            displayed = text
+            return {}
+        end
+        local app = setmetatable({ _opened = true, state = { settings = {} } }, { __index = App })
+        function app:_schedule_update_check() end
+        app:_start_build_notice()
+        ok(after_paint, "update notice: package scanning starts after the first repaint")
+        while #queue > 0 do table.remove(queue, 1)() end
+        ok(shown == 0 and app.state.settings.build_fingerprint == "first",
+            "update notice: startup establishes the first baseline silently")
+        current = "second"
+        app:_start_build_notice()
+        while #queue > 0 do table.remove(queue, 1)() end
+        ok(shown == 1 and app.state.settings.build_notice_pending ~= nil,
+            "update notice: replacing the package opens one dialog")
+        ok(type(displayed) == "string"
+            and displayed:find(require("gettext")("Update installed"), 1, true)
+            and displayed:find(require("gettext")("The exact changes for this update are unavailable."), 1, true),
+            "update notice: unidentified external installs explain the missing exact changes")
+        app._opened = false
+        if closed then closed() end
+        ok(app.state.settings.build_notice_pending ~= nil,
+            "update notice: closing the app without reading retains the pending notice")
+        local old_closed = closed
+        app._opened = true
+        app:_start_build_notice()
+        while #queue > 0 do table.remove(queue, 1)() end
+        if old_closed then old_closed() end
+        ok(app.state.settings.build_notice_pending ~= nil and app._build_notice_dialog ~= nil,
+            "update notice: a stale dialog cannot acknowledge the reopened notice")
+        if closed then closed() end
+        ok(shown == 2 and app.state.settings.build_notice_pending == nil,
+            "update notice: closing the dialog acknowledges it")
+        app:_start_build_notice()
+        while #queue > 0 do table.remove(queue, 1)() end
+        ok(shown == 2, "update notice: an acknowledged version does not reopen")
+        Identity.fingerprint, UIManager.nextTick = old_fingerprint, old_next
+        UIManager.tickAfterNext = old_after
+        Store.save_settings, Modals.show_update_notice = old_save, old_show
+    end
+end
+
+do
+    local Notice = require("kt_update_notice")
+    local external = {
+        build_fingerprint = "old",
+        installed_build = { channel = "commits", version = "1.0", commit = "aaaaaaa" },
+    }
+    Notice.observe(external, "externally-replaced")
+    ok(external.installed_build and external.installed_build.channel == "unknown",
+        "update notice: an external install cannot retain an old commit identity")
+    local internal = {
+        build_fingerprint = "old",
+        installed_build = { channel = "commits", version = "1.0", commit = "bbbbbbb" },
+        build_expected_install = {
+            from_identity = "old", to_identity = "new",
+            after = { channel = "commits", version = "1.0", commit = "bbbbbbb" },
+            notes = "Verified transition",
+        },
+    }
+    Notice.observe(internal, "new")
+    ok(internal.build_notice_pending and internal.build_notice_pending.notes == "Verified transition"
+        and internal.installed_build.commit == "bbbbbbb" and not internal.build_expected_install,
+        "update notice: a fingerprint-bound internal update retains verified notes and identity")
+    local mismatch = {
+        build_fingerprint = "old",
+        build_expected_install = { from_identity = "old", to_identity = "new",
+            after = { channel = "commits", version = "1.0", commit = "bbbbbbb" },
+            notes = "Wrong package" },
+    }
+    Notice.observe(mismatch, "another")
+    ok(mismatch.installed_build and mismatch.installed_build.channel == "unknown"
+        and not mismatch.build_notice_pending.notes and not mismatch.build_expected_install,
+        "update notice: an externally replaced package cannot inherit an install's notes")
+    local same_files = {
+        build_fingerprint = "same",
+        build_expected_install = {
+            from_identity = "same", to_identity = "same",
+            before = { channel = "commits", version = "1", commit = "aaaaaaa" },
+            after = { channel = "commits", version = "1", commit = "bbbbbbb" },
+            notes = "Documentation update",
+        },
+    }
+    Notice.observe(same_files, "same")
+    ok(same_files.build_notice_pending and same_files.build_notice_pending.notes == "Documentation update",
+        "update notice: an internally installed new commit is noticed even when package content is identical")
+    local colliding_shas = {
+        build_fingerprint = "same",
+        build_expected_install = {
+            from_identity = "same", to_identity = "same",
+            before = { channel = "commits", version = "1", commit = "abcdef0",
+                full_commit = "abcdef0" .. string.rep("a", 33) },
+            after = { channel = "commits", version = "1", commit = "abcdef0",
+                full_commit = "abcdef0" .. string.rep("b", 33) },
+        },
+    }
+    Notice.observe(colliding_shas, "same")
+    ok(colliding_shas.build_notice_pending ~= nil,
+        "update notice: different full SHAs are not hidden by identical short prefixes")
+    local Update = require("kt_update")
+    local unknown = { channel = "unknown", version = "0.1.1" }
+    ok(not Update.should_prompt({ channel = "commits", commit = "aaaaaaa" }, unknown, {})
+        and Update.is_newer({ channel = "commits", commit = "aaaaaaa" }, unknown),
+        "update notice: an unknown install does not trigger a false automatic update prompt")
+end
+
+do
+    local App, Update = require("kt_app"), require("kt_update")
+    local Identity, Notice = require("kt_build_identity"), require("kt_update_notice")
+    local Store, Modals = require("kt_storage"), require("ktui/modals")
+    local old_install, old_fingerprint = Update.install, Identity.fingerprint
+    local old_save, old_status, old_close = Store.save_settings, Modals.status, Modals.close_status
+    local old_force = UIManager.forceRePaint
+    Update.install = function() return true, "commits-bbbbbbb" end
+    Identity.fingerprint = function() return "new-package" end
+    Store.save_settings = function() return true end
+    Modals.status, Modals.close_status, UIManager.forceRePaint = function() end, function() end, function() end
+    local app = setmetatable({ _opened = true, _build_notice_token = 1,
+        _build_notice_scanning = true, state = { settings = {
+        update_repo = "different/repo", build_fingerprint = "old-package",
+        installed_build = { channel = "commits", version = "1.0", commit = "aaaaaaa" },
+        update_notes_cache = { channel = "commits", repo = "owner/repo", items = {
+            { sha = "bbbbbbb", message = "New feature" },
+            { sha = "aaaaaaa", message = "Old version" },
+        } },
+    } } }, { __index = App })
+    function app:_confirm_install() end
+    app:_install_update({ channel = "commits", commit = "bbbbbbb", repo = "owner/repo" })
+    ok(app._build_notice_token == 2 and not app._build_notice_scanning,
+        "update notice: installation invalidates a scan of the previous package")
+    local marker = app.state.settings.build_expected_install
+    ok(type(marker) == "table" and marker.from_identity == "old-package"
+        and marker.to_identity == "new-package" and marker.repo == "owner/repo" and marker.notes
+        and marker.notes:find("New feature", 1, true),
+        "update notice: installed fingerprint and notes bind to the candidate's source repository")
+    Notice.observe(app.state.settings, "new-package")
+    ok(app.state.settings.build_notice_pending and app.state.settings.build_notice_pending.notes,
+        "update notice: bound notes survive the next startup")
+    local old_show = UIManager.show
+    UIManager.show = function() end
+    Update.install = function() return false, "download failed" end
+    local failed = setmetatable({ _opened = true, _build_notice_scanning = true,
+        state = { settings = { build_fingerprint = "old-package",
+            installed_build = { channel = "commits", version = "1.0", commit = "aaaaaaa" } } },
+    }, { __index = App })
+    local restarted = 0
+    function failed:_start_build_notice() restarted = restarted + 1 end
+    function failed:refresh() end
+    failed:_install_update({ channel = "commits", commit = "bbbbbbb", repo = "owner/repo" })
+    ok(failed.state.settings.installed_build.commit == "aaaaaaa"
+        and not failed.state.settings.build_expected_install and restarted == 1,
+        "update notice: a failed install preserves the old build and resumes interrupted scanning")
+    UIManager.show = old_show
+    Update.install, Identity.fingerprint = old_install, old_fingerprint
+    Store.save_settings, Modals.status, Modals.close_status = old_save, old_status, old_close
+    UIManager.forceRePaint = old_force
+end
+
+do
+    local App, Update = require("kt_app"), require("kt_update")
+    local Store, Modals = require("kt_storage"), require("ktui/modals")
+    ok(type(App._present_build_notice) == "function",
+        "update notice: verified transitions can retrieve missing notes in the background")
+    if type(App._present_build_notice) == "function" then
+        local old_notes, old_show, old_save = Update.notes_bg, Modals.show_update_notice, Store.save_settings
+        local callback, shown
+        Update.notes_bg = function(opts, installed, cb) callback = cb return true end
+        Modals.show_update_notice = function(text) shown = text return {} end
+        Store.save_settings = function() return true end
+        local app = setmetatable({ _opened = true, _build_notice_token = 9,
+            state = { settings = { build_notice_pending = {
+                from_identity = "old", to_identity = "new", repo = "owner/repo",
+                before = { channel = "commits", commit = "aaaaaaa" },
+                after = { channel = "commits", commit = "bbbbbbb" },
+            } } } }, { __index = App })
+        function app:_schedule_update_check() end
+        app:_present_build_notice("new", 9)
+        ok(callback ~= nil and shown == nil,
+            "update notice: missing verified notes are fetched without displaying stale content")
+        if callback then callback(true, { channel = "commits", items = {
+            { sha = "bbbbbbb", message = "Verified change" },
+            { sha = "aaaaaaa", message = "Previous" },
+        } }) end
+        ok(type(shown) == "string" and shown:find("Verified change", 1, true),
+            "update notice: the dialog shows fetched changes between verified endpoints")
+        local function pending_app()
+            return setmetatable({ _opened = true, _build_notice_token = 4,
+                state = { settings = { build_notice_pending = {
+                    from_identity = "old", to_identity = "new", repo = "owner/repo",
+                    before = { channel = "commits", commit = "aaaaaaa" },
+                    after = { channel = "commits", commit = "bbbbbbb" },
+                } } } }, { __index = App })
+        end
+        local offline = pending_app()
+        shown, callback = nil, nil
+        offline:_present_build_notice("new", 4)
+        if callback then callback(false, "offline") end
+        ok(type(shown) == "string"
+            and shown:find(require("gettext")("The exact changes for this update are unavailable."), 1, true)
+            and offline.state.settings.build_notice_pending ~= nil,
+            "update notice: offline failure shows the uncertainty without discarding the notice")
+        local stale = pending_app()
+        shown, callback = nil, nil
+        stale:_present_build_notice("new", 4)
+        stale._build_notice_token = 5
+        if callback then callback(true, { channel = "commits", items = {
+            { sha = "bbbbbbb", message = "Stale" }, { sha = "aaaaaaa", message = "Old" },
+        } }) end
+        ok(shown == nil and not stale.state.settings.build_notice_pending.notes,
+            "update notice: a stale background response cannot open or overwrite a notice")
+        Update.notes_bg, Modals.show_update_notice, Store.save_settings = old_notes, old_show, old_save
+    end
+end
+
+do
+    local Modals = require("ktui/modals")
+    local old_show, old_close, old_next = UIManager.show, UIManager.close, UIManager.nextTick
+    local old_child = G_reader_settings.child
+    local shown, closed, history = nil, 0, 0
+    G_reader_settings.child = function(self) return self end
+    UIManager.show = function(self, widget) shown = widget end
+    UIManager.close = function() end
+    UIManager.nextTick = function(self, fn) fn() end
+    local valid, dialog = pcall(Modals.show_update_notice, "Release notes",
+        function() closed = closed + 1 end, function() history = history + 1 end)
+    ok(valid and dialog == shown and shown.text == "Release notes",
+        "update notice: a real scrollable KOReader TextViewer is displayed (" .. tostring(dialog) .. ")")
+    if valid then
+        ok(dialog.buttons_table[1][1].text == require("gettext")("Recent history"),
+            "update notice: the history button identifies its destination")
+        dialog.buttons_table[1][1].callback()
+        ok(closed == 1 and history == 1,
+            "update notice: the history button closes the dialog and opens the history")
+    end
+    UIManager.show, UIManager.close, UIManager.nextTick = old_show, old_close, old_next
+    G_reader_settings.child = old_child
+end
+
+do
+    local App = require("kt_app")
+    local old_close, old_next = UIManager.close, UIManager.nextTick
+    UIManager.close = function() error("close failed") end
+    UIManager.nextTick = function() end
+    local app = setmetatable({ _opened = true, _build_notice_dialog = {},
+        state = { settings = {} } }, { __index = App })
+    function app:_cancel_generation() end
+    local ok_close = pcall(function() app:close() end)
+    ok(ok_close and not app._opened,
+        "update notice: a dialog close failure cannot abort application shutdown")
+    UIManager.close, UIManager.nextTick = old_close, old_next
+end
+
+do
+    local App, Store = require("kt_app"), require("kt_storage")
+    local Constants, Modals = require("kt_constants"), require("ktui/modals")
+    local JSON, lfs = require("json"), require("libs/libkoreader-lfs")
+    local old_dir, old_save = Constants.PLUGIN_DIR, Store.save_settings
+    local old_next, old_show = UIManager.nextTick, Modals.show_update_notice
+    local root = os.tmpname()
+    os.remove(root)
+    assert(lfs.mkdir(root))
+    local function write_source(text)
+        local file = assert(io.open(root .. "/main.lua", "wb"))
+        file:write(text)
+        file:close()
+    end
+    local serialized, queue, displayed, close_callback = nil, {}, nil, nil
+    Constants.PLUGIN_DIR = root
+    Store.save_settings = function(settings) serialized = JSON.encode(settings) return true end
+    UIManager.nextTick = function(self, fn) queue[#queue + 1] = fn end
+    Modals.show_update_notice = function(text, on_close)
+        displayed, close_callback = text, on_close
+        return {}
+    end
+    local function open_with(settings)
+        local app = setmetatable({ _opened = true, state = { settings = settings } }, { __index = App })
+        function app:_schedule_update_check() end
+        app:_start_build_notice()
+        while #queue > 0 do table.remove(queue, 1)() end
+        return app
+    end
+    write_source("first package")
+    open_with({})
+    local first_serialized = serialized
+    write_source("manually replaced package")
+    open_with(JSON.decode(first_serialized))
+    ok(type(displayed) == "string"
+        and displayed:find(require("gettext")("The exact changes for this update are unavailable."), 1, true)
+        and JSON.decode(serialized).build_notice_pending ~= nil,
+        "update notice: real file replacement survives settings serialization and opens a dialog")
+    if close_callback then close_callback() end
+    displayed = nil
+    open_with(JSON.decode(serialized))
+    ok(displayed == nil,
+        "update notice: acknowledgement remains effective after serializing and reopening")
+    Constants.PLUGIN_DIR, Store.save_settings = old_dir, old_save
+    UIManager.nextTick, Modals.show_update_notice = old_next, old_show
+    os.remove(root .. "/main.lua")
+    lfs.rmdir(root)
+end
+
+do
+    local App, Update = require("kt_app"), require("kt_update")
+    local Store, Modals = require("kt_storage"), require("ktui/modals")
+    local old_check, old_save, old_prompt = Update.check_bg, Store.save_settings, Modals.update_prompt
+    local callback, prompts = nil, 0
+    Update.check_bg = function(opts, cb) callback = cb return true end
+    Store.save_settings = function() return true end
+    Modals.update_prompt = function() prompts = prompts + 1 end
+    local settings = { update_channel = "commits", update_auto_check = true,
+        build_fingerprint = "unknown-package",
+        installed_build = { channel = "unknown", version = "0.1.1" } }
+    local app = setmetatable({ _opened = true, state = { settings = settings } }, { __index = App })
+    app:_auto_check_updates()
+    if callback then callback(true, { channel = "commits", commit = "aaaaaaa" }) end
+    ok(prompts == 0, "update notice: first remote check establishes an unknown-build baseline")
+    settings.update_checked_by_channel = {}
+    app:_auto_check_updates()
+    if callback then callback(true, { channel = "commits", commit = "bbbbbbb" }) end
+    ok(prompts == 1,
+        "update notice: later remote commits still trigger automatic alerts for unknown builds")
+    Update.check_bg, Store.save_settings, Modals.update_prompt = old_check, old_save, old_prompt
+end
+
+do
+    local App, GT = require("kt_app"), require("gettext")
+    local app = fake_app({ settings = {
+        update_channel = "commits", update_repo = "owner/repo", build_fingerprint = "unknown",
+        installed_build = { channel = "unknown", version = "0.1.1" },
+        update_last_entry = { channel = "commits", commit = "aaaaaaa", tag = "commits:aaaaaaa" },
+        unknown_build_observations = { commits = {
+            repo = "owner/repo", fingerprint = "unknown",
+            entry = { channel = "commits", commit = "aaaaaaa" },
+        } },
+    } })
+    setmetatable(app, { __index = App })
+    local old_row, value = Widgets.row, nil
+    Widgets.row = function(view, bb, opts)
+        if opts.title == GT("What's new") then value = opts.value end
+        return old_row(view, bb, opts)
+    end
+    local view = { app = app, hitboxes = {} }
+    Pages.settings_updates(view, new_bb(), 0, 0, VW, VH, 0)
+    ok(value ~= GT("Update available"),
+        "update notice: an unknown installed build does not falsely advertise its baseline")
+    app.state.settings.update_last_entry = { channel = "commits", commit = "bbbbbbb", tag = "commits:bbbbbbb" }
+    Pages.settings_updates(view, new_bb(), 0, 0, VW, VH, 0)
+    ok(value == GT("Update available"),
+        "update notice: a newer observed remote commit remains visible for an unknown build")
+    Widgets.row = old_row
+end
+
+do
+    local Store, lfs = require("kt_storage"), require("libs/libkoreader-lfs")
+    local root = os.tmpname()
+    os.remove(root)
+    assert(lfs.mkdir(root))
+    local previous_read = G_reader_settings.readSetting
+    G_reader_settings.readSetting = function(self, key, default)
+        if key == "kotavern_data_root" then return root end
+        return previous_read(self, key, default)
+    end
+    local data = Store.ensure_data_dirs()
+    local written = Store.save_settings({ build_fingerprint = "identity",
+        build_notice_pending = { from_identity = "before", to_identity = "identity" } })
+    local loaded = Store.load_settings()
+    ok(written and data == root .. "/kotavern" and loaded
+        and loaded.build_fingerprint == "identity" and loaded.build_notice_pending
+        and loaded.build_notice_pending.from_identity == "before",
+        "update notice: actual settings persist the identity and notice in a custom data root")
+    G_reader_settings.readSetting = previous_read
+    os.remove(data .. "/settings.json")
+    lfs.rmdir(data .. "/chats")
+    lfs.rmdir(data .. "/characters")
+    lfs.rmdir(data)
+    lfs.rmdir(root)
 end
 
 print(string.format("\n%d checks, %d failures", checks, fails))

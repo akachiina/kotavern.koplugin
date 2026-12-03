@@ -3,9 +3,8 @@
 -- rollback), adapted: curl transport (no LuaSec on device), no daemon.
 --
 -- Channels: "stable" (latest non-prerelease, asset kotavern.koplugin-<ver>.zip
--- with sha256 digest) and "commits" (zipball of the default branch -
--- https://github.com/{repo}/archive/refs/heads/main.zip - public, no token;
--- SHA from the commits API). No GitHub token is used anywhere.
+-- with sha256 digest) and "commits" (public zipball pinned to the full SHA
+-- returned by the commits API). No GitHub token is used anywhere.
 -- Pure selection helpers are exposed for the headless harness.
 
 local JSON = require("json")
@@ -497,9 +496,18 @@ local function repo_api(repo)
     return "https://api.github.com/repos/" .. tostring(repo or "")
 end
 
-local function zipball_url(repo)
+local function zipball_url(repo, sha)
     return "https://github.com/" .. tostring(repo or "")
-        .. "/archive/refs/heads/" .. Update.BRANCH .. ".zip"
+        .. "/archive/" .. sha .. ".zip"
+end
+
+local function latest_full_commit(commits)
+    local first = type(commits) == "table" and commits[1] or nil
+    local sha = type(first) == "table" and first.sha or nil
+    if type(sha) ~= "string" or #sha ~= 40 or not sha:match("^[%x]+$") then
+        return nil
+    end
+    return sha:lower()
 end
 
 -- Check for updates. opts = { repo, channel ("stable"|"commits") }.
@@ -526,6 +534,7 @@ function Update.check(opts)
             return false, "No stable KOTavern release found."
         end
         entry.channel = "stable"
+        entry.repo = repo
         entry.download_url = entry.asset.browser_download_url
         entry.digest = entry.asset.digest
         entry.asset_name = entry.asset.name
@@ -533,11 +542,12 @@ function Update.check(opts)
     end
     local commits, err = api_get(repo_api(repo) .. "/commits?per_page=1&sha=" .. Update.BRANCH)
     if not commits then return false, err end
-    local commit = Update.pick_latest_commit(commits)
-    if not commit then
+    local sha = latest_full_commit(commits)
+    if not sha then
         return false, "Could not read the latest commit."
     end
-    local url = zipball_url(repo)
+    local commit = sha:sub(1, 7)
+    local url = zipball_url(repo, sha)
     if not Update.trusted_url(url) then
         return false, "Untrusted download URL."
     end
@@ -546,6 +556,8 @@ function Update.check(opts)
         version = nil,
         tag = nil,
         commit = commit,
+        full_commit = sha,
+        repo = repo,
         asset_name = "repo snapshot " .. commit,
         download_url = url,
         digest = nil, -- no digest for zipballs: layout check only
@@ -680,6 +692,7 @@ function Update.check_bg(opts, callback, deps)
                 return
             end
             entry.channel = "stable"
+            entry.repo = repo
             entry.download_url = entry.asset.browser_download_url
             entry.digest = entry.asset.digest
             entry.asset_name = entry.asset.name
@@ -690,18 +703,21 @@ function Update.check_bg(opts, callback, deps)
             callback(false, "Could not read the latest commit.")
             return
         end
-        local commit = Update.pick_latest_commit(payload)
-        if not commit then
+        local sha = latest_full_commit(payload)
+        if not sha then
             callback(false, "Could not read the latest commit.")
             return
         end
+        local commit = sha:sub(1, 7)
         callback(true, {
             channel = "commits",
             version = nil,
             tag = nil,
             commit = commit,
+            full_commit = sha,
+            repo = repo,
             asset_name = "repo snapshot " .. commit,
-            download_url = zipball_url(repo),
+            download_url = zipball_url(repo, sha),
             digest = nil,
         })
     end)
@@ -709,9 +725,12 @@ end
 
 -- Should the automatic check open the update prompt for this entry?
 -- Returns true + "ok", or false + the reason it stays quiet
--- ("up_to_date" / "skipped").
+-- ("up_to_date" / "skipped" / "unknown_build").
 function Update.should_prompt(entry, installed, settings)
     settings = settings or {}
+    if type(installed) == "table" and installed.channel == "unknown" then
+        return false, "unknown_build"
+    end
     if not Update.is_newer(entry, installed) then
         return false, "up_to_date"
     end
@@ -727,6 +746,12 @@ end
 function Update.is_newer(entry, installed)
     installed = installed or {}
     if not entry or type(entry) ~= "table" then return false end
+    if installed.channel == "unknown" then
+        if entry.channel == "commits" then
+            return type(entry.commit) == "string" and entry.commit ~= ""
+        end
+        return type(entry.version) == "string" and entry.version ~= ""
+    end
     if entry.channel == "commits" then
         if type(entry.commit) ~= "string" or entry.commit == "" then return false end
         if installed.channel == "commits" and installed.commit then
@@ -912,6 +937,9 @@ function Update.about_title(build)
     build = build or {}
     local _ = require("gettext")
     local v = tostring(build.version or Constants.VERSION)
+    if build.channel == "unknown" then
+        return _("KOTavern v") .. v .. " (?)"
+    end
     if build.channel == "commits" and build.commit then
         return _("KOTavern v") .. v .. " (" .. tostring(build.commit) .. ")"
     end
