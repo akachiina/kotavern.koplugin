@@ -1963,6 +1963,9 @@ msgstr "Libellés de texte"
 msgid "The book look goes back to the default preset. Labels are kept."
 msgstr "Le style du livre revient au préréglage par défaut. Les libellés sont conservés."
 
+msgid "The exact changes for this update are unavailable."
+msgstr "Les modifications exactes de cette mise à jour ne sont pas disponibles."
+
 msgid "Theme"
 msgstr "Thème"
 

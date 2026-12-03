@@ -1963,6 +1963,9 @@ msgstr "テキストラベル"
 msgid "The book look goes back to the default preset. Labels are kept."
 msgstr "ブックの外観をデフォルトのプリセットに戻します。ラベルは保持されます。"
 
+msgid "The exact changes for this update are unavailable."
+msgstr "この更新の正確な変更内容は取得できません。"
+
 msgid "Theme"
 msgstr "テーマ"
 

@@ -918,6 +918,7 @@ function App:show()
     -- The automatic update check runs AFTER the first paint (it is a
     -- background network call; it must never delay the screen).
     self._opened = true
+    self:_start_build_notice()
     self:_schedule_update_check()
 end
 
@@ -949,6 +950,12 @@ function App:close()
     -- A background update check must never open a dialog on a closed app:
     -- invalidate the pending callback and stop the poll.
     self._opened = false
+    self._build_notice_token = (self._build_notice_token or 0) + 1
+    self._build_notice_scanning = false
+    if self._build_notice_dialog then
+        close_step("update notice", function() UIManager:close(self._build_notice_dialog) end)
+        self._build_notice_dialog = nil
+    end
     self._update_check_token = (self._update_check_token or 0) + 1
     self._update_check_busy = false
     self._notes_token = (self._notes_token or 0) + 1
@@ -6645,6 +6652,105 @@ App.UPDATE_CHECK_INTERVAL = 24 * 3600
 -- "Remind me later": how long the prompt stays quiet.
 App.UPDATE_SNOOZE = 24 * 3600
 
+-- Hash in small chunks after the first paint so package detection never waits
+-- for network or stalls a single UI tick on large bundled fonts.
+function App:_start_build_notice()
+    local Identity = require("kt_build_identity")
+    local Notice = require("kt_update_notice")
+    self._build_notice_token = (self._build_notice_token or 0) + 1
+    local token = self._build_notice_token
+    self._build_notice_scanning = true
+    local worker = coroutine.create(function()
+        return Identity.fingerprint(Constants.PLUGIN_DIR, coroutine.yield, Storage.data_dir())
+    end)
+    local step
+    step = function()
+        if not self._opened or token ~= self._build_notice_token then return end
+        local ok, identity = coroutine.resume(worker)
+        if not ok then
+            self._build_notice_scanning = false
+            self:_schedule_update_check()
+            return
+        end
+        if coroutine.status(worker) ~= "dead" then
+            UIManager:nextTick(step)
+            return
+        end
+        self._build_notice_scanning = false
+        if type(identity) ~= "string" or identity == "" then
+            self:_schedule_update_check()
+            return
+        end
+        local s = self.state.settings
+        Notice.observe(s, identity)
+        Storage.save_settings(s)
+        local pending = s.build_notice_pending
+        if type(pending) ~= "table" then
+            self:_schedule_update_check()
+            return
+        end
+        self:_present_build_notice(identity, token)
+    end
+    UIManager:tickAfterNext(step)
+end
+
+function App:_present_build_notice(identity, token)
+    local Notice = require("kt_update_notice")
+    local Update = require("kt_update")
+    local s = self.state.settings
+    local pending = s.build_notice_pending
+    local function is_current()
+        return self._opened and token == self._build_notice_token
+            and s.build_notice_pending == pending and pending.to_identity == identity
+    end
+    local function show()
+        if not is_current() then return end
+        self._build_notice_scanning = false
+        local text = _("Update installed") .. "\n\n"
+            .. (pending.notes or _("The exact changes for this update are unavailable."))
+        local Modals = require("ktui/modals")
+        self._build_notice_dialog = Modals.show_update_notice(text, function()
+            if not self._opened or token ~= self._build_notice_token then return end
+            self._build_notice_dialog = nil
+            if Notice.acknowledge(s, identity) then Storage.save_settings(s) end
+            self:_schedule_update_check()
+        end, function()
+            if self._opened and token == self._build_notice_token then self:show_release_notes() end
+        end)
+    end
+    if pending.notes or type(pending.before) ~= "table" or type(pending.after) ~= "table"
+        or type(pending.repo) ~= "string" or pending.repo == ""
+        or pending.before.channel ~= pending.after.channel
+        or (pending.after.channel ~= "stable" and pending.after.channel ~= "commits") then
+        show()
+        return
+    end
+    self._build_notice_scanning = true
+    local attempt
+    attempt = function()
+        if not is_current() then return end
+        local started, err = Update.notes_bg({ repo = pending.repo, channel = pending.after.channel },
+            pending.before, function(ok, notes)
+                if not is_current() then return end
+                if ok and type(notes) == "table" then
+                    notes.repo = pending.repo
+                    pending.notes = Notice.notes_for_transition(
+                        notes, pending.before, pending.after, pending.repo)
+                    if pending.notes then Storage.save_settings(s) end
+                end
+                show()
+            end)
+        if not started then
+            if err then
+                show()
+            else
+                UIManager:scheduleIn(0.5, attempt)
+            end
+        end
+    end
+    attempt()
+end
+
 local function record_update_check(settings, channel)
     local checked_at = os.time()
     if type(settings.update_checked_by_channel) ~= "table" then
@@ -6679,6 +6785,7 @@ function App:_auto_check_updates()
     -- The app can be closed while the check is scheduled (the view object
     -- survives the close: the launcher reuses the instance).
     if not self._opened then return end
+    if self._build_notice_scanning or self._build_notice_dialog then return end
     if s.update_auto_check == false then return end
     local now = os.time()
     local channel = Update.normalize_channel(s.update_channel)
@@ -6714,6 +6821,24 @@ function App:_auto_check_updates()
         end
         -- A failed/offline attempt must not suppress the next check for a day.
         if not ok then return end
+        local installed = Update.installed_build(s.installed_build)
+        local comparison = installed
+        if installed.channel == "unknown" then
+            if type(s.unknown_build_observations) ~= "table" then
+                s.unknown_build_observations = {}
+            end
+            local observed = s.unknown_build_observations[channel]
+            if type(observed) == "table" and observed.repo == repo
+                and observed.fingerprint == s.build_fingerprint and type(observed.entry) == "table" then
+                comparison = observed.entry
+            else
+                comparison = nil
+                s.unknown_build_observations[channel] = {
+                    repo = repo, fingerprint = s.build_fingerprint,
+                    entry = { channel = res.channel, version = res.version, commit = res.commit },
+                }
+            end
+        end
         record_update_check(s, channel)
         record_update_entry(s, channel, {
             channel = res.channel,
@@ -6722,14 +6847,14 @@ function App:_auto_check_updates()
             tag = Update.entry_tag(res),
         })
         Storage.save_settings(s)
-        local installed = Update.installed_build(s.installed_build)
-        local prompt = Update.should_prompt(res, installed, s)
+        local prompt = comparison and Update.should_prompt(res, comparison, s)
         if not prompt then return end
         -- The release body came with the check: cache it for "What's new"
         -- (the page then shows the notes of the release that was offered).
         if res.channel == "stable" and type(res.body) == "string" then
             s.update_notes_cache = {
                 channel = "stable",
+                repo = repo,
                 target = "new",
                 title = res.name or res.tag or "",
                 version = res.version,
@@ -6778,11 +6903,19 @@ function App:_install_update(entry, on_done)
     local Update = require("kt_update")
     local _ = require("gettext")
     local s = self.state.settings
+    local previous_build = Update.installed_build(s.installed_build)
+    local previous_identity = s.build_fingerprint
+    local interrupted_scan = self._build_notice_scanning
+    if interrupted_scan then
+        self._build_notice_token = (self._build_notice_token or 0) + 1
+        self._build_notice_scanning = false
+    end
     Modals.status(_("Downloading update…"))
     UIManager:forceRePaint()
     local ok, ver = Update.install(entry)
     Modals.close_status()
     if not ok then
+        if interrupted_scan and self._opened then self:_start_build_notice() end
         s.update_status = tostring(ver)
         UIManager:show(InfoMessage:new{ text = tostring(ver), timeout = 4 })
         self:refresh(true)
@@ -6794,7 +6927,25 @@ function App:_install_update(entry, on_done)
         channel = entry.channel,
         version = entry.version or Constants.VERSION,
         commit = entry.commit,
+        full_commit = entry.full_commit,
     }
+    s.build_expected_install = nil
+    if type(previous_identity) == "string" and previous_identity ~= "" then
+        local identity = require("kt_build_identity").fingerprint(
+            Constants.PLUGIN_DIR, nil, Storage.data_dir())
+        if identity then
+            local repo = type(entry.repo) == "string" and entry.repo or ""
+            s.build_expected_install = {
+                from_identity = previous_identity,
+                to_identity = identity,
+                before = previous_build,
+                after = s.installed_build,
+                repo = repo,
+                notes = require("kt_update_notice").notes_for_transition(
+                    s.update_notes_cache, previous_build, s.installed_build, repo),
+            }
+        end
+    end
     Storage.save_settings(s)
     s.update_status = _("Up to date")
     self:_confirm_install(ver)
@@ -6911,6 +7062,7 @@ function App:check_updates_now()
     if res.channel == "stable" and type(res.body) == "string" then
         s.update_notes_cache = {
             channel = "stable",
+            repo = repo,
             target = "new",
             title = res.name or res.tag or "",
             version = res.version,
@@ -7001,6 +7153,7 @@ function App:refresh_release_notes()
             and current_repo == repo and current_sig == installed_sig
         if matches then
             if ok and type(notes) == "table" then
+                notes.repo = repo
                 notes.fetched_at = os.time()
                 s.update_notes_cache = notes
                 Storage.save_settings(s)

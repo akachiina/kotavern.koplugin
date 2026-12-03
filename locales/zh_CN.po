@@ -1963,6 +1963,9 @@ msgstr "文本标签"
 msgid "The book look goes back to the default preset. Labels are kept."
 msgstr "书籍样式将恢复默认预设，标签将保留。"
 
+msgid "The exact changes for this update are unavailable."
+msgstr "无法获取此更新的确切更改内容。"
+
 msgid "Theme"
 msgstr "主题"
 

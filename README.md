@@ -58,6 +58,15 @@ Check for updates from the kebab menu (**Check for updates**) or from Settings �
 - 🟢 **Stable**: the latest non-prerelease GitHub Release.
 - 🧪 **Commits**: a snapshot of the latest `main` branch.
 
+After the first launch establishes a baseline, KOTavern detects later package
+changes, including manual and plugin-manager installations. The next time you
+open KOTavern, a native KOReader dialog shows the available update notes once.
+For external installations, or when exact notes cannot be verified offline,
+the dialog says so and links to the recent history instead.
+When the installed commit is unknown, the first automatic check records the
+remote baseline; later changes can trigger an alert without guessing whether
+that initial result was newer than the installed package.
+
 
 ## 🤝 Contributing
 

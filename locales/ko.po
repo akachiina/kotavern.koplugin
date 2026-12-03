@@ -1963,6 +1963,9 @@ msgstr "텍스트 라벨"
 msgid "The book look goes back to the default preset. Labels are kept."
 msgstr "책 스타일이 기본 프리셋으로 돌아갑니다. 라벨은 유지됩니다."
 
+msgid "The exact changes for this update are unavailable."
+msgstr "이번 업데이트의 정확한 변경 내용을 확인할 수 없습니다."
+
 msgid "Theme"
 msgstr "테마"
 
