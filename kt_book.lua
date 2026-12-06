@@ -337,6 +337,20 @@ local function stylesheet(theme)
         ".book-title { font-size: 1.6em; font-weight: bold; }",
         ".book-sub { font-size: 1.1em; margin-top: .6em; }",
         ".book-meta { font-size: .9em; margin-top: .4em; }",
+        -- Cover models: the page models own page 1 and break before the chat.
+        ".cover-page { page-break-after: always; }",
+        ".cover-left { text-align: left; }",
+        ".cover-upper .book-title, .cover-upper .book-sub { text-transform: uppercase; letter-spacing: .05em; }",
+        ".cover-title-normal .book-title { font-size: 1.2em; }",
+        ".cover-title-large .book-title { font-size: 1.6em; }",
+        ".cover-title-huge .book-title { font-size: 2.2em; }",
+        ".cover-rule { width: 40%; margin: 1em auto; border: 0; border-top: 1px solid #888; }",
+        ".cover-ornament { font-size: 1.2em; margin: .2em 0 1em; }",
+        ".cover-art { margin: .8em 0; }",
+        ".cover-art-line { border: 1px solid #888; padding: .35em; }",
+        ".cover-art-panel { background: #eee; padding: .6em; }",
+        ".cover-poster .cover-art { margin: 1.2em 0; }",
+        ".cover-dedication { font-style: italic; margin-top: 1.6em; }",
         ".md-h { font-weight: bold; margin: 1em 0 .4em; }",
         ".md-h1 { font-size: 1.25em; }",
         ".md-h2 { font-size: 1.2em; }",
@@ -779,48 +793,96 @@ function Book.build(data)
     out[#out + 1] = "</head>"
     out[#out + 1] = "<body>"
 
-    -- Cover
-    if theme.cover then
+    -- Cover (models: simple | page | poster | minimal; "none" hides it)
+    if theme.cover and theme.cover_model ~= "none" then
+        local model = theme.cover_model or "simple"
+        local page_cover = (model == "page" or model == "poster" or model == "minimal")
         local cover_title = chat_name
         if theme.cover_title == "character" then
             cover_title = data.character_name or chat_name
         elseif theme.cover_title == "both" and data.character_name then
             cover_title = chat_name .. " · " .. data.character_name
+        elseif theme.cover_title == "custom" and theme.cover_title_text ~= "" then
+            cover_title = theme.cover_title_text
         end
-        out[#out + 1] = '<div class="cover">'
+        local classes = { "cover", "cover-" .. model,
+            "cover-title-" .. (theme.cover_title_size or "large") }
+        if page_cover then classes[#classes + 1] = "cover-page" end
+        if theme.cover_align == "left" then classes[#classes + 1] = "cover-left" end
+        if theme.cover_uppercase then classes[#classes + 1] = "cover-upper" end
+        out[#out + 1] = '<div class="' .. table.concat(classes, " ") .. '">'
         out[#out + 1] = '<div class="book-title">' .. esc(cover_title) .. "</div>"
-        -- The cover image(s): the character card and/or the persona avatar.
-        if theme.cover_image ~= "none" then
+        if theme.cover_ornament == "line" then
+            out[#out + 1] = '<hr class="cover-rule"/>'
+        elseif theme.cover_ornament == "ornament" then
+            out[#out + 1] = '<p class="cover-ornament">&#10087;</p>'
+        end
+        -- Subtitle: the speaker names, each one optional (the title source
+        -- is skipped so the same name never appears twice).
+        if theme.cover_subtitle ~= "none" then
+            local subtitle = {}
+            local want_char = (theme.cover_subtitle == "character"
+                or theme.cover_subtitle == "both")
+            local want_persona = (theme.cover_subtitle == "persona"
+                or theme.cover_subtitle == "both")
+            if want_char and data.character_name and theme.cover_title ~= "character" then
+                table.insert(subtitle, esc(data.character_name))
+            end
+            if want_persona and data.persona_name then
+                table.insert(subtitle, esc(data.persona_name))
+            end
+            if #subtitle > 0 then
+                out[#out + 1] = '<div class="book-sub">' .. table.concat(subtitle, " · ") .. "</div>"
+            end
+        end
+        -- The cover art: the user's own image, or the character card and/or
+        -- the persona avatar. Minimal hides the art (title and subtitle only).
+        if model ~= "minimal" and theme.cover_image ~= "none" then
             local cover_imgs = {}
-            if (theme.cover_image == "character" or theme.cover_image == "both") then
-                cover_imgs[#cover_imgs + 1] = data.character_image
+            if theme.cover_image == "custom" then
+                cover_imgs[#cover_imgs + 1] = theme.cover_image_custom
+            else
+                if (theme.cover_image == "character" or theme.cover_image == "both") then
+                    cover_imgs[#cover_imgs + 1] = data.character_image
+                end
+                if (theme.cover_image == "persona" or theme.cover_image == "both") then
+                    cover_imgs[#cover_imgs + 1] = data.persona_image
+                end
             end
-            if (theme.cover_image == "persona" or theme.cover_image == "both") then
-                cover_imgs[#cover_imgs + 1] = data.persona_image
-            end
+            local width = math.max(40, math.min(100, tonumber(theme.cover_art_width) or 70))
+            local frame = theme.cover_art_frame or "none"
+            local emitted = false
             for _ci, im in ipairs(cover_imgs) do
                 local src = rel_img_src(im)
                 if src then
+                    if not emitted then
+                        out[#out + 1] = '<div class="cover-art cover-art-' .. frame .. '">'
+                        emitted = true
+                    end
                     out[#out + 1] = '<img class="cover-img" src="' .. esc(src)
-                        .. '" width="220">'
+                        .. '" width="' .. tostring(width) .. '%">'
                 end
             end
+            if emitted then out[#out + 1] = "</div>" end
         end
-        local subtitle = {}
-        if data.character_name and theme.cover_title ~= "character" then
-            table.insert(subtitle, esc(data.character_name))
+        if theme.cover_dedication ~= "" then
+            out[#out + 1] = '<p class="cover-dedication">'
+                .. esc(theme.cover_dedication) .. "</p>"
         end
-        if data.persona_name then table.insert(subtitle, esc(data.persona_name)) end
-        if #subtitle > 0 then
-            out[#out + 1] = '<div class="book-sub">' .. table.concat(subtitle, " · ") .. "</div>"
+        if model ~= "minimal" then
+            local meta = {}
+            if theme.cover_date and data.created_at then
+                table.insert(meta, esc(os.date("%Y-%m-%d", tonumber(data.created_at) or os.time())))
+            end
+            if theme.cover_count then
+                table.insert(meta, _("Messages") .. ": " .. tostring(#messages))
+            end
+            if #meta > 0 then
+                out[#out + 1] = '<div class="book-meta">'
+                    .. table.concat(meta, " · ") .. "</div>"
+            end
         end
-        local meta = {}
-        if theme.cover_date and data.created_at then
-            table.insert(meta, esc(os.date("%Y-%m-%d", tonumber(data.created_at) or os.time())))
-        end
-        table.insert(meta, _("Messages") .. ": " .. tostring(#messages))
-        out[#out + 1] = '<div class="book-meta">' .. table.concat(meta, " · ") .. "</div>"
-        if theme.cover_actions then
+        if theme.cover_actions and model ~= "minimal" then
             out[#out + 1] = '<p class="actions"><a href="kt:end">'
                 .. L("go_end", _("Go to the end")) .. "</a></p>"
         end

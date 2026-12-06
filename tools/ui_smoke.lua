@@ -5334,28 +5334,49 @@ do
         function app:choose_setting() end
         function app:set_chat_mode(mode) self._mode = mode end
         local view = { app = app, hitboxes = {}, refresh = function() end }
+        app.view = view
         local bb = new_bb()
         local okp = pcall(function()
             Pages.settings_appearance(view, bb, 0, 0, VW, VH, 0)
         end)
-        return app, view, okp, bb
+        -- The hub now scrolls: hitboxes only exist for the visible rows, so
+        -- the census reads the declared row list (sections included).
+        local captured = nil
+        local real_section = Pages.settings_section
+        Pages.settings_section = function(...)
+            captured = select(8, ...)
+            return 0
+        end
+        pcall(function()
+            Pages.settings_appearance(view, bb, 0, 0, VW, VH, 0)
+        end)
+        Pages.settings_section = real_section
+        return app, view, okp, bb, captured
     end
 
-    -- Without Debug Mode: the Chat mode row is there anyway (6 rows).
-    local app_nd, view_nd, okp_nd = appearance_fixture({
+    local function row_count(rows)
+        local count = 0
+        for ri = 1, #(rows or {}) do
+            if not rows[ri].section then count = count + 1 end
+        end
+        return count
+    end
+
+    -- Without Debug Mode: the Chat mode row is there anyway (9 rows).
+    local app_nd, view_nd, okp_nd, _bb_nd, captured_nd = appearance_fixture({
         theme = "light", base_font_size = 22, debug_mode = false, chat_mode = "list" })
     ok(okp_nd, "appearance: paints without Debug Mode")
-    ok(#view_nd.hitboxes == 6,
-        "appearance: the Chat mode row shows without Debug Mode (got "
-        .. #view_nd.hitboxes .. " rows)")
+    ok(row_count(captured_nd) == 9,
+        "appearance: the hub shows every scope row without Debug Mode (got "
+        .. row_count(captured_nd) .. " rows)")
 
     -- With Debug Mode: the same rows (Debug no longer owns the mode).
-    local app_d, view_d, okp_d, bb_d = appearance_fixture({
+    local app_d, view_d, okp_d, bb_d, captured_d = appearance_fixture({
         theme = "light", base_font_size = 22, debug_mode = true, chat_mode = "list" })
     ok(okp_d, "appearance: paints with Debug Mode")
-    ok(#view_d.hitboxes == 6,
+    ok(row_count(captured_d) == 9,
         "appearance: Debug Mode does not change the row count (got "
-        .. #view_d.hitboxes .. " rows)")
+        .. row_count(captured_d) .. " rows)")
     dump(bb_d, "appearance_debug_list")
     view_d.hitboxes[3].callback(0, 0)
     local sheet = app_d.state.sheet
@@ -5368,13 +5389,257 @@ do
     end
 
     -- Book mode: the chat theme launcher stays (it configures the List mode).
-    local app_b, view_b, okp_b, bb_b = appearance_fixture({
+    local app_b, view_b, okp_b, bb_b, captured_b = appearance_fixture({
         theme = "light", base_font_size = 22, debug_mode = true, chat_mode = "book" })
     ok(okp_b, "appearance: paints in book mode")
-    ok(#view_b.hitboxes == 6,
-        "appearance: book mode keeps the chat theme launcher (got "
-        .. #view_b.hitboxes .. " rows)")
+    ok(row_count(captured_b) == 9,
+        "appearance: book mode keeps every look row (got "
+        .. row_count(captured_b) .. " rows)")
     dump(bb_b, "appearance_debug_book")
+end
+
+-- The appearance hub is scope-aware and FLAT: the look rows say where the
+-- look comes from, "Adjust" targets the same scope, and picking a look opens
+-- a sheet over the hub - there is no chooser page between them (one submenu
+-- less is the whole point of the redesign).
+do
+    local app_h = fake_app({ page = "settings_appearance",
+        settings = { theme = "light", base_font_size = 22, chat_mode = "book" } })
+    app_h.state.current_chat_path = "/tmp/chat.json"
+    local edited, opened, applied, followed, created = {}, {}, {}, 0, 0
+    function app_h:appearance_summary(kind)
+        return { name = (kind == "book") and "Novel" or "Azure", scope = "global" }
+    end
+    function app_h:appearance_open_editor(kind, scope)
+        edited[#edited + 1] = tostring(kind) .. ":" .. tostring(scope)
+    end
+    function app_h:appearance_apply(kind, id, scope)
+        applied[#applied + 1] = tostring(kind) .. ":" .. tostring(id)
+            .. ":" .. tostring(scope)
+    end
+    function app_h:appearance_follow_default() followed = followed + 1 end
+    function app_h:appearance_new() created = created + 1 end
+    function app_h:refresh() self._refreshed = true end
+    function app_h:navigate(page, extra)
+        self._nav = page
+        self._extra = extra
+    end
+    function app_h:open_book(path) opened[#opened + 1] = path end
+    local view_h = { app = app_h, hitboxes = {}, refresh = function() end }
+    app_h.view = view_h
+    local bb_h = new_bb()
+    local okp_h = pcall(function()
+        Pages.settings_appearance(view_h, bb_h, 0, 0, VW, VH, 0)
+    end)
+    ok(okp_h, "appearance hub: scope rows paint")
+    ok(Pages.appearance_choose == nil,
+        "appearance: the chooser page is gone (the look is a sheet now)")
+    local captured_h = nil
+    local real_section_h = Pages.settings_section
+    Pages.settings_section = function(...)
+        captured_h = select(8, ...)
+        return 0
+    end
+    pcall(function()
+        Pages.settings_appearance(view_h, bb_h, 0, 0, VW, VH, 0)
+    end)
+    Pages.settings_section = real_section_h
+    ok(captured_h ~= nil and #captured_h == 13,
+        "appearance hub: 9 rows + 4 sections (got "
+        .. tostring(captured_h and #captured_h) .. ")")
+    -- Row order: section App, Theme, Font size, Chat mode, section Chat,
+    -- Chat theme, Adjust, section Book, Book look, Adjust, See in book,
+    -- section Other, Dashboard.
+    local chat_row = captured_h and captured_h[6]
+    ok(chat_row ~= nil and chat_row.subtext == "follows the default",
+        "appearance hub: the chat look row says where the look comes from")
+    if chat_row then chat_row.callback(0, 0) end
+    local sheet_h = app_h.state.sheet
+    ok(sheet_h ~= nil and sheet_h.title == "Themes",
+        "appearance hub: the chat look row opens the look sheet over the hub")
+    ok(app_h.state.appearance_scope == "global",
+        "appearance hub: the sheet opens in the row's scope (got "
+        .. tostring(app_h.state.appearance_scope) .. ")")
+    ok(sheet_h ~= nil and sheet_h.actions[1].label == "This chat"
+        and sheet_h.actions[1].enabled == true,
+        "appearance look sheet: the scope switch is the first row")
+    -- Switching the scope re-shows the sheet with the chat-only rows.
+    if sheet_h then sheet_h.actions[1].on_tap() end
+    local sheet_chat = app_h.state.sheet
+    ok(app_h.state.appearance_scope == "chat" and sheet_chat ~= nil
+        and sheet_chat.actions[3].label == "Follow the default",
+        "appearance look sheet: This chat adds the follow-the-default row")
+    -- A ready-made look applies in the sheet's scope and closes the sheet.
+    local ChatTheme_h = require("ktui/chat_theme")
+    local builtin_h = ChatTheme_h.BUILTINS()[1]
+    local applied_row = nil
+    for ai = 1, #(sheet_chat and sheet_chat.actions or {}) do
+        if sheet_chat.actions[ai].label == builtin_h.name then
+            applied_row = sheet_chat.actions[ai]
+        end
+    end
+    if applied_row then applied_row.on_tap() end
+    ok(#applied == 1 and applied[1] == "chat:" .. builtin_h.id .. ":chat",
+        "appearance look sheet: a ready-made look applies in this chat ("
+        .. tostring(applied[1]) .. ")")
+    -- Adjust targets the same scope the row showed.
+    if captured_h and captured_h[7] then captured_h[7].callback(0, 0) end
+    ok(edited[1] == "chat:global",
+        "appearance hub: Adjust targets the row's scope ("
+        .. tostring(edited[1]) .. ")")
+    if captured_h and captured_h[11] then captured_h[11].callback(0, 0) end
+    ok(opened[1] == "/tmp/chat.json",
+        "appearance hub: See in book opens the generated book")
+
+    -- The book look row opens the SAME sheet, for the book looks.
+    if captured_h and captured_h[9] then captured_h[9].callback(0, 0) end
+    local sheet_book = app_h.state.sheet
+    local BookTheme_h = require("kt_book_theme")
+    local book_builtin = BookTheme_h.BUILTINS()[1]
+    local book_row = nil
+    for ai = 1, #(sheet_book and sheet_book.actions or {}) do
+        if sheet_book.actions[ai].label == book_builtin.name then
+            book_row = sheet_book.actions[ai]
+        end
+    end
+    if book_row then book_row.on_tap() end
+    ok(#applied == 2 and applied[2] == "book:" .. book_builtin.id .. ":global",
+        "appearance look sheet: the book row lists book looks ("
+        .. tostring(applied[2]) .. ")")
+
+    -- The sheet's own "New theme…" forks and opens the editor.
+    local sheet_new = app_h.state.sheet
+    if sheet_new and sheet_new.actions[#sheet_new.actions - 1] then
+        sheet_new.actions[#sheet_new.actions - 1].on_tap()
+    end
+    ok(created == 1, "appearance look sheet: New theme forks the look")
+    ok(followed == 0, "appearance look sheet: following the default is explicit")
+end
+
+-- The Essential editors: ~10 knobs each, every picker ends with a per-knob
+-- reset, and "All settings…" hands off to the full editor.
+do
+    local app_e = fake_app({ page = "appearance_chat_edit" })
+    app_e.state.appearance_scope = "global"
+    app_e.state.editing_theme_id = "theme-1"
+    function app_e:edit_chat_theme_key(key, value)
+        self._key, self._value = key, value
+    end
+    function app_e:appearance_reset_key(kind, key)
+        self._reset = tostring(kind) .. ":" .. tostring(key)
+    end
+    function app_e:appearance_apply(kind, id, scope)
+        self._applied = tostring(kind) .. ":" .. tostring(id)
+            .. ":" .. tostring(scope)
+    end
+    function app_e:navigate(page) self._nav = page end
+    local view_e = { app = app_e, hitboxes = {}, refresh = function() end }
+    app_e.view = view_e
+    local bb_e = new_bb()
+    local okp_e = pcall(function()
+        Pages.appearance_chat_edit(view_e, bb_e, 0, 0, VW, VH, 0)
+    end)
+    ok(okp_e, "chat editor: paints")
+    local captured_e = nil
+    local real_section_e = Pages.settings_section
+    Pages.settings_section = function(...)
+        captured_e = select(8, ...)
+        return 0
+    end
+    Pages.appearance_chat_edit(view_e, bb_e, 0, 0, VW, VH, 0)
+    Pages.settings_section = real_section_e
+    local spacing_row = nil
+    local all_row = nil
+    for ri = 1, #(captured_e or {}) do
+        if captured_e[ri].text == "Line spacing" then spacing_row = captured_e[ri] end
+        if captured_e[ri].text == "All settings…" then all_row = captured_e[ri] end
+    end
+    ok(spacing_row ~= nil and all_row ~= nil,
+        "chat editor: Essential rows + the advanced hand-off exist")
+    if spacing_row then
+        spacing_row.callback(0, 0)
+        local sheet = app_e.state.sheet
+        ok(sheet ~= nil and #sheet.actions == 5,
+            "chat editor: a picker lists its values plus the reset (got "
+            .. tostring(sheet and #sheet.actions) .. ")")
+        if sheet then sheet.actions[5].on_tap() end
+        ok(app_e._reset == "chat:line_spacing",
+            "chat editor: the reset writes one knob back to the schema default")
+    end
+    if all_row then
+        all_row.callback(0, 0)
+        ok(app_e._nav == "theme_edit",
+            "chat editor: All settings opens the full editor")
+    end
+    -- The Theme row opens the shared look sheet (no chooser page), and
+    -- applying a look leaves the edit for the hub.
+    local theme_row = nil
+    for ri = 1, #(captured_e or {}) do
+        if captured_e[ri].text == "Theme" then theme_row = captured_e[ri] end
+    end
+    ok(theme_row ~= nil, "chat editor: the Theme row exists")
+    if theme_row then
+        theme_row.callback(0, 0)
+        local look_sheet = app_e.state.sheet
+        ok(look_sheet ~= nil and look_sheet.title == "Themes",
+            "chat editor: Theme opens the look sheet in place")
+        local ChatTheme_e2 = require("ktui/chat_theme")
+        local pick = nil
+        for ai = 1, #(look_sheet and look_sheet.actions or {}) do
+            if look_sheet.actions[ai].label == ChatTheme_e2.BUILTINS()[1].name then
+                pick = look_sheet.actions[ai]
+            end
+        end
+        if pick then pick.on_tap() end
+        ok(tostring(app_e._applied):sub(1, 5) == "chat:"
+            and app_e._nav == "settings_appearance",
+            "chat editor: applying a look returns to the hub ("
+            .. tostring(app_e._applied) .. ")")
+    end
+
+    local BookTheme_e = require("kt_book_theme")
+    local app_be = fake_app({ page = "appearance_book_edit" })
+    app_be.state.appearance_scope = "global"
+    app_be.state.editing_book_theme_id = "book-1"
+    function app_be:book_theme() return BookTheme_e.normalize({}) end
+    function app_be:appearance_apply(kind, id, scope)
+        self._applied = tostring(kind) .. ":" .. tostring(id)
+            .. ":" .. tostring(scope)
+    end
+    function app_be:navigate(page) self._nav = page end
+    function app_be:appearance_open_editor() self._opened = true end
+    local view_be = { app = app_be, hitboxes = {}, refresh = function() end }
+    app_be.view = view_be
+    local bb_be = new_bb()
+    local okp_be = pcall(function()
+        Pages.appearance_book_edit(view_be, bb_be, 0, 0, VW, VH, 0)
+    end)
+    ok(okp_be, "book editor: paints")
+    local captured_be = nil
+    local real_section_be = Pages.settings_section
+    Pages.settings_section = function(...)
+        captured_be = select(8, ...)
+        return 0
+    end
+    Pages.appearance_book_edit(view_be, bb_be, 0, 0, VW, VH, 0)
+    Pages.settings_section = real_section_be
+    local cover_row, cover_page = nil, nil
+    for ri = 1, #(captured_be or {}) do
+        if captured_be[ri].text == "Cover model" then cover_row = captured_be[ri] end
+        if captured_be[ri].text == "Cover…" then cover_page = captured_be[ri] end
+    end
+    ok(cover_row ~= nil, "book editor: the cover model is an Essential knob")
+    ok(cover_page ~= nil, "book editor: the full cover page stays one tap away")
+    local theme_row_be = nil
+    for ri = 1, #(captured_be or {}) do
+        if captured_be[ri].text == "Theme" then theme_row_be = captured_be[ri] end
+    end
+    ok(theme_row_be ~= nil, "book editor: the Theme row exists")
+    if theme_row_be then
+        theme_row_be.callback(0, 0)
+        ok(app_be.state.sheet ~= nil and app_be.state.sheet.title == "Themes",
+            "book editor: Theme opens the look sheet in place")
+    end
 end
 
 -- The experimental book switch lives in the Debug category (Experimental
@@ -9448,12 +9713,29 @@ do
                 Pages.settings_appearance(view_r2, bb_r2, 0, 0, VW, VH, 0)
             end)
             ok(okp_r2, "r2: Appearance paints without the density row")
-            -- Rows: Theme(1) Font size(2) Chat mode(3) Chat themes(4)
-            -- Book appearance(5) Dashboard(6) - and no 7th row: density must
-            -- not have crept back in.
-            ok(#view_r2.hitboxes == 6,
-                "r2: Appearance = 6 tappable rows, no density (got "
-                .. #view_r2.hitboxes .. ")")
+            -- Rows: App (Theme, Font size, Chat mode), Chat (Chat theme,
+            -- Adjust), Book (Book look, Adjust, See in book), Other
+            -- (Dashboard) = 9 tappable rows - and density must not have
+            -- crept back in as a 10th.
+            local captured_r2 = nil
+            local real_section_r2 = Pages.settings_section
+            Pages.settings_section = function(...)
+                captured_r2 = select(8, ...)
+                return 0
+            end
+            pcall(function()
+                Pages.settings_appearance(view_r2, bb_r2, 0, 0, VW, VH, 0)
+            end)
+            Pages.settings_section = real_section_r2
+            local rows_r2, density_r2 = 0, false
+            for ri = 1, #(captured_r2 or {}) do
+                local row = captured_r2[ri]
+                if not row.section then rows_r2 = rows_r2 + 1 end
+                if row.text == "Density" then density_r2 = true end
+            end
+            ok(rows_r2 == 9 and not density_r2,
+                "r2: Appearance = 9 rows, no density (got "
+                .. rows_r2 .. ")")
             local Theme_r2 = require("ktui/theme")
             ok(app_r2b.state.settings.density == "normal"
                 and Theme_r2.get_density() == 1.0,

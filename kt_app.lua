@@ -1124,13 +1124,14 @@ function App:navigate(page, extra)
     -- here?" - the old current_chat_path check never cleared and showed
     -- "Apply to this chat" in settings forever.
     self.state.in_chat_context = (self.state.page == "chat")
-    if page ~= "theme_edit" then
+    if page ~= "theme_edit" and page ~= "appearance_chat_edit" then
         self.state.editing_theme_id = nil
     end
     -- Same for the book look: a stale editing id would pin book_theme() to
     -- the edited theme and send knob changes to the store instead of the
     -- live look (the open book would never rebuild).
-    if page ~= "settings_book_edit" and page ~= "settings_book_labels" then
+    if page ~= "settings_book_edit" and page ~= "settings_book_labels"
+        and page ~= "settings_book_cover" and page ~= "appearance_book_edit" then
         self.state.editing_book_theme_id = nil
     end
     self.state.page = page
@@ -1148,8 +1149,14 @@ function App:go_back()
     local prev = self.state.previous_page or "dashboard"
     self.state.page = prev
     self.state.previous_page = nil
-    self.state.editing_theme_id = nil
-    if prev ~= "settings_book_edit" then
+    -- The editor pages stay targeted when the user comes back from an
+    -- advanced page: dropping the id here would strand the Essential screen
+    -- (and write the next knob to the live look instead of the edited one).
+    if prev ~= "theme_edit" and prev ~= "appearance_chat_edit" then
+        self.state.editing_theme_id = nil
+    end
+    if prev ~= "settings_book_edit" and prev ~= "appearance_book_edit"
+        and prev ~= "settings_book_labels" and prev ~= "settings_book_cover" then
         self.state.editing_book_theme_id = nil
     end
     self:_reset_page_scroll(prev)
@@ -4633,7 +4640,9 @@ function App:chat_look()
     local ChatTheme = require("ktui/chat_theme")
     -- The theme EDIT screen reads the theme it is editing, not the live
     -- look (B6: editing is always a specific theme).
-    if self.state.page == "theme_edit" and self.state.editing_theme_id then
+    if (self.state.page == "theme_edit"
+        or self.state.page == "appearance_chat_edit")
+        and self.state.editing_theme_id then
         local t = self:find_chat_theme(self.state.editing_theme_id)
         if t then return ChatTheme.normalize(t) end
     end
@@ -4648,7 +4657,9 @@ function App:edit_chat_theme_key(key, value)
     -- The old implicit "Current look" promotion path died with the B6
     -- reorganization (all callers pass through the editor now).
     local ChatTheme = require("ktui/chat_theme")
-    if not (self.state.page == "theme_edit" and self.state.editing_theme_id) then
+    if not ((self.state.page == "theme_edit"
+        or self.state.page == "appearance_chat_edit")
+        and self.state.editing_theme_id) then
         return
     end
     local themes = Storage.list_chat_themes()
@@ -7294,6 +7305,44 @@ end
 
 -- Write one knob: into the theme being edited (the editor screen), into
 -- the ACTIVE theme when there is one, else into the live look.
+-- Pick the user's own cover art. The file is COPIED into the plugin data
+-- dir: the theme stores a stable path, not a reference to the user's folder.
+function App:choose_cover_image()
+    local InfoMessage = require("ui/widget/infomessage")
+    local Storage = require("kt_storage")
+    local Util = require("kotaven_util")
+    local _ = require("gettext")
+    local self_ref = self
+    self:choose_file_path(function(file_path)
+        local ext = (file_path:lower():match("%.([^%.]+)$") or "")
+        if ext ~= "png" and ext ~= "jpg" and ext ~= "jpeg" and ext ~= "webp" then
+            UIManager:show(InfoMessage:new{
+                text = _("Please select an image file (.png, .jpg, .webp)."),
+                timeout = 3,
+            })
+            return
+        end
+        local dest = Storage.covers_dir() .. "/" .. Util.uuid() .. "." .. ext
+        local src = io.open(file_path, "rb")
+        if not src then
+            UIManager:show(InfoMessage:new{ text = _("Could not read the image."), timeout = 3 })
+            return
+        end
+        local content = src:read("*a")
+        src:close()
+        local out = io.open(dest, "wb")
+        if not out then
+            UIManager:show(InfoMessage:new{ text = _("Could not save the image."), timeout = 3 })
+            return
+        end
+        out:write(content)
+        out:close()
+        self_ref:set_book_theme_key("cover_image_custom", dest)
+        self_ref:set_book_theme_key("cover_image", "custom")
+        self_ref:refresh(true)
+    end)
+end
+
 function App:set_book_theme_key(key, value)
     local BookTheme = require("kt_book_theme")
     local editing = self.state.editing_book_theme_id
@@ -7301,7 +7350,9 @@ function App:set_book_theme_key(key, value)
     -- (navigate clears it) - a knob changed from the quick dialog over the
     -- open book must land in the LIVE look, or the book never rebuilds.
     if editing and self.state.page ~= "settings_book_edit"
-        and self.state.page ~= "settings_book_labels" then
+        and self.state.page ~= "settings_book_labels"
+        and self.state.page ~= "settings_book_cover"
+        and self.state.page ~= "appearance_book_edit" then
         editing = nil
     end
     if editing then
@@ -7400,6 +7451,265 @@ function App:set_chat_book_theme(theme_id)
         end
     end
     self:refresh_book_theme()
+    self:refresh(true)
+end
+
+-- === Appearance: scope-aware hub (the redesign) ==========================
+-- A look is edited in an explicit scope: "chat" (this conversation) or
+-- "global" (every conversation without an override). Adjusting a chat that
+-- still follows the default forks the effective look into a chat-owned
+-- copy on the first open, so "adjust" never silently changes every chat.
+
+local function appearance_theme_name(self, kind, id)
+    if type(id) ~= "string" or id == "" then return nil end
+    if kind == "book" then
+        local ok, entry = pcall(function() return self:find_book_theme(id) end)
+        return (ok and entry and entry.name) or nil
+    end
+    local ok, _theme, name = pcall(function() return self:find_chat_theme(id) end)
+    return (ok and name) or nil
+end
+
+function App:_chat_scope_look(scope)
+    local ChatTheme = require("ktui/chat_theme")
+    if scope ~= "global" then
+        return ChatTheme.normalize(self:chat_look())
+    end
+    local gid = self.state.settings.bubble_theme_id
+    if type(gid) == "string" and gid ~= "" then
+        local t = self:find_chat_theme(gid)
+        if t then return ChatTheme.normalize(t) end
+    end
+    return ChatTheme.normalize({})
+end
+
+function App:_fork_chat_look(scope)
+    local ChatTheme = require("ktui/chat_theme")
+    local Util = require("kotaven_util")
+    local _ = require("gettext")
+    local look = self:_chat_scope_look(scope)
+    local name = (look.name ~= "" and look.name) or _("My theme")
+    look.name = name .. " " .. _("(copy)")
+    look.format = ChatTheme.DEFAULTS.format
+    look.version = ChatTheme.DEFAULTS.version
+    local themes = Storage.list_chat_themes() or {}
+    local id = Util.uuid()
+    themes[#themes + 1] = { id = id, name = look.name, theme = look }
+    Storage.save_chat_themes(themes)
+    if scope == "chat" then
+        self:set_chat_bubble_theme(id)
+    else
+        self.state.settings.bubble_theme_id = id
+        Storage.save_settings(self.state.settings)
+        self:refresh_bubble_theme()
+        self:refresh(true)
+    end
+    return id
+end
+
+function App:_book_scope_look(scope)
+    local BookTheme = require("kt_book_theme")
+    if scope ~= "global" then
+        return BookTheme.normalize(self:book_theme())
+    end
+    local gid = self.state.settings.book_theme_id
+    if type(gid) == "string" and gid ~= "" then
+        local entry = self:find_book_theme(gid)
+        if entry then return BookTheme.normalize(entry.theme) end
+    end
+    return BookTheme.from_settings(self.state.settings)
+end
+
+function App:_fork_book_look(scope)
+    local BookTheme = require("kt_book_theme")
+    local Util = require("kotaven_util")
+    local _ = require("gettext")
+    local look = self:_book_scope_look(scope)
+    local name = (look.name ~= "" and look.name) or _("My book look")
+    look.name = name .. " " .. _("(copy)")
+    local id = Util.uuid()
+    local themes = Storage.list_book_themes() or {}
+    themes[#themes + 1] = { id = id, name = look.name, theme = look }
+    Storage.save_book_themes(themes)
+    if scope == "chat" then
+        self:set_chat_book_theme(id)
+    else
+        self.state.settings.book_theme_id = id
+        Storage.save_settings(self.state.settings)
+        self:refresh_book_theme()
+        self:refresh(true)
+    end
+    return id
+end
+
+-- What the hub shows: the look in effect and where it came from.
+function App:appearance_summary(kind)
+    local _ = require("gettext")
+    if kind == "book" then
+        local override = self.state.current_chat_book_theme_id
+        local has_chat = type(override) == "string" and override ~= ""
+        local gid = self.state.settings.book_theme_id
+        local id = has_chat and override
+            or ((type(gid) == "string" and gid ~= "") and gid or nil)
+        return {
+            name = appearance_theme_name(self, "book", id) or _("Default look"),
+            scope = has_chat and "chat" or "global",
+        }
+    end
+    local override = self.state.current_chat_bubble_theme_id
+    local has_chat = type(override) == "string" and override ~= ""
+    local id = self:active_bubble_theme_id()
+    return {
+        name = appearance_theme_name(self, "chat", id) or _("Default look"),
+        scope = has_chat and "chat" or "global",
+    }
+end
+
+-- Open the Essential editor in the requested scope. A look that cannot be
+-- edited (builtin or "follow the default") is forked first: the editor always
+-- writes to a user look, never to code.
+function App:appearance_open_editor(kind, scope)
+    local has_chat = self.state.current_chat_path ~= nil
+    scope = scope or (has_chat and "chat" or "global")
+    if scope == "chat" and not has_chat then scope = "global" end
+    if kind == "book" then
+        local id
+        if scope == "chat" then
+            id = self.state.current_chat_book_theme_id
+            if not id or id == "" or tostring(id):sub(1, 8) == "builtin:" then
+                id = self:_fork_book_look("chat")
+            end
+        else
+            id = self.state.settings.book_theme_id
+            if not id or id == "" or tostring(id):sub(1, 8) == "builtin:" then
+                id = self:_fork_book_look("global")
+            end
+        end
+        if not id then return end
+        self:navigate("appearance_book_edit", {
+            editing_book_theme_id = id, appearance_scope = scope,
+        })
+        return
+    end
+    local id
+    if scope == "chat" then
+        id = self.state.current_chat_bubble_theme_id
+        if not id or id == "" or tostring(id):sub(1, 8) == "builtin:" then
+            id = self:_fork_chat_look("chat")
+        end
+    else
+        id = self.state.settings.bubble_theme_id
+        if not id or id == "" or tostring(id):sub(1, 8) == "builtin:" then
+            id = self:_fork_chat_look("global")
+        end
+    end
+    if not id then return end
+    self:navigate("appearance_chat_edit", {
+        editing_theme_id = id, appearance_scope = scope,
+    })
+end
+
+-- Apply a named look in a scope (the chooser rows).
+function App:appearance_apply(kind, id, scope)
+    scope = scope or "chat"
+    if kind == "book" then
+        if scope == "chat" then
+            self:set_chat_book_theme(id)
+        else
+            self:apply_book_theme_id(id)
+        end
+        return true
+    end
+    if scope == "chat" then
+        self:set_chat_bubble_theme(id)
+    else
+        self:save_setting("bubble_theme_id", id)
+        self:refresh_bubble_theme()
+        self:refresh(true)
+    end
+    return true
+end
+
+function App:appearance_follow_default(kind)
+    if kind == "book" then
+        self:set_chat_book_theme("")
+    else
+        self:set_chat_bubble_theme("")
+    end
+end
+
+-- "New theme": fork the current scope look and open it in the editor. The
+-- copy is already bound to the scope, so the next knob change is not lost.
+function App:appearance_new(kind, scope)
+    if kind == "book" then
+        self:_fork_book_look(scope)
+    else
+        self:_fork_chat_look(scope)
+    end
+    self:appearance_open_editor(kind, scope)
+end
+
+-- Reset the edited look to the schema defaults (the whole look; per-knob
+-- resets go through appearance_reset_key). Book labels are content, not
+-- appearance, so they survive.
+function App:appearance_reset(kind)
+    local _ = require("gettext")
+    if kind == "book" then
+        local BookTheme = require("kt_book_theme")
+        local id = self.state.editing_book_theme_id
+        if not id then return false end
+        local themes = Storage.list_book_themes() or {}
+        for ti = 1, #themes do
+            if themes[ti].id == id then
+                local fresh = BookTheme.normalize({})
+                fresh.name = themes[ti].name
+                fresh.labels = BookTheme.normalize(themes[ti].theme).labels
+                fresh.preset = "default"
+                themes[ti].theme = fresh
+                Storage.save_book_themes(themes)
+                if self:active_book_theme_id() == id then
+                    self:apply_book_theme(fresh)
+                end
+                self:refresh(true)
+                return true
+            end
+        end
+        return false
+    end
+    local ChatTheme = require("ktui/chat_theme")
+    local id = self.state.editing_theme_id
+    if not id then return false end
+    local themes = Storage.list_chat_themes() or {}
+    for ti = 1, #themes do
+        if themes[ti].id == id then
+            local fresh = ChatTheme.normalize({})
+            fresh.name = themes[ti].name
+            themes[ti].theme = fresh
+            Storage.save_chat_themes(themes)
+            if self:active_bubble_theme_id() == id then
+                self:apply_bubble_theme(fresh)
+            end
+            self:refresh(true)
+            return true
+        end
+    end
+    return false
+end
+
+-- One knob back to the schema default (the picker's reset row).
+function App:appearance_reset_key(kind, key)
+    if kind == "book" then
+        local BookTheme = require("kt_book_theme")
+        self:set_book_theme_key(key, BookTheme.DEFAULTS[key])
+        return
+    end
+    local ChatTheme = require("ktui/chat_theme")
+    local ckey = key:match("^colors%.(%w+)$")
+    if ckey then
+        self:edit_chat_theme_key(key, ChatTheme.DEFAULTS.colors[ckey])
+    else
+        self:edit_chat_theme_key(key, ChatTheme.DEFAULTS[key])
+    end
     self:refresh(true)
 end
 

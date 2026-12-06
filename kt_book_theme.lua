@@ -40,10 +40,22 @@ BookTheme.DEFAULTS = {
     paragraph_spacing = "normal",   -- compact | normal | airy
 
     -- Structure (the generated HTML)
-    cover = true,
-    cover_title = "chat",           -- chat | character | both
-    cover_image = "none",           -- none | character | persona | both
+    cover = true,                   -- derived: cover_model ~= "none"
+    cover_model = "simple",         -- none | simple | page | poster | minimal
+    cover_title = "chat",           -- chat | character | both | custom
+    cover_title_text = "",          -- used when cover_title == "custom"
+    cover_subtitle = "both",        -- none | character | persona | both
+    cover_dedication = "",          -- one optional line under the art
+    cover_image = "none",           -- none | character | persona | both | custom
+    cover_image_custom = "",        -- path of the user's own cover art
+    cover_art_width = 70,           -- 40..100 (% of the text width)
+    cover_art_frame = "none",       -- none | line | panel
+    cover_align = "center",         -- center | left
+    cover_title_size = "large",     -- normal | large | huge
+    cover_uppercase = false,
+    cover_ornament = "none",        -- none | line | ornament
     cover_date = true,
+    cover_count = true,
     cover_actions = true,
     toc = false,
     message_title = "speaker",      -- speaker | speaker_time | time | number | none
@@ -75,8 +87,14 @@ local ENUMS = {
     preset = { default = true, novel = true, compact = true, minimal = true, custom = true },
     margin = { narrow = true, normal = true, wide = true },
     paragraph_spacing = { compact = true, normal = true, airy = true },
-    cover_title = { chat = true, character = true, both = true },
-    cover_image = { none = true, character = true, persona = true, both = true },
+    cover_model = { none = true, simple = true, page = true, poster = true, minimal = true },
+    cover_title = { chat = true, character = true, both = true, custom = true },
+    cover_subtitle = { none = true, character = true, persona = true, both = true },
+    cover_image = { none = true, character = true, persona = true, both = true, custom = true },
+    cover_art_frame = { none = true, line = true, panel = true },
+    cover_align = { center = true, left = true },
+    cover_title_size = { normal = true, large = true, huge = true },
+    cover_ornament = { none = true, line = true, ornament = true },
     message_title = { speaker = true, speaker_time = true, time = true, number = true, none = true },
     avatars = { none = true, small = true, large = true },
     avatar_side = { left = true, right = true },
@@ -90,9 +108,9 @@ local ENUMS = {
 }
 
 local BOOLEANS = {
-    "justify", "hyphenate", "cover", "cover_date", "cover_actions", "toc",
+    "justify", "hyphenate", "cover_date", "cover_count", "cover_actions", "toc",
     "show_reasoning", "colophon", "message_actions", "merge_speakers",
-    "page_break", "drop_cap", "table_border",
+    "page_break", "drop_cap", "table_border", "cover_uppercase",
 }
 
 -- The label keys: what the user can rename. The default text is the English
@@ -100,6 +118,7 @@ local BOOLEANS = {
 BookTheme.LABEL_KEYS = {
     { key = "actions", group = "book", default_text = "Actions" },
     { key = "go_end", group = "book", default_text = "Go to the end" },
+    { key = "go_cover", group = "book", default_text = "Go to the cover" },
     { key = "write_next", group = "book", default_text = "Write next message" },
     { key = "continue_last", group = "book", default_text = "Continue last reply" },
     { key = "book_actions", group = "book", default_text = "Book actions" },
@@ -160,6 +179,24 @@ function BookTheme.normalize(raw)
                 out[field] = raw[field] == true
             end
         end
+        -- The cover: the old boolean (cover=false) became a model. A theme
+        -- saved before the models existed keeps its choice (no cover), and
+        -- one saved with cover=true lands on the flowing "simple" cover.
+        local cover_model = raw.cover_model
+        if type(cover_model) ~= "string" or not ENUMS.cover_model[cover_model] then
+            -- Legacy data only: before the models existed cover was a plain
+            -- boolean. Saved themes carry no cover_model at all.
+            cover_model = (raw.cover == false) and "none" or "simple"
+        end
+        out.cover_model = cover_model
+        out.cover = cover_model ~= "none"
+        out.cover_title_text = (type(raw.cover_title_text) == "string")
+            and raw.cover_title_text:sub(1, 64) or ""
+        out.cover_dedication = (type(raw.cover_dedication) == "string")
+            and raw.cover_dedication:sub(1, 200) or ""
+        out.cover_image_custom = (type(raw.cover_image_custom) == "string")
+            and raw.cover_image_custom:sub(1, 1024) or ""
+        out.cover_art_width = number_or(raw, "cover_art_width", 40, 100, 70)
         out.font_face = (type(raw.font_face) == "string") and raw.font_face or ""
         out.font_size = number_or(raw, "font_size", 0, 96, 0)
         out.line_spacing = number_or(raw, "line_spacing", 0, 200, 0)
@@ -211,6 +248,11 @@ function BookTheme.sig(theme)
     put("fs", t.font_size)
     put("ls", t.line_spacing)
     put("fw", t.font_weight)
+    -- The cover strings/numbers are not covered by the enum/boolean loops.
+    put("ctt", t.cover_title_text)
+    put("cd", t.cover_dedication)
+    put("cic", t.cover_image_custom)
+    put("caw", t.cover_art_width)
     put("css", #t.custom_css .. ":" .. t.custom_css:sub(1, 32) .. ":" .. t.custom_css:sub(-32))
     -- The labels are sorted so the signature does not depend on the table order.
     local keys = {}
@@ -247,7 +289,7 @@ function BookTheme.PRESETS()
             user_style = "panel",
         }) },
         { id = "compact", name = "Compact", theme = preset({
-            cover = false,
+            cover_model = "none",
             cover_actions = false,
             colophon = false,
             message_actions = false,
@@ -258,7 +300,7 @@ function BookTheme.PRESETS()
             user_style = "plain",
         }) },
         { id = "minimal", name = "Minimal", theme = preset({
-            cover = false,
+            cover_model = "none",
             cover_actions = false,
             colophon = false,
             message_actions = false,

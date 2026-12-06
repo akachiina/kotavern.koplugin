@@ -70,15 +70,19 @@ local function page_title(view)
         return _("Prompt Manager")
     elseif page == "regex_scripts" then
         return _("Regex Scripts") .. " (" .. tostring(#(state.settings.regex_scripts or {})) .. ")"
-    elseif page == "settings" or page:sub(1, 9) == "settings_" then
+    elseif page == "settings" or page:sub(1, 9) == "settings_"
+        or page:sub(1, 11) == "appearance_" then
         local names = {
             settings = _("Settings"),
             settings_appearance = _("Appearance"),
             settings_appearance_chat = _("Chat themes"),
+            appearance_chat_edit = _("Chat appearance"),
+            appearance_book_edit = _("Book appearance"),
             settings_bubble_themes = _("Themes"),
             settings_book = _("Book appearance"),
             settings_book_themes = _("Themes"),
             settings_book_edit = _("Book look"),
+            settings_book_cover = _("Cover"),
             settings_book_labels = _("Text labels"),
             settings_dashboard = _("Dashboard"),
             settings_behavior = _("Behavior"),

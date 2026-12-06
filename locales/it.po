@@ -31,6 +31,9 @@ msgstr "1 saluto"
 msgid "@ depth"
 msgstr "@ profondità"
 
+msgid "A line under the art"
+msgstr "Una riga sotto l'immagine"
+
 msgid "AI messages"
 msgstr "Messaggi dell’IA"
 
@@ -73,6 +76,9 @@ msgstr "Aggiungi almeno una chiave oppure imposta come costante."
 msgid "Add to Favorites"
 msgstr "Aggiungi ai preferiti"
 
+msgid "Adjust"
+msgstr "Regola"
+
 msgid "Advanced"
 msgstr "Avanzate"
 
@@ -82,8 +88,14 @@ msgstr "Dopo il personaggio"
 msgid "Airy"
 msgstr "Arieggiato"
 
+msgid "Alignment"
+msgstr "Allineamento"
+
 msgid "All"
 msgstr "Tutti"
+
+msgid "All settings…"
+msgstr "Tutte le impostazioni…"
 
 msgid "Already generating. Stop the current response first."
 msgstr "Generazione già in corso. Interrompi prima la risposta attuale."
@@ -100,6 +112,9 @@ msgstr "Sempre (senza limite)"
 msgid "Always visible"
 msgstr "Sempre visibile"
 
+msgid "App"
+msgstr "App"
+
 msgid "Appearance"
 msgstr "Aspetto"
 
@@ -114,6 +129,15 @@ msgstr "Applica a"
 
 msgid "Apply to this chat"
 msgstr "Applica a questa chat"
+
+msgid "Art"
+msgstr "Immagine"
+
+msgid "Art frame"
+msgstr "Cornice dell'immagine"
+
+msgid "Art width"
+msgstr "Larghezza immagine"
 
 msgid "Assistant"
 msgstr "Assistente"
@@ -141,6 +165,9 @@ msgstr "Dimensione dell’avatar"
 
 msgid "Avatars"
 msgstr "Avatar"
+
+msgid "Back to default"
+msgstr "Ripristina predefinito"
 
 msgid "Background (curl)"
 msgstr "In background (curl)"
@@ -183,6 +210,9 @@ msgstr "Preimpostazione del libro"
 
 msgid "Border"
 msgstr "Bordo"
+
+msgid "Borders, avatars, details and CSS"
+msgstr "Bordi, avatar, dettagli e CSS"
 
 msgid "Both"
 msgstr "Entrambi"
@@ -232,6 +262,9 @@ msgstr "Altezza delle schede"
 msgid "Case sensitive"
 msgstr "Distingui maiuscole e minuscole"
 
+msgid "Center"
+msgstr "Centro"
+
 msgid "Chain a Continue when the reply hits the token limit"
 msgstr "Continua automaticamente quando la risposta raggiunge il limite di token"
 
@@ -259,11 +292,17 @@ msgstr "Nome del personaggio"
 msgid "Chat"
 msgstr "Chat"
 
+msgid "Chat (List)"
+msgstr "Chat (elenco)"
+
 msgid "Chat Name"
 msgstr "Nome della chat"
 
 msgid "Chat Options"
 msgstr "Opzioni della chat"
+
+msgid "Chat appearance"
+msgstr "Aspetto della chat"
 
 msgid "Chat exported to "
 msgstr "Chat esportata in: "
@@ -321,6 +360,12 @@ msgstr "Ricerca aggiornamenti…"
 
 msgid "Chinese (Simplified)"
 msgstr "Cinese semplificato"
+
+msgid "Choose cover image…"
+msgstr "Scegli immagine di copertina…"
+
+msgid "Choose image…"
+msgstr "Scegli immagine…"
 
 msgid "Choose provider"
 msgstr "Scegli il fornitore"
@@ -460,11 +505,17 @@ msgstr "Copertina"
 msgid "Cover image"
 msgstr "Immagine di copertina"
 
+msgid "Cover model"
+msgstr "Modello di copertina"
+
 msgid "Cover title"
 msgstr "Titolo di copertina"
 
 msgid "Covers"
 msgstr "Copertine"
+
+msgid "Cover…"
+msgstr "Copertina…"
 
 msgid "Create"
 msgstr "Crea"
@@ -483,6 +534,9 @@ msgstr "Personalizzato"
 
 msgid "Custom CSS"
 msgstr "CSS personalizzato"
+
+msgid "Custom title"
+msgstr "Titolo personalizzato"
 
 msgid "Danger zone"
 msgstr "Zona pericolosa"
@@ -513,6 +567,9 @@ msgstr "Modalità debug attiva: funzioni sperimentali abilitate."
 
 msgid "Debug Mode disabled"
 msgstr "Modalità debug disattivata"
+
+msgid "Dedication"
+msgstr "Dedica"
 
 msgid "Default"
 msgstr "Predefinito"
@@ -615,6 +672,9 @@ msgstr "Descrizione"
 
 msgid "Description (sent as context to AI)"
 msgstr "Descrizione (inviata all’IA come contesto)"
+
+msgid "Details"
+msgstr "Dettagli"
 
 msgid "Developed by akachiina · GitHub"
 msgstr "Sviluppato da akachiina · GitHub"
@@ -720,6 +780,9 @@ msgstr "Voce"
 
 msgid "Error"
 msgstr "Errore"
+
+msgid "Essential"
+msgstr "Essenziale"
 
 msgid "Every N user messages"
 msgstr "Ogni N messaggi dell’utente"
@@ -838,6 +901,9 @@ msgstr "Dimensione del carattere"
 msgid "Font weight"
 msgstr "Spessore del carattere"
 
+msgid "Font, margins and cover"
+msgstr "Carattere, margini e copertina"
+
 msgid "For every chat"
 msgstr "Per tutte le chat"
 
@@ -870,6 +936,9 @@ msgstr "Assegna prima un nome al lorebook."
 
 msgid "Go to last message"
 msgstr "Vai all’ultimo messaggio"
+
+msgid "Go to the cover"
+msgstr "Vai alla copertina"
 
 msgid "Go to the end"
 msgstr "Vai alla fine"
@@ -918,6 +987,9 @@ msgstr "La cronologia è stata ridotta per rientrare nella finestra di contesto 
 
 msgid "How often the screen repaints while streaming"
 msgstr "Frequenza di aggiornamento dello schermo durante lo streaming"
+
+msgid "Huge"
+msgstr "Enorme"
 
 msgid "Hyphenation"
 msgstr "Sillabazione"
@@ -1099,6 +1171,12 @@ msgstr "Lorebook salvato!"
 msgid "Lorebooks"
 msgstr "Lorebook"
 
+msgid "Manage"
+msgstr "Gestisci"
+
+msgid "Manage themes…"
+msgstr "Gestisci temi…"
+
 msgid "Manage, duplicate, import"
 msgstr "Gestisci, duplica, importa"
 
@@ -1146,6 +1224,12 @@ msgstr "Modello"
 
 msgid "Model ID contains…"
 msgstr "L’ID del modello contiene…"
+
+msgid "Model, title, art and dedication"
+msgstr "Modello, titolo, immagine e dedica"
+
+msgid "More"
+msgstr "Di più"
 
 msgid "Move Down"
 msgstr "Sposta in basso"
@@ -1279,6 +1363,9 @@ msgstr "Nessun personaggio corrispondente."
 msgid "No characters yet. Import a character card to start."
 msgstr "Nessun personaggio. Importa una scheda per iniziare."
 
+msgid "No chat open"
+msgstr "Nessuna chat aperta"
+
 msgid "No chats match your search."
 msgstr "Nessuna chat corrisponde alla ricerca."
 
@@ -1387,6 +1474,9 @@ msgstr "Solo se preferito"
 msgid "Open"
 msgstr "Apri"
 
+msgid "Open a chat first"
+msgstr "Apri prima una chat"
+
 msgid "Open a chat first to activate a lorebook."
 msgstr "Apri prima una chat per attivare un lorebook."
 
@@ -1395,6 +1485,9 @@ msgstr "Apri nel browser"
 
 msgid "Open in list view"
 msgstr "Apri nella vista elenco"
+
+msgid "Open the generated book"
+msgstr "Apri il libro generato"
 
 msgid "Operation failed: "
 msgstr "Operazione non riuscita: "
@@ -1405,6 +1498,9 @@ msgstr "Opzioni"
 msgid "Ornament"
 msgstr "Ornamento"
 
+msgid "Other"
+msgstr "Altro"
+
 msgid "Outline user bubbles"
 msgstr "Delinea le nuvolette dell’utente"
 
@@ -1413,6 +1509,9 @@ msgstr "Pagina"
 
 msgid "Page break per message"
 msgstr "Interruzione di pagina per messaggio"
+
+msgid "Page, structure, content and labels"
+msgstr "Pagina, struttura, contenuto ed etichette"
 
 msgid "Page-turn scroll for the HTML sandbox"
 msgstr "Scorrimento per pagina della sandbox HTML"
@@ -1477,6 +1576,9 @@ msgstr "Portoghese (Brasile)"
 msgid "Position"
 msgstr "Posizione"
 
+msgid "Poster"
+msgstr "Poster"
+
 msgid "Preset"
 msgstr "Preimpostazione"
 
@@ -1533,6 +1635,9 @@ msgstr "Esci"
 
 msgid "Quote"
 msgstr "Citazione"
+
+msgid "Ready-made"
+msgstr "Pronti"
 
 msgid "Reasoning"
 msgstr "Ragionamento"
@@ -1717,6 +1822,9 @@ msgstr "Chiavi secondarie"
 msgid "Secondary logic"
 msgstr "Logica secondaria"
 
+msgid "See in book"
+msgstr "Vedi nel libro"
+
 msgid "Select"
 msgstr "Seleziona"
 
@@ -1795,6 +1903,9 @@ msgstr "Mostra data"
 msgid "Show message IDs"
 msgstr "Mostra ID dei messaggi"
 
+msgid "Show message count"
+msgstr "Mostra numero di messaggi"
+
 msgid "Show more"
 msgstr "Mostra altro"
 
@@ -1809,6 +1920,9 @@ msgstr "Mostra orari"
 
 msgid "Show token counts"
 msgstr "Mostra numero di token"
+
+msgid "Simple"
+msgstr "Semplice"
 
 msgid "Small"
 msgstr "Piccolo"
@@ -1861,6 +1975,9 @@ msgstr "Crea dallo stile attuale"
 msgid "Start a theme from your current look"
 msgstr "Crea un tema dallo stile attuale"
 
+msgid "Start from the look you already like"
+msgstr "Parti dall'aspetto che già ti piace"
+
 msgid "Start new chat"
 msgstr "Avvia nuova chat"
 
@@ -1911,6 +2028,9 @@ msgstr "Struttura"
 
 msgid "Style"
 msgstr "Stile"
+
+msgid "Subtitle"
+msgstr "Sottotitolo"
 
 msgid "Switch Profile"
 msgstr "Cambia profilo"
@@ -1966,6 +2086,12 @@ msgstr "Lo stile del libro torna alla preimpostazione predefinita. Le etichette 
 msgid "The exact changes for this update are unavailable."
 msgstr "Le modifiche esatte di questo aggiornamento non sono disponibili."
 
+msgid "The file is copied into the plugin's data folder"
+msgstr "Il file viene copiato nella cartella dati del plugin"
+
+msgid "The look goes back to the default preset."
+msgstr "L'aspetto torna al preset predefinito."
+
 msgid "Theme"
 msgstr "Tema"
 
@@ -1996,11 +2122,17 @@ msgstr "Temi…"
 msgid "Thinking…"
 msgstr "Sto pensando…"
 
+msgid "This chat"
+msgstr "Questa chat"
+
 msgid "This profile's connection no longer exists."
 msgstr "La connessione di questo profilo non esiste più."
 
 msgid "Time"
 msgstr "Ora"
+
+msgid "Title size"
+msgstr "Dimensione del titolo"
 
 msgid "Tokens & creator"
 msgstr "Token e creatore"
@@ -2059,6 +2191,9 @@ msgstr "Aggiorna ora"
 msgid "Updates"
 msgstr "Aggiornamenti"
 
+msgid "Uppercase"
+msgstr "Maiuscole"
+
 msgid "User messages"
 msgstr "Messaggi dell’utente"
 
@@ -2070,6 +2205,9 @@ msgstr "Visualizza scheda"
 
 msgid "View Full"
 msgstr "Visualizza tutto"
+
+msgid "View Reasoning"
+msgstr "Mostra il ragionamento"
 
 msgid "Visible in the chat, hidden from the AI"
 msgstr "Visibile nella chat, nascosto all’IA"
@@ -2085,6 +2223,9 @@ msgstr "Novità"
 
 msgid "Wide"
 msgstr "Largo"
+
+msgid "Width, font and colors"
+msgstr "Larghezza, carattere e colori"
 
 msgid "Write"
 msgstr "Scrivi"
@@ -2128,6 +2269,9 @@ msgstr "personaggi"
 msgid "constant"
 msgstr "costante"
 
+msgid "defined in this chat"
+msgstr "definito in questa chat"
+
 msgid "disabled"
 msgstr "disattivato"
 
@@ -2145,6 +2289,9 @@ msgstr "voci"
 
 msgid "files"
 msgstr "file"
+
+msgid "follows the default"
+msgstr "segue il predefinito"
 
 msgid "greetings"
 msgstr "saluti"

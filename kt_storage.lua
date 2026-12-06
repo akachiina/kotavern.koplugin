@@ -574,6 +574,15 @@ function Storage.personas_images_dir()
     return dir
 end
 
+-- Cover art chosen by the user for the Book mode. Copied here (never
+-- referenced in place) so a moved card or a deleted original cannot leave
+-- the generated book with a broken cover.
+function Storage.covers_dir()
+    local dir = data_dir() .. "/covers"
+    ensure_dir(dir)
+    return dir
+end
+
 -- === Chat inline images (ST: images inside message markdown) ===
 -- Disk cache keyed by a 64-bit hash of the source URL.
 function Storage.chat_images_dir()

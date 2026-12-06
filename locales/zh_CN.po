@@ -31,6 +31,9 @@ msgstr "1 条开场白"
 msgid "@ depth"
 msgstr "@ 深度"
 
+msgid "A line under the art"
+msgstr "图片下方的一行"
+
 msgid "AI messages"
 msgstr "AI 消息"
 
@@ -73,6 +76,9 @@ msgstr "请至少添加一个关键词，或设为始终启用。"
 msgid "Add to Favorites"
 msgstr "添加到收藏"
 
+msgid "Adjust"
+msgstr "调整"
+
 msgid "Advanced"
 msgstr "高级设置"
 
@@ -82,8 +88,14 @@ msgstr "角色之后"
 msgid "Airy"
 msgstr "宽松"
 
+msgid "Alignment"
+msgstr "对齐"
+
 msgid "All"
 msgstr "全部"
+
+msgid "All settings…"
+msgstr "所有设置…"
 
 msgid "Already generating. Stop the current response first."
 msgstr "正在生成，请先停止当前回复。"
@@ -100,6 +112,9 @@ msgstr "始终（无限制）"
 msgid "Always visible"
 msgstr "始终可见"
 
+msgid "App"
+msgstr "应用"
+
 msgid "Appearance"
 msgstr "外观"
 
@@ -114,6 +129,15 @@ msgstr "应用到"
 
 msgid "Apply to this chat"
 msgstr "应用到此聊天"
+
+msgid "Art"
+msgstr "图片"
+
+msgid "Art frame"
+msgstr "图片边框"
+
+msgid "Art width"
+msgstr "图片宽度"
 
 msgid "Assistant"
 msgstr "助手"
@@ -141,6 +165,9 @@ msgstr "头像大小"
 
 msgid "Avatars"
 msgstr "头像"
+
+msgid "Back to default"
+msgstr "恢复默认"
 
 msgid "Background (curl)"
 msgstr "后台运行（curl）"
@@ -183,6 +210,9 @@ msgstr "书籍预设"
 
 msgid "Border"
 msgstr "边框"
+
+msgid "Borders, avatars, details and CSS"
+msgstr "边框、头像、细节和 CSS"
 
 msgid "Both"
 msgstr "两者"
@@ -232,6 +262,9 @@ msgstr "卡片高度"
 msgid "Case sensitive"
 msgstr "区分大小写"
 
+msgid "Center"
+msgstr "居中"
+
 msgid "Chain a Continue when the reply hits the token limit"
 msgstr "回复达到令牌限制时自动续写"
 
@@ -259,11 +292,17 @@ msgstr "角色名称"
 msgid "Chat"
 msgstr "聊天"
 
+msgid "Chat (List)"
+msgstr "聊天（列表）"
+
 msgid "Chat Name"
 msgstr "聊天名称"
 
 msgid "Chat Options"
 msgstr "聊天选项"
+
+msgid "Chat appearance"
+msgstr "聊天外观"
 
 msgid "Chat exported to "
 msgstr "聊天已导出到："
@@ -321,6 +360,12 @@ msgstr "正在检查更新…"
 
 msgid "Chinese (Simplified)"
 msgstr "简体中文"
+
+msgid "Choose cover image…"
+msgstr "选择封面图片…"
+
+msgid "Choose image…"
+msgstr "选择图片…"
 
 msgid "Choose provider"
 msgstr "选择服务提供商"
@@ -460,11 +505,17 @@ msgstr "封面"
 msgid "Cover image"
 msgstr "封面图片"
 
+msgid "Cover model"
+msgstr "封面样式"
+
 msgid "Cover title"
 msgstr "封面标题"
 
 msgid "Covers"
 msgstr "封面"
+
+msgid "Cover…"
+msgstr "封面…"
 
 msgid "Create"
 msgstr "创建"
@@ -483,6 +534,9 @@ msgstr "自定义"
 
 msgid "Custom CSS"
 msgstr "自定义 CSS"
+
+msgid "Custom title"
+msgstr "自定义标题"
 
 msgid "Danger zone"
 msgstr "危险操作"
@@ -513,6 +567,9 @@ msgstr "调试模式已启用，实验性功能可用。"
 
 msgid "Debug Mode disabled"
 msgstr "调试模式已禁用"
+
+msgid "Dedication"
+msgstr "献词"
 
 msgid "Default"
 msgstr "默认"
@@ -615,6 +672,9 @@ msgstr "描述"
 
 msgid "Description (sent as context to AI)"
 msgstr "描述（作为上下文发送给 AI）"
+
+msgid "Details"
+msgstr "详情"
 
 msgid "Developed by akachiina · GitHub"
 msgstr "由 akachiina 开发 · GitHub"
@@ -720,6 +780,9 @@ msgstr "条目"
 
 msgid "Error"
 msgstr "错误"
+
+msgid "Essential"
+msgstr "基本"
 
 msgid "Every N user messages"
 msgstr "每 N 条用户消息"
@@ -838,6 +901,9 @@ msgstr "字体大小"
 msgid "Font weight"
 msgstr "字体粗细"
 
+msgid "Font, margins and cover"
+msgstr "字体、边距和封面"
+
 msgid "For every chat"
 msgstr "适用于所有聊天"
 
@@ -870,6 +936,9 @@ msgstr "请先为世界书命名。"
 
 msgid "Go to last message"
 msgstr "跳转到最后一条消息"
+
+msgid "Go to the cover"
+msgstr "前往封面"
 
 msgid "Go to the end"
 msgstr "跳转到末尾"
@@ -918,6 +987,9 @@ msgstr "已裁剪历史记录以适应模型的上下文窗口。"
 
 msgid "How often the screen repaints while streaming"
 msgstr "流式传输时屏幕的刷新频率"
+
+msgid "Huge"
+msgstr "特大"
 
 msgid "Hyphenation"
 msgstr "连字符断词"
@@ -1099,6 +1171,12 @@ msgstr "世界书已保存！"
 msgid "Lorebooks"
 msgstr "世界书"
 
+msgid "Manage"
+msgstr "管理"
+
+msgid "Manage themes…"
+msgstr "管理主题…"
+
 msgid "Manage, duplicate, import"
 msgstr "管理、复制、导入"
 
@@ -1146,6 +1224,12 @@ msgstr "模型"
 
 msgid "Model ID contains…"
 msgstr "模型 ID 包含…"
+
+msgid "Model, title, art and dedication"
+msgstr "样式、标题、图片和献词"
+
+msgid "More"
+msgstr "更多"
 
 msgid "Move Down"
 msgstr "下移"
@@ -1279,6 +1363,9 @@ msgstr "没有匹配的角色。"
 msgid "No characters yet. Import a character card to start."
 msgstr "暂无角色。请导入角色卡以开始使用。"
 
+msgid "No chat open"
+msgstr "未打开聊天"
+
 msgid "No chats match your search."
 msgstr "没有符合搜索条件的聊天。"
 
@@ -1387,6 +1474,9 @@ msgstr "仅收藏时"
 msgid "Open"
 msgstr "打开"
 
+msgid "Open a chat first"
+msgstr "请先打开一个聊天"
+
 msgid "Open a chat first to activate a lorebook."
 msgstr "请先打开聊天，再启用世界书。"
 
@@ -1395,6 +1485,9 @@ msgstr "在浏览器中打开"
 
 msgid "Open in list view"
 msgstr "在列表视图中打开"
+
+msgid "Open the generated book"
+msgstr "打开生成的书籍"
 
 msgid "Operation failed: "
 msgstr "操作失败："
@@ -1405,6 +1498,9 @@ msgstr "选项"
 msgid "Ornament"
 msgstr "装饰"
 
+msgid "Other"
+msgstr "其他"
+
 msgid "Outline user bubbles"
 msgstr "为用户气泡添加边框"
 
@@ -1413,6 +1509,9 @@ msgstr "页"
 
 msgid "Page break per message"
 msgstr "每条消息后分页"
+
+msgid "Page, structure, content and labels"
+msgstr "页面、结构、内容和标签"
 
 msgid "Page-turn scroll for the HTML sandbox"
 msgstr "HTML 沙盒按页翻动"
@@ -1477,6 +1576,9 @@ msgstr "葡萄牙语（巴西）"
 msgid "Position"
 msgstr "位置"
 
+msgid "Poster"
+msgstr "海报"
+
 msgid "Preset"
 msgstr "预设"
 
@@ -1533,6 +1635,9 @@ msgstr "退出"
 
 msgid "Quote"
 msgstr "引用"
+
+msgid "Ready-made"
+msgstr "现成"
 
 msgid "Reasoning"
 msgstr "推理过程"
@@ -1717,6 +1822,9 @@ msgstr "次要关键词"
 msgid "Secondary logic"
 msgstr "次要关键词逻辑"
 
+msgid "See in book"
+msgstr "在书中查看"
+
 msgid "Select"
 msgstr "选择"
 
@@ -1795,6 +1903,9 @@ msgstr "显示日期"
 msgid "Show message IDs"
 msgstr "显示消息 ID"
 
+msgid "Show message count"
+msgstr "显示消息数量"
+
 msgid "Show more"
 msgstr "显示更多"
 
@@ -1809,6 +1920,9 @@ msgstr "显示时间戳"
 
 msgid "Show token counts"
 msgstr "显示令牌数"
+
+msgid "Simple"
+msgstr "简洁"
 
 msgid "Small"
 msgstr "小"
@@ -1861,6 +1975,9 @@ msgstr "基于当前样式创建"
 msgid "Start a theme from your current look"
 msgstr "基于当前样式创建主题"
 
+msgid "Start from the look you already like"
+msgstr "从你喜欢的样式开始"
+
 msgid "Start new chat"
 msgstr "开始新聊天"
 
@@ -1911,6 +2028,9 @@ msgstr "结构"
 
 msgid "Style"
 msgstr "风格"
+
+msgid "Subtitle"
+msgstr "副标题"
 
 msgid "Switch Profile"
 msgstr "切换配置文件"
@@ -1966,6 +2086,12 @@ msgstr "书籍样式将恢复默认预设，标签将保留。"
 msgid "The exact changes for this update are unavailable."
 msgstr "无法获取此更新的确切更改内容。"
 
+msgid "The file is copied into the plugin's data folder"
+msgstr "文件会复制到插件的数据文件夹"
+
+msgid "The look goes back to the default preset."
+msgstr "外观将恢复为默认预设。"
+
 msgid "Theme"
 msgstr "主题"
 
@@ -1996,11 +2122,17 @@ msgstr "主题…"
 msgid "Thinking…"
 msgstr "思考中…"
 
+msgid "This chat"
+msgstr "此聊天"
+
 msgid "This profile's connection no longer exists."
 msgstr "此配置文件的连接已不存在。"
 
 msgid "Time"
 msgstr "时间"
+
+msgid "Title size"
+msgstr "标题大小"
 
 msgid "Tokens & creator"
 msgstr "令牌数与创建者"
@@ -2059,6 +2191,9 @@ msgstr "立即更新"
 msgid "Updates"
 msgstr "更新"
 
+msgid "Uppercase"
+msgstr "大写"
+
 msgid "User messages"
 msgstr "用户消息"
 
@@ -2070,6 +2205,9 @@ msgstr "查看角色卡"
 
 msgid "View Full"
 msgstr "查看完整内容"
+
+msgid "View Reasoning"
+msgstr "查看推理"
 
 msgid "Visible in the chat, hidden from the AI"
 msgstr "在聊天中可见，对 AI 隐藏"
@@ -2085,6 +2223,9 @@ msgstr "更新内容"
 
 msgid "Wide"
 msgstr "宽"
+
+msgid "Width, font and colors"
+msgstr "宽度、字体和颜色"
 
 msgid "Write"
 msgstr "撰写"
@@ -2128,6 +2269,9 @@ msgstr "角色"
 msgid "constant"
 msgstr "始终启用"
 
+msgid "defined in this chat"
+msgstr "在此聊天中设置"
+
 msgid "disabled"
 msgstr "已禁用"
 
@@ -2145,6 +2289,9 @@ msgstr "条目"
 
 msgid "files"
 msgstr "文件"
+
+msgid "follows the default"
+msgstr "跟随默认"
 
 msgid "greetings"
 msgstr "开场白"

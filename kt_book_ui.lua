@@ -261,6 +261,13 @@ function BookUI.message_actions(app, index)
         icon = "eye",
         callback = function() Modals.info(msg.content or "") end,
     }
+    if type(msg.reasoning) == "string" and msg.reasoning ~= "" then
+        rows[#rows + 1] = {
+            text = _("View Reasoning"),
+            icon = "magic",
+            callback = function() Modals.info(msg.reasoning) end,
+        }
+    end
     rows[#rows + 1] = {
         text = _("Message info"),
         icon = "info-circle",
@@ -609,6 +616,18 @@ function BookUI.go_to_last(app)
     end)
 end
 
+-- The cover is page 1 of the generated document, and the reader opens the
+-- book at the last message (by design). Without this action the cover would
+-- only exist for chats with no messages.
+function BookUI.go_to_cover(app)
+    local ui = session().ui()
+    if not ui or not ui.document then return end
+    local Event = require("ui/event")
+    pcall(function()
+        ui:handleEvent(Event:new("GotoPage", 1))
+    end)
+end
+
 function BookUI.open_in_list(app)
     session().open_in_list()
 end
@@ -713,6 +732,18 @@ function BookUI.book_appearance(app)
             end,
         },
         {
+            text = _("Cover model"),
+            callback = function()
+                pick(_("Cover model"), theme.cover_model, {
+                    { label = _("None"), value = "none" },
+                    { label = _("Simple"), value = "simple" },
+                    { label = _("Page"), value = "page" },
+                    { label = _("Poster"), value = "poster" },
+                    { label = _("Minimal"), value = "minimal" },
+                }, function(value) app:set_book_theme_key("cover_model", value) end)
+            end,
+        },
+        {
             text = _("Cover image"),
             callback = function()
                 pick(_("Cover image"), theme.cover_image, {
@@ -720,8 +751,13 @@ function BookUI.book_appearance(app)
                     { label = _("Character"), value = "character" },
                     { label = _("Persona"), value = "persona" },
                     { label = _("Both"), value = "both" },
+                    { label = _("Custom"), value = "custom" },
                 }, function(value) app:set_book_theme_key("cover_image", value) end)
             end,
+        },
+        {
+            text = _("Choose cover image…"),
+            callback = function() app:choose_cover_image() end,
         },
         {
             text = _("Avatars"),
@@ -740,12 +776,7 @@ function BookUI.book_appearance(app)
                 app:set_book_theme_key("show_reasoning", not theme.show_reasoning)
             end,
         },
-        {
-            text = theme.cover and _("Hide cover") or _("Show cover"),
-            callback = function()
-                app:set_book_theme_key("cover", not theme.cover)
-            end,
-        },
+
         {
             text = theme.colophon and _("Hide colophon") or _("Show colophon"),
             callback = function()
@@ -801,6 +832,11 @@ function BookUI.global_actions(app)
         text = label(app, "go_last", _("Go to last message")),
         icon = "arrow-down",
         callback = function() BookUI.go_to_last(app) end,
+    }
+    rows[#rows + 1] = {
+        text = label(app, "go_cover", _("Go to the cover")),
+        icon = "chev-up",
+        callback = function() BookUI.go_to_cover(app) end,
     }
     local show_reasoning = app:book_theme().show_reasoning
     rows[#rows + 1] = {

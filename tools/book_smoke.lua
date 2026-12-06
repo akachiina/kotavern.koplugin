@@ -488,6 +488,50 @@ do
     ok(BookTheme.sig(BookTheme.normalize({ cover_image = "character" }))
         ~= BookTheme.sig(BookTheme.normalize({})),
         "T27z: the image knobs are part of the reload signature")
+
+    -- The cover models: none hides it, a page model breaks before the chat,
+    -- and the title/art/dedication knobs reach the markup.
+    local no_cover = build_img({ cover_model = "none" }, fixture, fixture)
+    ok(no_cover:find('class="cover', 1, true) == nil,
+        "T27aa: cover_model = none emits no cover")
+    local page_cover = build_img({ cover_model = "page" }, fixture, fixture)
+    ok(page_cover:find("cover-page", 1, true) ~= nil,
+        "T27ab: cover_model = page breaks after the cover")
+    local custom_cover = build_img({
+        cover_model = "poster", cover_title = "custom",
+        cover_title_text = "Minha capa", cover_dedication = "Para Aria",
+        cover_art_width = 85, cover_art_frame = "line",
+        cover_image = "custom", cover_image_custom = fixture,
+        cover_uppercase = true, cover_align = "left",
+    }, fixture, fixture)
+    ok(custom_cover:find("Minha capa", 1, true) ~= nil
+        and custom_cover:find("Para Aria", 1, true) ~= nil,
+        "T27ac: the custom title and dedication are emitted")
+    ok(custom_cover:find('width="85%"', 1, true) ~= nil
+        and custom_cover:find("cover-art-line", 1, true) ~= nil,
+        "T27ad: the art width and frame are emitted")
+    ok(custom_cover:find("cover-upper", 1, true) ~= nil
+        and custom_cover:find("cover-left", 1, true) ~= nil,
+        "T27ae: the cover style knobs are emitted")
+    local legacy_off = BookTheme.normalize({ cover = false })
+    ok(legacy_off.cover_model == "none" and legacy_off.cover == false,
+        "T27af: legacy cover=false maps to the none model")
+    local legacy_on = BookTheme.normalize({ cover = true })
+    ok(legacy_on.cover_model == "simple" and legacy_on.cover == true,
+        "T27ag: legacy cover=true maps to the simple model")
+    ok(BookTheme.sig(BookTheme.normalize({ cover_title_text = "x" }))
+        ~= BookTheme.sig(BookTheme.normalize({})),
+        "T27ah: the cover text is part of the reload signature")
+    ok(BookTheme.sig(BookTheme.normalize({ cover_art_width = 40 }))
+        ~= BookTheme.sig(BookTheme.normalize({})),
+        "T27ai: the art width is part of the reload signature")
+    local minimal = build_img({ cover_model = "minimal", cover_image = "both" },
+        fixture, fixture)
+    ok(minimal:find('<img class="cover-img"', 1, true) == nil
+        and minimal:find('<div class="book-meta">', 1, true) == nil,
+        "T27aj: minimal drops the art and the meta line")
+    ok(minimal:find("cover-title-large", 1, true) ~= nil,
+        "T27ak: the cover title keeps its size class")
     os.remove(fixture)
 end
 
