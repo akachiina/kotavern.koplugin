@@ -1079,6 +1079,185 @@ function Pages.appearance_book_edit(view, bb, x, y, w, h, scroll)
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 end
 
+-- === Memory: rolling summary + knobs ======================================
+-- One page: the summary text itself, the automatic update and where it lands
+-- in the prompt. The summary is per chat (stored in the header), the knobs are
+-- global; reachable from Chat Options → Memory.
+function Pages.chat_memory(view, bb, x, y, w, h, scroll)
+    local app = view.app
+    -- Native dialogs are required INSIDE the callbacks: ktui/modals pulls
+    -- KOReader widgets that a page paint must never need (the harness and the
+    -- boot path would load them just to draw a row list).
+    local Memory = require("kt_memory")
+    local cfg = app:memory_cfg()
+    local rec = (app._chat_memory and app:_chat_memory()) or { text = "", at = 0 }
+    local has_chat = app.state.current_chat_path ~= nil
+    local word_count = Memory.words(rec.text)
+
+    local position_labels = {
+        prompt = _("In the prompt"),
+        depth = _("At depth"),
+        none = _("None"),
+    }
+    local role_labels = { [0] = "system", [1] = "user", [2] = "assistant" }
+
+    -- One-of-N picker row. The row's value is the raw number, so the sheet can
+    -- check the current option without a labels table.
+    local function pick(text, current, values, key)
+        local row = {
+            text = text,
+            value = function() return tostring(current) end,
+            callback = function()
+                local Sheets = require("ktui/sheets")
+                local actions = {}
+                for oi = 1, #values do
+                    local value = values[oi]
+                    actions[oi] = {
+                        label = tostring(value),
+                        checked = tostring(value) == tostring(current),
+                        on_tap = function() app:set_memory_setting(key, value) end,
+                    }
+                end
+                Sheets.show(app, { title = text, actions = actions })
+            end,
+        }
+        return row
+    end
+
+    local interval_row = pick(_("Update every"), cfg.interval,
+        { 0, 5, 10, 15, 20, 30, 40, 50 }, "interval")
+    interval_row.subtext = _("0 = off")
+    local force_row = pick(_("Update every N words"), cfg.force_words,
+        { 0, 250, 500, 1000, 2000, 4000 }, "force_words")
+    force_row.subtext = _("0 = off")
+
+    local rows = {
+        { section = true, text = _("Summary") },
+        {
+            text = _("Current summary"),
+            subtext = rec.text ~= ""
+                and (tostring(word_count) .. " / " .. tostring(cfg.words))
+                or _("Empty"),
+            callback = function()
+                local Modals = require("ktui/modals")
+                Modals.input(_("Summary"), rec.text or "",
+                    _("Edit the summary by hand"), _("Save"),
+                    function(text) app:set_chat_memory_text(text) end, nil, true)
+            end,
+        },
+        {
+            text = _("Summarize now"),
+            icon = "bookmark",
+            enabled = has_chat and not app.state.summarizing,
+            callback = function() app:memory_summarize_now(false) end,
+        },
+        {
+            text = _("Clear summary"),
+            icon = "trash",
+            enabled = rec.text ~= "",
+            callback = function()
+                local Sheets = require("ktui/sheets")
+                Sheets.confirm(app, {
+                    title = _("Clear summary"),
+                    text = _("The summary is removed from this chat."),
+                    ok_label = _("Clear"),
+                    on_ok = function() app:clear_chat_memory() end,
+                })
+            end,
+        },
+        { section = true, text = _("Automatic") },
+        {
+            text = _("Enabled"),
+            toggle = true,
+            value = function() return cfg.enabled end,
+            callback = function() app:set_memory_setting("enabled", not cfg.enabled) end,
+        },
+        {
+            text = _("Paused"),
+            toggle = true,
+            value = function() return rec.paused == true end,
+            callback = function() app:set_chat_memory_paused(not rec.paused) end,
+        },
+        interval_row,
+        force_row,
+        { section = true, text = _("Where") },
+        {
+            text = _("Where"),
+            value = function() return position_labels[cfg.position] end,
+            callback = function()
+                local Sheets = require("ktui/sheets")
+                local actions = {}
+                local order = { "prompt", "depth", "none" }
+                for oi = 1, #order do
+                    local value = order[oi]
+                    actions[oi] = {
+                        label = position_labels[value],
+                        checked = cfg.position == value,
+                        on_tap = function()
+                            app:set_memory_setting("position", value)
+                        end,
+                    }
+                end
+                Sheets.show(app, { title = _("Where"), actions = actions })
+            end,
+        },
+    }
+    if cfg.position == "depth" then
+        rows[#rows + 1] = pick(_("Depth"), cfg.depth,
+            { 0, 1, 2, 3, 4, 5, 6, 8 }, "depth")
+        rows[#rows + 1] = {
+            text = _("Role"),
+            value = function() return role_labels[cfg.role] or "system" end,
+            callback = function()
+                local Sheets = require("ktui/sheets")
+                local actions = {}
+                for ri = 0, 2 do
+                    local value = ri
+                    actions[#actions + 1] = {
+                        label = role_labels[value],
+                        checked = cfg.role == value,
+                        on_tap = function() app:set_memory_setting("role", value) end,
+                    }
+                end
+                Sheets.show(app, { title = _("Role"), actions = actions })
+            end,
+        }
+    end
+    rows[#rows + 1] = { section = true, text = _("Insertion") }
+    rows[#rows + 1] = pick(_("Target length"), cfg.words,
+        { 100, 150, 200, 300, 500, 800 }, "words")
+    rows[#rows + 1] = {
+        text = _("Template"),
+        value = function() return cfg.template end,
+        callback = function()
+            local Modals = require("ktui/modals")
+            Modals.input(_("Template"), cfg.template, "", _("Save"),
+                function(text)
+                    app:set_memory_setting("template", tostring(text or ""))
+                end, nil, true)
+        end,
+    }
+    rows[#rows + 1] = {
+        text = _("Summary prompt"),
+        subtext = _("The instruction sent to the model"),
+        callback = function()
+            local Modals = require("ktui/modals")
+            Modals.input(_("Summary prompt"), cfg.prompt, "", _("Save"),
+                function(text)
+                    app:set_memory_setting("prompt", tostring(text or ""))
+                end, nil, true)
+        end,
+    }
+    rows[#rows + 1] = {
+        text = _("Restore default"),
+        icon = "refresh",
+        callback = function()
+            app:set_memory_setting("prompt", Memory.DEFAULT_PROMPT)
+        end,
+    }
+    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+end
+
 -- Settings > Appearance > Chat themes: the theme launcher. The display
 -- mode (List | Book) lives in Appearance and the theme knobs live in the
 -- per-theme editor, so this page only routes - create, manage, and the

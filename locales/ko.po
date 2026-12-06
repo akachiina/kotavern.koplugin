@@ -2331,3 +2331,81 @@ msgstr "사용자"
 
 msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
 msgstr "“계속 새로운 것에 도전하다 보면 언젠가는 ‘어딘가’에 도달할 테니, 결국 ‘아무 데도 가지 못할까’ 봐 두려워하지 않아도 돼!”"
+
+msgid "0 = off"
+msgstr "0 = 끔"
+
+msgid "At depth"
+msgstr "깊이 지정"
+
+msgid "Automatic"
+msgstr "자동"
+
+msgid "Clear summary"
+msgstr "요약 지우기"
+
+msgid "Current summary"
+msgstr "현재 요약"
+
+msgid "Edit the summary by hand"
+msgstr "요약을 직접 편집"
+
+msgid "Empty"
+msgstr "비어 있음"
+
+msgid "Enabled"
+msgstr "사용"
+
+msgid "In the prompt"
+msgstr "프롬프트 안"
+
+msgid "Memory"
+msgstr "메모리"
+
+msgid "Nothing new to summarize yet."
+msgstr "아직 요약할 새 내용이 없습니다."
+
+msgid "Paused"
+msgstr "일시정지"
+
+msgid "Prompt"
+msgstr "프롬프트"
+
+msgid "Restore default"
+msgstr "기본값 복원"
+
+msgid "Summarize now"
+msgstr "지금 요약"
+
+msgid "Summarizing…"
+msgstr "요약 중…"
+
+msgid "Summary"
+msgstr "요약"
+
+msgid "Summary prompt"
+msgstr "요약 프롬프트"
+
+msgid "Target length"
+msgstr "목표 길이"
+
+msgid "Template"
+msgstr "템플릿"
+
+msgid "The instruction sent to the model"
+msgstr "모델에 보내는 지시"
+
+msgid "The summary is removed from this chat."
+msgstr "이 채팅에서 요약이 제거됩니다."
+
+msgid "Update every"
+msgstr "업데이트 간격"
+
+msgid "Update every N words"
+msgstr "N단어마다 업데이트"
+
+msgid "Where"
+msgstr "위치"
+
+msgid "Insertion"
+msgstr "삽입"

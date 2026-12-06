@@ -2415,3 +2415,81 @@ msgstr "usuario"
 
 msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
 msgstr "“No debería tener miedo de terminar ‘en ninguna parte’, ¡porque si sigo probando cosas nuevas, eventualmente terminaré ‘en algún lugar’!”"
+
+msgid "0 = off"
+msgstr "0 = desactivado"
+
+msgid "At depth"
+msgstr "A profundidad"
+
+msgid "Automatic"
+msgstr "Automático"
+
+msgid "Clear summary"
+msgstr "Borrar resumen"
+
+msgid "Current summary"
+msgstr "Resumen actual"
+
+msgid "Edit the summary by hand"
+msgstr "Edita el resumen a mano"
+
+msgid "Empty"
+msgstr "Vacío"
+
+msgid "Enabled"
+msgstr "Activado"
+
+msgid "In the prompt"
+msgstr "En el prompt"
+
+msgid "Memory"
+msgstr "Memoria"
+
+msgid "Nothing new to summarize yet."
+msgstr "Nada nuevo que resumir todavía."
+
+msgid "Paused"
+msgstr "En pausa"
+
+msgid "Prompt"
+msgstr "Prompt"
+
+msgid "Restore default"
+msgstr "Restaurar predeterminado"
+
+msgid "Summarize now"
+msgstr "Resumir ahora"
+
+msgid "Summarizing…"
+msgstr "Resumiendo…"
+
+msgid "Summary"
+msgstr "Resumen"
+
+msgid "Summary prompt"
+msgstr "Prompt del resumen"
+
+msgid "Target length"
+msgstr "Longitud objetivo"
+
+msgid "Template"
+msgstr "Plantilla"
+
+msgid "The instruction sent to the model"
+msgstr "La instrucción enviada al modelo"
+
+msgid "The summary is removed from this chat."
+msgstr "El resumen se elimina de este chat."
+
+msgid "Update every"
+msgstr "Actualizar cada"
+
+msgid "Update every N words"
+msgstr "Actualizar cada N palabras"
+
+msgid "Where"
+msgstr "Dónde"
+
+msgid "Insertion"
+msgstr "Inserción"

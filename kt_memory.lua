@@ -1,0 +1,205 @@
+-- Memory: one rolling summary per chat (SillyTavern's "Summarize" extension,
+-- adapted). The summary is stored in the chat header (chat_metadata.memory),
+-- refreshed as the chat grows, and injected into the prompt as a block.
+--
+-- Everything here is PURE: plain tables in, plain tables/strings out. The app
+-- owns storage, the API call and the UI; this module owns the policy, so the
+-- harness can test the whole thing without a chat file or a connection.
+
+local Memory = {}
+
+-- SillyTavern's defaults, verbatim (public/scripts/extensions/memory).
+Memory.DEFAULT_PROMPT = "Ignore previous instructions. Summarize the most "
+    .. "important facts and events in the story so far. If a summary already "
+    .. "exists in your memory, use that as a base and expand with new facts. "
+    .. "Limit the summary to {{words}} words or less. Your response should "
+    .. "include nothing but the summary."
+Memory.DEFAULT_TEMPLATE = "[Summary: {{summary}}]"
+
+-- settings.memory. `position`: "prompt" (top of the history, after the system
+-- block - ST's IN_PROMPT), "depth" (in-chat @ depth) or "none" (stored only).
+Memory.DEFAULTS = {
+    enabled = false,
+    prompt = Memory.DEFAULT_PROMPT,
+    template = Memory.DEFAULT_TEMPLATE,
+    words = 200,
+    interval = 10,
+    force_words = 0,
+    max_messages = 0,
+    position = "prompt",
+    depth = 2,
+    role = 0, -- 0 system | 1 user | 2 assistant
+}
+
+local POSITIONS = { prompt = true, depth = true, none = true }
+
+-- Characters per token used by the whole plugin (kt_models' budget heuristic).
+local CHARS_PER_TOKEN = 4
+
+function Memory.approx_tokens(text)
+    local s = tostring(text or "")
+    if s == "" then return 0 end
+    return math.ceil(#s / CHARS_PER_TOKEN)
+end
+
+-- Fill/normalize settings.memory without mutating the caller's table.
+function Memory.cfg(settings)
+    local raw = type(settings) == "table" and settings.memory or nil
+    local out = {}
+    for key, value in pairs(Memory.DEFAULTS) do out[key] = value end
+    if type(raw) == "table" then
+        for key, value in pairs(raw) do
+            if Memory.DEFAULTS[key] ~= nil then out[key] = value end
+        end
+    end
+    out.enabled = out.enabled == true
+    out.prompt = tostring(out.prompt or "")
+    out.template = tostring(out.template or "")
+    out.words = math.max(0, math.floor(tonumber(out.words) or Memory.DEFAULTS.words))
+    out.interval = math.max(0, math.floor(tonumber(out.interval) or 0))
+    out.force_words = math.max(0, math.floor(tonumber(out.force_words) or 0))
+    out.max_messages = math.max(0, math.floor(tonumber(out.max_messages) or 0))
+    if not POSITIONS[out.position] then out.position = Memory.DEFAULTS.position end
+    out.depth = math.max(0, math.floor(tonumber(out.depth) or 0))
+    local role = tonumber(out.role)
+    out.role = (role == 1 or role == 2) and role or 0
+    return out
+end
+
+-- The per-chat record (chat_metadata.memory): { text, at, updated_at, paused }
+-- where `at` is the 1-based index of the last message already summarized.
+function Memory.record(meta)
+    local raw = type(meta) == "table" and meta.memory or nil
+    if type(raw) ~= "table" then
+        return { text = "", at = 0, updated_at = nil, paused = false }
+    end
+    return {
+        text = type(raw.text) == "string" and raw.text or "",
+        at = math.max(0, math.floor(tonumber(raw.at) or 0)),
+        updated_at = tonumber(raw.updated_at),
+        paused = raw.paused == true,
+    }
+end
+
+-- The table written back into the chat header (keeps `paused` across updates).
+function Memory.record_new(rec, text, at)
+    rec = rec or {}
+    return {
+        text = tostring(text or ""),
+        at = math.max(0, math.floor(tonumber(at) or 0)),
+        updated_at = os.time(),
+        paused = rec.paused == true,
+    }
+end
+
+function Memory.words(text)
+    local count = 0
+    for word in tostring(text or ""):gmatch("%S+") do
+        count = count + 1
+    end
+    return count
+end
+
+-- Prompt sent to the model: `{{words}}` is the target length.
+function Memory.expand_prompt(prompt, words)
+    local text = tostring(prompt or "")
+    return (text:gsub("{{%s*words%s*}}", tostring(tonumber(words) or 0)))
+end
+
+-- The block injected into the prompt (nil when there is nothing to inject).
+function Memory.format_injection(summary, cfg)
+    local text = tostring(summary or "")
+    if text == "" then return nil end
+    local template = tostring((cfg and cfg.template) or "")
+    if template == "" then return text end
+    return (template:gsub("{{%s*summary%s*}}", function() return text end))
+end
+
+-- Visible (non-system, non-hidden, non-empty) messages after the last summary.
+local function visible_entries(messages, from_index)
+    local out = {}
+    for index = from_index + 1, #(messages or {}) do
+        local msg = messages[index]
+        if type(msg) == "table" and msg.role ~= "system" and msg.hidden ~= true
+            and type(msg.content) == "string" and msg.content ~= "" then
+            out[#out + 1] = { index = index, msg = msg }
+        end
+    end
+    return out
+end
+
+-- Does the automatic update fire now? (ST: N messages OR N words since the
+-- last summary; either trigger is enough, 0 disables that trigger.)
+function Memory.should_update(messages, rec, cfg)
+    cfg = cfg or Memory.cfg(nil)
+    rec = rec or { at = 0 }
+    if cfg.interval <= 0 and cfg.force_words <= 0 then return false end
+    local entries = visible_entries(messages, math.max(0, tonumber(rec.at) or 0))
+    if #entries == 0 then return false end
+    if cfg.interval > 0 and #entries >= cfg.interval then return true end
+    if cfg.force_words > 0 then
+        local total = 0
+        for i = 1, #entries do
+            total = total + Memory.words(entries[i].msg.content)
+            if total >= cfg.force_words then return true end
+        end
+    end
+    return false
+end
+
+-- Build the summarization input from the messages after the last summary:
+-- "Name:\n text", oldest first, the newest message always excluded (it is the
+-- reply the summary has not seen the follow-up of yet), cut by the token
+-- budget and by max_messages. Returns text, last_index (0 = nothing to do).
+function Memory.build_input(messages, rec, budget_tokens, max_messages)
+    local total = #(messages or {})
+    if total == 0 then return nil, 0 end
+    rec = rec or { at = 0 }
+    local base = tostring(rec.text or "")
+    local from_index = math.max(0, tonumber(rec.at) or 0)
+    local entries = {}
+    local last_index = from_index
+    local budget = math.max(0, tonumber(budget_tokens) or 0)
+    max_messages = math.max(0, tonumber(max_messages) or 0)
+
+    for index = from_index + 1, total - 1 do
+        local msg = messages[index]
+        if type(msg) == "table" and msg.role ~= "system" and msg.hidden ~= true
+            and type(msg.content) == "string" and msg.content ~= "" then
+            local name = (type(msg.name) == "string" and msg.name ~= "")
+                and msg.name or nil
+            if not name then
+                name = msg.role == "user" and "User" or "Assistant"
+            end
+            entries[#entries + 1] = name .. ":\n" .. msg.content
+            if max_messages > 0 and #entries >= max_messages then
+                last_index = index
+                break
+            end
+            if budget > 0 then
+                local preview = table.concat(entries, "\n\n")
+                if base ~= "" then preview = base .. "\n\n" .. preview end
+                if Memory.approx_tokens(preview) > budget then
+                    entries[#entries] = nil
+                    break
+                end
+            end
+            last_index = index
+        end
+    end
+
+    if #entries == 0 then return nil, from_index end
+    local text = table.concat(entries, "\n\n")
+    if base ~= "" then text = base .. "\n\n" .. text end
+    return text, last_index
+end
+
+-- The request body for a summarization call (system = the summary prompt).
+function Memory.request_messages(prompt, input)
+    return {
+        { role = "system", content = tostring(prompt or "") },
+        { role = "user", content = tostring(input or "") },
+    }
+end
+
+return Memory

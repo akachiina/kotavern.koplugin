@@ -2331,3 +2331,81 @@ msgstr "用户"
 
 msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
 msgstr "“我不该害怕最终‘一事无成’，因为只要不断尝试新事物，终有一天会‘有所收获’！”"
+
+msgid "0 = off"
+msgstr "0 = 关闭"
+
+msgid "At depth"
+msgstr "按深度"
+
+msgid "Automatic"
+msgstr "自动"
+
+msgid "Clear summary"
+msgstr "清除摘要"
+
+msgid "Current summary"
+msgstr "当前摘要"
+
+msgid "Edit the summary by hand"
+msgstr "手动编辑摘要"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Enabled"
+msgstr "启用"
+
+msgid "In the prompt"
+msgstr "提示词内"
+
+msgid "Memory"
+msgstr "记忆"
+
+msgid "Nothing new to summarize yet."
+msgstr "还没有新的内容可总结。"
+
+msgid "Paused"
+msgstr "暂停"
+
+msgid "Prompt"
+msgstr "提示词"
+
+msgid "Restore default"
+msgstr "恢复默认"
+
+msgid "Summarize now"
+msgstr "立即总结"
+
+msgid "Summarizing…"
+msgstr "正在总结…"
+
+msgid "Summary"
+msgstr "摘要"
+
+msgid "Summary prompt"
+msgstr "摘要提示词"
+
+msgid "Target length"
+msgstr "目标长度"
+
+msgid "Template"
+msgstr "模板"
+
+msgid "The instruction sent to the model"
+msgstr "发送给模型的指令"
+
+msgid "The summary is removed from this chat."
+msgstr "摘要将从该聊天中移除。"
+
+msgid "Update every"
+msgstr "更新间隔"
+
+msgid "Update every N words"
+msgstr "每 N 个词更新"
+
+msgid "Where"
+msgstr "位置"
+
+msgid "Insertion"
+msgstr "插入"

@@ -5642,6 +5642,255 @@ do
     end
 end
 
+-- Memory (SillyTavern "Summarize" parity): the pure policy (triggers, input
+-- building, template), the prompt injection on both prompt layouts, and the
+-- page. The API call itself is the normal background curl path (already
+-- covered by the generation tests).
+do
+    local Memory = require("kt_memory")
+
+    -- Settings: unknown keys dropped, bad position falls back, negatives clamp.
+    local cfg = Memory.cfg({ memory = { enabled = true, position = "bogus",
+        interval = -3, words = "250", role = 9, template = "S: {{summary}}" } })
+    ok(cfg.enabled == true and cfg.position == "prompt" and cfg.interval == 0
+        and cfg.words == 250 and cfg.role == 0,
+        "memory: cfg normalizes the settings table")
+    ok(Memory.cfg(nil).enabled == false,
+        "memory: cfg is off by default and needs no settings table")
+
+    ok(Memory.words(" one  two\nthree ") == 3, "memory: word count")
+    ok(Memory.format_injection("dragon", { template = "[Summary: {{summary}}]" })
+        == "[Summary: dragon]",
+        "memory: the template wraps the summary")
+    ok(Memory.format_injection("", { template = "x{{summary}}" }) == nil,
+        "memory: an empty summary injects nothing")
+    ok(Memory.expand_prompt("limit {{words}} words", 200) == "limit 200 words",
+        "memory: {{words}} expands in the summarization prompt")
+
+    -- Record: chat_metadata.memory round-trip, `paused` survives an update.
+    local rec = Memory.record({ memory = { text = "old", at = 4, paused = true } })
+    ok(rec.text == "old" and rec.at == 4 and rec.paused == true,
+        "memory: the record reads from the chat metadata")
+    local fresh = Memory.record_new(rec, "new", 9)
+    ok(fresh.text == "new" and fresh.at == 9 and fresh.paused == true
+        and type(fresh.updated_at) == "number",
+        "memory: record_new keeps paused and stamps the update")
+
+    -- Triggers: N messages OR N words since the last summary.
+    local history = {}
+    for i = 1, 6 do
+        history[i] = { role = (i % 2 == 0) and "assistant" or "user",
+            content = "message " .. tostring(i) .. " with five words" }
+    end
+    history[7] = { role = "assistant", content = "reply" }
+    local cfg_i = { interval = 3, force_words = 0 }
+    ok(Memory.should_update(history, { text = "", at = 0 }, cfg_i) == true,
+        "memory: the message interval triggers the update")
+    ok(Memory.should_update(history, { text = "", at = 6 }, cfg_i) == false,
+        "memory: nothing new since the last summary does not trigger")
+    ok(Memory.should_update(history, { text = "", at = 0 },
+        { interval = 0, force_words = 0 }) == false,
+        "memory: both triggers at 0 never update")
+    ok(Memory.should_update(history, { text = "", at = 0 },
+        { interval = 0, force_words = 20 }) == true,
+        "memory: the word trigger fires on its own")
+
+    -- Hidden/system lines never count nor get summarized.
+    local hidden = {
+        { role = "user", content = "a" },
+        { role = "system", content = "hidden system" },
+        { role = "assistant", content = "b", hidden = true },
+        { role = "assistant", content = "last" },
+    }
+    local input = Memory.build_input(hidden, { text = "", at = 0 }, 0, 0)
+    ok(input == "User:\na", "memory: build_input skips system/hidden (got "
+        .. tostring(input) .. ")")
+
+    -- build_input: "Name:\n text" entries, newest message excluded, and the
+    -- previous summary prepended as the base.
+    local in2, last2 = Memory.build_input(history,
+        { text = "base summary", at = 0 }, 0, 0)
+    ok(type(in2) == "string" and in2:find("base summary", 1, true)
+        and in2:find("User:\nmessage 1", 1, true)
+        and not in2:find("reply", 1, true),
+        "memory: build_input formats, bases on the old summary and drops the newest")
+    ok(last2 == 6, "memory: build_input reports the last covered message ("
+        .. tostring(last2) .. ")")
+    local _, last_cap = Memory.build_input(history, { text = "", at = 0 }, 0, 2)
+    ok(last_cap == 2, "memory: max_messages caps the batch ("
+        .. tostring(last_cap) .. ")")
+    local budgeted = Memory.build_input(history, { text = "", at = 6 }, 0, 0)
+    ok(budgeted == nil, "memory: a fully summarized chat has nothing to send")
+    local _, last_budget = Memory.build_input(history, { text = "", at = 0 }, 40, 0)
+    ok(last_budget < 6, "memory: the token budget cuts the batch early ("
+        .. tostring(last_budget) .. ")")
+    ok(#Memory.request_messages("SYS", "TEXT") == 2,
+        "memory: the request is a system + user pair")
+end
+
+-- The summary is injected by kt_models on BOTH prompt layouts: "prompt" sits
+-- at the top of the history (after the system block), "depth" is an ordinary
+-- @depth injection.
+do
+    local Models_m = require("kt_models")
+    local character = {
+        name = "Aria", description = "a mage", personality = "", scenario = "",
+        system_prompt = "SYS", post_history_instructions = "",
+    }
+    -- build_messages only reads role/content/name.
+    local history = {
+        { role = "user", content = "hello" },
+        { role = "assistant", content = "hi there" },
+        { role = "user", content = "again" },
+    }
+
+    local msgs = Models_m.build_messages(character, "", history, {
+        memory_prompt = "[Summary: the dragon sleeps]",
+        memory_position = "prompt", memory_depth = 2, memory_role = 0,
+    })
+    local mem_index, first_history_index = nil, nil
+    for mi = 1, #msgs do
+        if tostring(msgs[mi].content):find("the dragon sleeps", 1, true) then
+            mem_index = mi
+        end
+        if first_history_index == nil and msgs[mi].content == "hello" then
+            first_history_index = mi
+        end
+    end
+    ok(mem_index ~= nil and first_history_index ~= nil
+        and mem_index < first_history_index and msgs[mem_index].role == "system",
+        "memory: 'in the prompt' injects a system block before the history ("
+        .. tostring(mem_index) .. " < " .. tostring(first_history_index) .. ")")
+
+    local msgs_d = Models_m.build_messages(character, "", history, {
+        memory_prompt = "[Summary: the dragon sleeps]",
+        memory_position = "depth", memory_depth = 1, memory_role = 0,
+    })
+    local depth_index = nil
+    for mi = 1, #msgs_d do
+        if tostring(msgs_d[mi].content):find("the dragon sleeps", 1, true) then
+            depth_index = mi
+        end
+    end
+    ok(depth_index == #msgs_d - 1,
+        "memory: 'at depth' lands inside the history ("
+        .. tostring(depth_index) .. "/" .. tostring(#msgs_d) .. ")")
+
+    local msgs_off = Models_m.build_messages(character, "", history, {
+        memory_prompt = "[Summary: the dragon sleeps]",
+        memory_position = "none", memory_depth = 2, memory_role = 0,
+    })
+    local leaked = false
+    for mi = 1, #msgs_off do
+        if tostring(msgs_off[mi].content):find("the dragon sleeps", 1, true) then
+            leaked = true
+        end
+    end
+    ok(not leaked, "memory: 'none' injects nothing")
+end
+
+-- The Memory page: summary row, manual summarize, the enable toggle and the
+-- pickers all route to the app methods.
+do
+    local Memory_p = require("kt_memory")
+    local app_m = fake_app({ page = "chat_memory", settings = {} })
+    app_m.state.current_chat_path = "/tmp/chat.json"
+    app_m.state.messages = { { role = "user", content = "a" } }
+    local calls = {}
+    function app_m:memory_cfg()
+        return Memory_p.cfg({ memory = { enabled = true, words = 200 } })
+    end
+    function app_m:_chat_memory()
+        return { text = "the dragon sleeps under the hill", at = 1 }
+    end
+    function app_m:set_memory_setting(key, value)
+        calls[#calls + 1] = key .. "=" .. tostring(value)
+    end
+    function app_m:memory_summarize_now() calls[#calls + 1] = "summarize" end
+    function app_m:set_chat_memory_text(text) calls[#calls + 1] = "text" end
+    function app_m:set_chat_memory_paused(paused)
+        calls[#calls + 1] = "paused=" .. tostring(paused)
+    end
+    function app_m:clear_chat_memory() calls[#calls + 1] = "clear" end
+    local view_m = { app = app_m, hitboxes = {}, refresh = function() end }
+    app_m.view = view_m
+    local bb_m = new_bb()
+    local okp_m = pcall(function()
+        Pages.chat_memory(view_m, bb_m, 0, 0, VW, VH, 0)
+    end)
+    ok(okp_m, "memory page: paints")
+    local captured_m = nil
+    local real_section_m = Pages.settings_section
+    Pages.settings_section = function(...)
+        captured_m = select(8, ...)
+        return 0
+    end
+    pcall(function() Pages.chat_memory(view_m, bb_m, 0, 0, VW, VH, 0) end)
+    Pages.settings_section = real_section_m
+    local function row_named(rows, title)
+        for ri = 1, #(rows or {}) do
+            if not rows[ri].section and rows[ri].text == title then
+                return rows[ri]
+            end
+        end
+        return nil
+    end
+    -- Labels go through gettext: the harness runs with a non-English KOReader
+    -- locale by the time this block runs, so compare with the same function
+    -- the page used.
+    local T_m = require("gettext")
+    ok(captured_m ~= nil and row_named(captured_m, T_m("Current summary")) ~= nil
+        and row_named(captured_m, T_m("Summarize now")) ~= nil
+        and row_named(captured_m, T_m("Enabled")) ~= nil,
+        "memory page: summary, manual update and the automatic switch exist")
+    local summary_row = row_named(captured_m, T_m("Current summary"))
+    ok(summary_row and summary_row.subtext == "6 / 200",
+        "memory page: the summary row shows the word count ("
+        .. tostring(summary_row and summary_row.subtext) .. ")")
+    local now_row = row_named(captured_m, T_m("Summarize now"))
+    if now_row then now_row.callback(0, 0) end
+    ok(calls[1] == "summarize", "memory page: Summarize now calls the app")
+    local enabled_row = row_named(captured_m, T_m("Enabled"))
+    if enabled_row then enabled_row.callback(0, 0) end
+    ok(calls[2] == "enabled=false",
+        "memory page: the Enabled toggle flips the setting ("
+        .. tostring(calls[2]) .. ")")
+    local paused_row = row_named(captured_m, T_m("Paused"))
+    if paused_row then paused_row.callback(0, 0) end
+    ok(calls[3] == "paused=true",
+        "memory page: Paused is per chat ("
+        .. tostring(calls[3]) .. ")")
+    local where_row = row_named(captured_m, T_m("Where"))
+    if where_row then where_row.callback(0, 0) end
+    local sheet_m = app_m.state.sheet
+    ok(sheet_m ~= nil and #sheet_m.actions == 3,
+        "memory page: Where offers prompt / depth / none")
+    if sheet_m then sheet_m.actions[2].on_tap() end
+    ok(calls[#calls] == "position=depth",
+        "memory page: picking 'At depth' saves the position ("
+        .. tostring(calls[#calls]) .. ")")
+    -- Depth + Role rows only exist in the depth placement.
+    local app_d2 = fake_app({ page = "chat_memory", settings = {} })
+    app_d2.state.current_chat_path = "/tmp/chat.json"
+    function app_d2:memory_cfg()
+        return Memory_p.cfg({ memory = { enabled = true, position = "depth" } })
+    end
+    function app_d2:_chat_memory() return { text = "", at = 0 } end
+    function app_d2:set_memory_setting() end
+    local view_d2 = { app = app_d2, hitboxes = {}, refresh = function() end }
+    app_d2.view = view_d2
+    local captured_d2 = nil
+    Pages.settings_section = function(...)
+        captured_d2 = select(8, ...)
+        return 0
+    end
+    pcall(function() Pages.chat_memory(view_d2, new_bb(), 0, 0, VW, VH, 0) end)
+    Pages.settings_section = real_section_m
+    ok(row_named(captured_d2, T_m("Depth")) ~= nil
+        and row_named(captured_d2, T_m("Role")) ~= nil,
+        "memory page: depth and role appear with the depth placement")
+end
+
 -- The experimental book switch lives in the Debug category (Experimental
 -- section, first row) - the Appearance picker only shows while Debug Mode
 -- is armed.

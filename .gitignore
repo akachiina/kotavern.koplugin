@@ -9,3 +9,6 @@ data/
 # local deploy helper (machine-specific paths)
 /tools/deploy_koreader.sh
 ref/
+
+# local documentation/notes (removed from the repo)
+docs/

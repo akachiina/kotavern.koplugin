@@ -3127,6 +3127,186 @@ function App:set_authors_note_field(key, value)
     end
 end
 
+-- === Memory (SillyTavern "Summarize" parity) =============================
+-- One rolling summary per chat, stored in the chat header and refreshed in
+-- the background. The policy (triggers, input, template) lives in kt_memory;
+-- this section owns storage, the request and the screen.
+
+function App:memory_cfg()
+    return require("kt_memory").cfg(self.state.settings)
+end
+
+function App:set_memory_setting(key, value)
+    local cfg = require("kt_memory").cfg(self.state.settings)
+    cfg[key] = value
+    self.state.settings.memory = cfg
+    Storage.save_settings(self.state.settings)
+    self:refresh(true)
+end
+
+-- The memory record of the OPEN chat (nil when no chat is open). `at` is
+-- clamped to the message count: a deleted message must never leave the
+-- record pointing past the end of the chat.
+function App:_chat_memory()
+    local path = self.state.current_chat_path
+    if not path then return nil end
+    local chat_data = Storage.load_chat(path)
+    if not chat_data then return nil end
+    local meta = (chat_data.header and chat_data.header.chat_metadata) or {}
+    local rec = require("kt_memory").record(meta)
+    rec.at = math.min(rec.at, #(self.state.messages or {}))
+    return rec
+end
+
+-- Save a record by PATH: the summarization request can land after the user
+-- switched chats, and it must never write into the wrong header.
+function App:_save_chat_memory(path, rec)
+    if not path then return false end
+    local chat_data = Storage.load_chat(path)
+    if not chat_data then return false end
+    local meta = (chat_data.header and chat_data.header.chat_metadata) or {}
+    meta.memory = rec
+    chat_data.header = { chat_metadata = meta }
+    Storage.save_chat(path, chat_data.header, chat_data.messages)
+    return true
+end
+
+function App:set_chat_memory_text(text)
+    local rec = self:_chat_memory()
+    if not rec then return end
+    local clean = tostring(text or ""):match("^%s*(.-)%s*$") or ""
+    self:_save_chat_memory(self.state.current_chat_path,
+        require("kt_memory").record_new(rec, clean, rec.at))
+    self:refresh(true)
+end
+
+function App:set_chat_memory_paused(paused)
+    local rec = self:_chat_memory()
+    if not rec then return end
+    rec.paused = paused == true
+    self:_save_chat_memory(self.state.current_chat_path,
+        require("kt_memory").record_new(rec, rec.text, rec.at))
+    self:refresh(true)
+end
+
+function App:clear_chat_memory()
+    local rec = self:_chat_memory()
+    if not rec then return end
+    self:_save_chat_memory(self.state.current_chat_path,
+        require("kt_memory").record_new(rec, "", 0))
+    self:refresh(true)
+end
+
+-- Build the summarization request for the open chat: the message array, the
+-- response cap and the index the new summary will cover. nil when there is
+-- nothing new to summarize.
+function App:_memory_request()
+    local Memory = require("kt_memory")
+    local cfg = self:memory_cfg()
+    local rec = self:_chat_memory()
+    if not rec then return nil end
+    local preset = self:active_preset() or {}
+    local max_ctx = tonumber(preset.openai_max_context) or 0
+    local out_tokens = math.max(256, (cfg.words > 0 and cfg.words * 2) or 0)
+    -- ST's budget: the model's prompt window minus the summary response.
+    -- Without a preset window fall back to a conservative 6000 tokens.
+    local budget = 6000
+    if max_ctx > 0 then
+        budget = math.max(512, max_ctx - out_tokens)
+    end
+    local input, last_index = Memory.build_input(self.state.messages, rec,
+        budget, cfg.max_messages)
+    if not input or input == "" then return nil end
+    return {
+        messages = Memory.request_messages(
+            Memory.expand_prompt(cfg.prompt, cfg.words), input),
+        max_tokens = out_tokens,
+        last_index = last_index,
+    }
+end
+
+-- Summarize now. `silent` = automatic update (no toast, failures stay quiet).
+-- Runs through the same background curl path as a reply, so the UI never
+-- blocks, and never touches the chat messages: only the header record.
+function App:memory_summarize_now(silent)
+    local _ = require("gettext")
+    if self.state.summarizing then return false end
+    if not self.state.current_connection then
+        if not silent then
+            UIManager:show(InfoMessage:new{
+                text = _("No API connection configured."), timeout = 3 })
+        end
+        return false
+    end
+    local req = self:_memory_request()
+    if not req then
+        if not silent then
+            UIManager:show(InfoMessage:new{
+                text = _("Nothing new to summarize yet."), timeout = 2 })
+        end
+        return false
+    end
+    local path = self.state.current_chat_path
+    local self_ref = self
+    local Client = require("kt_client")
+    local client = Client:new()
+    local conn = self.state.current_connection
+    local preset = {}
+    for key, value in pairs(self:active_preset() or {}) do preset[key] = value end
+    preset.max_tokens = req.max_tokens
+    local backend = (self.state.settings and self.state.settings.api_backend) or "curl_bg"
+    self.state.summarizing = true
+    if not silent then
+        UIManager:show(InfoMessage:new{ text = _("Summarizing…"), timeout = 1 })
+    end
+    client:chat_completion(req.messages, conn, preset, function(content)
+        self_ref.state.summarizing = false
+        if type(content) ~= "string" then return end -- failure: keep the old one
+        local text = content:match("^%s*(.-)%s*$") or ""
+        if text == "" then return end
+        local Memory = require("kt_memory")
+        local chat_data = path and Storage.load_chat(path) or nil
+        if not chat_data then return end
+        local meta = (chat_data.header and chat_data.header.chat_metadata) or {}
+        local rec = Memory.record(meta)
+        -- Edited or paused while the request was in flight: respect the user.
+        if rec.paused then return end
+        self_ref:_save_chat_memory(path,
+            Memory.record_new(rec, text, req.last_index))
+        if self_ref.state.current_chat_path == path then
+            self_ref:refresh(true)
+        end
+    end, backend)
+    return true
+end
+
+-- Automatic update (ST trigger): after a reply lands. Guards: enabled,
+-- auto interval/words on, not paused, nothing else in flight.
+function App:maybe_summarize_chat(path)
+    if self.state.summarizing then return end
+    if not self.state.current_connection then return end
+    path = path or self.state.current_chat_path
+    if not path or path ~= self.state.current_chat_path then return end
+    local Memory = require("kt_memory")
+    local cfg = self:memory_cfg()
+    if not cfg.enabled then return end
+    if cfg.interval <= 0 and cfg.force_words <= 0 then return end
+    local rec = self:_chat_memory()
+    if not rec or rec.paused then return end
+    if not Memory.should_update(self.state.messages, rec, cfg) then return end
+    self:memory_summarize_now(true)
+end
+
+-- Chat Options → Memory: the per-chat actions and the global defaults.
+function App:show_memory()
+    local _ = require("gettext")
+    if not self.state.current_chat_path then
+        UIManager:show(InfoMessage:new{ text = _("Open a chat first"), timeout = 2 })
+        return
+    end
+    self:navigate("chat_memory")
+end
+
 function App:show_authors_note()
     local Sheets = require("ktui/sheets")
     local Modals = require("ktui/modals")
@@ -3584,6 +3764,10 @@ function App:show_chat_options()
         },
         { label = _("Author's Note"), icon = "edit", on_tap = function()
                 self:show_authors_note()
+            end,
+        },
+        { label = _("Memory"), icon = "bookmark", on_tap = function()
+                self:show_memory()
             end,
         },
         { label = _("Lorebooks"), icon = "book", on_tap = function()
@@ -5179,15 +5363,31 @@ end
 function App:_gen_context()
     local ctx = {}
     local path = self.state.current_chat_path
+    local meta = nil
     if path then
         local chat_data = Storage.load_chat(path)
-        local meta = chat_data and chat_data.header and chat_data.header.chat_metadata
+        meta = chat_data and chat_data.header and chat_data.header.chat_metadata
         if meta then
             ctx.note_prompt = meta.note_prompt
             ctx.note_depth = meta.note_depth
             ctx.note_interval = meta.note_interval
             ctx.note_position = meta.note_position
             ctx.note_role = meta.note_role
+        end
+    end
+    -- Memory (kt_memory): the rolling summary, formatted with the template and
+    -- injected by kt_models ("prompt" folds into the system block, "depth"
+    -- rides in-chat). Off or empty injects nothing at all.
+    do
+        local Memory = require("kt_memory")
+        local cfg = Memory.cfg(self.state.settings)
+        local rec = Memory.record(meta)
+        local text = Memory.format_injection(rec.text, cfg)
+        if cfg.enabled and text then
+            ctx.memory_prompt = text
+            ctx.memory_position = cfg.position
+            ctx.memory_depth = cfg.depth
+            ctx.memory_role = cfg.role
         end
     end
     local character = self:_resolve_character_data()
@@ -5576,6 +5776,9 @@ function App:_do_generate(api_messages, opts)
                 -- Book mode: the reply (or its failure) is settled; the
                 -- generation-end hook hides the HUD and reloads the book.
                 self_ref:_book_generation(false)
+                -- Memory (kt_memory): the chat grew - refresh the summary when
+                -- the automatic trigger is due (no-op otherwise).
+                if content then self_ref:maybe_summarize_chat(path) end
                 -- Cut-response hint / Auto-Continue on the sync path too (the
                 -- stream path handles its own; parity for sync backends).
                 if content and finish == "length"
@@ -6015,6 +6218,9 @@ function App:_do_stream_message(api_messages, opts)
             -- hides the HUD and reloads the book (debounced, so auto-continue
             -- chains coalesce into one reload).
             self_ref:_book_generation(false)
+            -- Memory (kt_memory): automatic summary trigger, same rule as the
+            -- non-streaming path.
+            self_ref:maybe_summarize_chat(path)
 
             -- Cut-response hint / Auto-Continue (ST parity: finish_reason ==
             -- length means max_tokens was hit; Continue finishes it - the

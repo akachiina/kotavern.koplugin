@@ -2331,3 +2331,81 @@ msgstr "ユーザー"
 
 msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
 msgstr "「新しいことに挑戦し続ければ、いつかは『どこか』にたどり着くのだから、『どこにも行けない』なんて恐れなくていい！」"
+
+msgid "0 = off"
+msgstr "0 = オフ"
+
+msgid "At depth"
+msgstr "深さ指定"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Clear summary"
+msgstr "要約を消去"
+
+msgid "Current summary"
+msgstr "現在の要約"
+
+msgid "Edit the summary by hand"
+msgstr "要約を手動で編集"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Enabled"
+msgstr "有効"
+
+msgid "In the prompt"
+msgstr "プロンプト内"
+
+msgid "Memory"
+msgstr "メモリー"
+
+msgid "Nothing new to summarize yet."
+msgstr "要約する新しい内容はまだありません。"
+
+msgid "Paused"
+msgstr "一時停止"
+
+msgid "Prompt"
+msgstr "プロンプト"
+
+msgid "Restore default"
+msgstr "既定に戻す"
+
+msgid "Summarize now"
+msgstr "今すぐ要約"
+
+msgid "Summarizing…"
+msgstr "要約中…"
+
+msgid "Summary"
+msgstr "要約"
+
+msgid "Summary prompt"
+msgstr "要約プロンプト"
+
+msgid "Target length"
+msgstr "目標の長さ"
+
+msgid "Template"
+msgstr "テンプレート"
+
+msgid "The instruction sent to the model"
+msgstr "モデルに送る指示"
+
+msgid "The summary is removed from this chat."
+msgstr "このチャットから要約が削除されます。"
+
+msgid "Update every"
+msgstr "更新間隔"
+
+msgid "Update every N words"
+msgstr "N ワードごとに更新"
+
+msgid "Where"
+msgstr "場所"
+
+msgid "Insertion"
+msgstr "挿入"

@@ -9,6 +9,30 @@ local function approx_tokens(s)
     return math.ceil(#tostring(s or "") / 4)
 end
 
+-- Depth that means "top of the history" in the @depth injection list: the
+-- insert position is #history - depth, so anything >= #history lands first.
+local PROMPT_TOP_DEPTH = 100000
+
+local ROLE_BY_NUMBER = { [1] = "user", [2] = "assistant" }
+
+-- The memory summary (kt_memory) as an @depth injection, or nil when there is
+-- none. Shared by the presets path and the legacy path so both layouts place
+-- it identically: "prompt" = top of the history, "depth" = @depth in-chat.
+local function memory_injection(ctx)
+    local text = ctx and ctx.memory_prompt
+    if type(text) ~= "string" or text == "" then return nil end
+    if ctx.memory_position == "none" then return nil end
+    local depth = PROMPT_TOP_DEPTH
+    if ctx.memory_position == "depth" then
+        depth = tonumber(ctx.memory_depth) or 2
+    end
+    return {
+        content = text,
+        depth = depth,
+        role = ROLE_BY_NUMBER[tonumber(ctx.memory_role)] or "system",
+    }
+end
+
 -- Extract reasoning wrapped in configurable tags (ST auto-parse): returns
 -- clean_content, reasoning_or_nil. Unterminated tags (mid-stream) put the
 -- whole tail into reasoning so the live view stays correct while streaming.
@@ -349,6 +373,12 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
                     })
                 end
             end
+            -- Memory summary (kt_memory): "prompt" rides at the top of the
+            -- history (right after the prompt block - ST's IN_PROMPT), "depth"
+            -- is an ordinary @depth injection. The helper is shared with the
+            -- legacy path below so both layouts behave the same.
+            local mem_inj = memory_injection(ctx)
+            if mem_inj then table.insert(injections, mem_inj) end
 
             local history_done = false
             for _, item in ipairs(sequence) do
@@ -401,12 +431,24 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
         end
     end
 
+    -- Memory summary (kt_memory): "prompt" folds into the system block (the
+    -- summary belongs with the story string), "depth" goes in-chat below.
+    local mem_inj = memory_injection(ctx)
+    if mem_inj and mem_inj.depth >= PROMPT_TOP_DEPTH then
+        sys_prompt = (sys_prompt ~= "" and (sys_prompt .. "\n\n" .. mem_inj.content))
+            or mem_inj.content
+        mem_inj = nil
+    end
+
     if sys_prompt ~= "" then
         table.insert(messages, { role = "system", content = sys_prompt })
     end
 
     -- In-chat injections (@ depth from the end of history)
     local injections = {}
+    if mem_inj then
+        table.insert(injections, mem_inj)
+    end
     if note_in_chat and note_text and note_text ~= "" then
         table.insert(injections, {
             depth = tonumber(ctx.note_depth) or 4,

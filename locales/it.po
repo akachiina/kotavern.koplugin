@@ -2331,3 +2331,81 @@ msgstr "utente"
 
 msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
 msgstr "«Non dovrei aver paura di non arrivare da nessuna parte: se continuo a provare cose nuove, prima o poi arriverò da qualche parte!»"
+
+msgid "0 = off"
+msgstr "0 = disattivato"
+
+msgid "At depth"
+msgstr "In profondità"
+
+msgid "Automatic"
+msgstr "Automatico"
+
+msgid "Clear summary"
+msgstr "Cancella riepilogo"
+
+msgid "Current summary"
+msgstr "Riepilogo attuale"
+
+msgid "Edit the summary by hand"
+msgstr "Modifica il riepilogo a mano"
+
+msgid "Empty"
+msgstr "Vuoto"
+
+msgid "Enabled"
+msgstr "Attivato"
+
+msgid "In the prompt"
+msgstr "Nel prompt"
+
+msgid "Memory"
+msgstr "Memoria"
+
+msgid "Nothing new to summarize yet."
+msgstr "Niente di nuovo da riepilogare."
+
+msgid "Paused"
+msgstr "In pausa"
+
+msgid "Prompt"
+msgstr "Prompt"
+
+msgid "Restore default"
+msgstr "Ripristina predefinito"
+
+msgid "Summarize now"
+msgstr "Riepiloga ora"
+
+msgid "Summarizing…"
+msgstr "Riepilogo in corso…"
+
+msgid "Summary"
+msgstr "Riepilogo"
+
+msgid "Summary prompt"
+msgstr "Prompt del riepilogo"
+
+msgid "Target length"
+msgstr "Lunghezza target"
+
+msgid "Template"
+msgstr "Modello"
+
+msgid "The instruction sent to the model"
+msgstr "L'istruzione inviata al modello"
+
+msgid "The summary is removed from this chat."
+msgstr "Il riepilogo viene rimosso da questa chat."
+
+msgid "Update every"
+msgstr "Aggiorna ogni"
+
+msgid "Update every N words"
+msgstr "Aggiorna ogni N parole"
+
+msgid "Where"
+msgstr "Dove"
+
+msgid "Insertion"
+msgstr "Inserimento"
