@@ -7208,11 +7208,16 @@ do
         "book theme: the signature is stable")
 
     local presets = BookTheme.PRESETS()
-    ok(#presets == 4, "book theme: four presets ship")
+    ok(#presets == 3, "book theme: three presets ship")
     local ids = {}
     for _i, p in ipairs(presets) do ids[p.id] = true end
-    ok(ids.default and ids.novel and ids.compact and ids.minimal,
-        "book theme: the preset ids are default/novel/compact/minimal")
+    ok(ids.default and ids.novel and ids.compact and not ids.minimal,
+        "book theme: the preset ids are default/novel/compact")
+    ok(BookTheme.normalize({ preset = "minimal" }).preset == "compact",
+        "book theme: a legacy minimal preset loads as compact")
+    local compact_theme = BookTheme.normalize(presets[3].theme)
+    ok(compact_theme.message_actions == true and compact_theme.actions_compact == true,
+        "book theme: compact keeps a compact actions link")
     ok(BookTheme.normalize(presets[2].theme).page_break == true,
         "book theme: the novel preset breaks pages per message")
 
@@ -7335,8 +7340,8 @@ do
             builtin_titles = builtin_titles + 1
         end
     end
-    ok(builtin_titles == 4,
-        "book look: the four built-in looks are named (got " .. builtin_titles .. ")")
+    ok(builtin_titles == 3,
+        "book look: the three built-in looks are named (got " .. builtin_titles .. ")")
     dump(bb, "settings_book_themes")
 
     -- The editor: every knob, on a long page.
@@ -7361,8 +7366,8 @@ do
     Pages.settings_book_edit(view4, new_bb(), 0, 0, VW, VH - Theme.metrics().nav_h, 0)
     view4.hitboxes[1].callback(0, 0)
     local sheet = app4.state.sheet
-    ok(sheet ~= nil and #sheet.actions == 5,
-        "book look: the preset sheet offers the four presets plus Custom")
+    ok(sheet ~= nil and #sheet.actions == 4,
+        "book look: the preset sheet offers the three presets plus Custom")
     local overwritten_labels = false
     function app4:set_book_theme_key(key, value)
         if key == "labels" then overwritten_labels = true end
@@ -7413,7 +7418,7 @@ do
 
     -- The built-ins are the presets (read-only code, duplicable).
     local builtins = BookTheme.BUILTINS()
-    ok(#builtins == 4, "book themes: the four presets ship as built-in themes")
+    ok(#builtins == 3, "book themes: the three presets ship as built-in themes")
     ok(builtins[1].id:sub(1, 8) == "builtin:",
         "book themes: the built-ins carry the builtin id prefix")
     ok(app:find_book_theme(builtins[2].id) ~= nil,

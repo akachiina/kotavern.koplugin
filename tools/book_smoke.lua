@@ -403,6 +403,11 @@ do
     ok(no_actions:find("kt:msg/", 1, true) == nil,
         "T27e: message_actions = false removes the per-message action link")
 
+    local compact = build(BookTheme.PRESETS()[3].theme)
+    ok(compact:find("kt:msg/", 1, true) ~= nil
+        and compact:find(".actions a { display: inline", 1, true) ~= nil,
+        "T27e2: the compact look keeps a small inline actions link")
+
     local no_colophon = build({ colophon = false })
     ok(no_colophon:find("kt:menu", 1, true) == nil,
         "T27f: colophon = false removes the colophon links")

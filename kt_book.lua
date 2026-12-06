@@ -369,8 +369,6 @@ local function stylesheet(theme)
         ".ktsplopen { background: transparent; color: inherit !important; }",
         "blockquote { margin: .2em 0 .8em 0; padding-left: .8em;",
         "  border-left: 2px solid #888; }",
-        ".actions { margin: .2em 0 1em; font-size: .85em; }",
-        ".actions a { display: block; padding: .4em 0; text-decoration: none; }",
         "pre { white-space: pre-wrap; }",
         "table { border-collapse: collapse; }",
         "td, th { border: 1px solid #888; padding: .2em .4em; }",
@@ -379,6 +377,15 @@ local function stylesheet(theme)
         ".colophon { margin-top: 2em; page-break-before: always; }",
         ".compose { margin: .8em 0; }",
     }
+    if theme.actions_compact then
+        -- The compact looks keep the per-message link, as a small line right
+        -- under the body instead of a full-width block.
+        css[#css + 1] = ".actions { margin: 0 0 .5em; font-size: .8em; opacity: .8; }"
+        css[#css + 1] = ".actions a { display: inline; padding: 0; text-decoration: none; }"
+    else
+        css[#css + 1] = ".actions { margin: .2em 0 1em; font-size: .85em; }"
+        css[#css + 1] = ".actions a { display: block; padding: .4em 0; text-decoration: none; }"
+    end
     if theme.paragraph_spacing == "compact" then
         css[#css + 1] = "p { margin: .2em 0 .4em 0; }"
     elseif theme.paragraph_spacing == "airy" then

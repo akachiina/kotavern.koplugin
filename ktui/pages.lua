@@ -1717,6 +1717,7 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
     rows[#rows + 1] = toggle_row(_("Show reasoning"), theme.show_reasoning, "show_reasoning")
     rows[#rows + 1] = toggle_row(_("Colophon"), theme.colophon, "colophon")
     rows[#rows + 1] = toggle_row(_("Actions link per message"), theme.message_actions, "message_actions")
+    rows[#rows + 1] = toggle_row(_("Compact actions link"), theme.actions_compact, "actions_compact")
     rows[#rows + 1] = pick_row(_("Separator"), theme.separator,
         {
             { label = _("Line"), value = "line" },

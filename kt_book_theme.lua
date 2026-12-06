@@ -79,6 +79,9 @@ BookTheme.DEFAULTS = {
 
     colophon = true,
     message_actions = true,
+    -- The actions link as a small inline "... Actions" after the body instead
+    -- of its own block line (the compact looks keep the link, just quieter).
+    actions_compact = false,
     separator = "space",            -- line | ornament | space | none
     merge_speakers = false,
     page_break = false,
@@ -97,6 +100,8 @@ BookTheme.DEFAULTS = {
 
 -- The enum fields and their fallback (the default value).
 local ENUMS = {
+    -- "minimal" is a legacy alias: a theme saved with it loads as "compact"
+    -- (the two looks were the same idea with a different name).
     preset = { default = true, novel = true, compact = true, minimal = true, custom = true },
     margin = { narrow = true, normal = true, wide = true },
     paragraph_spacing = { compact = true, normal = true, airy = true },
@@ -123,7 +128,7 @@ local ENUMS = {
 
 local BOOLEANS = {
     "justify", "hyphenate", "cover_date", "cover_count", "cover_actions", "toc",
-    "show_reasoning", "colophon", "message_actions", "merge_speakers",
+    "show_reasoning", "colophon", "message_actions", "actions_compact", "merge_speakers",
     "page_break", "drop_cap", "table_border", "cover_uppercase",
     "hud", "hud_buttons", "hud_elapsed", "hud_counter", "hud_reasoning",
 }
@@ -191,6 +196,7 @@ function BookTheme.normalize(raw)
         for field, allowed in pairs(ENUMS) do
             out[field] = enum_or(raw, field, allowed, BookTheme.DEFAULTS[field])
         end
+        if out.preset == "minimal" then out.preset = "compact" end
         for _bi, field in ipairs(BOOLEANS) do
             -- An explicit false is a choice; a missing key keeps the default.
             if raw[field] == nil then
@@ -314,24 +320,15 @@ function BookTheme.PRESETS()
             cover_model = "none",
             cover_actions = false,
             colophon = false,
-            message_actions = false,
+            -- The actions link stays (hiding it locked the per-message actions
+            -- behind another theme); it just renders inline instead of as a
+            -- block of its own.
+            actions_compact = true,
             message_title = "number",
             separator = "none",
             paragraph_spacing = "compact",
             show_reasoning = false,
             user_style = "plain",
-        }) },
-        { id = "minimal", name = "Minimal", theme = preset({
-            cover_model = "none",
-            cover_actions = false,
-            colophon = false,
-            message_actions = false,
-            message_title = "none",
-            separator = "none",
-            toc = false,
-            user_style = "plain",
-            system_style = "hidden",
-            custom_css = "",
         }) },
     }
 end

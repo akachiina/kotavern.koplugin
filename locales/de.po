@@ -2469,3 +2469,6 @@ msgstr "Standard-Prompt wiederherstellen"
 
 msgid "The summary prompt goes back to the default text."
 msgstr "Der Zusammenfassungs-Prompt kehrt zum Standardtext zurück."
+
+msgid "Compact actions link"
+msgstr "Kompakter Aktionslink"

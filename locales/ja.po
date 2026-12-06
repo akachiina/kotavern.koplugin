@@ -2469,3 +2469,6 @@ msgstr "既定のプロンプトに戻す"
 
 msgid "The summary prompt goes back to the default text."
 msgstr "要約プロンプトが既定の文章に戻ります。"
+
+msgid "Compact actions link"
+msgstr "アクションリンクをコンパクト表示"

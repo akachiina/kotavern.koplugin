@@ -2469,3 +2469,6 @@ msgstr "Ripristina prompt predefinito"
 
 msgid "The summary prompt goes back to the default text."
 msgstr "Il prompt del riassunto torna al testo predefinito."
+
+msgid "Compact actions link"
+msgstr "Link azioni compatto"

@@ -2469,3 +2469,6 @@ msgstr "恢复默认提示词"
 
 msgid "The summary prompt goes back to the default text."
 msgstr "摘要提示词将恢复为默认文本。"
+
+msgid "Compact actions link"
+msgstr "紧凑操作链接"
