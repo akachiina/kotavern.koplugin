@@ -341,4 +341,32 @@ function Modals.actions(title, rows, options)
     UIManager:show(dialog)
 end
 
+-- A number the user spins, with KOReader's own SpinWidget (the same picker
+-- the reader uses for font size, margins...). Numeric settings use this
+-- instead of a hardcoded list of candidate values.
+-- o = { title, info, value, min, max, step, unit, default, ok_text, callback }
+function Modals.number(o)
+    o = o or {}
+    local SpinWidget = require("ui/widget/spinwidget")
+    local step = tonumber(o.step) or 1
+    if step <= 0 then step = 1 end
+    local widget = SpinWidget:new{
+        title_text = tostring(o.title or ""),
+        info_text = o.info,
+        value = tonumber(o.value) or tonumber(o.min) or 0,
+        value_min = tonumber(o.min) or 0,
+        value_max = tonumber(o.max) or 1000,
+        value_step = step,
+        value_hold_step = step * 5,
+        unit = o.unit,
+        default_value = o.default,
+        ok_text = o.ok_text,
+        callback = function(spin)
+            if o.callback then o.callback(spin.value) end
+        end,
+    }
+    UIManager:show(widget)
+    return widget
+end
+
 return Modals

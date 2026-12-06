@@ -88,6 +88,7 @@ local function page_title(view)
             settings_book_labels = _("Text labels"),
             settings_dashboard = _("Dashboard"),
             settings_behavior = _("Behavior"),
+            settings_memory = _("Memory"),
             settings_network = _("Network"),
             settings_language = _("Language"),
             settings_data = _("Data"),

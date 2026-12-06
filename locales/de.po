@@ -2415,3 +2415,57 @@ msgstr "Vorherige wiederherstellen"
 
 msgid "No previous summary."
 msgstr "Keine vorherige Zusammenfassung."
+
+msgid "%d chars"
+msgstr "%d Zeichen"
+
+msgid "Bottom"
+msgstr "Unten"
+
+msgid "Character count"
+msgstr "Zeichenanzahl"
+
+msgid "Elapsed time"
+msgstr "Verstrichene Zeit"
+
+msgid "Expand"
+msgstr "Ausklappen"
+
+msgid "Live preview"
+msgstr "Live-Vorschau"
+
+msgid "Panel buttons"
+msgstr "Feld-Schaltflächen"
+
+msgid "Panel position"
+msgstr "Position des Felds"
+
+msgid "Preview lines"
+msgstr "Vorschauzeilen"
+
+msgid "Preview reasoning"
+msgstr "Denktext in der Vorschau"
+
+msgid "Streaming panel"
+msgstr "Live-Feld"
+
+msgid "Top"
+msgstr "Oben"
+
+msgid "While generating"
+msgstr "Während der Generierung"
+
+msgid "Summarize every N messages"
+msgstr "Alle N Nachrichten zusammenfassen"
+
+msgid "Summarize after N words"
+msgstr "Nach N Wörtern zusammenfassen"
+
+msgid "Words in the summary"
+msgstr "Wörter in der Zusammenfassung"
+
+msgid "Restore default prompt"
+msgstr "Standard-Prompt wiederherstellen"
+
+msgid "The summary prompt goes back to the default text."
+msgstr "Der Zusammenfassungs-Prompt kehrt zum Standardtext zurück."

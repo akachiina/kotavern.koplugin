@@ -958,6 +958,30 @@ do
         "provider: empty URL matches nothing")
 end
 
+-- === 4g2. Completion content shapes (multimodal arrays) =======================
+-- NVIDIA NIM's VL models answer a NON-streaming request with
+-- content = [{type="text", text="..."}]. The streamed chat never noticed;
+-- the memory summary is non-streaming and used to die with "Unexpected API
+-- response format" while the same connection chatted fine.
+do
+    local Client = require("kt_client")
+    local parts_body = '{"choices":[{"message":{"content":'
+        .. '[{"type":"text","text":"Hello "},{"type":"text","text":"world"}]}}]}'
+    local parts_text, parts_err = Client.handle_http_response(parts_body, 200, nil)
+    ok(parts_text == "Hello world" and parts_err == nil,
+        "content: multimodal content parts are joined")
+    local plain_body = '{"choices":[{"message":{"content":"plain"}}]}'
+    ok(Client.handle_http_response(plain_body, 200, nil) == "plain",
+        "content: a plain string is unchanged")
+    local legacy_body = '{"choices":[{"text":"legacy"}]}'
+    ok(Client.handle_http_response(legacy_body, 200, nil) == "legacy",
+        "content: legacy choices[].text is accepted")
+    local empty_body = '{"choices":[{"message":{"content":[]}}]}'
+    local _, empty_err = Client.handle_http_response(empty_body, 200, nil)
+    ok(empty_err == "Unexpected API response format",
+        "content: an empty parts list is still an error")
+end
+
 -- === 4h. Error context + debug bundle (never leaks the key) ===================
 do
     local Client = require("kt_client")

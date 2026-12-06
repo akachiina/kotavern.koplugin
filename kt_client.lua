@@ -505,6 +505,31 @@ function Client:chat_completion(messages, connection, preset, callback, backend)
     end
 end
 
+-- A completion's text: a plain string on most providers, or an ARRAY of
+-- content parts on multimodal endpoints (NVIDIA NIM's vision models, OpenAI
+-- responses: { type = "text", text = "..." }). A non-streaming request (the
+-- memory summary) used to fail with "Unexpected API response format" on those
+-- even though the connection streamed normal replies fine.
+local function content_text(content)
+    if type(content) == "string" then return content end
+    if type(content) ~= "table" then return nil end
+    local parts = {}
+    for part_index, part in ipairs(content) do
+        if type(part) == "table" then
+            local text = part.text
+            if type(text) ~= "string" then text = part.content end
+            if type(text) == "string" and text ~= "" then
+                parts[#parts + 1] = text
+            end
+        elseif type(part) == "string" then
+            parts[#parts + 1] = part
+        end
+    end
+    if #parts == 0 then return nil end
+    return table.concat(parts, "")
+end
+Client.content_text = content_text
+
 -- Parse a (status_code, body) pair into the callback contract.
 -- (Exposed on Client for the headless harness: exact-shape error bodies.)
 handle_http_response = function(body, code, callback)
@@ -545,11 +570,17 @@ handle_http_response = function(body, code, callback)
         return nil, "API error: " .. err_msg
     end
 
-    -- Extract content from OpenAI response format
+    -- Extract content from OpenAI response format (string or content parts)
     local content = data.choices
         and data.choices[1]
         and data.choices[1].message
-        and data.choices[1].message.content
+        and content_text(data.choices[1].message.content)
+    if not content and data.choices and data.choices[1]
+        and type(data.choices[1].text) == "string" then
+        -- Legacy completions shape (choices[].text), still served by some
+        -- OpenAI-compatible endpoints.
+        content = data.choices[1].text
+    end
 
     if not content or type(content) ~= "string" then
         if callback then callback(nil, "Unexpected API response format") end
@@ -561,8 +592,9 @@ handle_http_response = function(body, code, callback)
     local choices
     if type(data.choices) == "table" and #data.choices > 1 then
         choices = {}
-        for _, ch in ipairs(data.choices) do
-            local c = type(ch) == "table" and ch.message and ch.message.content or nil
+        for _ci, ch in ipairs(data.choices) do
+            local c = type(ch) == "table" and ch.message
+                and content_text(ch.message.content) or nil
             if type(c) == "string" then
                 table.insert(choices, c)
             end
@@ -586,6 +618,12 @@ handle_http_response = function(body, code, callback)
 
     if callback then callback(content, nil, choices, reasoning, usage, finish) end
     return content, nil, reasoning, usage, finish
+end
+
+-- Exposed for the headless harness: exact response shapes can be exercised
+-- without a provider (see the content-parts checks in tools/ui_smoke.lua).
+Client.handle_http_response = function(body, code, callback)
+    return handle_http_response(body, code, callback)
 end
 
 -- Non-streaming completion via curl.
@@ -843,11 +881,13 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
                 local delta = choice.delta
                 local finish = choice.finish_reason
 
-                -- delta.content may decode as JSON.null (lightuserdata), not nil
-                if type(delta) == "table" and type(delta.content) == "string" and delta.content ~= "" then
-                    accumulated = accumulated .. delta.content
+                -- delta.content may decode as JSON.null (lightuserdata), not
+                -- nil, and multimodal endpoints send content parts there too.
+                local piece = type(delta) == "table" and content_text(delta.content) or nil
+                if type(piece) == "string" and piece ~= "" then
+                    accumulated = accumulated .. piece
                     if on_chunk then
-                        on_chunk(delta.content, accumulated, nil, accumulated_reasoning ~= "" and accumulated_reasoning or nil)
+                        on_chunk(piece, accumulated, nil, accumulated_reasoning ~= "" and accumulated_reasoning or nil)
                     end
                 end
 

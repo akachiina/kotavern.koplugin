@@ -352,6 +352,10 @@ function Pages.settings(view, bb, x, y, w, h, scroll)
         },
         { text = _("Appearance"), icon = "magic", callback = function() app:navigate("settings_appearance") end },
         { text = _("Behavior"), icon = "wrench", callback = function() app:navigate("settings_behavior") end },
+        -- The memory knobs are global (SillyTavern keeps them in the extension
+        -- settings, not in the chat), so they also live here; the Chat Options
+        -- page shows the same panel with the open chat's summary on top.
+        { text = _("Memory"), icon = "bookmark", callback = function() app:navigate("settings_memory") end },
         { text = _("Network"), icon = "bolt", callback = function() app:navigate("settings_network") end },
         { text = _("Language"), icon = "comments", callback = function() app:navigate("settings_language") end },
         { text = _("Presets"), icon = "sliders", callback = function() app:navigate("presets") end },
@@ -1101,35 +1105,33 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
     }
     local role_labels = { [0] = "system", [1] = "user", [2] = "assistant" }
 
-    -- One-of-N picker row. The row's value is the raw number, so the sheet can
-    -- check the current option without a labels table.
-    local function pick(text, current, values, key)
-        local row = {
+    -- Numbers are spun with KOReader's own SpinWidget (a hardcoded list of
+    -- candidate values forced the user onto somebody else's idea of "a few").
+    local function number_row(text, current, key, min, max, step, subtext)
+        return {
             text = text,
+            subtext = subtext,
             value = function() return tostring(current) end,
             callback = function()
-                local Sheets = require("ktui/sheets")
-                local actions = {}
-                for oi = 1, #values do
-                    local value = values[oi]
-                    actions[oi] = {
-                        label = tostring(value),
-                        checked = tostring(value) == tostring(current),
-                        on_tap = function() app:set_memory_setting(key, value) end,
-                    }
-                end
-                Sheets.show(app, { title = text, actions = actions })
+                local Modals = require("ktui/modals")
+                Modals.number{
+                    title = text,
+                    value = current,
+                    min = min,
+                    max = max,
+                    step = step,
+                    callback = function(value)
+                        app:set_memory_setting(key, value)
+                    end,
+                }
             end,
         }
-        return row
     end
 
-    local interval_row = pick(_("Update every"), cfg.interval,
-        { 0, 5, 10, 15, 20, 30, 40, 50 }, "interval")
-    interval_row.subtext = _("0 = off")
-    local force_row = pick(_("Update every N words"), cfg.force_words,
-        { 0, 250, 500, 1000, 2000, 4000 }, "force_words")
-    force_row.subtext = _("0 = off")
+    local interval_row = number_row(_("Summarize every N messages"),
+        cfg.interval, "interval", 0, 100, 1, _("0 = off"))
+    local force_row = number_row(_("Summarize after N words"),
+        cfg.force_words, "force_words", 0, 20000, 50, _("0 = off"))
 
     local rows = {
         { section = true, text = _("Summary") },
@@ -1229,8 +1231,7 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
         },
     }
     if cfg.position == "depth" then
-        rows[#rows + 1] = pick(_("Depth"), cfg.depth,
-            { 0, 1, 2, 3, 4, 5, 6, 8 }, "depth")
+        rows[#rows + 1] = number_row(_("Depth"), cfg.depth, "depth", 0, 20, 1)
         rows[#rows + 1] = {
             text = _("Role"),
             value = function() return role_labels[cfg.role] or "system" end,
@@ -1250,8 +1251,8 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
         }
     end
     rows[#rows + 1] = { section = true, text = _("Insertion") }
-    rows[#rows + 1] = pick(_("Target length"), cfg.words,
-        { 100, 150, 200, 300, 500, 800 }, "words")
+    rows[#rows + 1] = number_row(_("Target length"), cfg.words, "words",
+        50, 2000, 50, _("Words in the summary"))
     rows[#rows + 1] = {
         text = _("Template"),
         value = function() return cfg.template end,
@@ -1275,13 +1276,28 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
         end,
     }
     rows[#rows + 1] = {
-        text = _("Restore default"),
+        text = _("Restore default prompt"),
         icon = "refresh",
         callback = function()
-            app:set_memory_setting("prompt", Memory.DEFAULT_PROMPT)
+            local Sheets = require("ktui/sheets")
+            Sheets.confirm(app, {
+                title = _("Restore default prompt"),
+                text = _("The summary prompt goes back to the default text."),
+                ok_label = _("Restore"),
+                on_ok = function()
+                    app:set_memory_setting("prompt", Memory.DEFAULT_PROMPT)
+                end,
+            })
         end,
     }
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+end
+
+-- Settings -> Memory: the SAME panel. The knobs are global (SillyTavern keeps
+-- them in extension_settings.memory, not in the chat); without a chat open the
+-- summary rows simply read as empty/disabled.
+function Pages.settings_memory(view, bb, x, y, w, h, scroll)
+    return Pages.chat_memory(view, bb, x, y, w, h, scroll)
 end
 
 -- Settings > Appearance > Chat themes: the theme launcher. The display
@@ -1745,6 +1761,31 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
         },
         function(value) app:set_book_theme_key("inline_images", value) end,
         inline_images_labels[theme.inline_images] or theme.inline_images)
+    rows[#rows + 1] = { section = true, text = _("While generating") }
+    rows[#rows + 1] = toggle_row(_("Streaming panel"), theme.hud, "hud")
+    rows[#rows + 1] = pick_row(_("Panel position"), theme.hud_position,
+        {
+            { label = _("Bottom"), value = "bottom" },
+            { label = _("Top"), value = "top" },
+        },
+        function(value) app:set_book_theme_key("hud_position", value) end,
+        theme.hud_position == "top" and _("Top") or _("Bottom"))
+    rows[#rows + 1] = pick_row(_("Preview lines"), theme.hud_lines,
+        {
+            { label = "1", value = 1 },
+            { label = "2", value = 2 },
+            { label = "3", value = 3 },
+            { label = "4", value = 4 },
+            { label = "5", value = 5 },
+            { label = "6", value = 6 },
+            { label = "8", value = 8 },
+        },
+        function(value) app:set_book_theme_key("hud_lines", value) end,
+        tostring(theme.hud_lines))
+    rows[#rows + 1] = toggle_row(_("Panel buttons"), theme.hud_buttons, "hud_buttons")
+    rows[#rows + 1] = toggle_row(_("Elapsed time"), theme.hud_elapsed, "hud_elapsed")
+    rows[#rows + 1] = toggle_row(_("Character count"), theme.hud_counter, "hud_counter")
+    rows[#rows + 1] = toggle_row(_("Preview reasoning"), theme.hud_reasoning, "hud_reasoning")
     rows[#rows + 1] = { section = true, text = _("Advanced") }
     rows[#rows + 1] = {
         text = _("Custom CSS"),
@@ -1983,6 +2024,7 @@ function Pages.book_label_rows(app)
         book = _("In the book"),
         speaker = _("Speakers"),
         dialog = _("Menus"),
+        hud = _("While generating"),
     }
     local rows = {
         {

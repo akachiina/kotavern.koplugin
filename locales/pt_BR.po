@@ -2499,3 +2499,57 @@ msgstr "Restaurar anterior"
 
 msgid "No previous summary."
 msgstr "Nenhum resumo anterior."
+
+msgid "%d chars"
+msgstr "%d caracteres"
+
+msgid "Bottom"
+msgstr "Embaixo"
+
+msgid "Character count"
+msgstr "Contagem de caracteres"
+
+msgid "Elapsed time"
+msgstr "Tempo decorrido"
+
+msgid "Expand"
+msgstr "Expandir"
+
+msgid "Live preview"
+msgstr "Prévia ao vivo"
+
+msgid "Panel buttons"
+msgstr "Botões do painel"
+
+msgid "Panel position"
+msgstr "Posição do painel"
+
+msgid "Preview lines"
+msgstr "Linhas da prévia"
+
+msgid "Preview reasoning"
+msgstr "Prévia do reasoning"
+
+msgid "Streaming panel"
+msgstr "Painel ao vivo"
+
+msgid "Top"
+msgstr "Em cima"
+
+msgid "While generating"
+msgstr "Durante a geração"
+
+msgid "Summarize every N messages"
+msgstr "Resumo a cada N mensagens"
+
+msgid "Summarize after N words"
+msgstr "Resumir após N palavras"
+
+msgid "Words in the summary"
+msgstr "Palavras do resumo"
+
+msgid "Restore default prompt"
+msgstr "Restaurar prompt padrão"
+
+msgid "The summary prompt goes back to the default text."
+msgstr "O prompt do resumo volta ao texto padrão."

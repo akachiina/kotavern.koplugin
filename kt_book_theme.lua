@@ -64,6 +64,19 @@ BookTheme.DEFAULTS = {
     user_style = "quote",           -- quote | panel | plain | hidden
     system_style = "dim",           -- dim | plain | hidden
     show_reasoning = false,
+
+    -- The streaming panel (the box pinned over the reader while the model
+    -- answers): shown, where, how many lines of preview, the Stop/Expand
+    -- buttons, the elapsed/counter meta and whether the reasoning channel
+    -- feeds the preview while the model is still "thinking".
+    hud = true,
+    hud_position = "bottom",         -- bottom | top
+    hud_lines = 2,                   -- 1..8 lines of live preview
+    hud_buttons = true,              -- Stop / Expand row
+    hud_elapsed = true,              -- "12s" in the status line
+    hud_counter = true,              -- "340 chars" in the status line
+    hud_reasoning = true,            -- preview the reasoning while thinking
+
     colophon = true,
     message_actions = true,
     separator = "space",            -- line | ornament | space | none
@@ -105,12 +118,14 @@ local ENUMS = {
     spoiler = { mask = true, reveal = true },
     emoji_size = { small = true, normal = true, large = true },
     inline_images = { placeholder = true, hidden = true },
+    hud_position = { bottom = true, top = true },
 }
 
 local BOOLEANS = {
     "justify", "hyphenate", "cover_date", "cover_count", "cover_actions", "toc",
     "show_reasoning", "colophon", "message_actions", "merge_speakers",
     "page_break", "drop_cap", "table_border", "cover_uppercase",
+    "hud", "hud_buttons", "hud_elapsed", "hud_counter", "hud_reasoning",
 }
 
 -- The label keys: what the user can rename. The default text is the English
@@ -143,6 +158,11 @@ BookTheme.LABEL_KEYS = {
     { key = "open_list", group = "dialog", default_text = "Open in list view" },
     { key = "close_book", group = "dialog", default_text = "Close book" },
     { key = "end_of_chat", group = "dialog", default_text = "End of chat" },
+    { key = "hud_thinking", group = "hud", default_text = "Thinking…" },
+    { key = "hud_generating", group = "hud", default_text = "Generating…" },
+    { key = "hud_stop", group = "hud", default_text = "Stop" },
+    { key = "hud_expand", group = "hud", default_text = "Expand" },
+    { key = "hud_preview_title", group = "hud", default_text = "Live preview" },
 }
 
 local function enum_or(raw, field, allowed, fallback)
@@ -197,6 +217,7 @@ function BookTheme.normalize(raw)
         out.cover_image_custom = (type(raw.cover_image_custom) == "string")
             and raw.cover_image_custom:sub(1, 1024) or ""
         out.cover_art_width = number_or(raw, "cover_art_width", 40, 100, 70)
+        out.hud_lines = number_or(raw, "hud_lines", 1, 8, 2)
         out.font_face = (type(raw.font_face) == "string") and raw.font_face or ""
         out.font_size = number_or(raw, "font_size", 0, 96, 0)
         out.line_spacing = number_or(raw, "line_spacing", 0, 200, 0)
@@ -253,6 +274,7 @@ function BookTheme.sig(theme)
     put("cd", t.cover_dedication)
     put("cic", t.cover_image_custom)
     put("caw", t.cover_art_width)
+    put("hl", t.hud_lines)
     put("css", #t.custom_css .. ":" .. t.custom_css:sub(1, 32) .. ":" .. t.custom_css:sub(-32))
     -- The labels are sorted so the signature does not depend on the table order.
     local keys = {}

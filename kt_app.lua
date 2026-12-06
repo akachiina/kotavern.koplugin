@@ -2712,11 +2712,13 @@ function App:_book_generation(active)
     end
 end
 
--- Streaming preview for the book HUD (one call per chunk).
-function App:_book_stream_tick(text)
+-- Streaming preview for the book HUD (one call per chunk). The reasoning
+-- channel rides along so the "thinking" state can show the model's own text.
+function App:_book_stream_tick(text, reasoning)
     local ok, Session = pcall(require, "kt_book_session")
     if not ok or not Session.is_active() then return end
-    Session.on_stream_tick(text, (text and text ~= "") and "generating" or "thinking")
+    local has_text = type(text) == "string" and text ~= ""
+    Session.on_stream_tick(text, has_text and "generating" or "thinking", reasoning)
 end
 
 -- === Message Flow ===
@@ -6203,7 +6205,7 @@ function App:_do_stream_message(api_messages, opts)
             self_ref.state.stream_buffer = accumulated
             -- Book mode: the streaming HUD previews the reply at the bottom
             -- of the reader page.
-            self_ref:_book_stream_tick(accumulated)
+            self_ref:_book_stream_tick(accumulated, accumulated_reasoning)
             -- Auto-follow only while the user has not scrolled up to read;
             -- a manual scroll sets user_scrolled_up (see AppView). Position
             -- tracks every chunk even when the repaint below is throttled.

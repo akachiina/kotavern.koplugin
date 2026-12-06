@@ -71,14 +71,56 @@ local function preview_text(text)
     return utf8_tail(s, 180)
 end
 
-local function status_label(status)
+-- Plain text for the full preview: markdown noise out, line breaks kept
+-- (the expanded dialog scrolls the whole reply).
+local function readable_text(text)
+    local s = tostring(text or "")
+    s = s:gsub("<[^>]->", "")
+    s = s:gsub("```[%w]*", "")
+    s = s:gsub("!%[([^%]]*)%]%([^%)]*%)", "%1")
+    s = s:gsub("%[([^%]]*)%]%([^%)]*%)", "%1")
+    s = s:gsub("[*_`#>|]+", "")
+    s = s:gsub("\r\n", "\n")
+    s = s:gsub("[ \t]+\n", "\n")
+    s = s:gsub("\n\n\n+", "\n\n")
+    s = s:gsub("^%s+", "")
+    return s
+end
+
+-- The look of the streaming panel is a book-theme section, read from the
+-- settings every time (the HUD is never painted from the theme editor).
+local function hud_settings()
+    local ok, Session = pcall(require, "kt_book_session")
+    if not ok or not Session or not Session.app then return nil end
+    local app = Session.app()
+    return app and app.state and app.state.settings or nil
+end
+
+local function hud_theme()
+    local ok, BookTheme = pcall(require, "kt_book_theme")
+    if not ok or not BookTheme then return nil end
+    return BookTheme.from_settings(hud_settings() or {})
+end
+
+local function hud_label(key, default)
+    local ok, BookTheme = pcall(require, "kt_book_theme")
+    if not ok or not BookTheme then return default end
+    return BookTheme.label(BookTheme.from_settings(hud_settings() or {}), key, default)
+end
+
+local function hud_status_text(status)
     if status == "thinking" then
-        return _("Thinking…")
+        return hud_label("hud_thinking", _("Thinking…"))
     end
-    return _("Generating…")
+    return hud_label("hud_generating", _("Generating…"))
 end
 
 -- === Streaming HUD ===
+--
+-- The panel pinned over the reader while the model answers. It is NOT a toast
+-- anymore: Stop and Expand need taps, so the frame is a regular widget that
+-- consumes only the taps landing on its buttons and lets every other event
+-- (page turns, swipes, links) reach the reader underneath.
 
 local hud = {
     frame = nil,
@@ -90,6 +132,11 @@ local hud = {
     region = nil,
     status = nil,
     text = nil,
+    reasoning = "",
+    chars = 0,
+    t0 = nil,
+    timer = nil,
+    disabled = nil,
 }
 
 local function footer_height(ui)
@@ -101,10 +148,54 @@ local function footer_height(ui)
     return (ok and tonumber(height)) or 0
 end
 
-local function build_hud(ui, status, text)
+-- The status line: custom label, then "12s" and "340 chars" when the user
+-- keeps them on.
+local function hud_line(theme, status, chars)
+    local parts = { hud_status_text(status) }
+    if theme == nil or theme.hud_elapsed ~= false then
+        local secs = 0
+        if hud.t0 then
+            secs = math.max(0, os.time() - hud.t0)
+        end
+        parts[#parts + 1] = string.format("%ds", secs)
+    end
+    if theme == nil or theme.hud_counter ~= false then
+        parts[#parts + 1] = string.format(_("%d chars"), tonumber(chars) or 0)
+    end
+    return table.concat(parts, "  ·  ")
+end
+
+-- What the panel previews: the reply once it starts, the reasoning channel
+-- while the model is still thinking (that used to render an empty box).
+local function hud_body(theme, text, reasoning)
+    local body = tostring(text or "")
+    if body == "" and (theme == nil or theme.hud_reasoning ~= false) then
+        body = tostring(reasoning or "")
+    end
+    return preview_text(body)
+end
+
+-- The status bar of the reader is above the page: a panel pinned on top must
+-- clear it or it would be painted behind it.
+local function header_height(ui)
+    local ok, height = pcall(function()
+        if ui and ui.status and ui.status.getHeight then
+            return ui.status:getHeight()
+        end
+    end)
+    return (ok and tonumber(height)) or 0
+end
+
+local function build_hud(ui, status, text, reasoning)
+    local theme = hud_theme()
+    if theme and theme.hud == false then return nil end
+
     local Blitbuffer = require("ffi/blitbuffer")
     local FrameContainer = require("ui/widget/container/framecontainer")
     local VerticalGroup = require("ui/widget/verticalgroup")
+    local HorizontalGroup = require("ui/widget/horizontalgroup")
+    local HorizontalSpan = require("ui/widget/horizontalspan")
+    local TextWidget = require("ui/widget/textwidget")
     local TextBoxWidget = require("ui/widget/textboxwidget")
     local Font = require("ui/font")
     local Size = require("ui/size")
@@ -116,39 +207,68 @@ local function build_hud(ui, status, text)
     -- width inside the screen or the HUD would overflow.
     local chrome = 2 * (Size.border.window + Size.padding.small)
     local width = math.max(40, Screen:getWidth() - 2 * margin - chrome)
+    local lines = math.max(1, math.min(8, tonumber(theme and theme.hud_lines) or 2))
 
-    local status_widget = TextBoxWidget:new{
-        text = status_label(status),
+    local status_widget = TextWidget:new{
+        text = hud_line(theme, status, hud.chars),
         face = face,
-        width = width,
-        alignment = "left",
         bold = true,
+        max_width = width,
+        fgcolor = Blitbuffer.COLOR_BLACK,
         bgcolor = Blitbuffer.COLOR_WHITE,
     }
     local preview_widget = TextBoxWidget:new{
-        text = preview_text(text),
+        text = hud_body(theme, text, reasoning),
         face = face,
         width = width,
-        height = math.max(1, math.floor(face.size * 2.2)),
+        height = math.max(1, math.floor(face.size * 1.3 * lines)),
         alignment = "left",
+        fgcolor = Blitbuffer.COLOR_BLACK,
         bgcolor = Blitbuffer.COLOR_WHITE,
-        height_overflow_show_ellipsis = true,
     }
+    local children = { status_widget, preview_widget }
+    if theme == nil or theme.hud_buttons ~= false then
+        local Button = require("ui/widget/button")
+        local stop_button = Button:new{
+            text = hud_label("hud_stop", _("Stop")),
+            max_width = math.floor(width / 2),
+            callback = function() BookUI.hud_stop() end,
+        }
+        local expand_button = Button:new{
+            text = hud_label("hud_expand", _("Expand")),
+            max_width = math.floor(width / 2),
+            callback = function() BookUI.preview_open() end,
+        }
+        children[#children + 1] = HorizontalGroup:new{
+            align = "center",
+            stop_button,
+            HorizontalSpan:new{ width = Screen:scaleBySize(8) },
+            expand_button,
+        }
+    end
     local frame = FrameContainer:new{
         name = "kotavern_book_hud",
-        toast = true,
         covers_fullscreen = false,
         background = Blitbuffer.COLOR_WHITE,
         color = Blitbuffer.COLOR_BLACK,
         bordersize = Size.border.window,
         padding = Size.padding.small,
         margin = 0,
-        VerticalGroup:new{ status_widget, preview_widget },
+        VerticalGroup:new(children),
     }
     local frame_size = frame:getSize()
-    local x = margin
-    local y = Screen:getHeight() - footer_height(ui) - frame_size.h - margin
-    if y < 0 then y = 0 end
+    local x = math.floor((Screen:getWidth() - frame_size.w) / 2)
+    if x < margin then x = margin end
+    local y
+    if theme and theme.hud_position == "top" then
+        y = header_height(ui) + margin
+        if y + frame_size.h > Screen:getHeight() then
+            y = math.max(0, Screen:getHeight() - frame_size.h)
+        end
+    else
+        y = Screen:getHeight() - footer_height(ui) - frame_size.h - margin
+        if y < 0 then y = 0 end
+    end
     return {
         frame = frame,
         status_widget = status_widget,
@@ -159,41 +279,291 @@ local function build_hud(ui, status, text)
     }
 end
 
-function BookUI.hud_show(ui, status, text)
+-- === Expanded preview ===
+--
+-- The Expand button opens the live stream full screen: a native KOReader
+-- viewer over the reader, dragged to scroll, closed from the title bar, by
+-- tapping outside or with Back. While the reply keeps arriving the text grows
+-- and the view follows the tail unless the user scrolled up.
+
+local preview = {
+    widget = nil,
+    titlebar = nil,
+    scroll = nil,
+    text = "",
+    reasoning = "",
+    status = nil,
+    last = nil,
+    pending = false,
+}
+
+local function preview_body(theme)
+    local body = readable_text(preview.text)
+    if body == "" and (theme == nil or theme.hud_reasoning ~= false) then
+        body = readable_text(preview.reasoning)
+    end
+    return body
+end
+
+local function preview_apply()
+    if not preview.widget then return end
+    local textw = preview.scroll and preview.scroll.text_widget
+    if not textw then return end
+    local body = preview_body(hud_theme())
+    local ok_ratio, _low, high = pcall(function()
+        return textw:getVisibleHeightRatios()
+    end)
+    local follow = (not ok_ratio) or high == nil or high >= 0.999
+    local ok, err = pcall(function()
+        textw:setText(body)
+        if follow and body ~= "" then
+            preview.scroll:scrollToBottom()
+        end
+        preview.scroll:updateScrollBar(true)
+        UIManager:setDirty(preview.widget, "ui")
+    end)
+    if not ok then
+        logger.warn("kotavern/book: preview update failed:", tostring(err))
+    end
+    preview.last = os.time()
+    preview.pending = false
+end
+
+function BookUI.preview_update(text, reasoning, status)
+    if not preview.widget then return end
+    text = text or ""
+    reasoning = reasoning or ""
+    if preview.text == text and preview.reasoning == reasoning
+        and preview.status == status then
+        return
+    end
+    local status_changed = (preview.status ~= status)
+    preview.text = text
+    preview.reasoning = reasoning
+    preview.status = status
+    preview.pending = true
+    -- The title only changes with the phase (thinking -> generating): asking
+    -- it to repaint on every chunk would flash the header for nothing.
+    if status_changed and preview.titlebar then
+        pcall(function()
+            preview.titlebar:setTitle(hud_label("hud_preview_title", _("Live preview"))
+                .. " · " .. hud_status_text(status))
+        end)
+    end
+    -- On e-ink a full re-layout per chunk is felt: at most one per second
+    -- (the panel's own tick applies whatever is pending right after).
+    if not preview.last or os.time() - preview.last >= 1 then
+        preview_apply()
+    end
+end
+
+function BookUI.preview_is_open()
+    return preview.widget ~= nil
+end
+
+function BookUI.preview_close()
+    if not preview.widget then return end
+    local widget = preview.widget
+    preview.widget = nil
+    preview.titlebar = nil
+    preview.scroll = nil
+    preview.text = ""
+    preview.reasoning = ""
+    preview.status = nil
+    preview.pending = false
+    pcall(function() UIManager:close(widget, "ui") end)
+end
+
+function BookUI.preview_open()
+    if preview.widget then return end
+    local Blitbuffer = require("ffi/blitbuffer")
+    local FrameContainer = require("ui/widget/container/framecontainer")
+    local InputContainer = require("ui/widget/container/inputcontainer")
+    local CenterContainer = require("ui/widget/container/centercontainer")
+    local VerticalGroup = require("ui/widget/verticalgroup")
+    local TitleBar = require("ui/widget/titlebar")
+    local ScrollTextWidget = require("ui/widget/scrolltextwidget")
+    local GestureRange = require("ui/gesturerange")
+    local Font = require("ui/font")
+    local Size = require("ui/size")
+    local Geom = require("ui/geometry")
+
+    preview.text = hud.text or ""
+    preview.reasoning = hud.reasoning or ""
+    preview.status = hud.status
+
+    local margin = Screen:scaleBySize(8)
+    local padding = Size.padding.large
+    local width = Screen:getWidth() - 2 * margin - 2 * padding
+    local height = Screen:getHeight() - 2 * margin - 2 * padding
+    local face = Font:getFace("x_smallinfofont")
+
+    local overlay = InputContainer:new{
+        covers_fullscreen = true,
+        dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
+    }
+    local titlebar = TitleBar:new{
+        width = width,
+        title = hud_label("hud_preview_title", _("Live preview")),
+        with_bottom_line = true,
+        close_callback = function() BookUI.preview_close() end,
+        show_parent = overlay,
+    }
+    local text_height = math.max(1, height - titlebar:getHeight())
+    local scroll = ScrollTextWidget:new{
+        text = preview_body(hud_theme()),
+        face = face,
+        width = width,
+        height = text_height,
+        alignment = "left",
+        scroll_by_pan = true,
+    }
+    local frame = FrameContainer:new{
+        background = Blitbuffer.COLOR_WHITE,
+        color = Blitbuffer.COLOR_BLACK,
+        bordersize = Size.border.window,
+        padding = padding,
+        margin = 0,
+        VerticalGroup:new{ titlebar, scroll },
+    }
+    overlay[1] = CenterContainer:new{
+        dimen = overlay.dimen,
+        frame,
+    }
+    -- Everything outside the text (the title bar, the margins) must not leak
+    -- to the reader behind: the viewer owns the screen while it is open.
+    overlay.ges_events = {
+        Tap = { GestureRange:new{ ges = "tap", range = overlay.dimen } },
+        Swipe = { GestureRange:new{ ges = "swipe", range = overlay.dimen } },
+        Pan = { GestureRange:new{ ges = "pan", range = overlay.dimen } },
+        PanRelease = { GestureRange:new{ ges = "pan_release", range = overlay.dimen } },
+    }
+    function overlay:onTap() return true end
+    function overlay:onSwipe() return true end
+    function overlay:onPan() return true end
+    function overlay:onPanRelease() return true end
+    if Device:hasKeys() then
+        overlay.key_events = {
+            Close = { { Device.input.group.Back } },
+        }
+        function overlay:onClose()
+            BookUI.preview_close()
+            return true
+        end
+    end
+
+    preview.widget = overlay
+    preview.titlebar = titlebar
+    preview.scroll = scroll
+    preview.last = os.time()
+    preview.pending = false
+    UIManager:show(overlay, "ui")
+    UIManager:setDirty(overlay, "ui")
+end
+
+-- === HUD lifecycle ===
+
+function BookUI.hud_stop()
+    local ok, Session = pcall(require, "kt_book_session")
+    local app = ok and Session and Session.app and Session.app() or nil
+    if not app or not app.stop_generation then return end
+    pcall(function() app:stop_generation() end)
+end
+
+function BookUI.hud_refresh_meta()
+    if not hud.frame then return end
+    if preview.pending then preview_apply() end
+    local theme = hud_theme()
+    local ok = pcall(function()
+        hud.status_widget:setText(hud_line(theme, hud.status, hud.chars))
+        UIManager:setDirty(hud.frame, "ui", hud.region)
+    end)
+    if not ok then
+        logger.warn("kotavern/book: hud meta refresh failed")
+    end
+end
+
+local function hud_timer_tick()
+    hud.timer = nil
+    if not hud.frame then return end
+    BookUI.hud_refresh_meta()
+    if hud.frame then
+        hud.timer = UIManager:scheduleIn(1, hud_timer_tick)
+    end
+end
+
+local function hud_start_timer()
+    if hud.timer or not hud.frame then return end
+    hud.timer = UIManager:scheduleIn(1, hud_timer_tick)
+end
+
+function BookUI.hud_show(ui, status, text, reasoning)
     BookUI.hud_hide()
-    local built = build_hud(ui, status, text)
-    hud.ui = ui
     hud.status = status
     hud.text = text or ""
+    hud.reasoning = reasoning or ""
+    hud.chars = (#hud.text > 0) and #hud.text or #hud.reasoning
+    local built = build_hud(ui, status, hud.text, hud.reasoning)
+    if not built then
+        -- The panel is off in the book look: remember it so a tick per chunk
+        -- does not rebuild the widget over and over.
+        hud.disabled = true
+        hud.status, hud.text, hud.reasoning = nil, nil, ""
+        return
+    end
+    hud.disabled = nil
+    hud.ui = ui
+    hud.t0 = os.time()
     hud.frame = built.frame
     hud.status_widget = built.status_widget
     hud.preview_widget = built.preview_widget
     hud.x, hud.y = built.x, built.y
     hud.region = built.region
     UIManager:show(hud.frame, "ui", hud.region, hud.x, hud.y)
+    hud_start_timer()
 end
 
-function BookUI.hud_update(ui, status, text)
+function BookUI.hud_update(ui, status, text, reasoning)
+    if hud.disabled then return end
     if not hud.frame or (ui and hud.ui and ui ~= hud.ui) then
-        BookUI.hud_show(ui, status, text)
+        BookUI.hud_show(ui, status, text, reasoning)
         return
     end
     text = text or ""
-    if hud.status == status and hud.text == text then return end
+    reasoning = reasoning or ""
+    if hud.status == status and hud.text == text and hud.reasoning == reasoning then
+        BookUI.preview_update(text, reasoning, status)
+        return
+    end
     hud.status = status
     hud.text = text
-
+    hud.reasoning = reasoning
+    hud.chars = (#text > 0) and #text or #reasoning
+    local theme = hud_theme()
+    if theme and theme.hud == false then
+        BookUI.hud_hide()
+        return
+    end
     local ok, err = pcall(function()
-        hud.status_widget:setText(status_label(status))
-        hud.preview_widget:setText(preview_text(text))
+        hud.status_widget:setText(hud_line(theme, status, hud.chars))
+        local body = hud_body(theme, text, reasoning)
+        hud.preview_widget:setText(body)
+        if body ~= "" then hud.preview_widget:scrollToBottom() end
         UIManager:setDirty(hud.frame, "ui", hud.region)
     end)
     if not ok then
         logger.warn("kotavern/book: hud update failed:", tostring(err))
     end
+    BookUI.preview_update(text, reasoning, status)
 end
 
 function BookUI.hud_hide()
+    if hud.timer then
+        local timer = hud.timer
+        hud.timer = nil
+        pcall(function() UIManager:unschedule(timer) end)
+    end
+    BookUI.preview_close()
     if hud.frame then
         local frame = hud.frame
         hud.frame = nil
@@ -205,6 +575,10 @@ function BookUI.hud_hide()
     hud.ui = nil
     hud.status = nil
     hud.text = nil
+    hud.reasoning = ""
+    hud.chars = 0
+    hud.t0 = nil
+    hud.disabled = nil
 end
 
 function BookUI.hud_is_shown()
@@ -527,13 +901,62 @@ end
 -- Native counterpart of the canvas Memory page (chat_memory): the rolling
 -- summary, the manual update and the automatic switch, over the reader. The
 -- storage writers are the same ones list mode uses.
+-- Memory (book mode): the native twin of the canvas Memory page. The reader
+-- cannot host a canvas page over itself, so the panel carries the same rows
+-- the settings page does, numbers included (KOReader's SpinWidget).
 function BookUI.memory(app)
     local Memory = require("kt_memory")
     local rec = (app and app._chat_memory and app:_chat_memory()) or { text = "", at = 0 }
-    local words = Memory.words(rec.text)
+    local cfg = app:memory_cfg()
+    local word_count = Memory.words(rec.text)
+
+    local position_labels = {
+        prompt = _("In the prompt"),
+        depth = _("At depth"),
+        none = _("None"),
+    }
+    local role_labels = { [0] = "system", [1] = "user", [2] = "assistant" }
+
+    local function choose(title, options, current, apply)
+        local items = {}
+        for oi = 1, #options do
+            local option = options[oi]
+            items[#items + 1] = {
+                text = option.label,
+                checked_func = function() return current == option.value end,
+                callback = function() apply(option.value) end,
+            }
+        end
+        Modals.actions(title, items)
+    end
+
+    -- This dialog has no value column: the current number travels in the row
+    -- label, which is also the only feedback on the spinner's effect.
+    local function number_row(text, value, key, min, max, step, note)
+        local label = text .. ": " .. tostring(value)
+        if note and note ~= "" then label = label .. "  (" .. note .. ")" end
+        return {
+            text = label,
+            callback = function()
+                Modals.number{
+                    title = text,
+                    value = value,
+                    min = min,
+                    max = max,
+                    step = step,
+                    callback = function(new_value)
+                        app:set_memory_setting(key, new_value)
+                    end,
+                }
+            end,
+        }
+    end
+
     local rows = {
         {
-            text = _("Current summary"),
+            text = _("Current summary") .. " (" .. (rec.text ~= ""
+                and (tostring(word_count) .. " / " .. tostring(cfg.words))
+                or _("Empty")) .. ")",
             icon = "edit",
             callback = function()
                 Modals.input(_("Summary"), rec.text or "",
@@ -547,42 +970,108 @@ function BookUI.memory(app)
             icon = "bookmark",
             callback = function() app:memory_summarize_now(false) end,
         },
-        {
-            text = _("Clear summary"),
-            icon = "trash",
-            callback = function() app:clear_chat_memory() end,
-        },
-        {
-            text = _("Enabled"),
-            checked_func = function() return app:memory_cfg().enabled end,
-            callback = function()
-                app:set_memory_setting("enabled", not app:memory_cfg().enabled)
-            end,
-        },
-        {
-            text = _("Paused"),
-            checked_func = function()
-                local now = app:_chat_memory()
-                return now ~= nil and now.paused == true
-            end,
-            callback = function()
-                local now = app:_chat_memory()
-                if now then app:set_chat_memory_paused(not now.paused) end
-            end,
-        },
     }
     -- Only offered when there is something to go back to (this dialog has no
     -- disabled rows: every row shown is tappable).
     if #(rec.history or {}) > 0 then
-        table.insert(rows, 4, {
+        rows[#rows + 1] = {
             text = _("Restore previous"),
             icon = "refresh",
             callback = function() app:restore_chat_memory() end,
-        })
+        }
     end
+    rows[#rows + 1] = {
+        text = _("Clear summary"),
+        icon = "trash",
+        callback = function()
+            Modals.confirm(_("The summary is removed from this chat."), _("Clear"),
+                function() app:clear_chat_memory() end)
+        end,
+    }
+
+    rows[#rows + 1] = {
+        text = _("Enabled"),
+        checked_func = function() return app:memory_cfg().enabled end,
+        callback = function()
+            app:set_memory_setting("enabled", not app:memory_cfg().enabled)
+        end,
+    }
+    rows[#rows + 1] = {
+        text = _("Paused"),
+        checked_func = function()
+            local now = app:_chat_memory()
+            return now ~= nil and now.paused == true
+        end,
+        callback = function()
+            local now = app:_chat_memory()
+            if now then app:set_chat_memory_paused(not now.paused) end
+        end,
+    }
+    rows[#rows + 1] = number_row(_("Summarize every N messages"), cfg.interval,
+        "interval", 0, 100, 1, cfg.interval == 0 and _("0 = off") or nil)
+    rows[#rows + 1] = number_row(_("Summarize after N words"), cfg.force_words,
+        "force_words", 0, 20000, 50, cfg.force_words == 0 and _("0 = off") or nil)
+    rows[#rows + 1] = {
+        text = _("Where") .. ": " .. (position_labels[cfg.position] or _("None")),
+        callback = function()
+            choose(_("Where"), {
+                { label = position_labels.prompt, value = "prompt" },
+                { label = position_labels.depth, value = "depth" },
+                { label = position_labels.none, value = "none" },
+            }, cfg.position, function(value)
+                app:set_memory_setting("position", value)
+            end)
+        end,
+    }
+    if cfg.position == "depth" then
+        rows[#rows + 1] = number_row(_("Depth"), cfg.depth, "depth", 0, 20, 1)
+        rows[#rows + 1] = {
+            text = _("Role") .. ": " .. (role_labels[cfg.role] or "system"),
+            callback = function()
+                choose(_("Role"), {
+                    { label = role_labels[0], value = 0 },
+                    { label = role_labels[1], value = 1 },
+                    { label = role_labels[2], value = 2 },
+                }, cfg.role, function(value)
+                    app:set_memory_setting("role", value)
+                end)
+            end,
+        }
+    end
+    rows[#rows + 1] = number_row(_("Target length"), cfg.words, "words",
+        50, 2000, 50, _("Words in the summary"))
+    rows[#rows + 1] = {
+        text = _("Template") .. ": " .. (cfg.template ~= "" and cfg.template or _("None")),
+        callback = function()
+            Modals.input(_("Template"), cfg.template, "", _("Save"),
+                function(text)
+                    app:set_memory_setting("template", tostring(text or ""))
+                end, nil, true)
+        end,
+    }
+    rows[#rows + 1] = {
+        text = _("Summary prompt"),
+        callback = function()
+            Modals.input(_("Summary prompt"), cfg.prompt, "", _("Save"),
+                function(text)
+                    app:set_memory_setting("prompt", tostring(text or ""))
+                end, nil, true)
+        end,
+    }
+    rows[#rows + 1] = {
+        text = _("Restore default prompt"),
+        icon = "refresh",
+        callback = function()
+            Modals.confirm(_("The summary prompt goes back to the default text."),
+                _("Restore"), function()
+                    app:set_memory_setting("prompt", Memory.DEFAULT_PROMPT)
+                end)
+        end,
+    }
+
     local title = _("Memory")
     if rec.text ~= "" then
-        title = title .. " (" .. tostring(words) .. ")"
+        title = title .. " (" .. tostring(word_count) .. ")"
     end
     Modals.actions(title, rows)
 end

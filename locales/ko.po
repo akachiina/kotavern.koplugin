@@ -2415,3 +2415,57 @@ msgstr "이전 복원"
 
 msgid "No previous summary."
 msgstr "이전 요약이 없습니다."
+
+msgid "%d chars"
+msgstr "%d자"
+
+msgid "Bottom"
+msgstr "아래"
+
+msgid "Character count"
+msgstr "문자 수"
+
+msgid "Elapsed time"
+msgstr "경과 시간"
+
+msgid "Expand"
+msgstr "펼치기"
+
+msgid "Live preview"
+msgstr "실시간 미리보기"
+
+msgid "Panel buttons"
+msgstr "패널 버튼"
+
+msgid "Panel position"
+msgstr "패널 위치"
+
+msgid "Preview lines"
+msgstr "미리보기 줄 수"
+
+msgid "Preview reasoning"
+msgstr "추론 미리보기"
+
+msgid "Streaming panel"
+msgstr "실시간 패널"
+
+msgid "Top"
+msgstr "위"
+
+msgid "While generating"
+msgstr "생성 중"
+
+msgid "Summarize every N messages"
+msgstr "N개 메시지마다 요약"
+
+msgid "Summarize after N words"
+msgstr "N단어마다 요약"
+
+msgid "Words in the summary"
+msgstr "요약 단어 수"
+
+msgid "Restore default prompt"
+msgstr "기본 프롬프트 복원"
+
+msgid "The summary prompt goes back to the default text."
+msgstr "요약 프롬프트가 기본 텍스트로 돌아갑니다."

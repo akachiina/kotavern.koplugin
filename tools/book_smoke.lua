@@ -147,6 +147,18 @@ local function find_row(rows, text)
     return nil
 end
 
+-- The native dialogs have no value column: numeric rows carry their current
+-- value in the label ("Target length: 200"), so match on the prefix.
+local function find_row_prefix(rows, prefix)
+    for index = 1, #(rows or {}) do
+        local row = rows[index]
+        if type(row.text) == "string" and row.text:sub(1, #prefix) == prefix then
+            return row
+        end
+    end
+    return nil
+end
+
 local function read_generated_book()
     local f = io.open(Book.path_for(chat_path), "r")
     if not f then return "" end
@@ -894,11 +906,15 @@ UIManager:scheduleIn(1.8, function()
     if memory_row then memory_row.callback() end
     local memory_rows = captured_actions[1] and captured_actions[1].rows or {}
     Modals.actions = real_actions
-    ok(find_row(memory_rows, _("Current summary")) ~= nil
+    ok(find_row_prefix(memory_rows, _("Current summary")) ~= nil
         and find_row(memory_rows, _("Summarize now")) ~= nil
         and find_row(memory_rows, _("Clear summary")) ~= nil
         and find_row(memory_rows, _("Enabled")) ~= nil
-        and find_row(memory_rows, _("Paused")) ~= nil,
+        and find_row(memory_rows, _("Paused")) ~= nil
+        and find_row_prefix(memory_rows, _("Summarize every N messages")) ~= nil
+        and find_row_prefix(memory_rows, _("Where")) ~= nil
+        and find_row_prefix(memory_rows, _("Target length")) ~= nil
+        and find_row(memory_rows, _("Restore default prompt")) ~= nil,
         "T21f: the book Memory dialog mirrors the list page")
 
     -- T24c: drive the real rename action and its scheduled reader reload.
@@ -987,6 +1003,38 @@ UIManager:scheduleIn(1.8, function()
     BookUI.hud_hide()
     ok(hud_shown and not BookUI.hud_is_shown(),
         "T15: the streaming HUD appears and disappears")
+
+    -- T15b: the thinking state carries the reasoning channel (it used to
+    -- paint an empty box).
+    local hud_reasoning_ok = pcall(function()
+        BookUI.hud_show(reader_before, "thinking", "", "Weighing the options...")
+        BookUI.hud_update(reader_before, "thinking", "", "Weighing them still...")
+    end)
+    local hud_reasoning_shown = hud_reasoning_ok and BookUI.hud_is_shown()
+    BookUI.hud_hide()
+    ok(hud_reasoning_shown,
+        "T15b: a thinking reply previews its reasoning channel")
+
+    -- T15c: the expanded preview opens over the reader and closes itself.
+    local preview_ok = pcall(function()
+        BookUI.hud_show(reader_before, "generating", "half a reply")
+        BookUI.preview_open()
+        BookUI.preview_update("a longer reply", "", "generating")
+        BookUI.preview_close()
+    end)
+    ok(preview_ok and not BookUI.preview_is_open(),
+        "T15c: the expanded preview opens, updates and closes")
+    BookUI.hud_hide()
+
+    -- T15d: the panel is a book-theme section (position, lines, labels).
+    local HudTheme = require("kt_book_theme")
+    local hud_cfg = HudTheme.normalize({ hud_position = "top", hud_lines = 3 })
+    local hud_bad = HudTheme.normalize({ hud_lines = 99 })
+    local hud_named = HudTheme.normalize({ labels = { hud_stop = "Pare" } })
+    ok(hud_cfg.hud_position == "top" and hud_cfg.hud_lines == 3
+        and hud_bad.hud_lines == 2
+        and HudTheme.label(hud_named, "hud_stop", "Stop") == "Pare",
+        "T15d: the streaming panel is a themed, clamped book setting")
 end)
 
 UIManager:scheduleIn(2.6, function()

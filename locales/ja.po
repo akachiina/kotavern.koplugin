@@ -2415,3 +2415,57 @@ msgstr "前回を復元"
 
 msgid "No previous summary."
 msgstr "以前の要約はありません。"
+
+msgid "%d chars"
+msgstr "%d 文字"
+
+msgid "Bottom"
+msgstr "下"
+
+msgid "Character count"
+msgstr "文字数"
+
+msgid "Elapsed time"
+msgstr "経過時間"
+
+msgid "Expand"
+msgstr "展開"
+
+msgid "Live preview"
+msgstr "ライブプレビュー"
+
+msgid "Panel buttons"
+msgstr "パネルのボタン"
+
+msgid "Panel position"
+msgstr "パネルの位置"
+
+msgid "Preview lines"
+msgstr "プレビュー行数"
+
+msgid "Preview reasoning"
+msgstr "推論をプレビュー"
+
+msgid "Streaming panel"
+msgstr "ライブパネル"
+
+msgid "Top"
+msgstr "上"
+
+msgid "While generating"
+msgstr "生成中"
+
+msgid "Summarize every N messages"
+msgstr "N メッセージごとに要約"
+
+msgid "Summarize after N words"
+msgstr "N 語ごとに要約"
+
+msgid "Words in the summary"
+msgstr "要約の語数"
+
+msgid "Restore default prompt"
+msgstr "既定のプロンプトに戻す"
+
+msgid "The summary prompt goes back to the default text."
+msgstr "要約プロンプトが既定の文章に戻ります。"

@@ -47,6 +47,7 @@ local state = {
     refresh_token = 0,
     generation = false,
     stream_text = "",
+    stream_reasoning = "",
     stream_status = nil,
     write_error = nil,
     return_to_list = false,
@@ -308,7 +309,8 @@ local function finish_reload(pos)
 
     -- The old reader widget (and with it the HUD) was closed by the reload.
     if state.generation then
-        book_ui().hud_show(ui, state.stream_status, state.stream_text)
+        book_ui().hud_show(ui, state.stream_status, state.stream_text,
+            state.stream_reasoning)
     end
 
     UIManager:setDirty(ui, "ui")
@@ -643,20 +645,23 @@ function Session.on_generation_start(app)
     if app then state.app = app end
     state.generation = true
     state.stream_text = ""
+    state.stream_reasoning = ""
     state.stream_status = "thinking"
     local ui = state.ui
     if ui then
-        book_ui().hud_show(ui, "thinking", "")
+        book_ui().hud_show(ui, "thinking", "", "")
     end
 end
 
-function Session.on_stream_tick(text, status)
+function Session.on_stream_tick(text, status, reasoning)
     if not state.active or not state.generation then return end
     state.stream_text = text or ""
+    state.stream_reasoning = reasoning or ""
     state.stream_status = status or (state.stream_text ~= "" and "generating" or "thinking")
     local ui = state.ui
     if ui then
-        book_ui().hud_update(ui, state.stream_status, state.stream_text)
+        book_ui().hud_update(ui, state.stream_status, state.stream_text,
+            state.stream_reasoning)
     end
 end
 
@@ -665,6 +670,7 @@ function Session.on_generation_end()
     local was = state.generation
     state.generation = false
     state.stream_text = ""
+    state.stream_reasoning = ""
     state.stream_status = nil
     pcall(function() book_ui().hud_hide() end)
     if was then
@@ -891,6 +897,7 @@ function Session.teardown(ui)
     state.queued = nil
     state.generation = false
     state.stream_text = ""
+    state.stream_reasoning = ""
     state.stream_status = nil
     state.return_to_list = false
     state.revealed_spoilers = nil

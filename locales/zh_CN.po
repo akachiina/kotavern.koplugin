@@ -2415,3 +2415,57 @@ msgstr "恢复上一个"
 
 msgid "No previous summary."
 msgstr "没有之前的摘要。"
+
+msgid "%d chars"
+msgstr "%d 字符"
+
+msgid "Bottom"
+msgstr "底部"
+
+msgid "Character count"
+msgstr "字符数"
+
+msgid "Elapsed time"
+msgstr "已用时间"
+
+msgid "Expand"
+msgstr "展开"
+
+msgid "Live preview"
+msgstr "实时预览"
+
+msgid "Panel buttons"
+msgstr "面板按钮"
+
+msgid "Panel position"
+msgstr "面板位置"
+
+msgid "Preview lines"
+msgstr "预览行数"
+
+msgid "Preview reasoning"
+msgstr "预览推理"
+
+msgid "Streaming panel"
+msgstr "实时面板"
+
+msgid "Top"
+msgstr "顶部"
+
+msgid "While generating"
+msgstr "生成时"
+
+msgid "Summarize every N messages"
+msgstr "每 N 条消息总结"
+
+msgid "Summarize after N words"
+msgstr "每 N 个词后总结"
+
+msgid "Words in the summary"
+msgstr "摘要字数"
+
+msgid "Restore default prompt"
+msgstr "恢复默认提示词"
+
+msgid "The summary prompt goes back to the default text."
+msgstr "摘要提示词将恢复为默认文本。"
