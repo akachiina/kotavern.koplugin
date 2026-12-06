@@ -524,6 +524,60 @@ function BookUI.authors_note(app)
     Modals.actions(_("Author's Note"), rows)
 end
 
+-- Native counterpart of the canvas Memory page (chat_memory): the rolling
+-- summary, the manual update and the automatic switch, over the reader. The
+-- storage writers are the same ones list mode uses.
+function BookUI.memory(app)
+    local Memory = require("kt_memory")
+    local rec = (app and app._chat_memory and app:_chat_memory()) or { text = "", at = 0 }
+    local words = Memory.words(rec.text)
+    local rows = {
+        {
+            text = _("Current summary"),
+            icon = "edit",
+            callback = function()
+                Modals.input(_("Summary"), rec.text or "",
+                    _("Edit the summary by hand"), _("Save"), function(text)
+                        app:set_chat_memory_text(text)
+                    end, nil, true)
+            end,
+        },
+        {
+            text = _("Summarize now"),
+            icon = "bookmark",
+            callback = function() app:memory_summarize_now(false) end,
+        },
+        {
+            text = _("Clear summary"),
+            icon = "trash",
+            callback = function() app:clear_chat_memory() end,
+        },
+        {
+            text = _("Enabled"),
+            checked_func = function() return app:memory_cfg().enabled end,
+            callback = function()
+                app:set_memory_setting("enabled", not app:memory_cfg().enabled)
+            end,
+        },
+        {
+            text = _("Paused"),
+            checked_func = function()
+                local now = app:_chat_memory()
+                return now ~= nil and now.paused == true
+            end,
+            callback = function()
+                local now = app:_chat_memory()
+                if now then app:set_chat_memory_paused(not now.paused) end
+            end,
+        },
+    }
+    local title = _("Memory")
+    if rec.text ~= "" then
+        title = title .. " (" .. tostring(words) .. ")"
+    end
+    Modals.actions(title, rows)
+end
+
 function BookUI.rename_chat(app)
     local path = app and app.state and app.state.current_chat_path
     if not path then return end
@@ -856,6 +910,11 @@ function BookUI.global_actions(app)
         callback = function() BookUI.authors_note(app) end,
     }
     rows[#rows + 1] = {
+        text = label(app, "memory", _("Memory")),
+        icon = "bookmark",
+        callback = function() BookUI.memory(app) end,
+    }
+    rows[#rows + 1] = {
         text = label(app, "system_note", _("Add System Note")),
         icon = "info-circle",
         callback = function() app:add_system_note() end,
@@ -986,6 +1045,8 @@ function BookUI.add_to_main_menu(menu_items)
             end)
             items[#items + 1] = menu_item(_("Author's Note"),
                 function() BookUI.authors_note(app) end)
+            items[#items + 1] = menu_item(_("Memory"),
+                function() BookUI.memory(app) end)
             items[#items + 1] = menu_item(_("Add System Note"),
                 function() app:add_system_note() end)
             items[#items + 1] = menu_item(_("Impersonate"),

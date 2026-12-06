@@ -3246,24 +3246,54 @@ function App:memory_summarize_now(silent)
         end
         return false
     end
+    -- The summary runs on the chat's own connection, so a hosted endpoint
+    -- without a key fails exactly like a normal send: fail fast with the same
+    -- actionable message instead of a silent API error.
+    local Client = require("kt_client")
+    local conn = self.state.current_connection
+    local key = conn.api_key
+    if (key == nil or key == "") and Client.requires_api_key(conn.base_url) then
+        if not silent then
+            UIManager:show(InfoMessage:new{
+                text = _("No API key configured for this connection.\nOpen the connection editor and paste your key."),
+                timeout = 4 })
+        end
+        return false
+    end
     local path = self.state.current_chat_path
     local self_ref = self
-    local Client = require("kt_client")
     local client = Client:new()
-    local conn = self.state.current_connection
     local preset = {}
-    for key, value in pairs(self:active_preset() or {}) do preset[key] = value end
+    for preset_key, value in pairs(self:active_preset() or {}) do
+        preset[preset_key] = value
+    end
     preset.max_tokens = req.max_tokens
     local backend = (self.state.settings and self.state.settings.api_backend) or "curl_bg"
     self.state.summarizing = true
     if not silent then
         UIManager:show(InfoMessage:new{ text = _("Summarizing…"), timeout = 1 })
     end
-    client:chat_completion(req.messages, conn, preset, function(content)
+    client:chat_completion(req.messages, conn, preset, function(content, err)
         self_ref.state.summarizing = false
-        if type(content) ~= "string" then return end -- failure: keep the old one
-        local text = content:match("^%s*(.-)%s*$") or ""
-        if text == "" then return end
+        local text = type(content) == "string"
+            and (content:match("^%s*(.-)%s*$") or "") or ""
+        if text == "" then
+            -- Automatic updates stay quiet; a manual tap says why it failed
+            -- (otherwise the only feedback was the toast that opened it).
+            if not silent then
+                UIManager:show(InfoMessage:new{
+                    text = self_ref:report_api_error{
+                        prefix = _("API Error: "),
+                        connection = conn,
+                        model = preset.model_id or conn.model_id,
+                        backend = backend,
+                        message = err or _("Unknown error"),
+                    },
+                    timeout = 5,
+                })
+            end
+            return
+        end
         local Memory = require("kt_memory")
         local chat_data = path and Storage.load_chat(path) or nil
         if not chat_data then return end
@@ -3700,6 +3730,40 @@ function App:delete_past_chat(chat)
     })
 end
 
+-- Pick the chat's API connection (also what Memory's summary runs on). The
+-- list is per chat: the choice is written into the chat header.
+function App:choose_connection()
+    local _ = require("gettext")
+    local Sheets = require("ktui/sheets")
+    local connections = Storage.list_connections()
+    if #connections == 0 then
+        UIManager:show(InfoMessage:new{
+            text = _("No API connections available."),
+            timeout = 2,
+        })
+        return
+    end
+    local items = {}
+    for _, c in ipairs(connections) do
+        table.insert(items, {
+            label = c.name .. " (" .. (c.model_id or "?") .. ")",
+            checked = self.state.current_connection and self.state.current_connection.id == c.id,
+            on_tap = function()
+                self.state.current_connection = c
+                local path = self.state.current_chat_path
+                if path then
+                    local chat_data = Storage.load_chat(path)
+                    if chat_data and chat_data.header and chat_data.header.chat_metadata then
+                        chat_data.header.chat_metadata.connection_id = c.id
+                        Storage.save_chat(path, chat_data.header, chat_data.messages)
+                    end
+                end
+            end,
+        })
+    end
+    Sheets.show(self, { title = _("Select API"), actions = items })
+end
+
 function App:show_chat_options()
     local Sheets = require("ktui/sheets")
     local _ = require("gettext")
@@ -3718,33 +3782,7 @@ function App:show_chat_options()
             end,
         },
         { label = _("Change API Connection"), icon = "plug", on_tap = function()
-                local connections = Storage.list_connections()
-                if #connections == 0 then
-                    UIManager:show(InfoMessage:new{
-                        text = _("No API connections available."),
-                        timeout = 2,
-                    })
-                    return
-                end
-                local items = {}
-                for _, c in ipairs(connections) do
-                    table.insert(items, {
-                        label = c.name .. " (" .. (c.model_id or "?") .. ")",
-                        checked = self.state.current_connection and self.state.current_connection.id == c.id,
-                        on_tap = function()
-                            self.state.current_connection = c
-                            local path = self.state.current_chat_path
-                            if path then
-                                local chat_data = Storage.load_chat(path)
-                                if chat_data and chat_data.header and chat_data.header.chat_metadata then
-                                    chat_data.header.chat_metadata.connection_id = c.id
-                                    Storage.save_chat(path, chat_data.header, chat_data.messages)
-                                end
-                            end
-                        end,
-                    })
-                end
-                Sheets.show(self, { title = _("Select API"), actions = items })
+                self:choose_connection()
             end,
         },
         { label = _("Persona"), icon = "user", on_tap = function()

@@ -881,6 +881,26 @@ UIManager:scheduleIn(1.8, function()
         "T21d: Author's Note saves from the native book editor")
     app:set_authors_note_field("note_prompt", old_note)
 
+    -- T21e: Memory is reachable over the reader (actions + reader menu) and its
+    -- native dialog carries the same actions as the canvas page.
+    ok(find_row(global_rows, _("Memory")) ~= nil
+        and find_row(reader_rows, _("Memory")) ~= nil,
+        "T21e: Memory is reachable in book mode")
+    captured_actions = {}
+    Modals.actions = function(title, rows)
+        captured_actions[#captured_actions + 1] = { title = title, rows = rows }
+    end
+    local memory_row = find_row(global_rows, _("Memory"))
+    if memory_row then memory_row.callback() end
+    local memory_rows = captured_actions[1] and captured_actions[1].rows or {}
+    Modals.actions = real_actions
+    ok(find_row(memory_rows, _("Current summary")) ~= nil
+        and find_row(memory_rows, _("Summarize now")) ~= nil
+        and find_row(memory_rows, _("Clear summary")) ~= nil
+        and find_row(memory_rows, _("Enabled")) ~= nil
+        and find_row(memory_rows, _("Paused")) ~= nil,
+        "T21f: the book Memory dialog mirrors the list page")
+
     -- T24c: drive the real rename action and its scheduled reader reload.
     -- T13's later mutation gives the reload ample time to settle before the
     -- generated cover and HTML title are inspected.

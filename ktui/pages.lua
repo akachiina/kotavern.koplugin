@@ -1133,10 +1133,28 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
 
     local rows = {
         { section = true, text = _("Summary") },
+        -- Which API the summary runs on: the chat's connection (the preset's
+        -- model, falling back to the connection's). Not a separate setting.
+        {
+            text = _("Connection"),
+            icon = "plug",
+            value = function()
+                local conn = app.state.current_connection
+                if not conn then return _("None") end
+                local preset = app:active_preset() or {}
+                local model = preset.model_id or conn.model_id or "?"
+                return tostring(conn.name or "?") .. " (" .. tostring(model) .. ")"
+            end,
+            callback = function() app:choose_connection() end,
+        },
         {
             text = _("Current summary"),
+            -- `updated_at` is stored with the summary; showing it is the only
+            -- feedback that an automatic update actually ran in the background.
             subtext = rec.text ~= ""
-                and (tostring(word_count) .. " / " .. tostring(cfg.words))
+                and (tostring(word_count) .. " / " .. tostring(cfg.words)
+                    .. (rec.updated_at and
+                        (" · " .. os.date("%d/%m %H:%M", rec.updated_at)) or ""))
                 or _("Empty"),
             callback = function()
                 local Modals = require("ktui/modals")
