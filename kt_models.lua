@@ -127,6 +127,10 @@ function Models.expand_macros(text, mctx)
         :gsub("{{%s*date%s*}}", os.date("%Y-%m-%d", now))
         :gsub("{{%s*weekday%s*}}", os.date("%A", now))
         :gsub("{{%s*model%s*}}", mctx.model or "")
+        -- {{summary}} (and its {{memory}} alias): the chat's rolling summary
+        -- (kt_memory), raw - the injection template is not applied here.
+        :gsub("{{%s*summary%s*}}", function() return mctx.summary or "" end)
+        :gsub("{{%s*memory%s*}}", function() return mctx.summary or "" end)
     return text
 end
 
@@ -304,6 +308,8 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
         persona = persona_desc or "",
         model = (ctx.preset and ctx.preset.model_id) or "",
         pick_seed = tostring(ctx.pick_seed or ""),
+        -- {{summary}}: the memory summary, raw (no injection template).
+        summary = ctx.memory_text or "",
     }
 
     -- Accept ST numeric roles (0/1/2) or plain strings

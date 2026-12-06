@@ -2409,3 +2409,9 @@ msgstr "Où"
 
 msgid "Insertion"
 msgstr "Insertion"
+
+msgid "Restore previous"
+msgstr "Restaurer la précédente"
+
+msgid "No previous summary."
+msgstr "Aucun résumé précédent."

@@ -5676,6 +5676,49 @@ do
         and type(fresh.updated_at) == "number",
         "memory: record_new keeps paused and stamps the update")
 
+    -- Undo history (ST's "Restore previous") and the SillyTavern fallback.
+    local with_hist = Memory.record({ memory = { text = "new", at = 9,
+        history = { { text = "old", at = 4 }, { text = "older", at = 2 } } } })
+    ok(#with_hist.history == 2 and with_hist.history[2].text == "older",
+        "memory: the undo history round-trips through the header")
+    ok(fresh.history[1].text == "old" and fresh.history[1].at == 4,
+        "memory: replacing the text pushes the old summary")
+    ok(#Memory.record_new(fresh, "new", 9).history == 1,
+        "memory: an unchanged text does not grow the history")
+    local back = Memory.restore(with_hist)
+    ok(back ~= nil and back.text == "older" and back.at == 2
+        and #back.history == 1,
+        "memory: restore steps back one summary")
+    ok(Memory.restore({ text = "", at = 0, history = {} }) == nil,
+        "memory: nothing to restore on a fresh chat")
+    local capped = { text = "t0", at = 1, history = {} }
+    for ci = 1, 15 do
+        capped = Memory.record_new(capped, "t" .. tostring(ci), ci + 1)
+    end
+    ok(#capped.history == Memory.HISTORY_LIMIT,
+        "memory: the undo history is capped")
+
+    -- ST import: extra.memory on the last covered message is adopted.
+    local st_msgs = {
+        { role = "user", content = "hi" },
+        { role = "assistant", content = "hello", extra = { memory = "ST summary" } },
+        { role = "user", content = "newest" },
+    }
+    local imported = Memory.record({}, st_msgs)
+    ok(imported.text == "ST summary" and imported.at == 2,
+        "memory: a SillyTavern chat brings its summary in")
+    ok(Memory.record({ memory = { text = "ours", at = 3 } }, st_msgs).text
+        == "ours", "memory: our own header wins over extra.memory")
+
+    -- {{summary}} / {{memory}} expand to the raw summary in any prompt.
+    local Models_m = require("kt_models")
+    ok(Models_m.expand_macros("S: {{summary}} | M: {{memory}}",
+        { summary = "the dragon sleeps" })
+        == "S: the dragon sleeps | M: the dragon sleeps",
+        "memory: {{summary}} and {{memory}} expand in prompts")
+    ok(Models_m.expand_macros("x{{summary}}y", {}) == "xy",
+        "memory: an empty summary leaves nothing behind")
+
     -- Triggers: N messages OR N words since the last summary.
     local history = {}
     for i = 1, 6 do

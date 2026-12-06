@@ -571,6 +571,15 @@ function BookUI.memory(app)
             end,
         },
     }
+    -- Only offered when there is something to go back to (this dialog has no
+    -- disabled rows: every row shown is tappable).
+    if #(rec.history or {}) > 0 then
+        table.insert(rows, 4, {
+            text = _("Restore previous"),
+            icon = "refresh",
+            callback = function() app:restore_chat_memory() end,
+        })
+    end
     local title = _("Memory")
     if rec.text ~= "" then
         title = title .. " (" .. tostring(words) .. ")"

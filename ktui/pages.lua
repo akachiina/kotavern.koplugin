@@ -1169,6 +1169,14 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
             enabled = has_chat and not app.state.summarizing,
             callback = function() app:memory_summarize_now(false) end,
         },
+        -- Undo one update (ST's "Restore previous"): only meaningful when an
+        -- earlier summary was replaced.
+        {
+            text = _("Restore previous"),
+            icon = "refresh",
+            enabled = #(rec.history or {}) > 0,
+            callback = function() app:restore_chat_memory() end,
+        },
         {
             text = _("Clear summary"),
             icon = "trash",

@@ -3153,7 +3153,9 @@ function App:_chat_memory()
     local chat_data = Storage.load_chat(path)
     if not chat_data then return nil end
     local meta = (chat_data.header and chat_data.header.chat_metadata) or {}
-    local rec = require("kt_memory").record(meta)
+    -- The messages are only read for the SillyTavern import fallback
+    -- (message.extra.memory); the normal path comes from the header.
+    local rec = require("kt_memory").record(meta, chat_data.messages)
     rec.at = math.min(rec.at, #(self.state.messages or {}))
     return rec
 end
@@ -3167,6 +3169,23 @@ function App:_save_chat_memory(path, rec)
     local meta = (chat_data.header and chat_data.header.chat_metadata) or {}
     meta.memory = rec
     chat_data.header = { chat_metadata = meta }
+    -- SillyTavern compatibility: mirror the summary into message.extra.memory on
+    -- the last covered message, which is where ST keeps (and restores) it. The
+    -- bodies are untouched; only the extra field moves.
+    local at = tonumber(rec.at) or 0
+    local text = tostring(rec.text or "")
+    for index, msg in ipairs(chat_data.messages or {}) do
+        if type(msg) == "table" then
+            local extra = type(msg.extra) == "table" and msg.extra or nil
+            if index == at and text ~= "" then
+                extra = extra or {}
+                extra.memory = text
+                msg.extra = extra
+            elseif extra and extra.memory ~= nil then
+                extra.memory = nil -- other extras stay where they are
+            end
+        end
+    end
     Storage.save_chat(path, chat_data.header, chat_data.messages)
     return true
 end
@@ -3194,6 +3213,22 @@ function App:clear_chat_memory()
     if not rec then return end
     self:_save_chat_memory(self.state.current_chat_path,
         require("kt_memory").record_new(rec, "", 0))
+    self:refresh(true)
+end
+
+-- Undo one summary update (ST's "Restore previous"): the previous text and
+-- the `at` it covered come back, so the next automatic update re-summarizes
+-- only what came after it.
+function App:restore_chat_memory()
+    local rec = self:_chat_memory()
+    if not rec then return end
+    local prev = require("kt_memory").restore(rec)
+    if not prev then
+        UIManager:show(InfoMessage:new{
+            text = _("No previous summary."), timeout = 2 })
+        return
+    end
+    self:_save_chat_memory(self.state.current_chat_path, prev)
     self:refresh(true)
 end
 
@@ -5421,6 +5456,9 @@ function App:_gen_context()
         local cfg = Memory.cfg(self.state.settings)
         local rec = Memory.record(meta)
         local text = Memory.format_injection(rec.text, cfg)
+        -- Raw summary for the {{summary}} macro (works even when the
+        -- injection position is "none": the user asked for it in a prompt).
+        if cfg.enabled and rec.text ~= "" then ctx.memory_text = rec.text end
         if cfg.enabled and text then
             ctx.memory_prompt = text
             ctx.memory_position = cfg.position

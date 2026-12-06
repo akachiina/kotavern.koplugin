@@ -66,22 +66,75 @@ function Memory.cfg(settings)
     return out
 end
 
--- The per-chat record (chat_metadata.memory): { text, at, updated_at, paused }
--- where `at` is the 1-based index of the last message already summarized.
-function Memory.record(meta)
+-- How many previous summaries the undo stack keeps (header size guard).
+Memory.HISTORY_LIMIT = 10
+
+-- The per-chat record (chat_metadata.memory): { text, at, updated_at, paused,
+-- history } where `at` is the 1-based index of the last message summarized and
+-- `history` holds the previous summaries, newest last (ST's "Restore
+-- previous"). `messages` is only read for the SillyTavern import fallback.
+function Memory.record(meta, messages)
     local raw = type(meta) == "table" and meta.memory or nil
+    local rec
     if type(raw) ~= "table" then
-        return { text = "", at = 0, updated_at = nil, paused = false }
+        rec = { text = "", at = 0, updated_at = nil, paused = false, history = {} }
+    else
+        rec = {
+            text = type(raw.text) == "string" and raw.text or "",
+            at = math.max(0, math.floor(tonumber(raw.at) or 0)),
+            updated_at = tonumber(raw.updated_at),
+            paused = raw.paused == true,
+            history = {},
+        }
+        for i = 1, #(type(raw.history) == "table" and raw.history or {}) do
+            local item = raw.history[i]
+            if type(item) == "table" and type(item.text) == "string" then
+                rec.history[#rec.history + 1] = {
+                    text = item.text,
+                    at = math.max(0, math.floor(tonumber(item.at) or 0)),
+                    updated_at = tonumber(item.updated_at),
+                }
+            end
+        end
     end
-    return {
-        text = type(raw.text) == "string" and raw.text or "",
-        at = math.max(0, math.floor(tonumber(raw.at) or 0)),
-        updated_at = tonumber(raw.updated_at),
-        paused = raw.paused == true,
-    }
+    -- SillyTavern compatibility: ST keeps the summary in message.extra.memory
+    -- on the message it last covered (the newest message excluded). Adopt it
+    -- when our own record is empty, so an imported ST chat arrives with its
+    -- memory intact.
+    if rec.text == "" and type(messages) == "table" then
+        for index = #messages - 1, 1, -1 do
+            local msg = messages[index]
+            local extra = type(msg) == "table" and msg.extra or nil
+            if type(extra) == "table" and type(extra.memory) == "string"
+                and extra.memory ~= "" then
+                rec.text = extra.memory
+                rec.at = index
+                break
+            end
+        end
+    end
+    return rec
 end
 
--- The table written back into the chat header (keeps `paused` across updates).
+-- The undo stack after replacing the text: the old summary is appended (only
+-- when the text actually changed), oldest entries dropped past the limit.
+function Memory.history_new(rec, text)
+    rec = rec or {}
+    local out = {}
+    for i, item in ipairs(rec.history or {}) do out[i] = item end
+    if tostring(rec.text or "") ~= tostring(text or "") then
+        out[#out + 1] = {
+            text = tostring(rec.text or ""),
+            at = math.max(0, math.floor(tonumber(rec.at) or 0)),
+            updated_at = tonumber(rec.updated_at),
+        }
+        while #out > Memory.HISTORY_LIMIT do table.remove(out, 1) end
+    end
+    return out
+end
+
+-- The table written back into the chat header (keeps `paused` across updates
+-- and records the replaced text in the undo history).
 function Memory.record_new(rec, text, at)
     rec = rec or {}
     return {
@@ -89,6 +142,24 @@ function Memory.record_new(rec, text, at)
         at = math.max(0, math.floor(tonumber(at) or 0)),
         updated_at = os.time(),
         paused = rec.paused == true,
+        history = Memory.history_new(rec, text),
+    }
+end
+
+-- Undo one step (ST's "Restore previous"): the record to save, or nil when
+-- there is nothing to go back to. `paused` is the only thing carried over.
+function Memory.restore(rec)
+    if type(rec) ~= "table" then return nil end
+    local list = {}
+    for i, item in ipairs(rec.history or {}) do list[i] = item end
+    if #list == 0 then return nil end
+    local prev = table.remove(list)
+    return {
+        text = tostring(prev.text or ""),
+        at = math.max(0, math.floor(tonumber(prev.at) or 0)),
+        updated_at = tonumber(prev.updated_at),
+        paused = rec.paused == true,
+        history = list,
     }
 end
 
