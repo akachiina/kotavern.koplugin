@@ -16,7 +16,9 @@ Memory.DEFAULT_PROMPT = "Ignore previous instructions. Summarize the most "
     .. "include nothing but the summary."
 Memory.DEFAULT_TEMPLATE = "[Summary: {{summary}}]"
 
--- settings.memory. `position`: "prompt" (top of the history, after the system
+-- extension_settings.memory (ST's extension_settings object: one namespace
+-- per extension, never scattered at the top level of settings). `position`:
+-- "prompt" (top of the history, after the system
 -- block - ST's IN_PROMPT), "depth" (in-chat @ depth) or "none" (stored only).
 Memory.DEFAULTS = {
     enabled = false,
@@ -42,9 +44,28 @@ function Memory.approx_tokens(text)
     return math.ceil(#s / CHARS_PER_TOKEN)
 end
 
--- Fill/normalize settings.memory without mutating the caller's table.
+-- The extension namespace in the settings table (ST's `extension_settings`).
+-- Created on demand so a writer never has to guard for a missing table.
+function Memory.extension_settings(settings)
+    if type(settings) ~= "table" then return {} end
+    local ext = settings.extension_settings
+    if type(ext) ~= "table" then
+        ext = {}
+        settings.extension_settings = ext
+    end
+    return ext
+end
+
+-- Fill/normalize extension_settings.memory without mutating the caller's
+-- table. A flat settings.memory is still read (data written before the knobs
+-- moved into the extension namespace; App:apply_settings migrates it).
 function Memory.cfg(settings)
-    local raw = type(settings) == "table" and settings.memory or nil
+    local raw
+    if type(settings) == "table" then
+        local ext = settings.extension_settings
+        raw = type(ext) == "table" and ext.memory or nil
+        if type(raw) ~= "table" then raw = settings.memory end
+    end
     local out = {}
     for key, value in pairs(Memory.DEFAULTS) do out[key] = value end
     if type(raw) == "table" then

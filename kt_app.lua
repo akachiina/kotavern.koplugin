@@ -35,6 +35,11 @@ local SETTINGS_DEFAULTS = {
     chat_font_file = "",       -- custom chat text font: installed font FILE path (empty = system)
     chat_font_size = 0,        -- custom chat text size (0 = follow base_font_size)
     custom_css = "",           -- user CSS appended to the chat stylesheet (ST custom_css parity)
+    -- Extension knobs live in their own namespace, like SillyTavern's
+    -- `extension_settings` object in settings.json (one table per extension:
+    -- extension_settings.memory for the Summarize extension). Top-level keys
+    -- stay for the plugin's own behavioral settings and defaults.
+    extension_settings = {},
     chat_footer = false,      -- thin info band above the composer (KOReader readerfooter parity)
     book_show_reasoning = false, -- book mode: render the reasoning blocks
     chat_mode = "book",        -- list | book (Book is the default and recommended mode)
@@ -278,6 +283,19 @@ function App:apply_settings()
     -- One-time migration (audit R2): the plain chat-look keys retired into
     -- themes (the editor owns every knob now). Run BEFORE the overlay.
     self:_migrate_default_look()
+    -- One-time migration: the memory knobs (ST's Summarize extension) moved
+    -- out of the top level into extension_settings.memory, mirroring
+    -- SillyTavern's extension_settings object. The old flat table moves over.
+    if s.migrated_extension_settings ~= true then
+        local ext = type(s.extension_settings) == "table" and s.extension_settings or {}
+        if type(s.memory) == "table" and type(ext.memory) ~= "table" then
+            ext.memory = s.memory
+        end
+        s.extension_settings = ext
+        s.memory = nil
+        s.migrated_extension_settings = true
+        Storage.save_settings(s)
+    end
     Theme.set_theme(s.theme)
     Theme.set_base_font_size(s.base_font_size)
     Theme.set_density(s.density)
@@ -3139,9 +3157,10 @@ function App:memory_cfg()
 end
 
 function App:set_memory_setting(key, value)
-    local cfg = require("kt_memory").cfg(self.state.settings)
+    local Memory = require("kt_memory")
+    local cfg = Memory.cfg(self.state.settings)
     cfg[key] = value
-    self.state.settings.memory = cfg
+    Memory.extension_settings(self.state.settings).memory = cfg
     Storage.save_settings(self.state.settings)
     self:refresh(true)
 end

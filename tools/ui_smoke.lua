@@ -3418,7 +3418,8 @@ do
         return { theme = "light", streaming = false, update_channel = "commits",
             plugin_lang = "es", default_preset_id = "p1", last_seen_chats = 123,
             update_checked_by_channel = { stable = 111, commits = 222 },
-            installed_build = { channel = "commits", version = "0.1.0" } }
+            installed_build = { channel = "commits", version = "0.1.0" },
+            memory = { enabled = true, words = 111 } }
     end
     Store.save_settings = function() end -- migrations must not touch disk here
     local app = setmetatable({ state = {} }, { __index = App })
@@ -3436,6 +3437,15 @@ do
         "settings: per-channel update-check timestamps survive reboot")
     ok(s.stream_refresh == "calm", "settings: missing defaults still filled")
     ok(s.streaming == false, "settings: explicit false not clobbered")
+    -- Extension knobs left the top level for extension_settings.memory (ST's
+    -- extension_settings namespace): the old flat table is carried over once.
+    ok(s.memory == nil and type(s.extension_settings) == "table"
+        and type(s.extension_settings.memory) == "table"
+        and s.extension_settings.memory.words == 111
+        and s.extension_settings.memory.enabled == true,
+        "settings: memory migrates into extension_settings")
+    ok(s.migrated_extension_settings == true,
+        "settings: the extension-settings migration is one-time")
     Store.load_settings, Store.save_settings = real_load, real_save
 end
 
@@ -5831,6 +5841,10 @@ do
         .. tostring(last_budget) .. ")")
     ok(#Memory.request_messages("SYS", "TEXT") == 2,
         "memory: the request is a system + user pair")
+    ok(Memory.cfg({ extension_settings = { memory = { words = 90 } } }).words == 90,
+        "memory: the knobs are read from extension_settings.memory")
+    ok(Memory.cfg({ memory = { words = 70 } }).words == 70,
+        "memory: a flat settings.memory is still read (legacy fallback)")
 end
 
 -- The summary is injected by kt_models on BOTH prompt layouts: "prompt" sits
