@@ -1082,248 +1082,144 @@ function Pages.appearance_book_edit(view, bb, x, y, w, h, scroll)
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 end
 
--- === Memory: rolling summary + knobs ======================================
--- One page: the summary text itself, the automatic update and where it lands
--- in the prompt. The summary is per chat (stored in the header), the knobs are
--- global; reachable from Chat Options → Memory.
-function Pages.chat_memory(view, bb, x, y, w, h, scroll)
+-- === Extension pages (generic) ============================================
+-- An extension declares its settings through the `page_rows` hook and the
+-- host paints them with the same row list every settings screen uses.
+-- Bundled Memory is the reference consumer; a third-party extension gets the
+-- same surface without touching the canvas code.
+function Pages.extension_page(view, bb, x, y, w, h, scroll, ext_id)
     local app = view.app
-    -- Native dialogs are required INSIDE the callbacks: ktui/modals pulls
-    -- KOReader widgets that a page paint must never need (the harness and the
-    -- boot path would load them just to draw a row list).
-    local Memory = require("kt_memory")
-    local cfg = app:memory_cfg()
-    local rec = (app._chat_memory and app:_chat_memory()) or { text = "", at = 0 }
-    local has_chat = app.state.current_chat_path ~= nil
-    local word_count = Memory.words(rec.text)
-
-    local position_labels = {
-        prompt = _("In the prompt"),
-        depth = _("At depth"),
-        none = _("None"),
-    }
-    local role_labels = { [0] = "system", [1] = "user", [2] = "assistant" }
-
-    -- Numbers are spun with KOReader's own SpinWidget (a hardcoded list of
-    -- candidate values forced the user onto somebody else's idea of "a few").
-    local function number_row(text, current, key, min, max, step, subtext)
-        return {
-            text = text,
-            subtext = subtext,
-            value = function() return tostring(current) end,
-            callback = function()
-                local Modals = require("ktui/modals")
-                Modals.number{
-                    title = text,
-                    value = current,
-                    min = min,
-                    max = max,
-                    step = step,
-                    callback = function(value)
-                        app:set_memory_setting(key, value)
-                    end,
-                }
-            end,
+    local Extensions = require("kt_extensions")
+    ext_id = ext_id or app.state.extension_id
+    local rows
+    if ext_id then
+        rows = Extensions.page_rows(ext_id, {
+            has_chat = app.state.current_chat_path ~= nil,
+        })
+    end
+    if not rows then
+        rows = {
+            { text = _("This extension has no settings.") },
+            {
+                text = _("Extensions"),
+                icon = "sliders",
+                callback = function() app:navigate("settings_extensions") end,
+            },
         }
     end
-
-    local interval_row = number_row(_("Summarize every N messages"),
-        cfg.interval, "interval", 0, 100, 1, _("0 = off"))
-    local force_row = number_row(_("Summarize after N words"),
-        cfg.force_words, "force_words", 0, 20000, 50, _("0 = off"))
-
-    -- The panel is shared by Settings > Extensions and the chat's own Options.
-    -- Without a chat open there is nothing to summarize, restore or clear: those
-    -- rows belong to a chat, so they are not drawn at all (the same reason the
-    -- per-chat look rows in Appearance say "no chat open" instead of lying).
-    local rows = { { section = true, text = _("Summary") } }
-    if has_chat then
-        -- Which API the summary runs on: the chat's connection (the preset's
-        -- model, falling back to the connection's). Not a separate setting.
-        rows[#rows + 1] = {
-            text = _("Connection"),
-            icon = "plug",
-            value = function()
-                local conn = app.state.current_connection
-                if not conn then return _("None") end
-                local preset = app:active_preset() or {}
-                local model = preset.model_id or conn.model_id or "?"
-                return tostring(conn.name or "?") .. " (" .. tostring(model) .. ")"
-            end,
-            callback = function() app:choose_connection() end,
-        }
-        rows[#rows + 1] = {
-            text = _("Current summary"),
-            -- `updated_at` is stored with the summary; showing it is the only
-            -- feedback that an automatic update actually ran in the background.
-            subtext = rec.text ~= ""
-                and (tostring(word_count) .. " / " .. tostring(cfg.words)
-                    .. (rec.updated_at and
-                        (" · " .. os.date("%d/%m %H:%M", rec.updated_at)) or ""))
-                or _("Empty"),
-            callback = function()
-                local Modals = require("ktui/modals")
-                Modals.input(_("Summary"), rec.text or "",
-                    _("Edit the summary by hand"), _("Save"),
-                    function(text) app:set_chat_memory_text(text) end, nil, true)
-            end,
-        }
-        rows[#rows + 1] = {
-            text = _("Summarize now"),
-            icon = "bookmark",
-            enabled = not app.state.summarizing,
-            callback = function() app:memory_summarize_now(false) end,
-        }
-        -- Undo one update (ST's "Restore previous"): only meaningful when an
-        -- earlier summary was replaced.
-        rows[#rows + 1] = {
-            text = _("Restore previous"),
-            icon = "refresh",
-            enabled = #(rec.history or {}) > 0,
-            callback = function() app:restore_chat_memory() end,
-        }
-        rows[#rows + 1] = {
-            text = _("Clear summary"),
-            icon = "trash",
-            enabled = rec.text ~= "",
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                Sheets.confirm(app, {
-                    title = _("Clear summary"),
-                    text = _("The summary is removed from this chat."),
-                    ok_label = _("Clear"),
-                    on_ok = function() app:clear_chat_memory() end,
-                })
-            end,
-        }
-    else
-        rows[#rows + 1] = {
-            text = _("Open a chat to edit its summary"),
-            subtext = _("The options below are the defaults for every chat"),
-        }
-    end
-    rows[#rows + 1] = { section = true, text = _("Automatic") }
-    rows[#rows + 1] = {
-        text = _("Enabled"),
-        toggle = true,
-        value = function() return cfg.enabled end,
-        callback = function() app:set_memory_setting("enabled", not cfg.enabled) end,
-    }
-    if has_chat then
-        rows[#rows + 1] = {
-            text = _("Paused"),
-            toggle = true,
-            value = function() return rec.paused == true end,
-            callback = function() app:set_chat_memory_paused(not rec.paused) end,
-        }
-    end
-    rows[#rows + 1] = interval_row
-    rows[#rows + 1] = force_row
-    rows[#rows + 1] = { section = true, text = _("Where") }
-    rows[#rows + 1] = {
-            text = _("Where"),
-            value = function() return position_labels[cfg.position] end,
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                local actions = {}
-                local order = { "prompt", "depth", "none" }
-                for oi = 1, #order do
-                    local value = order[oi]
-                    actions[oi] = {
-                        label = position_labels[value],
-                        checked = cfg.position == value,
-                        on_tap = function()
-                            app:set_memory_setting("position", value)
-                        end,
-                    }
-                end
-                Sheets.show(app, { title = _("Where"), actions = actions })
-            end,
-        }
-    if cfg.position == "depth" then
-        rows[#rows + 1] = number_row(_("Depth"), cfg.depth, "depth", 0, 20, 1)
-        rows[#rows + 1] = {
-            text = _("Role"),
-            value = function() return role_labels[cfg.role] or "system" end,
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                local actions = {}
-                for ri = 0, 2 do
-                    local value = ri
-                    actions[#actions + 1] = {
-                        label = role_labels[value],
-                        checked = cfg.role == value,
-                        on_tap = function() app:set_memory_setting("role", value) end,
-                    }
-                end
-                Sheets.show(app, { title = _("Role"), actions = actions })
-            end,
-        }
-    end
-    rows[#rows + 1] = { section = true, text = _("Insertion") }
-    rows[#rows + 1] = number_row(_("Target length"), cfg.words, "words",
-        50, 2000, 50, _("Words in the summary"))
-    rows[#rows + 1] = {
-        text = _("Template"),
-        value = function() return cfg.template end,
-        callback = function()
-            local Modals = require("ktui/modals")
-            Modals.input(_("Template"), cfg.template, "", _("Save"),
-                function(text)
-                    app:set_memory_setting("template", tostring(text or ""))
-                end, nil, true)
-        end,
-    }
-    rows[#rows + 1] = {
-        text = _("Summary prompt"),
-        subtext = _("The instruction sent to the model"),
-        callback = function()
-            local Modals = require("ktui/modals")
-            Modals.input(_("Summary prompt"), cfg.prompt, "", _("Save"),
-                function(text)
-                    app:set_memory_setting("prompt", tostring(text or ""))
-                end, nil, true)
-        end,
-    }
-    rows[#rows + 1] = {
-        text = _("Restore default prompt"),
-        icon = "refresh",
-        callback = function()
-            local Sheets = require("ktui/sheets")
-            Sheets.confirm(app, {
-                title = _("Restore default prompt"),
-                text = _("The summary prompt goes back to the default text."),
-                ok_label = _("Restore"),
-                on_ok = function()
-                    app:set_memory_setting("prompt", Memory.DEFAULT_PROMPT)
-                end,
-            })
-        end,
-    }
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 end
 
--- Settings > Extensions: one row per extension panel, the same split
--- SillyTavern makes (Settings for the app, the Extensions panel for
--- extensions). Memory is the only one today; its knobs live in
--- extension_settings.memory and the chat's own summary comes from its header.
+-- The chat's Memory panel and its Settings entry both route to the bundled
+-- extension. When it is disabled the settings page simply says so.
+function Pages.chat_memory(view, bb, x, y, w, h, scroll)
+    return Pages.extension_page(view, bb, x, y, w, h, scroll, "memory")
+end
+
+function Pages.settings_memory(view, bb, x, y, w, h, scroll)
+    return Pages.extension_page(view, bb, x, y, w, h, scroll, "memory")
+end
+
+-- Settings > Extensions: every discovered extension with its enable switch,
+-- plus (Debug Mode only) installing third-party ones. Toggling reloads the
+-- host in place - no restart.
 function Pages.settings_extensions(view, bb, x, y, w, h, scroll)
     local app = view.app
-    local rows = {
-        {
-            text = _("Memory"),
-            icon = "bookmark",
-            callback = function() app:navigate("settings_memory") end,
-        },
-    }
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
-end
+    local Extensions = require("kt_extensions")
+    local entries = app.state.extensions or Extensions.list(app.state.settings)
+    local debug = app.state.settings.debug_mode == true
+    local experimental = Extensions.experimental_allowed(app.state.settings)
 
--- Settings -> Memory: the SAME panel. The knobs are global (SillyTavern keeps
--- them in extension_settings.memory, not in the chat); without a chat open the
--- summary rows simply read as empty/disabled.
-function Pages.settings_memory(view, bb, x, y, w, h, scroll)
-    return Pages.chat_memory(view, bb, x, y, w, h, scroll)
+    local rows = { { section = true, text = _("Installed") } }
+    if #entries == 0 then
+        rows[#rows + 1] = { text = _("No extensions found.") }
+    end
+    for _i, entry in ipairs(entries) do
+        local ext = entry
+        local title = tostring(ext.name or ext.id)
+        if not ext.bundled then title = title .. " · " .. _("third-party") end
+        local subtext = tostring(ext.description or "")
+        if ext.error then
+            subtext = tostring(ext.error)
+        elseif ext.version ~= "" then
+            subtext = (subtext ~= "" and (subtext .. " · ") or "") .. "v" .. ext.version
+        end
+        if subtext == "" then subtext = nil end
+        rows[#rows + 1] = {
+            text = title,
+            subtext = subtext,
+            toggle = true,
+            value = function() return ext.enabled end,
+            enabled = ext.error == nil,
+            callback = function()
+                app:set_extension_enabled(ext.id, not ext.enabled)
+            end,
+        }
+        rows[#rows + 1] = {
+            text = _("Settings"),
+            icon = "sliders",
+            subtext = ext.id,
+            enabled = ext.enabled and ext.error == nil,
+            callback = function()
+                app.state.extension_id = ext.id
+                app.state.extension_name = title
+                app:navigate("extension_page")
+            end,
+        }
+        if not ext.bundled then
+            rows[#rows + 1] = {
+                text = _("Remove"),
+                icon = "trash",
+                subtext = _("Deletes the extension folder"),
+                callback = function()
+                    local Sheets = require("ktui/sheets")
+                    Sheets.confirm(app, {
+                        title = _("Remove extension"),
+                        text = _("The extension and its settings are removed."),
+                        ok_label = _("Remove"),
+                        on_ok = function() app:remove_extension(ext.id) end,
+                    })
+                end,
+            }
+        end
+    end
+
+    rows[#rows + 1] = { section = true, text = _("Experimental") }
+    if debug then
+        rows[#rows + 1] = {
+            text = _("Allow third-party extensions"),
+            subtext = _("Loads code from outside the plugin"),
+            toggle = true,
+            value = function()
+                return app.state.settings.extensions_experimental == true
+            end,
+            callback = function()
+                app:save_setting("extensions_experimental",
+                    not (app.state.settings.extensions_experimental == true))
+                app:load_extensions()
+                app:refresh(true)
+            end,
+        }
+        if experimental then
+            rows[#rows + 1] = {
+                text = _("Install from URL…"),
+                icon = "download",
+                subtext = _("Link to a .zip of an extension repository"),
+                callback = function() app:install_extension_url() end,
+            }
+            rows[#rows + 1] = {
+                text = _("Install from file…"),
+                icon = "file",
+                callback = function() app:install_extension_file() end,
+            }
+        end
+    else
+        rows[#rows + 1] = {
+            text = _("Third-party extensions"),
+            subtext = _("Enable Debug Mode to install them"),
+        }
+    end
+    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 end
 
 -- Settings > Appearance > Chat themes: the theme launcher. The display

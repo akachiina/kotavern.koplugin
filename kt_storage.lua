@@ -63,6 +63,12 @@ local function ensure_dir(path)
     return path
 end
 
+-- Public root of the plugin's data folder (<data>/kotavern). Extensions and
+-- their install staging live under it.
+function Storage.kotavern_root()
+    return data_dir()
+end
+
 function Storage.ensure_data_dirs()
     local root = data_dir()
     ensure_dir(root)

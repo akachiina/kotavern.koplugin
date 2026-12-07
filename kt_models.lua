@@ -385,6 +385,20 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
             -- legacy path below so both layouts behave the same.
             local mem_inj = memory_injection(ctx)
             if mem_inj then table.insert(injections, mem_inj) end
+            -- Extension prompt blocks (kt_extensions): "prompt" rides at the
+            -- top of the history (right after the prompt block), anything
+            -- else is an ordinary @depth injection.
+            for ext_i, block in ipairs(type(ctx.injections) == "table" and ctx.injections or {}) do
+                if type(block.content) == "string" and block.content ~= "" then
+                    table.insert(injections, {
+                        content = block.content,
+                        depth = block.position == "prompt" and PROMPT_TOP_DEPTH
+                            or (tonumber(block.depth) or 4),
+                        role = norm_role(tonumber(block.role), "system"),
+                        _ord = ext_i,
+                    })
+                end
+            end
 
             local history_done = false
             for _, item in ipairs(sequence) do
@@ -446,6 +460,21 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
         mem_inj = nil
     end
 
+    -- Extension prompt blocks (kt_extensions): the same layout as the preset
+    -- path above - "prompt" = top of the history, "depth" = @depth.
+    local ext_injections = {}
+    for ext_i, block in ipairs(type(ctx.injections) == "table" and ctx.injections or {}) do
+        if type(block.content) == "string" and block.content ~= "" then
+            ext_injections[#ext_injections + 1] = {
+                depth = block.position == "prompt" and PROMPT_TOP_DEPTH
+                    or (tonumber(block.depth) or 4),
+                role = norm_role(tonumber(block.role), "system"),
+                content = block.content,
+                _ord = ext_i,
+            }
+        end
+    end
+
     if sys_prompt ~= "" then
         table.insert(messages, { role = "system", content = sys_prompt })
     end
@@ -454,6 +483,9 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
     local injections = {}
     if mem_inj then
         table.insert(injections, mem_inj)
+    end
+    for _i, inj in ipairs(ext_injections) do
+        table.insert(injections, inj)
     end
     if note_in_chat and note_text and note_text ~= "" then
         table.insert(injections, {

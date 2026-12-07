@@ -2481,3 +2481,78 @@ msgstr "Chat öffnen, um dessen Zusammenfassung zu bearbeiten"
 
 msgid "The options below are the defaults for every chat"
 msgstr "Die Optionen unten sind die Vorgaben für jeden Chat"
+
+msgid "Allow third-party extensions"
+msgstr "Drittanbieter-Erweiterungen erlauben"
+
+msgid "Could not remove the extension: "
+msgstr "Die Erweiterung konnte nicht entfernt werden: "
+
+msgid "Deletes the extension folder"
+msgstr "Löscht den Erweiterungsordner"
+
+msgid "Downloading…"
+msgstr "Wird heruntergeladen…"
+
+msgid "Enable Debug Mode to install them"
+msgstr "Aktiviere den Debug-Modus, um sie zu installieren"
+
+msgid "Extension"
+msgstr "Erweiterung"
+
+msgid "Extension installed: "
+msgstr "Erweiterung installiert: "
+
+msgid "Extension removed: "
+msgstr "Erweiterung entfernt: "
+
+msgid "Install"
+msgstr "Installieren"
+
+msgid "Install extension"
+msgstr "Erweiterung installieren"
+
+msgid "Install failed: "
+msgstr "Installation fehlgeschlagen: "
+
+msgid "Install from URL…"
+msgstr "Von URL installieren…"
+
+msgid "Install from file…"
+msgstr "Aus Datei installieren…"
+
+msgid "Link to a .zip of an extension repository"
+msgstr "Link zu einer .zip eines Erweiterungs-Repositories"
+
+msgid "Loads code from outside the plugin"
+msgstr "Lädt Code von außerhalb des Plugins"
+
+msgid "No extensions found."
+msgstr "Keine Erweiterungen gefunden."
+
+msgid "Please select a .zip extension file."
+msgstr "Bitte eine .zip-Erweiterungsdatei auswählen."
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Remove extension"
+msgstr "Erweiterung entfernen"
+
+msgid "The extension and its settings are removed."
+msgstr "Die Erweiterung und ihre Einstellungen werden entfernt."
+
+msgid "Third-party extensions"
+msgstr "Drittanbieter-Erweiterungen"
+
+msgid "Third-party extensions need Debug Mode."
+msgstr "Drittanbieter-Erweiterungen benötigen den Debug-Modus."
+
+msgid "This extension has no settings."
+msgstr "Diese Erweiterung hat keine Einstellungen."
+
+msgid "https://…/extension.zip"
+msgstr "https://…/extension.zip"
+
+msgid "third-party"
+msgstr "Drittanbieter"

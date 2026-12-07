@@ -2481,3 +2481,78 @@ msgstr "打开聊天以编辑其摘要"
 
 msgid "The options below are the defaults for every chat"
 msgstr "以下选项是所有聊天的默认值"
+
+msgid "Allow third-party extensions"
+msgstr "允许第三方扩展"
+
+msgid "Could not remove the extension: "
+msgstr "无法移除扩展："
+
+msgid "Deletes the extension folder"
+msgstr "删除扩展文件夹"
+
+msgid "Downloading…"
+msgstr "正在下载…"
+
+msgid "Enable Debug Mode to install them"
+msgstr "启用调试模式以安装它们"
+
+msgid "Extension"
+msgstr "扩展"
+
+msgid "Extension installed: "
+msgstr "扩展已安装："
+
+msgid "Extension removed: "
+msgstr "扩展已移除："
+
+msgid "Install"
+msgstr "安装"
+
+msgid "Install extension"
+msgstr "安装扩展"
+
+msgid "Install failed: "
+msgstr "安装失败："
+
+msgid "Install from URL…"
+msgstr "从 URL 安装…"
+
+msgid "Install from file…"
+msgstr "从文件安装…"
+
+msgid "Link to a .zip of an extension repository"
+msgstr "扩展仓库 .zip 的链接"
+
+msgid "Loads code from outside the plugin"
+msgstr "加载插件外部的代码"
+
+msgid "No extensions found."
+msgstr "未找到扩展。"
+
+msgid "Please select a .zip extension file."
+msgstr "请选择扩展的 .zip 文件。"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Remove extension"
+msgstr "移除扩展"
+
+msgid "The extension and its settings are removed."
+msgstr "扩展及其设置将被移除。"
+
+msgid "Third-party extensions"
+msgstr "第三方扩展"
+
+msgid "Third-party extensions need Debug Mode."
+msgstr "第三方扩展需要调试模式。"
+
+msgid "This extension has no settings."
+msgstr "此扩展没有设置。"
+
+msgid "https://…/extension.zip"
+msgstr "https://…/extension.zip"
+
+msgid "third-party"
+msgstr "第三方"

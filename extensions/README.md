@@ -1,0 +1,133 @@
+# KOTavern extensions (experimental)
+
+An extension is a folder with a `manifest.json` and a Lua entry file that runs
+inside the plugin through a small API. Bundled extensions ship in this
+folder; third-party ones live in `<data>/kotavern/extensions/<id>/` and are
+installed from the app (Settings → Extensions), behind **Debug Mode + the
+experimental switch**.
+
+> **Trust model.** An extension is plain Lua loaded in-process. There is no
+> sandbox: it can read and write files, make requests and change the UI, with
+> the same rights as the plugin. Install only code you trust.
+
+## Layout
+
+```
+extensions/<id>/
+    manifest.json
+    init.lua          (or whatever `entry` says)
+```
+
+`<id>` must match `[A-Za-z0-9][A-Za-z0-9_-]*`. A user folder with the same id
+as a bundled one is ignored (the shipped copy is the trusted one).
+
+## manifest.json
+
+```json
+{
+    "name": "Memory",
+    "version": "0.2.1",
+    "author": "KOTavern",
+    "description": "Rolling summary of the chat.",
+    "api_version": 1,
+    "entry": "init.lua",
+    "loading_order": 10,
+    "default_enabled": true
+}
+```
+
+- `name` is shown in Settings → Extensions.
+- `api_version` above the host's `Extensions.API_VERSION` disables the
+  extension with a readable error instead of loading it.
+- `default_enabled` only applies to bundled extensions; installed ones always
+  start disabled.
+- `loading_order` sorts hooks (lower runs first).
+
+## Entry file
+
+The entry file returns a table. `init(api)` is called once after load; the
+other fields are optional hooks:
+
+| Hook | Called with | Purpose |
+| --- | --- | --- |
+| `init(api)` | the API table | store the API, register state |
+| `disabled(api)` | the API table | release state (unload/disable) |
+| `prompt_context(ctx)` | the generation context | add prompt blocks, set macros |
+| `after_reply(info)` | `{ path = <chat path> }` | react to a finished reply |
+| `chat_actions()` | – | rows added to Chat Options (`{label, icon, on_tap}`) |
+| `page_rows(api, opts)` | `{ has_chat = bool }` | rows for the extension's settings page |
+
+Every hook runs inside `pcall`: a throwing hook is logged, disabled for the
+session, and never breaks a reply or a paint.
+
+## API
+
+```lua
+local api = {
+    id = "my_extension",
+    api_version = 1,
+    dir = "<folder of the extension>",
+    log = function(message) end,
+
+    settings = {                       -- settings.extension_settings[id]
+        get = function(key, default) end,
+        set = function(key, value) end, -- persists immediately
+        all = function() end,
+    },
+
+    chat = {
+        path = function() end,          -- open chat path or nil
+        messages = function() end,      -- live message array
+        character = function() end,
+        connection = function() end,
+        preset = function() end,
+        metadata = function(key) end,   -- chat_metadata[key]
+        set_metadata = function(key, value, path) end,
+        update_messages = function(fn, path) end, -- mutate + persist
+        refresh = function() end,
+        choose_connection = function() end,
+    },
+
+    prompt = {
+        -- "prompt" = top of the history, "depth" = in-chat @depth,
+        -- "none" = stored only (pair with ctx.memory_text for a macro).
+        add_block = function{ text, position, depth, role } end,
+    },
+
+    request = function(messages, { max_tokens = 1024 }, cb) end,
+
+    ui = {
+        input = function(title, value, hint, ok_label, on_done, multiline) end,
+        number = function{ title, value, min, max, step, callback } end,
+        sheet = function{ title, actions } end,
+        confirm = function{ title, text, ok_label, on_ok } end,
+        toast = function(text, timeout) end,
+        navigate = function(page) end,
+    },
+}
+```
+
+`api.request` uses the open chat's connection and preset through the same
+background path a reply uses; `cb(content, err)` runs on the UI thread and
+`request` returns `false, reason` when it cannot start (no connection, no API
+key).
+
+## Reference implementation
+
+`extensions/memory/init.lua` is the first consumer and the working example of
+the whole contract: global knobs in `api.settings`, the per-chat summary in
+`api.chat.metadata`, the prompt block through `api.prompt.add_block`, the
+summary completion through `api.request`, the panel through `page_rows` and
+the Chat Options entry through `chat_actions`.
+
+## Installing a third-party extension
+
+1. Settings → Debug → enable Debug Mode (tap "Installed" three times).
+2. Settings → Extensions → *Allow third-party extensions*.
+3. *Install from URL…* (a `.zip` of the extension repository) or *Install
+   from file…* (a `.zip` on disk).
+
+The archive must contain `manifest.json` at its root or inside a single
+wrapper folder. Nothing is loaded until the toggle is on; toggling reloads the
+host in place, and removing an extension deletes its folder and its settings
+namespace.

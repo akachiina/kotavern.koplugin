@@ -957,8 +957,15 @@ end
 -- the settings page does, numbers included (KOReader's SpinWidget).
 function BookUI.memory(app)
     local Memory = require("kt_memory")
-    local rec = (app and app._chat_memory and app:_chat_memory()) or { text = "", at = 0 }
-    local cfg = app:memory_cfg()
+    -- The panel belongs to the bundled Memory extension: the reader only
+    -- renders it (the extension owns storage, requests and policy).
+    local Extensions = require("kt_extensions")
+    local function mem(name, ...)
+        local args = { ... }
+        return Extensions.call("memory", name, unpack(args))
+    end
+    local rec = mem("record") or { text = "", at = 0, history = {} }
+    local cfg = mem("cfg") or Memory.cfg({})
     local word_count = Memory.words(rec.text)
 
     local position_labels = {
@@ -996,7 +1003,7 @@ function BookUI.memory(app)
                     max = max,
                     step = step,
                     callback = function(new_value)
-                        app:set_memory_setting(key, new_value)
+                        mem("set", key, new_value)
                     end,
                 }
             end,
@@ -1012,14 +1019,14 @@ function BookUI.memory(app)
             callback = function()
                 Modals.input(_("Summary"), rec.text or "",
                     _("Edit the summary by hand"), _("Save"), function(text)
-                        app:set_chat_memory_text(text)
+                        mem("set_text", text)
                     end, nil, true)
             end,
         },
         {
             text = _("Summarize now"),
             icon = "bookmark",
-            callback = function() app:memory_summarize_now(false) end,
+            callback = function() mem("summarize", false) end,
         },
     }
     -- Only offered when there is something to go back to (this dialog has no
@@ -1028,7 +1035,7 @@ function BookUI.memory(app)
         rows[#rows + 1] = {
             text = _("Restore previous"),
             icon = "refresh",
-            callback = function() app:restore_chat_memory() end,
+            callback = function() mem("restore") end,
         }
     end
     rows[#rows + 1] = {
@@ -1036,26 +1043,26 @@ function BookUI.memory(app)
         icon = "trash",
         callback = function()
             Modals.confirm(_("The summary is removed from this chat."), _("Clear"),
-                function() app:clear_chat_memory() end)
+                function() mem("clear") end)
         end,
     }
 
     rows[#rows + 1] = {
         text = _("Enabled"),
-        checked_func = function() return app:memory_cfg().enabled end,
+        checked_func = function() return (mem("cfg") or Memory.cfg({})).enabled end,
         callback = function()
-            app:set_memory_setting("enabled", not app:memory_cfg().enabled)
+            mem("set", "enabled", not (mem("cfg") or Memory.cfg({})).enabled)
         end,
     }
     rows[#rows + 1] = {
         text = _("Paused"),
         checked_func = function()
-            local now = app:_chat_memory()
+            local now = mem("record")
             return now ~= nil and now.paused == true
         end,
         callback = function()
-            local now = app:_chat_memory()
-            if now then app:set_chat_memory_paused(not now.paused) end
+            local now = mem("record")
+            if now then mem("set_paused", not now.paused) end
         end,
     }
     rows[#rows + 1] = number_row(_("Summarize every N messages"), cfg.interval,
@@ -1070,7 +1077,7 @@ function BookUI.memory(app)
                 { label = position_labels.depth, value = "depth" },
                 { label = position_labels.none, value = "none" },
             }, cfg.position, function(value)
-                app:set_memory_setting("position", value)
+                mem("set", "position", value)
             end)
         end,
     }
@@ -1084,7 +1091,7 @@ function BookUI.memory(app)
                     { label = role_labels[1], value = 1 },
                     { label = role_labels[2], value = 2 },
                 }, cfg.role, function(value)
-                    app:set_memory_setting("role", value)
+                    mem("set", "role", value)
                 end)
             end,
         }
@@ -1096,7 +1103,7 @@ function BookUI.memory(app)
         callback = function()
             Modals.input(_("Template"), cfg.template, "", _("Save"),
                 function(text)
-                    app:set_memory_setting("template", tostring(text or ""))
+                    mem("set", "template", tostring(text or ""))
                 end, nil, true)
         end,
     }
@@ -1105,7 +1112,7 @@ function BookUI.memory(app)
         callback = function()
             Modals.input(_("Summary prompt"), cfg.prompt, "", _("Save"),
                 function(text)
-                    app:set_memory_setting("prompt", tostring(text or ""))
+                    mem("set", "prompt", tostring(text or ""))
                 end, nil, true)
         end,
     }
@@ -1115,7 +1122,7 @@ function BookUI.memory(app)
         callback = function()
             Modals.confirm(_("The summary prompt goes back to the default text."),
                 _("Restore"), function()
-                    app:set_memory_setting("prompt", Memory.DEFAULT_PROMPT)
+                    mem("set", "prompt", Memory.DEFAULT_PROMPT)
                 end)
         end,
     }

@@ -2481,3 +2481,78 @@ msgstr "チャットを開いて要約を編集します"
 
 msgid "The options below are the defaults for every chat"
 msgstr "以下の設定はすべてのチャットの既定値です"
+
+msgid "Allow third-party extensions"
+msgstr "サードパーティ拡張を許可"
+
+msgid "Could not remove the extension: "
+msgstr "拡張を削除できませんでした: "
+
+msgid "Deletes the extension folder"
+msgstr "拡張のフォルダーを削除します"
+
+msgid "Downloading…"
+msgstr "ダウンロード中…"
+
+msgid "Enable Debug Mode to install them"
+msgstr "インストールするにはデバッグモードを有効にしてください"
+
+msgid "Extension"
+msgstr "拡張"
+
+msgid "Extension installed: "
+msgstr "拡張をインストールしました: "
+
+msgid "Extension removed: "
+msgstr "拡張を削除しました: "
+
+msgid "Install"
+msgstr "インストール"
+
+msgid "Install extension"
+msgstr "拡張をインストール"
+
+msgid "Install failed: "
+msgstr "インストールに失敗しました: "
+
+msgid "Install from URL…"
+msgstr "URL からインストール…"
+
+msgid "Install from file…"
+msgstr "ファイルからインストール…"
+
+msgid "Link to a .zip of an extension repository"
+msgstr "拡張リポジトリの .zip へのリンク"
+
+msgid "Loads code from outside the plugin"
+msgstr "プラグイン外のコードを読み込みます"
+
+msgid "No extensions found."
+msgstr "拡張が見つかりません。"
+
+msgid "Please select a .zip extension file."
+msgstr "拡張の .zip ファイルを選択してください。"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "Remove extension"
+msgstr "拡張を削除"
+
+msgid "The extension and its settings are removed."
+msgstr "拡張とその設定が削除されます。"
+
+msgid "Third-party extensions"
+msgstr "サードパーティ拡張"
+
+msgid "Third-party extensions need Debug Mode."
+msgstr "サードパーティ拡張にはデバッグモードが必要です。"
+
+msgid "This extension has no settings."
+msgstr "この拡張には設定がありません。"
+
+msgid "https://…/extension.zip"
+msgstr "https://…/extension.zip"
+
+msgid "third-party"
+msgstr "サードパーティ"

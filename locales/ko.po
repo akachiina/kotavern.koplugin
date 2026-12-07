@@ -2481,3 +2481,78 @@ msgstr "채팅을 열어 요약을 편집하세요"
 
 msgid "The options below are the defaults for every chat"
 msgstr "아래 설정은 모든 채팅의 기본값입니다"
+
+msgid "Allow third-party extensions"
+msgstr "타사 확장 허용"
+
+msgid "Could not remove the extension: "
+msgstr "확장을 제거할 수 없습니다: "
+
+msgid "Deletes the extension folder"
+msgstr "확장 폴더를 삭제합니다"
+
+msgid "Downloading…"
+msgstr "다운로드 중…"
+
+msgid "Enable Debug Mode to install them"
+msgstr "설치하려면 디버그 모드를 활성화하세요"
+
+msgid "Extension"
+msgstr "확장"
+
+msgid "Extension installed: "
+msgstr "확장 설치됨: "
+
+msgid "Extension removed: "
+msgstr "확장 제거됨: "
+
+msgid "Install"
+msgstr "설치"
+
+msgid "Install extension"
+msgstr "확장 설치"
+
+msgid "Install failed: "
+msgstr "설치 실패: "
+
+msgid "Install from URL…"
+msgstr "URL에서 설치…"
+
+msgid "Install from file…"
+msgstr "파일에서 설치…"
+
+msgid "Link to a .zip of an extension repository"
+msgstr "확장 저장소의 .zip 링크"
+
+msgid "Loads code from outside the plugin"
+msgstr "플러그인 외부 코드를 불러옵니다"
+
+msgid "No extensions found."
+msgstr "확장을 찾을 수 없습니다."
+
+msgid "Please select a .zip extension file."
+msgstr "확장 .zip 파일을 선택하세요."
+
+msgid "Remove"
+msgstr "제거"
+
+msgid "Remove extension"
+msgstr "확장 제거"
+
+msgid "The extension and its settings are removed."
+msgstr "확장과 해당 설정이 제거됩니다."
+
+msgid "Third-party extensions"
+msgstr "타사 확장"
+
+msgid "Third-party extensions need Debug Mode."
+msgstr "타사 확장은 디버그 모드가 필요합니다."
+
+msgid "This extension has no settings."
+msgstr "이 확장에는 설정이 없습니다."
+
+msgid "https://…/extension.zip"
+msgstr "https://…/extension.zip"
+
+msgid "third-party"
+msgstr "타사"

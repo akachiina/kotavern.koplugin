@@ -72,6 +72,8 @@ local function page_title(view)
         return _("Regex Scripts") .. " (" .. tostring(#(state.settings.regex_scripts or {})) .. ")"
     elseif page == "chat_memory" then
         return _("Memory")
+    elseif page == "extension_page" then
+        return tostring(state.extension_name or _("Extension"))
     elseif page == "settings" or page:sub(1, 9) == "settings_"
         or page:sub(1, 11) == "appearance_" then
         local names = {

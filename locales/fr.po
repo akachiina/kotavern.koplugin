@@ -2481,3 +2481,78 @@ msgstr "Ouvrez un chat pour modifier son résumé"
 
 msgid "The options below are the defaults for every chat"
 msgstr "Les options ci-dessous sont les valeurs par défaut de tous les chats"
+
+msgid "Allow third-party extensions"
+msgstr "Autoriser les extensions tierces"
+
+msgid "Could not remove the extension: "
+msgstr "Impossible de supprimer l’extension : "
+
+msgid "Deletes the extension folder"
+msgstr "Supprime le dossier de l’extension"
+
+msgid "Downloading…"
+msgstr "Téléchargement…"
+
+msgid "Enable Debug Mode to install them"
+msgstr "Activez le mode Debug pour les installer"
+
+msgid "Extension"
+msgstr "Extension"
+
+msgid "Extension installed: "
+msgstr "Extension installée : "
+
+msgid "Extension removed: "
+msgstr "Extension supprimée : "
+
+msgid "Install"
+msgstr "Installer"
+
+msgid "Install extension"
+msgstr "Installer une extension"
+
+msgid "Install failed: "
+msgstr "Échec de l’installation : "
+
+msgid "Install from URL…"
+msgstr "Installer depuis une URL…"
+
+msgid "Install from file…"
+msgstr "Installer depuis un fichier…"
+
+msgid "Link to a .zip of an extension repository"
+msgstr "Lien vers un .zip d’un dépôt d’extension"
+
+msgid "Loads code from outside the plugin"
+msgstr "Charge du code extérieur au plugin"
+
+msgid "No extensions found."
+msgstr "Aucune extension trouvée."
+
+msgid "Please select a .zip extension file."
+msgstr "Sélectionnez un fichier .zip d’extension."
+
+msgid "Remove"
+msgstr "Supprimer"
+
+msgid "Remove extension"
+msgstr "Supprimer l’extension"
+
+msgid "The extension and its settings are removed."
+msgstr "L’extension et ses réglages sont supprimés."
+
+msgid "Third-party extensions"
+msgstr "Extensions tierces"
+
+msgid "Third-party extensions need Debug Mode."
+msgstr "Les extensions tierces nécessitent le mode Debug."
+
+msgid "This extension has no settings."
+msgstr "Cette extension n’a pas de réglages."
+
+msgid "https://…/extension.zip"
+msgstr "https://…/extension.zip"
+
+msgid "third-party"
+msgstr "tierce"

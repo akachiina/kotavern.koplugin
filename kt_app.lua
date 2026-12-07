@@ -40,6 +40,11 @@ local SETTINGS_DEFAULTS = {
     -- extension_settings.memory for the Summarize extension). Top-level keys
     -- stay for the plugin's own behavioral settings and defaults.
     extension_settings = {},
+    -- Extensions (EXPERIMENTAL): `extensions.enabled` maps extension id to
+    -- true. Installed third-party code only loads with Debug Mode AND
+    -- `extensions_experimental` on (Settings > Extensions).
+    extensions = { enabled = {} },
+    extensions_experimental = false,
     chat_footer = false,      -- thin info band above the composer (KOReader readerfooter parity)
     book_show_reasoning = false, -- book mode: render the reasoning blocks
     chat_mode = "book",        -- list | book (Book is the default and recommended mode)
@@ -170,6 +175,9 @@ function App:load_settings()
     end
     self.state.settings = s
     self:apply_settings()
+    -- Extensions load after the settings overlay: they read their knobs from
+    -- extension_settings.<id> and must see the final values.
+    self:load_extensions()
 end
 
 function App:save_setting(key, value)
@@ -3147,256 +3155,147 @@ function App:set_authors_note_field(key, value)
     end
 end
 
--- === Memory (SillyTavern "Summarize" parity) =============================
--- One rolling summary per chat, stored in the chat header and refreshed in
--- the background. The policy (triggers, input, template) lives in kt_memory;
--- this section owns storage, the request and the screen.
+-- === Extensions ===========================================================
+-- The host lives in kt_extensions.lua: discovery, manifests, hooks and
+-- installs. Memory is the first bundled extension and the reference consumer
+-- of the API; the app only provides these generic services.
 
-function App:memory_cfg()
-    return require("kt_memory").cfg(self.state.settings)
-end
-
-function App:set_memory_setting(key, value)
-    local Memory = require("kt_memory")
-    local cfg = Memory.cfg(self.state.settings)
-    cfg[key] = value
-    Memory.extension_settings(self.state.settings).memory = cfg
-    Storage.save_settings(self.state.settings)
-    self:refresh(true)
-end
-
--- The memory record of the OPEN chat (nil when no chat is open). `at` is
--- clamped to the message count: a deleted message must never leave the
--- record pointing past the end of the chat.
-function App:_chat_memory()
-    local path = self.state.current_chat_path
-    if not path then return nil end
-    local chat_data = Storage.load_chat(path)
-    if not chat_data then return nil end
-    local meta = (chat_data.header and chat_data.header.chat_metadata) or {}
-    -- The messages are only read for the SillyTavern import fallback
-    -- (message.extra.memory); the normal path comes from the header.
-    local rec = require("kt_memory").record(meta, chat_data.messages)
-    rec.at = math.min(rec.at, #(self.state.messages or {}))
-    return rec
-end
-
--- Save a record by PATH: the summarization request can land after the user
--- switched chats, and it must never write into the wrong header.
-function App:_save_chat_memory(path, rec)
-    if not path then return false end
-    local chat_data = Storage.load_chat(path)
-    if not chat_data then return false end
-    local meta = (chat_data.header and chat_data.header.chat_metadata) or {}
-    meta.memory = rec
-    chat_data.header = { chat_metadata = meta }
-    -- SillyTavern compatibility: mirror the summary into message.extra.memory on
-    -- the last covered message, which is where ST keeps (and restores) it. The
-    -- bodies are untouched; only the extra field moves.
-    local at = tonumber(rec.at) or 0
-    local text = tostring(rec.text or "")
-    for index, msg in ipairs(chat_data.messages or {}) do
-        if type(msg) == "table" then
-            local extra = type(msg.extra) == "table" and msg.extra or nil
-            if index == at and text ~= "" then
-                extra = extra or {}
-                extra.memory = text
-                msg.extra = extra
-            elseif extra and extra.memory ~= nil then
-                extra.memory = nil -- other extras stay where they are
-            end
-        end
-    end
-    Storage.save_chat(path, chat_data.header, chat_data.messages)
-    return true
-end
-
-function App:set_chat_memory_text(text)
-    local rec = self:_chat_memory()
-    if not rec then return end
-    local clean = tostring(text or ""):match("^%s*(.-)%s*$") or ""
-    self:_save_chat_memory(self.state.current_chat_path,
-        require("kt_memory").record_new(rec, clean, rec.at))
-    self:refresh(true)
-end
-
-function App:set_chat_memory_paused(paused)
-    local rec = self:_chat_memory()
-    if not rec then return end
-    rec.paused = paused == true
-    self:_save_chat_memory(self.state.current_chat_path,
-        require("kt_memory").record_new(rec, rec.text, rec.at))
-    self:refresh(true)
-end
-
-function App:clear_chat_memory()
-    local rec = self:_chat_memory()
-    if not rec then return end
-    self:_save_chat_memory(self.state.current_chat_path,
-        require("kt_memory").record_new(rec, "", 0))
-    self:refresh(true)
-end
-
--- Undo one summary update (ST's "Restore previous"): the previous text and
--- the `at` it covered come back, so the next automatic update re-summarizes
--- only what came after it.
-function App:restore_chat_memory()
-    local rec = self:_chat_memory()
-    if not rec then return end
-    local prev = require("kt_memory").restore(rec)
-    if not prev then
-        UIManager:show(InfoMessage:new{
-            text = _("No previous summary."), timeout = 2 })
+function App:load_extensions()
+    local Extensions = require("kt_extensions")
+    local ok, err = pcall(Extensions.load_all, self)
+    if not ok then
+        require("logger").warn("kotavern/extensions: load failed:", tostring(err))
+        self.state.extensions_error = tostring(err)
+        self.state.extensions = {}
         return
     end
-    self:_save_chat_memory(self.state.current_chat_path, prev)
+    self.state.extensions_error = nil
+    self.state.extensions = Extensions.list(self.state.settings)
+end
+
+function App:set_extension_enabled(id, on)
+    local Extensions = require("kt_extensions")
+    local entry = Extensions.find(id, self.state.settings)
+    if not entry then return end
+    if not entry.bundled
+        and not Extensions.experimental_allowed(self.state.settings) then
+        UIManager:show(InfoMessage:new{
+            text = _("Third-party extensions need Debug Mode."), timeout = 3 })
+        return
+    end
+    Extensions.set_enabled(self.state.settings, id, on)
+    self:load_extensions()
     self:refresh(true)
 end
 
--- Build the summarization request for the open chat: the message array, the
--- response cap and the index the new summary will cover. nil when there is
--- nothing new to summarize.
-function App:_memory_request()
-    local Memory = require("kt_memory")
-    local cfg = self:memory_cfg()
-    local rec = self:_chat_memory()
-    if not rec then return nil end
-    local preset = self:active_preset() or {}
-    local max_ctx = tonumber(preset.openai_max_context) or 0
-    -- words*2 alone (400 for the default 200 words) is not a budget a
-    -- reasoning model can finish in: NVIDIA's nemotron spent it thinking and
-    -- answered with no text at all, which the client reported as "Unexpected
-    -- API response format" only on this request - replies stream and get the
-    -- preset's fuller cap. Give the summary at least a normal reply's room.
-    local out_tokens = math.max(1024, (cfg.words > 0 and cfg.words * 2) or 0)
-    -- ST's budget: the model's prompt window minus the summary response.
-    -- Without a preset window fall back to a conservative 6000 tokens.
-    local budget = 6000
-    if max_ctx > 0 then
-        budget = math.max(512, max_ctx - out_tokens)
+-- Experimental only (Debug Mode + the switch in Settings → Extensions):
+-- install a third-party extension from a .zip, downloaded or picked on disk.
+function App:install_extension_url()
+    local Extensions = require("kt_extensions")
+    if not Extensions.experimental_allowed(self.state.settings) then
+        UIManager:show(InfoMessage:new{
+            text = _("Third-party extensions need Debug Mode."), timeout = 3 })
+        return
     end
-    local input, last_index = Memory.build_input(self.state.messages, rec,
-        budget, cfg.max_messages)
-    if not input or input == "" then return nil end
-    return {
-        messages = Memory.request_messages(
-            Memory.expand_prompt(cfg.prompt, cfg.words), input),
-        max_tokens = out_tokens,
-        last_index = last_index,
-    }
+    local Modals = require("ktui/modals")
+    local self_ref = self
+    Modals.input(_("Install extension"), "", _("https://…/extension.zip"),
+        _("Install"), function(url)
+            url = tostring(url or ""):match("^%s*(.-)%s*$") or ""
+            if url == "" then return end
+            UIManager:show(InfoMessage:new{ text = _("Downloading…"), timeout = 1 })
+            Extensions.install_url(url, self_ref.state.settings,
+                function(id, err)
+                    if not id then
+                        UIManager:show(InfoMessage:new{
+                            text = _("Install failed: ") .. tostring(err),
+                            timeout = 4 })
+                        return
+                    end
+                    Extensions.set_enabled(self_ref.state.settings, id, true)
+                    self_ref:load_extensions()
+                    self_ref:refresh(true)
+                    UIManager:show(InfoMessage:new{
+                        text = _("Extension installed: ") .. id, timeout = 3 })
+                end)
+        end)
 end
 
--- Summarize now. `silent` = automatic update (no toast, failures stay quiet).
--- Runs through the same background curl path as a reply, so the UI never
--- blocks, and never touches the chat messages: only the header record.
-function App:memory_summarize_now(silent)
-    local _ = require("gettext")
-    if self.state.summarizing then return false end
+function App:install_extension_file()
+    local Extensions = require("kt_extensions")
+    if not Extensions.experimental_allowed(self.state.settings) then
+        UIManager:show(InfoMessage:new{
+            text = _("Third-party extensions need Debug Mode."), timeout = 3 })
+        return
+    end
+    local self_ref = self
+    self:choose_file_path(function(picked)
+        if not tostring(picked):lower():match("%.zip$") then
+            UIManager:show(InfoMessage:new{
+                text = _("Please select a .zip extension file."), timeout = 2 })
+            return
+        end
+        local id, err = Extensions.install_zip(picked, self_ref.state.settings)
+        if not id then
+            UIManager:show(InfoMessage:new{
+                text = _("Install failed: ") .. tostring(err), timeout = 4 })
+            return
+        end
+        Extensions.set_enabled(self_ref.state.settings, id, true)
+        self_ref:load_extensions()
+        self_ref:refresh(true)
+        UIManager:show(InfoMessage:new{
+            text = _("Extension installed: ") .. id, timeout = 3 })
+    end)
+end
+
+function App:remove_extension(id)
+    local Extensions = require("kt_extensions")
+    local ok, err = Extensions.remove(id, self.state.settings)
+    self:load_extensions()
+    self:refresh(true)
+    UIManager:show(InfoMessage:new{
+        text = ok and (_("Extension removed: ") .. tostring(id))
+            or (_("Could not remove the extension: ") .. tostring(err)),
+        timeout = 3 })
+end
+
+-- Generic background completion for extensions: the chat's own connection and
+-- preset, the same curl path a reply takes, never blocking the UI.
+-- cb(content, err) runs on the UI thread. Returns started, error.
+function App:extension_request(messages, opts, cb)
+    opts = opts or {}
     if not self.state.current_connection then
-        if not silent then
-            UIManager:show(InfoMessage:new{
-                text = _("No API connection configured."), timeout = 3 })
-        end
-        return false
+        return false, _("No API connection configured.")
     end
-    local req = self:_memory_request()
-    if not req then
-        if not silent then
-            UIManager:show(InfoMessage:new{
-                text = _("Nothing new to summarize yet."), timeout = 2 })
-        end
-        return false
-    end
-    -- The summary runs on the chat's own connection, so a hosted endpoint
-    -- without a key fails exactly like a normal send: fail fast with the same
-    -- actionable message instead of a silent API error.
     local Client = require("kt_client")
     local conn = self.state.current_connection
     local key = conn.api_key
     if (key == nil or key == "") and Client.requires_api_key(conn.base_url) then
-        if not silent then
-            UIManager:show(InfoMessage:new{
-                text = _("No API key configured for this connection.\nOpen the connection editor and paste your key."),
-                timeout = 4 })
-        end
-        return false
+        return false,
+            _("No API key configured for this connection.\nOpen the connection editor and paste your key.")
     end
-    local path = self.state.current_chat_path
-    local self_ref = self
-    local client = Client:new()
     local preset = {}
     for preset_key, value in pairs(self:active_preset() or {}) do
         preset[preset_key] = value
     end
-    preset.max_tokens = req.max_tokens
-    local backend = (self.state.settings and self.state.settings.api_backend) or "curl_bg"
-    self.state.summarizing = true
-    if not silent then
-        UIManager:show(InfoMessage:new{ text = _("Summarizing…"), timeout = 1 })
-    end
-    client:chat_completion(req.messages, conn, preset, function(content, err)
-        self_ref.state.summarizing = false
-        local text = type(content) == "string"
-            and (content:match("^%s*(.-)%s*$") or "") or ""
-        if text == "" then
-            -- Automatic updates stay quiet; a manual tap says why it failed
-            -- (otherwise the only feedback was the toast that opened it).
-            if not silent then
-                UIManager:show(InfoMessage:new{
-                    text = self_ref:report_api_error{
-                        prefix = _("API Error: "),
-                        connection = conn,
-                        model = preset.model_id or conn.model_id,
-                        backend = backend,
-                        message = err or _("Unknown error"),
-                    },
-                    timeout = 5,
-                })
-            end
-            return
-        end
-        local Memory = require("kt_memory")
-        local chat_data = path and Storage.load_chat(path) or nil
-        if not chat_data then return end
-        local meta = (chat_data.header and chat_data.header.chat_metadata) or {}
-        local rec = Memory.record(meta)
-        -- Edited or paused while the request was in flight: respect the user.
-        if rec.paused then return end
-        self_ref:_save_chat_memory(path,
-            Memory.record_new(rec, text, req.last_index))
-        if self_ref.state.current_chat_path == path then
-            self_ref:refresh(true)
-        end
+    if opts.max_tokens then preset.max_tokens = opts.max_tokens end
+    local backend = (self.state.settings and self.state.settings.api_backend)
+        or "curl_bg"
+    local client = Client:new()
+    client:chat_completion(messages, conn, preset, function(content, err)
+        if cb then cb(content, err) end
     end, backend)
     return true
 end
 
--- Automatic update (ST trigger): after a reply lands. Guards: enabled,
--- auto interval/words on, not paused, nothing else in flight.
-function App:maybe_summarize_chat(path)
-    if self.state.summarizing then return end
-    if not self.state.current_connection then return end
-    path = path or self.state.current_chat_path
-    if not path or path ~= self.state.current_chat_path then return end
-    local Memory = require("kt_memory")
-    local cfg = self:memory_cfg()
-    if not cfg.enabled then return end
-    if cfg.interval <= 0 and cfg.force_words <= 0 then return end
-    local rec = self:_chat_memory()
-    if not rec or rec.paused then return end
-    if not Memory.should_update(self.state.messages, rec, cfg) then return end
-    self:memory_summarize_now(true)
+-- Extensions that react to a reply landing (Memory's auto-summary, ...).
+function App:notify_extensions(hook, payload)
+    local Extensions = require("kt_extensions")
+    if #Extensions.loaded() == 0 then return end
+    Extensions.emit(hook, payload)
 end
 
--- Chat Options → Memory: the per-chat actions and the global defaults.
-function App:show_memory()
-    local _ = require("gettext")
-    if not self.state.current_chat_path then
-        UIManager:show(InfoMessage:new{ text = _("Open a chat first"), timeout = 2 })
-        return
-    end
-    self:navigate("chat_memory")
-end
 
 function App:show_authors_note()
     local Sheets = require("ktui/sheets")
@@ -3865,10 +3764,6 @@ function App:show_chat_options()
                 self:show_authors_note()
             end,
         },
-        { label = _("Memory"), icon = "bookmark", on_tap = function()
-                self:show_memory()
-            end,
-        },
         { label = _("Lorebooks"), icon = "book", on_tap = function()
                 self:show_lorebooks()
             end,
@@ -3912,6 +3807,14 @@ function App:show_chat_options()
             end,
         },
     }
+    -- Extension actions (Memory, ...): each loaded extension may add entries
+    -- to the chat's own options.
+    local Extensions = require("kt_extensions")
+    for _ai, action in ipairs(Extensions.emit("chat_actions")) do
+        if type(action) == "table" and action.label then
+            table.insert(actions, action)
+        end
+    end
     Sheets.show(self, { title = _("Chat Options"), actions = actions })
 end
 
@@ -5474,24 +5377,10 @@ function App:_gen_context()
             ctx.note_role = meta.note_role
         end
     end
-    -- Memory (kt_memory): the rolling summary, formatted with the template and
-    -- injected by kt_models ("prompt" folds into the system block, "depth"
-    -- rides in-chat). Off or empty injects nothing at all.
-    do
-        local Memory = require("kt_memory")
-        local cfg = Memory.cfg(self.state.settings)
-        local rec = Memory.record(meta)
-        local text = Memory.format_injection(rec.text, cfg)
-        -- Raw summary for the {{summary}} macro (works even when the
-        -- injection position is "none": the user asked for it in a prompt).
-        if cfg.enabled and rec.text ~= "" then ctx.memory_text = rec.text end
-        if cfg.enabled and text then
-            ctx.memory_prompt = text
-            ctx.memory_position = cfg.position
-            ctx.memory_depth = cfg.depth
-            ctx.memory_role = cfg.role
-        end
-    end
+    -- Extensions: each loaded extension may add prompt blocks (Memory's
+    -- summary is the first one). Hooks are isolated, so a broken extension
+    -- never breaks a reply.
+    require("kt_extensions").prompt_context(ctx)
     local character = self:_resolve_character_data()
     if type(character.extensions) == "table" then
         local dp = character.extensions.depth_prompt
@@ -5880,7 +5769,9 @@ function App:_do_generate(api_messages, opts)
                 self_ref:_book_generation(false)
                 -- Memory (kt_memory): the chat grew - refresh the summary when
                 -- the automatic trigger is due (no-op otherwise).
-                if content then self_ref:maybe_summarize_chat(path) end
+                if content then
+                    self_ref:notify_extensions("after_reply", { path = path })
+                end
                 -- Cut-response hint / Auto-Continue on the sync path too (the
                 -- stream path handles its own; parity for sync backends).
                 if content and finish == "length"
@@ -6322,7 +6213,7 @@ function App:_do_stream_message(api_messages, opts)
             self_ref:_book_generation(false)
             -- Memory (kt_memory): automatic summary trigger, same rule as the
             -- non-streaming path.
-            self_ref:maybe_summarize_chat(path)
+            self_ref:notify_extensions("after_reply", { path = path })
 
             -- Cut-response hint / Auto-Continue (ST parity: finish_reason ==
             -- length means max_tokens was hit; Continue finishes it - the

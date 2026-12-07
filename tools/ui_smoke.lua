@@ -1000,26 +1000,6 @@ do
         .. tostring(reasoning_err) .. ")")
 end
 
--- The summary request: a reasoning model needs more than words*2 tokens or it
--- spends the cap thinking and answers with no text at all.
-do
-    local App = require("kt_app")
-    local app_mt = fake_app({ settings = {
-        memory = { enabled = true, words = 200, interval = 10 } } })
-    app_mt.state.messages = {
-        { role = "user", content = "a" },
-        { role = "assistant", content = "b" },
-        { role = "user", content = "c" },
-    }
-    function app_mt:_chat_memory() return { text = "", at = 0 } end
-    function app_mt:active_preset() return {} end
-    setmetatable(app_mt, { __index = App })
-    local req_mt = app_mt:_memory_request()
-    ok(req_mt ~= nil and req_mt.max_tokens >= 1024,
-        "memory: the summary request leaves room for reasoning ("
-        .. tostring(req_mt and req_mt.max_tokens) .. ")")
-end
-
 -- === 4h. Error context + debug bundle (never leaks the key) ===================
 do
     local Client = require("kt_client")
@@ -5909,198 +5889,371 @@ do
 end
 
 -- Settings > Extensions: extension panels sit behind their own entry (ST's
--- The memory panel without a chat: only the defaults are real. Rows that act
--- on "this chat" (summary, summarize now, restore, clear, paused) must not be
--- drawn at all when none is open.
+-- === Extensions: host API + the bundled Memory extension ==================
+-- The harness never boots App, so kt_extensions has no entries registered:
+-- the extension module is loaded by hand with a fake API that records every
+-- effect instead of touching files, a chat or a network.
+local function load_extension(rel, api)
+    local Constants = require("kt_constants")
+    local chunk = assert(loadfile(Constants.PLUGIN_DIR .. "/" .. rel))
+    local module = chunk()
+    if type(module.init) == "function" then module.init(api) end
+    return module
+end
+
+local function fake_memory_api(opts)
+    opts = opts or {}
+    local store = {}
+    for key, value in pairs(opts.settings or {}) do store[key] = value end
+    local effects = { sets = {}, toasts = {}, requests = {}, metadata = {}, blocks = {} }
+    local api = {
+        id = "memory",
+        api_version = 1,
+        settings = {
+            get = function(key, default)
+                local value = store[key]
+                if value == nil then return default end
+                return value
+            end,
+            set = function(key, value)
+                store[key] = value
+                effects.sets[#effects.sets + 1] = key .. "=" .. tostring(value)
+            end,
+            all = function() return store end,
+        },
+        chat = {
+            path = function() return opts.chat_path end,
+            messages = function() return opts.messages or {} end,
+            character = function() return nil end,
+            connection = function() return opts.connection end,
+            preset = function() return opts.preset or {} end,
+            metadata = function() return opts.metadata end,
+            set_metadata = function(key, value)
+                effects.metadata[#effects.metadata + 1] = { key = key, value = value }
+            end,
+            update_messages = function() return true end,
+            refresh = function() end,
+            choose_connection = function() end,
+        },
+        prompt = {
+            add_block = function(block)
+                effects.blocks[#effects.blocks + 1] = block
+                return true
+            end,
+        },
+        request = function(messages, request_opts, cb)
+            effects.requests[#effects.requests + 1] =
+                { messages = messages, opts = request_opts }
+            if opts.reply then cb(opts.reply, nil) end
+            return true
+        end,
+        ui = {
+            toast = function(text) effects.toasts[#effects.toasts + 1] = text end,
+            number = function(spec) effects.number = spec end,
+            input = function(...) effects.input = { ... } end,
+            sheet = function(spec) effects.sheet = spec end,
+            confirm = function(spec) effects.confirm = spec end,
+            navigate = function(page) effects.nav = page end,
+        },
+    }
+    return api, effects, store
+end
+
+local function rows_named(rows)
+    local out = {}
+    for ri = 1, #(rows or {}) do
+        if not rows[ri].section then
+            out[#out + 1] = tostring(rows[ri].text)
+        end
+    end
+    return out
+end
+
+local function listed(list, wanted)
+    for ii = 1, #list do
+        if list[ii] == wanted then return true end
+    end
+    return false
+end
+
+local function row_named(rows, title)
+    for ri = 1, #(rows or {}) do
+        if not rows[ri].section and rows[ri].text == title then
+            return rows[ri]
+        end
+    end
+    return nil
+end
+
 do
-    local T_n = require("gettext")
-    local Memory_n = require("kt_memory")
-    local app_n = fake_app({ page = "settings_memory" })
-    function app_n:memory_cfg() return Memory_n.cfg({}) end
-    function app_n:_chat_memory() return { text = "", at = 0 } end
-    local view_n = { app = app_n, hitboxes = {}, refresh = function() end }
-    local captured_n = nil
-    local real_n = Pages.settings_section
-    Pages.settings_section = function(...)
-        captured_n = select(8, ...)
-        return 0
-    end
-    pcall(function() Pages.settings_memory(view_n, new_bb(), 0, 0, VW, VH, 0) end)
-    Pages.settings_section = real_n
-    local names_n = {}
-    for ri = 1, #(captured_n or {}) do
-        if not captured_n[ri].section then
-            names_n[#names_n + 1] = tostring(captured_n[ri].text)
-        end
-    end
-    local function listed(list, wanted)
-        for ii = 1, #list do
-            if list[ii] == wanted then return true end
-        end
-        return false
-    end
-    ok(captured_n ~= nil and listed(names_n, T_n("Open a chat to edit its summary")),
+    local T = require("gettext")
+    -- No chat open: only the defaults are real; the rows that act on "this
+    -- chat" must not be drawn at all.
+    local api = fake_memory_api({ settings = { enabled = true } })
+    local MemExt = load_extension("extensions/memory/init.lua", api)
+    local rows = MemExt.page_rows(api, { has_chat = false })
+    local names = rows_named(rows)
+    ok(listed(names, T("Open a chat to edit its summary")),
         "memory panel: no chat open says so")
-    ok(not listed(names_n, T_n("Current summary"))
-        and not listed(names_n, T_n("Summarize now"))
-        and not listed(names_n, T_n("Paused"))
-        and not listed(names_n, T_n("Connection")),
+    ok(not listed(names, T("Current summary"))
+        and not listed(names, T("Summarize now"))
+        and not listed(names, T("Paused"))
+        and not listed(names, T("Connection")),
         "memory panel: chat-only rows are absent without a chat")
-    ok(listed(names_n, T_n("Enabled")) and listed(names_n, T_n("Target length")),
+    ok(listed(names, T("Enabled")) and listed(names, T("Target length")),
         "memory panel: the defaults stay editable without a chat")
+end
+
+do
+    -- A chat open: summary row, manual update, per-chat pause, placement and
+    -- the request going through api.request.
+    local T = require("gettext")
+    local api, effects = fake_memory_api{
+        settings = { enabled = true, words = 200 },
+        chat_path = "/tmp/chat.jsonl",
+        messages = {
+            { role = "user", content = "a" },
+            { role = "assistant", content = "b" },
+            { role = "user", content = "c" },
+        },
+        metadata = { text = "the dragon sleeps under the hill", at = 1 },
+        connection = { name = "Test", model_id = "m", base_url = "http://localhost" },
+    }
+    local MemExt = load_extension("extensions/memory/init.lua", api)
+    local rows = MemExt.page_rows(api, { has_chat = true })
+    local names = rows_named(rows)
+    ok(listed(names, T("Current summary")) and listed(names, T("Summarize now"))
+        and listed(names, T("Enabled")),
+        "memory page: summary, manual update and the automatic switch exist")
+    local summary_row = row_named(rows, T("Current summary"))
+    ok(summary_row and summary_row.subtext == "6 / 200",
+        "memory page: the summary row shows the word count ("
+        .. tostring(summary_row and summary_row.subtext) .. ")")
+
+    row_named(rows, T("Summarize now")).callback(0, 0)
+    ok(#effects.requests == 1 and #effects.requests[1].messages == 2,
+        "memory page: Summarize now builds the request through api.request")
+    ok(effects.requests[1].opts.max_tokens >= 1024,
+        "memory: the summary request leaves room for reasoning ("
+        .. tostring(effects.requests[1].opts.max_tokens) .. ")")
+
+    row_named(rows, T("Enabled")).callback(0, 0)
+    ok(effects.sets[#effects.sets] == "enabled=false",
+        "memory page: the Enabled toggle flips the setting ("
+        .. tostring(effects.sets[#effects.sets]) .. ")")
+
+    row_named(rows, T("Paused")).callback(0, 0)
+    local paused_value = effects.metadata[#effects.metadata]
+    ok(paused_value and paused_value.key == "memory"
+        and paused_value.value.paused == true,
+        "memory page: Paused is per chat")
+
+    row_named(rows, T("Where")).callback(0, 0)
+    ok(effects.sheet ~= nil and #effects.sheet.actions == 3,
+        "memory page: Where offers prompt / depth / none")
+    if effects.sheet then effects.sheet.actions[2].on_tap() end
+    ok(effects.sets[#effects.sets] == "position=depth",
+        "memory page: picking 'At depth' saves the position ("
+        .. tostring(effects.sets[#effects.sets]) .. ")")
+end
+
+do
+    -- Depth + Role only exist in the depth placement.
+    local T = require("gettext")
+    local api = fake_memory_api{
+        settings = { enabled = true, position = "depth" },
+        chat_path = "/tmp/chat.jsonl",
+        messages = { { role = "user", content = "a" } },
+    }
+    local MemExt = load_extension("extensions/memory/init.lua", api)
+    local rows = MemExt.page_rows(api, { has_chat = true })
+    ok(row_named(rows, T("Depth")) ~= nil and row_named(rows, T("Role")) ~= nil,
+        "memory page: depth and role appear with the depth placement")
+end
+
+do
+    -- Prompt injection: a summary becomes one block, at the chosen placement.
+    local api, effects = fake_memory_api{
+        settings = { enabled = true, position = "prompt", words = 200 },
+        chat_path = "/tmp/chat.jsonl",
+        messages = { { role = "user", content = "a" } },
+        metadata = { text = "the dragon sleeps", at = 0 },
+    }
+    local MemExt = load_extension("extensions/memory/init.lua", api)
+    local ctx = {}
+    MemExt.prompt_context(ctx)
+    ok(#effects.blocks == 1 and effects.blocks[1].position == "prompt"
+        and effects.blocks[1].text:find("the dragon sleeps", 1, true) ~= nil,
+        "memory extension: the summary becomes a prompt block")
+    ok(ctx.memory_text == "the dragon sleeps",
+        "memory extension: the raw summary feeds the {{summary}} macro")
+
+    local api_off, effects_off = fake_memory_api{
+        settings = { enabled = false },
+        chat_path = "/tmp/chat.jsonl",
+        messages = { { role = "user", content = "a" } },
+        metadata = { text = "the dragon sleeps", at = 0 },
+    }
+    local MemOff = load_extension("extensions/memory/init.lua", api_off)
+    local ctx_off = {}
+    MemOff.prompt_context(ctx_off)
+    ok(#effects_off.blocks == 0 and ctx_off.memory_text == nil,
+        "memory extension: disabled injects nothing")
 end
 
 -- Settings > Extensions: extension panels sit behind their own entry (ST's
 -- split between the app's settings and the extensions), not among the app's
--- own rows.
+-- own rows. The list is real now: toggles, a Settings row and (Debug Mode
+-- only) the install entries.
 do
-    local T_e = require("gettext")
+    local T = require("gettext")
     local app_e = fake_app({ page = "settings" })
-    local view_e = { app = app_e, hitboxes = {}, refresh = function() end }
+    app_e.state.extensions = {
+        { id = "memory", name = "Memory", version = "0.2.1",
+          description = "Rolling summary", bundled = true, enabled = true },
+        { id = "demo", name = "Demo", version = "1.0",
+          description = "", bundled = false, enabled = false },
+    }
     local calls_e = {}
     app_e.navigate = function(_, page) calls_e[#calls_e + 1] = page end
+    app_e.set_extension_enabled = function(_, id, on)
+        calls_e[#calls_e + 1] = "toggle:" .. tostring(id) .. "=" .. tostring(on)
+    end
+    local view_e = { app = app_e, hitboxes = {}, refresh = function() end }
     local real_section_e = Pages.settings_section
     local captured_e = nil
     Pages.settings_section = function(...)
         captured_e = select(8, ...)
         return 0
     end
-    pcall(function() Pages.settings(view_e, new_bb(), 0, 0, VW, VH, 0) end)
-    Pages.settings_section = real_section_e
-    local names_e = {}
-    for ri = 1, #(captured_e or {}) do
-        if not captured_e[ri].section then
-            names_e[#names_e + 1] = tostring(captured_e[ri].text)
-        end
-    end
-    local function named(list, wanted)
-        for ii = 1, #list do
-            if list[ii] == wanted then return true end
-        end
-        return false
-    end
-    ok(captured_e ~= nil and named(names_e, T_e("Extensions")),
-        "settings: the Extensions entry exists")
-    ok(not named(names_e, T_e("Memory")),
-        "settings: Memory is no longer a top-level settings row")
-    local rows_e = nil
-    Pages.settings_section = function(...)
-        rows_e = select(8, ...)
-        return 0
-    end
     pcall(function() Pages.settings_extensions(view_e, new_bb(), 0, 0, VW, VH, 0) end)
     Pages.settings_section = real_section_e
-    local mem_row = nil
-    for ri = 1, #(rows_e or {}) do
-        if rows_e[ri].text == T_e("Memory") then mem_row = rows_e[ri] end
-    end
-    ok(mem_row ~= nil, "settings: the Extensions page lists Memory")
+    local names_e = rows_named(captured_e)
+    ok(captured_e ~= nil and listed(names_e, T("Memory")),
+        "settings: the Extensions page lists Memory")
+    ok(listed(names_e, T("Demo") .. " · " .. T("third-party")),
+        "settings: installed extensions are marked third-party")
+    ok(listed(names_e, T("Third-party extensions")),
+        "settings: third-party installs need Debug Mode")
+    ok(not listed(names_e, T("Install from URL…")),
+        "settings: the install rows stay hidden without Debug Mode")
+
+    local mem_row = row_named(captured_e, T("Memory"))
     if mem_row then mem_row.callback(0, 0) end
-    ok(calls_e[#calls_e] == "settings_memory",
-        "settings: Memory opens its panel from Extensions ("
+    ok(calls_e[#calls_e] == "toggle:memory=false",
+        "settings: the extension toggle reloads the host ("
         .. tostring(calls_e[#calls_e]) .. ")")
+    local settings_row = nil
+    for ri = 1, #(captured_e or {}) do
+        if captured_e[ri].text == T("Settings") and captured_e[ri].subtext == "memory" then
+            settings_row = captured_e[ri]
+        end
+    end
+    ok(settings_row ~= nil, "settings: each extension has a settings entry")
+    if settings_row then settings_row.callback(0, 0) end
+    ok(calls_e[#calls_e] == "extension_page"
+        and app_e.state.extension_id == "memory",
+        "settings: the settings entry opens the extension page ("
+        .. tostring(calls_e[#calls_e]) .. ")")
+
+    -- Debug Mode + the experimental switch expose the third-party installs.
+    local app_x = fake_app({ page = "settings_extensions",
+        settings = { debug_mode = true, extensions_experimental = true } })
+    app_x.state.extensions = {}
+    app_x.state.settings = app_x.state.settings or {}
+    app_x.state.settings.debug_mode = true
+    app_x.state.settings.extensions_experimental = true
+    local view_x = { app = app_x, hitboxes = {}, refresh = function() end }
+    local captured_x = nil
+    Pages.settings_section = function(...)
+        captured_x = select(8, ...)
+        return 0
+    end
+    pcall(function() Pages.settings_extensions(view_x, new_bb(), 0, 0, VW, VH, 0) end)
+    Pages.settings_section = real_section_e
+    local names_x = rows_named(captured_x)
+    ok(listed(names_x, T("Allow third-party extensions"))
+        and listed(names_x, T("Install from URL…"))
+        and listed(names_x, T("Install from file…")),
+        "settings: experimental mode exposes the install entries")
 end
 
--- The Memory page: summary row, manual summarize, the enable toggle and the
--- pickers all route to the app methods.
+-- The generic extension page paints (no extension registered in the harness
+-- falls back to the "no settings" notice instead of dying).
 do
-    local Memory_p = require("kt_memory")
-    local app_m = fake_app({ page = "chat_memory", settings = {} })
-    app_m.state.current_chat_path = "/tmp/chat.json"
-    app_m.state.messages = { { role = "user", content = "a" } }
-    local calls = {}
-    function app_m:memory_cfg()
-        return Memory_p.cfg({ memory = { enabled = true, words = 200 } })
-    end
-    function app_m:_chat_memory()
-        return { text = "the dragon sleeps under the hill", at = 1 }
-    end
-    function app_m:set_memory_setting(key, value)
-        calls[#calls + 1] = key .. "=" .. tostring(value)
-    end
-    function app_m:memory_summarize_now() calls[#calls + 1] = "summarize" end
-    function app_m:set_chat_memory_text(text) calls[#calls + 1] = "text" end
-    function app_m:set_chat_memory_paused(paused)
-        calls[#calls + 1] = "paused=" .. tostring(paused)
-    end
-    function app_m:clear_chat_memory() calls[#calls + 1] = "clear" end
-    local view_m = { app = app_m, hitboxes = {}, refresh = function() end }
-    app_m.view = view_m
-    local bb_m = new_bb()
-    local okp_m = pcall(function()
-        Pages.chat_memory(view_m, bb_m, 0, 0, VW, VH, 0)
+    local app_p = fake_app({ page = "extension_page" })
+    local view_p = { app = app_p, hitboxes = {}, refresh = function() end }
+    local okp = pcall(function()
+        Pages.extension_page(view_p, new_bb(), 0, 0, VW, VH, 0, "memory")
     end)
-    ok(okp_m, "memory page: paints")
-    local captured_m = nil
-    local real_section_m = Pages.settings_section
-    Pages.settings_section = function(...)
-        captured_m = select(8, ...)
-        return 0
-    end
-    pcall(function() Pages.chat_memory(view_m, bb_m, 0, 0, VW, VH, 0) end)
-    Pages.settings_section = real_section_m
-    local function row_named(rows, title)
-        for ri = 1, #(rows or {}) do
-            if not rows[ri].section and rows[ri].text == title then
-                return rows[ri]
-            end
+    ok(okp, "extension page: paints without a registered extension")
+end
+
+-- The host itself: discovery, manifest validation, the enable map, hook
+-- isolation and the experimental gate on installs.
+do
+    local Extensions = require("kt_extensions")
+    local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
+    if ok_lfs then
+        local root = Extensions.root()
+        local probe = root .. "/probe"
+        local future = root .. "/futureprobe"
+        os.execute("rm -rf '" .. probe .. "' '" .. future .. "'")
+        lfs.mkdir(root:match("^(.*)/[^/]+$") or root)
+        lfs.mkdir(root)
+        lfs.mkdir(probe)
+        lfs.mkdir(future)
+        local f = io.open(probe .. "/manifest.json", "w")
+        f:write('{"name":"Probe","version":"1.0.0","api_version":1}')
+        f:close()
+        local g = io.open(probe .. "/init.lua", "w")
+        g:write('return { prompt_context = function(ctx) '
+            .. 'ctx.probe_seen = true error("boom") end }')
+        g:close()
+        local h = io.open(future .. "/manifest.json", "w")
+        h:write('{"name":"Future","api_version":99}')
+        h:close()
+
+        local settings = { debug_mode = true, extensions_experimental = true }
+        local entry = Extensions.find("probe", settings)
+        ok(entry ~= nil and entry.name == "Probe" and entry.bundled == false,
+            "extensions: a user folder is discovered from its manifest")
+        ok(Extensions.is_enabled(settings, "probe") == false,
+            "extensions: installed extensions start disabled")
+        local future_entry = Extensions.find("futureprobe", settings)
+        ok(future_entry ~= nil and future_entry.error ~= nil
+            and tostring(future_entry.error):find("API", 1, true) ~= nil,
+            "extensions: a newer API version is listed but refused ("
+            .. tostring(future_entry and future_entry.error) .. ")")
+
+        local app_x = fake_app({ settings = settings })
+        app_x.state.settings = settings
+        function app_x:active_preset() return {} end
+        Extensions.set_enabled(settings, "probe", true)
+        Extensions.unload_all()
+        local loaded = Extensions.load_all(app_x)
+        local probe_loaded = false
+        for _i, ext in ipairs(loaded) do
+            if ext.id == "probe" then probe_loaded = true end
         end
-        return nil
+        ok(probe_loaded, "extensions: an enabled extension loads")
+        local ctx_probe = {}
+        local ok_emit = pcall(Extensions.emit, "prompt_context", ctx_probe)
+        ok(ok_emit and ctx_probe.probe_seen == true,
+            "extensions: a hook runs against the ctx")
+        -- The throwing hook is isolated: the second call does not run it again
+        -- and the extension stays loaded (its page/settings still work).
+        local ok_again = pcall(Extensions.emit, "prompt_context", {})
+        ok(ok_again and Extensions.loaded_entry("probe") ~= nil,
+            "extensions: a throwing hook is isolated, not fatal")
+        Extensions.unload_all()
+
+        -- Experimental gate: installs refuse without Debug Mode + the switch.
+        local id, err = Extensions.install_zip("/tmp/does-not-exist.zip", {})
+        ok(id == nil and tostring(err):find("experimental", 1, true) ~= nil,
+            "extensions: installs stay experimental (" .. tostring(err) .. ")")
+        os.execute("rm -rf '" .. probe .. "' '" .. future .. "'")
     end
-    -- Labels go through gettext: the harness runs with a non-English KOReader
-    -- locale by the time this block runs, so compare with the same function
-    -- the page used.
-    local T_m = require("gettext")
-    ok(captured_m ~= nil and row_named(captured_m, T_m("Current summary")) ~= nil
-        and row_named(captured_m, T_m("Summarize now")) ~= nil
-        and row_named(captured_m, T_m("Enabled")) ~= nil,
-        "memory page: summary, manual update and the automatic switch exist")
-    local summary_row = row_named(captured_m, T_m("Current summary"))
-    ok(summary_row and summary_row.subtext == "6 / 200",
-        "memory page: the summary row shows the word count ("
-        .. tostring(summary_row and summary_row.subtext) .. ")")
-    local now_row = row_named(captured_m, T_m("Summarize now"))
-    if now_row then now_row.callback(0, 0) end
-    ok(calls[1] == "summarize", "memory page: Summarize now calls the app")
-    local enabled_row = row_named(captured_m, T_m("Enabled"))
-    if enabled_row then enabled_row.callback(0, 0) end
-    ok(calls[2] == "enabled=false",
-        "memory page: the Enabled toggle flips the setting ("
-        .. tostring(calls[2]) .. ")")
-    local paused_row = row_named(captured_m, T_m("Paused"))
-    if paused_row then paused_row.callback(0, 0) end
-    ok(calls[3] == "paused=true",
-        "memory page: Paused is per chat ("
-        .. tostring(calls[3]) .. ")")
-    local where_row = row_named(captured_m, T_m("Where"))
-    if where_row then where_row.callback(0, 0) end
-    local sheet_m = app_m.state.sheet
-    ok(sheet_m ~= nil and #sheet_m.actions == 3,
-        "memory page: Where offers prompt / depth / none")
-    if sheet_m then sheet_m.actions[2].on_tap() end
-    ok(calls[#calls] == "position=depth",
-        "memory page: picking 'At depth' saves the position ("
-        .. tostring(calls[#calls]) .. ")")
-    -- Depth + Role rows only exist in the depth placement.
-    local app_d2 = fake_app({ page = "chat_memory", settings = {} })
-    app_d2.state.current_chat_path = "/tmp/chat.json"
-    function app_d2:memory_cfg()
-        return Memory_p.cfg({ memory = { enabled = true, position = "depth" } })
-    end
-    function app_d2:_chat_memory() return { text = "", at = 0 } end
-    function app_d2:set_memory_setting() end
-    local view_d2 = { app = app_d2, hitboxes = {}, refresh = function() end }
-    app_d2.view = view_d2
-    local captured_d2 = nil
-    Pages.settings_section = function(...)
-        captured_d2 = select(8, ...)
-        return 0
-    end
-    pcall(function() Pages.chat_memory(view_d2, new_bb(), 0, 0, VW, VH, 0) end)
-    Pages.settings_section = real_section_m
-    ok(row_named(captured_d2, T_m("Depth")) ~= nil
-        and row_named(captured_d2, T_m("Role")) ~= nil,
-        "memory page: depth and role appear with the depth placement")
 end
 
 -- The experimental book switch lives in the Debug category (Experimental
