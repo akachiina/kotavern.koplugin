@@ -2475,3 +2475,9 @@ msgstr "Kompakter Aktionslink"
 
 msgid "Extensions"
 msgstr "Erweiterungen"
+
+msgid "Open a chat to edit its summary"
+msgstr "Chat öffnen, um dessen Zusammenfassung zu bearbeiten"
+
+msgid "The options below are the defaults for every chat"
+msgstr "Die Optionen unten sind die Vorgaben für jeden Chat"

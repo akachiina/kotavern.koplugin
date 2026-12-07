@@ -2475,3 +2475,9 @@ msgstr "紧凑操作链接"
 
 msgid "Extensions"
 msgstr "扩展"
+
+msgid "Open a chat to edit its summary"
+msgstr "打开聊天以编辑其摘要"
+
+msgid "The options below are the defaults for every chat"
+msgstr "以下选项是所有聊天的默认值"

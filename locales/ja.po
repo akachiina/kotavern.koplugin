@@ -2475,3 +2475,9 @@ msgstr "アクションリンクをコンパクト表示"
 
 msgid "Extensions"
 msgstr "拡張機能"
+
+msgid "Open a chat to edit its summary"
+msgstr "チャットを開いて要約を編集します"
+
+msgid "The options below are the defaults for every chat"
+msgstr "以下の設定はすべてのチャットの既定値です"

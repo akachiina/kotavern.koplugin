@@ -1132,11 +1132,15 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
     local force_row = number_row(_("Summarize after N words"),
         cfg.force_words, "force_words", 0, 20000, 50, _("0 = off"))
 
-    local rows = {
-        { section = true, text = _("Summary") },
+    -- The panel is shared by Settings > Extensions and the chat's own Options.
+    -- Without a chat open there is nothing to summarize, restore or clear: those
+    -- rows belong to a chat, so they are not drawn at all (the same reason the
+    -- per-chat look rows in Appearance say "no chat open" instead of lying).
+    local rows = { { section = true, text = _("Summary") } }
+    if has_chat then
         -- Which API the summary runs on: the chat's connection (the preset's
         -- model, falling back to the connection's). Not a separate setting.
-        {
+        rows[#rows + 1] = {
             text = _("Connection"),
             icon = "plug",
             value = function()
@@ -1147,8 +1151,8 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
                 return tostring(conn.name or "?") .. " (" .. tostring(model) .. ")"
             end,
             callback = function() app:choose_connection() end,
-        },
-        {
+        }
+        rows[#rows + 1] = {
             text = _("Current summary"),
             -- `updated_at` is stored with the summary; showing it is the only
             -- feedback that an automatic update actually ran in the background.
@@ -1163,22 +1167,22 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
                     _("Edit the summary by hand"), _("Save"),
                     function(text) app:set_chat_memory_text(text) end, nil, true)
             end,
-        },
-        {
+        }
+        rows[#rows + 1] = {
             text = _("Summarize now"),
             icon = "bookmark",
-            enabled = has_chat and not app.state.summarizing,
+            enabled = not app.state.summarizing,
             callback = function() app:memory_summarize_now(false) end,
-        },
+        }
         -- Undo one update (ST's "Restore previous"): only meaningful when an
         -- earlier summary was replaced.
-        {
+        rows[#rows + 1] = {
             text = _("Restore previous"),
             icon = "refresh",
             enabled = #(rec.history or {}) > 0,
             callback = function() app:restore_chat_memory() end,
-        },
-        {
+        }
+        rows[#rows + 1] = {
             text = _("Clear summary"),
             icon = "trash",
             enabled = rec.text ~= "",
@@ -1191,24 +1195,32 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
                     on_ok = function() app:clear_chat_memory() end,
                 })
             end,
-        },
-        { section = true, text = _("Automatic") },
-        {
-            text = _("Enabled"),
-            toggle = true,
-            value = function() return cfg.enabled end,
-            callback = function() app:set_memory_setting("enabled", not cfg.enabled) end,
-        },
-        {
+        }
+    else
+        rows[#rows + 1] = {
+            text = _("Open a chat to edit its summary"),
+            subtext = _("The options below are the defaults for every chat"),
+        }
+    end
+    rows[#rows + 1] = { section = true, text = _("Automatic") }
+    rows[#rows + 1] = {
+        text = _("Enabled"),
+        toggle = true,
+        value = function() return cfg.enabled end,
+        callback = function() app:set_memory_setting("enabled", not cfg.enabled) end,
+    }
+    if has_chat then
+        rows[#rows + 1] = {
             text = _("Paused"),
             toggle = true,
             value = function() return rec.paused == true end,
             callback = function() app:set_chat_memory_paused(not rec.paused) end,
-        },
-        interval_row,
-        force_row,
-        { section = true, text = _("Where") },
-        {
+        }
+    end
+    rows[#rows + 1] = interval_row
+    rows[#rows + 1] = force_row
+    rows[#rows + 1] = { section = true, text = _("Where") }
+    rows[#rows + 1] = {
             text = _("Where"),
             value = function() return position_labels[cfg.position] end,
             callback = function()
@@ -1227,8 +1239,7 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
                 end
                 Sheets.show(app, { title = _("Where"), actions = actions })
             end,
-        },
-    }
+        }
     if cfg.position == "depth" then
         rows[#rows + 1] = number_row(_("Depth"), cfg.depth, "depth", 0, 20, 1)
         rows[#rows + 1] = {

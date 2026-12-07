@@ -5909,6 +5909,48 @@ do
 end
 
 -- Settings > Extensions: extension panels sit behind their own entry (ST's
+-- The memory panel without a chat: only the defaults are real. Rows that act
+-- on "this chat" (summary, summarize now, restore, clear, paused) must not be
+-- drawn at all when none is open.
+do
+    local T_n = require("gettext")
+    local Memory_n = require("kt_memory")
+    local app_n = fake_app({ page = "settings_memory" })
+    function app_n:memory_cfg() return Memory_n.cfg({}) end
+    function app_n:_chat_memory() return { text = "", at = 0 } end
+    local view_n = { app = app_n, hitboxes = {}, refresh = function() end }
+    local captured_n = nil
+    local real_n = Pages.settings_section
+    Pages.settings_section = function(...)
+        captured_n = select(8, ...)
+        return 0
+    end
+    pcall(function() Pages.settings_memory(view_n, new_bb(), 0, 0, VW, VH, 0) end)
+    Pages.settings_section = real_n
+    local names_n = {}
+    for ri = 1, #(captured_n or {}) do
+        if not captured_n[ri].section then
+            names_n[#names_n + 1] = tostring(captured_n[ri].text)
+        end
+    end
+    local function listed(list, wanted)
+        for ii = 1, #list do
+            if list[ii] == wanted then return true end
+        end
+        return false
+    end
+    ok(captured_n ~= nil and listed(names_n, T_n("Open a chat to edit its summary")),
+        "memory panel: no chat open says so")
+    ok(not listed(names_n, T_n("Current summary"))
+        and not listed(names_n, T_n("Summarize now"))
+        and not listed(names_n, T_n("Paused"))
+        and not listed(names_n, T_n("Connection")),
+        "memory panel: chat-only rows are absent without a chat")
+    ok(listed(names_n, T_n("Enabled")) and listed(names_n, T_n("Target length")),
+        "memory panel: the defaults stay editable without a chat")
+end
+
+-- Settings > Extensions: extension panels sit behind their own entry (ST's
 -- split between the app's settings and the extensions), not among the app's
 -- own rows.
 do

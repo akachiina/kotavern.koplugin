@@ -2475,3 +2475,9 @@ msgstr "작업 링크를 간단히 표시"
 
 msgid "Extensions"
 msgstr "확장 기능"
+
+msgid "Open a chat to edit its summary"
+msgstr "채팅을 열어 요약을 편집하세요"
+
+msgid "The options below are the defaults for every chat"
+msgstr "아래 설정은 모든 채팅의 기본값입니다"
