@@ -2600,6 +2600,12 @@ function App:open_chat(char_name, chat_path, connection)
         return
     end
 
+    -- Extensions: the open chat changed (ST's CHAT_CHANGED). A hook that keeps
+    -- per-chat state rebinds here instead of polling api.chat.path().
+    self:notify_extensions("chat_changed", {
+        path = self.state.current_chat_path,
+    })
+
     -- Book mode: the chat opens as a book in KOReader's native reader. The
     -- canvas stays underneath (untouched) and is back when the reader closes;
     -- force_list is the explicit "open in list view" escape hatch.
@@ -3215,6 +3221,10 @@ function App:install_extension_url()
                     Extensions.set_enabled(self_ref.state.settings, id, true)
                     self_ref:load_extensions()
                     self_ref:refresh(true)
+                    -- ST's install hook: the fresh copy is loaded by now, so
+                    -- it can seed its own state.
+                    Extensions.call(id, "installed", {
+                        id = id, dir = Extensions.root() .. "/" .. id })
                     UIManager:show(InfoMessage:new{
                         text = _("Extension installed: ") .. id, timeout = 3 })
                 end)
@@ -3244,6 +3254,8 @@ function App:install_extension_file()
         Extensions.set_enabled(self_ref.state.settings, id, true)
         self_ref:load_extensions()
         self_ref:refresh(true)
+        Extensions.call(id, "installed", {
+            id = id, dir = Extensions.root() .. "/" .. id })
         UIManager:show(InfoMessage:new{
             text = _("Extension installed: ") .. id, timeout = 3 })
     end)

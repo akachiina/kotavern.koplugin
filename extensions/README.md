@@ -52,10 +52,13 @@ other fields are optional hooks:
 | --- | --- | --- |
 | `init(api)` | the API table | store the API, register state |
 | `disabled(api)` | the API table | release state (unload/disable) |
-| `prompt_context(ctx)` | the generation context | add prompt blocks, set macros |
+| `prompt_context(ctx)` | the generation context | add prompt blocks and macros |
 | `after_reply(info)` | `{ path = <chat path> }` | react to a finished reply |
+| `chat_changed(info)` | `{ path = <chat path> }` | the open chat changed (opened/switched) |
 | `chat_actions()` | – | rows added to Chat Options (`{label, icon, on_tap}`) |
 | `page_rows(api, opts)` | `{ has_chat = bool }` | rows for the extension's settings page |
+| `installed(info)` | `{ id, dir }` | right after the install finished |
+| `removed(api)` | the API table | before the folder is deleted |
 
 Every hook runs inside `pcall`: a throwing hook is logged, disabled for the
 session, and never breaks a reply or a paint.
@@ -90,8 +93,11 @@ local api = {
 
     prompt = {
         -- "prompt" = top of the history, "depth" = in-chat @depth,
-        -- "none" = stored only (pair with ctx.memory_text for a macro).
+        -- "none" = stored only (pair it with add_macro below).
         add_block = function{ text, position, depth, role } end,
+        -- {{name}} in the prompt scaffolding (ST's macros.register). Only
+        -- valid inside prompt_context: it feeds the generation being built.
+        add_macro = function(name, value) end,
     },
 
     request = function(messages, { max_tokens = 1024 }, cb) end,
@@ -127,18 +133,21 @@ canvas, no DOM):
 | `setExtensionPrompt(pos, depth, role, scan)` | `api.prompt.add_block{ text, position = "prompt"\|"depth", depth, role }` |
 | `generateRaw()` / `generateQuietPrompt()` | `api.request(messages, { max_tokens }, cb)` on the chat's own connection and preset |
 | `event_types.MESSAGE_RECEIVED` | `after_reply({ path })` |
+| `event_types.CHAT_CHANGED` | `chat_changed({ path })` |
 | `generate_interceptor` (prompt interceptors) | `prompt_context(ctx)`, ordered by `loading_order` |
+| `macros.register(name, { handler })` | `api.prompt.add_macro(name, value)` |
 | `hooks.activate` / `hooks.enable` | `init(api)` |
 | `hooks.disable` | `disabled(api)` |
+| `hooks.install` | `installed({ id, dir })` |
+| `hooks.delete` | `removed(api)` |
 | extension HTML settings panel | `page_rows(api, opts)`, painted as native rows |
 | slash commands / quick replies / `chat_actions` | `chat_actions()` rows in Chat Options |
 | `toastr`, `Popup`, settings inputs | `api.ui`: `input`, `number`, `sheet`, `confirm`, `toast`, `navigate` |
 
-Known gaps (see “Not ported” below): no `chat_changed` event (`api.chat.path()`
-is read per hook call instead), no generic macro registry (`prompt_context`
-can only set `ctx.memory_text`, the one macro slot the core reads), and no
-`install` / `update` / `clean` lifecycle hooks — an install is a fresh folder
-and removal deletes the folder plus the settings namespace.
+Still missing: `hooks.update` / `hooks.clean` (there is no updater and no
+"clean my data" step — removal deletes the folder plus the settings
+namespace) and the manifest fields that have no meaning here (`css`,
+`dependencies` / `requires`, `minimum_client_version`, per-extension `i18n`).
 
 ## Not ported
 

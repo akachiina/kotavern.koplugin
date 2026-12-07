@@ -223,7 +223,7 @@ function M.prompt_context(ctx)
     local rec = M.record()
     -- Raw summary for the {{summary}} / {{memory}} macros (works even when
     -- the injection position is "none": the user asked for it in a prompt).
-    if rec.text ~= "" then ctx.memory_text = rec.text end
+    if rec.text ~= "" then api.prompt.add_macro("summary", rec.text) end
     local text = Memory.format_injection(rec.text, cfg)
     if not text then return end
     if cfg.position == "none" then return end

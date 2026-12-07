@@ -360,6 +360,20 @@ function Extensions.build_api(app, entry)
             }
             return true
         end,
+        -- {{name}} for the prompt scaffolding (SillyTavern's macros.register):
+        -- kt_models expands it after the built-ins. Valid for the generation
+        -- being built - call it from prompt_context.
+        add_macro = function(name, value)
+            local ctx = entry._ctx
+            if type(ctx) ~= "table" then return false end
+            if type(name) ~= "string" or name:match("^[%w_]+$") == nil then
+                return false
+            end
+            if value == nil then return false end
+            ctx.macros = ctx.macros or {}
+            ctx.macros[name] = tostring(value)
+            return true
+        end,
     }
 
     -- Background completion on the OPEN chat's connection/preset, with the
@@ -702,11 +716,18 @@ function Extensions.install_url(url, settings, cb)
 end
 
 -- Remove an installed (non-bundled) extension and its settings namespace.
+-- The extension's `removed` hook runs first, while it is still loaded (ST's
+-- delete hook), so it can flush its own state before the folder goes away.
 function Extensions.remove(id, settings)
     if not valid_id(id) then return false, "invalid id" end
     local entry = Extensions.find(id, settings)
     if not entry then return false, "not installed" end
     if entry.bundled then return false, "bundled extensions cannot be removed" end
+    local loaded = Extensions.loaded_entry(id)
+    if loaded and type(loaded.module.removed) == "function" then
+        local ok, err = pcall(loaded.module.removed, loaded.api)
+        if not ok then log_warn("removed hook failed", id, tostring(err)) end
+    end
     remove_tree(entry.dir)
     local ext = type(settings) == "table" and settings.extension_settings or nil
     if type(ext) == "table" then ext[id] = nil end

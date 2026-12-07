@@ -5905,7 +5905,8 @@ local function fake_memory_api(opts)
     opts = opts or {}
     local store = {}
     for key, value in pairs(opts.settings or {}) do store[key] = value end
-    local effects = { sets = {}, toasts = {}, requests = {}, metadata = {}, blocks = {} }
+    local effects = { sets = {}, toasts = {}, requests = {}, metadata = {},
+        blocks = {}, macros = {} }
     local api = {
         id = "memory",
         api_version = 1,
@@ -5938,6 +5939,10 @@ local function fake_memory_api(opts)
         prompt = {
             add_block = function(block)
                 effects.blocks[#effects.blocks + 1] = block
+                return true
+            end,
+            add_macro = function(name, value)
+                effects.macros[name] = value
                 return true
             end,
         },
@@ -6085,7 +6090,7 @@ do
     ok(#effects.blocks == 1 and effects.blocks[1].position == "prompt"
         and effects.blocks[1].text:find("the dragon sleeps", 1, true) ~= nil,
         "memory extension: the summary becomes a prompt block")
-    ok(ctx.memory_text == "the dragon sleeps",
+    ok(effects.macros.summary == "the dragon sleeps",
         "memory extension: the raw summary feeds the {{summary}} macro")
 
     local api_off, effects_off = fake_memory_api{
@@ -6097,8 +6102,31 @@ do
     local MemOff = load_extension("extensions/memory/init.lua", api_off)
     local ctx_off = {}
     MemOff.prompt_context(ctx_off)
-    ok(#effects_off.blocks == 0 and ctx_off.memory_text == nil,
+    ok(#effects_off.blocks == 0 and effects_off.macros.summary == nil,
         "memory extension: disabled injects nothing")
+end
+
+-- Generic extension macros: prompt_context registers {{name}} through the API
+-- (ST's macros.register) and kt_models expands it after the built-ins.
+do
+    local Models = require("kt_models")
+    local mctx = { macros = { summary = "the dragon sleeps", mood = "calm" } }
+    ok(Models.expand_macros("mood: {{mood}} / {{summary}}", mctx)
+        == "mood: calm / the dragon sleeps",
+        "macros: extension macros expand")
+    ok(Models.expand_macros("{{mood}}", { macros = { mood = 3 } }) == "3",
+        "macros: a numeric macro is stringified")
+    ok(Models.expand_macros("{{nobody_registered_me}}", mctx)
+        == "{{nobody_registered_me}}",
+        "macros: an unregistered macro stays literal")
+    ok(Models.expand_macros("{{summary}}", { summary = "legacy" }) == "legacy",
+        "macros: the legacy ctx.memory_text slot still feeds {{summary}}")
+    -- The API refuses names that cannot be a macro and nil values.
+    local Extensions = require("kt_extensions")
+    local api_m = Extensions.build_api({ state = { settings = {} } },
+        { id = "macroprobe", dir = "/tmp", loaded = true })
+    ok(api_m.prompt.add_macro("mood", "calm") == false,
+        "macros: add_macro outside prompt_context is a no-op")
 end
 
 -- Settings > Extensions: extension panels sit behind their own entry (ST's
@@ -6175,6 +6203,27 @@ do
         "settings: experimental mode exposes the install entries")
 end
 
+-- The open chat change reaches extensions (ST's CHAT_CHANGED): the app wakes
+-- every loaded extension with the new path instead of making them poll.
+do
+    local App = require("kt_app")
+    local probe = setmetatable({}, { __index = App })
+    probe.state = { settings = {}, scroll = {} }
+    probe._cancel_generation = function() end
+    probe._load_chat_state = function(self)
+        self.state.current_chat_path = "/tmp/kt_chat_changed.jsonl"
+        return {}
+    end
+    probe.navigate = function() end
+    local seen = nil
+    probe.notify_extensions = function(_, hook, payload)
+        seen = tostring(hook) .. ":" .. tostring(payload and payload.path)
+    end
+    local ok_open = pcall(App.open_chat, probe, "Bot", "/tmp/kt_chat_changed.jsonl")
+    ok(ok_open and seen == "chat_changed:/tmp/kt_chat_changed.jsonl",
+        "extensions: opening a chat emits chat_changed (" .. tostring(seen) .. ")")
+end
+
 -- The generic extension page paints (no extension registered in the harness
 -- falls back to the "no settings" notice instead of dying) and owns the
 -- removal row for installed extensions.
@@ -6225,7 +6274,8 @@ do
         f:close()
         local g = io.open(probe .. "/init.lua", "w")
         g:write('return { prompt_context = function(ctx) '
-            .. 'ctx.probe_seen = true error("boom") end }')
+            .. 'ctx.probe_seen = true error("boom") end, '
+            .. 'removed = function() KT_REMOVED_PROBE = true end }')
         g:close()
         local h = io.open(future .. "/manifest.json", "w")
         h:write('{"name":"Future","api_version":99}')
@@ -6263,6 +6313,15 @@ do
         local ok_again = pcall(Extensions.emit, "prompt_context", {})
         ok(ok_again and Extensions.loaded_entry("probe") ~= nil,
             "extensions: a throwing hook is isolated, not fatal")
+
+        -- ST's delete hook: removal calls `removed` while the module is still
+        -- loaded, then drops the folder and the settings namespace.
+        KT_REMOVED_PROBE = nil
+        local removed_ok = Extensions.remove("probe", settings)
+        ok(removed_ok == true and KT_REMOVED_PROBE == true,
+            "extensions: removal calls the extension's removed hook")
+        ok(lfs.attributes(probe) == nil,
+            "extensions: removal deletes the extension folder")
         Extensions.unload_all()
 
         -- Experimental gate: installs refuse without Debug Mode + the switch.

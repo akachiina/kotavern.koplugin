@@ -115,6 +115,13 @@ function Models.expand_macros(text, mctx)
 
     -- Static substitutions
     local now = os.time()
+    local macros = type(mctx.macros) == "table" and mctx.macros or nil
+    -- {{summary}} (and its {{memory}} alias): the raw summary, from the
+    -- extension macro first (api.prompt.add_macro), then the legacy slot.
+    local summary = mctx.summary
+    if (summary == nil or summary == "") and macros and macros.summary ~= nil then
+        summary = tostring(macros.summary)
+    end
     text = text:gsub("{{%s*char%s*}}", char)
         :gsub("{{%s*user%s*}}", user)
         :gsub("{{%s*persona%s*}}", mctx.persona or "")
@@ -127,10 +134,17 @@ function Models.expand_macros(text, mctx)
         :gsub("{{%s*date%s*}}", os.date("%Y-%m-%d", now))
         :gsub("{{%s*weekday%s*}}", os.date("%A", now))
         :gsub("{{%s*model%s*}}", mctx.model or "")
-        -- {{summary}} (and its {{memory}} alias): the chat's rolling summary
-        -- (kt_memory), raw - the injection template is not applied here.
-        :gsub("{{%s*summary%s*}}", function() return mctx.summary or "" end)
-        :gsub("{{%s*memory%s*}}", function() return mctx.summary or "" end)
+        :gsub("{{%s*summary%s*}}", function() return summary or "" end)
+        :gsub("{{%s*memory%s*}}", function() return summary or "" end)
+    -- Extension macros (kt_extensions): {{name}} for anything a prompt_context
+    -- hook registered. A name nobody registered stays literal.
+    if macros then
+        text = text:gsub("{{%s*([%w_]+)%s*}}", function(name)
+            local value = macros[name]
+            if value == nil then return nil end
+            return tostring(value)
+        end)
+    end
     return text
 end
 
@@ -308,8 +322,12 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
         persona = persona_desc or "",
         model = (ctx.preset and ctx.preset.model_id) or "",
         pick_seed = tostring(ctx.pick_seed or ""),
-        -- {{summary}}: the memory summary, raw (no injection template).
+        -- {{summary}}: legacy slot for the memory summary. Extensions use
+        -- api.prompt.add_macro("summary", ...), which lands in mctx.macros.
         summary = ctx.memory_text or "",
+        -- Extension macros (kt_extensions): name -> value, expanded after the
+        -- built-ins so a registered name always wins over a literal.
+        macros = type(ctx.macros) == "table" and ctx.macros or nil,
     }
 
     -- Accept ST numeric roles (0/1/2) or plain strings
