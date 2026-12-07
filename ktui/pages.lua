@@ -246,7 +246,15 @@ function Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
                 value_fn = row.value,
                 swatch_fn = row.swatch,
                 toggle = row.toggle,
+                -- A toggle row can ALSO open a page: `on_toggle` owns the
+                -- switch strip, `callback` the rest of the row (the
+                -- Extensions list flips an extension and drills into it).
+                on_toggle = row.on_toggle,
                 callback = row.callback,
+                -- Chevron default: a value-less row advertises the drill-down.
+                -- A toggle row has to ask for it (`chevron = true`).
+                chevron = row.chevron ~= nil and row.chevron
+                    or (not row.toggle and row.value == nil),
                 enabled = row.enabled,
             })
         end
@@ -318,10 +326,10 @@ function Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
             -- through ColorRGB32 __eq and crash (the AGENTS.md gotcha).
             value = swatch and nil or value,
             swatch = swatch,
-            chevron = not item.toggle and value == nil,
+            chevron = item.chevron,
             toggle = item.toggle,
             toggle_value = item.toggle and toggled,
-            on_toggle = item.callback,
+            on_toggle = item.on_toggle or item.callback,
             on_tap = item.callback,
             enabled = item.enabled,
         })
@@ -1107,6 +1115,34 @@ function Pages.extension_page(view, bb, x, y, w, h, scroll, ext_id)
             },
         }
     end
+    -- Host-owned action for installed extensions: removal lives HERE, not as
+    -- a second card in the Extensions list (one card per extension there).
+    local entry
+    for _i, item in ipairs(app.state.extensions or {}) do
+        if item.id == ext_id then entry = item break end
+    end
+    if entry and not entry.bundled then
+        rows[#rows + 1] = { section = true, text = _("Extension") }
+        rows[#rows + 1] = {
+            text = _("Remove"),
+            icon = "trash",
+            subtext = _("Deletes the extension folder"),
+            callback = function()
+                local Sheets = require("ktui/sheets")
+                Sheets.confirm(app, {
+                    title = _("Remove extension"),
+                    text = _("The extension and its settings are removed."),
+                    ok_label = _("Remove"),
+                    on_ok = function()
+                        -- Leave the page first: it belongs to the folder that
+                        -- is about to disappear.
+                        app:navigate("settings_extensions")
+                        app:remove_extension(ext_id)
+                    end,
+                })
+            end,
+        }
+    end
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 end
 
@@ -1145,43 +1181,30 @@ function Pages.settings_extensions(view, bb, x, y, w, h, scroll)
             subtext = (subtext ~= "" and (subtext .. " · ") or "") .. "v" .. ext.version
         end
         if subtext == "" then subtext = nil end
+        -- ONE row per extension: the switch flips it, the rest of the row
+        -- opens its page. (The old second "Settings" card per extension
+        -- doubled the list without adding information; Remove moved into
+        -- Pages.extension_page for the same reason.)
         rows[#rows + 1] = {
             text = title,
             subtext = subtext,
+            icon = "sliders",
+            chevron = true,
             toggle = true,
             value = function() return ext.enabled end,
             enabled = ext.error == nil,
-            callback = function()
+            on_toggle = function()
                 app:set_extension_enabled(ext.id, not ext.enabled)
             end,
-        }
-        rows[#rows + 1] = {
-            text = _("Settings"),
-            icon = "sliders",
-            subtext = ext.id,
-            enabled = ext.enabled and ext.error == nil,
             callback = function()
+                -- A disabled extension is not loaded, so its page would only
+                -- say "no settings": the row waits until it is switched on.
+                if not ext.enabled or ext.error then return end
                 app.state.extension_id = ext.id
                 app.state.extension_name = title
                 app:navigate("extension_page")
             end,
         }
-        if not ext.bundled then
-            rows[#rows + 1] = {
-                text = _("Remove"),
-                icon = "trash",
-                subtext = _("Deletes the extension folder"),
-                callback = function()
-                    local Sheets = require("ktui/sheets")
-                    Sheets.confirm(app, {
-                        title = _("Remove extension"),
-                        text = _("The extension and its settings are removed."),
-                        ok_label = _("Remove"),
-                        on_ok = function() app:remove_extension(ext.id) end,
-                    })
-                end,
-            }
-        end
     end
 
     rows[#rows + 1] = { section = true, text = _("Experimental") }

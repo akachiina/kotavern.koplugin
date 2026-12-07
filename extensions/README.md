@@ -112,6 +112,42 @@ background path a reply uses; `cb(content, err)` runs on the UI thread and
 `request` returns `false, reason` when it cannot start (no connection, no API
 key).
 
+## SillyTavern parity
+
+What a SillyTavern UI extension can do, mapped onto this host (LuaJIT, e-ink
+canvas, no DOM):
+
+| SillyTavern | Here |
+| --- | --- |
+| `manifest.json` (`display_name`, `js`, `version`, `author`, `loading_order`) | `manifest.json` (`name`, `entry`, `version`, `author`, `loading_order`) plus `api_version` |
+| `extensionSettings[MODULE_NAME]` + `saveSettingsDebounced()` | `api.settings` = `extension_settings.<id>`, written on every `set` |
+| `chatMetadata` + `saveMetadata()` | `api.chat.metadata` / `set_metadata` (by path) |
+| `chat` array (mutable), `addOneMessage`, `deleteMessage` | `api.chat.messages()` to read, `api.chat.update_messages(fn, path)` to mutate and persist |
+| `characters`, `characterId` | `api.chat.character()` (the open chat's card) |
+| `setExtensionPrompt(pos, depth, role, scan)` | `api.prompt.add_block{ text, position = "prompt"\|"depth", depth, role }` |
+| `generateRaw()` / `generateQuietPrompt()` | `api.request(messages, { max_tokens }, cb)` on the chat's own connection and preset |
+| `event_types.MESSAGE_RECEIVED` | `after_reply({ path })` |
+| `generate_interceptor` (prompt interceptors) | `prompt_context(ctx)`, ordered by `loading_order` |
+| `hooks.activate` / `hooks.enable` | `init(api)` |
+| `hooks.disable` | `disabled(api)` |
+| extension HTML settings panel | `page_rows(api, opts)`, painted as native rows |
+| slash commands / quick replies / `chat_actions` | `chat_actions()` rows in Chat Options |
+| `toastr`, `Popup`, settings inputs | `api.ui`: `input`, `number`, `sheet`, `confirm`, `toast`, `navigate` |
+
+Known gaps (see “Not ported” below): no `chat_changed` event (`api.chat.path()`
+is read per hook call instead), no generic macro registry (`prompt_context`
+can only set `ctx.memory_text`, the one macro slot the core reads), and no
+`install` / `update` / `clean` lifecycle hooks — an install is a fresh folder
+and removal deletes the folder plus the settings namespace.
+
+## Not ported
+
+`fetch`, DOM/CSS, tool calling, TTS/Extras, custom providers and server
+plugins have no equivalent: the extension runs inside the plugin's process
+and its only network path is `api.request`. The `api.request` completion is a
+background call on the chat's connection, not a request to SillyTavern's
+server.
+
 ## Reference implementation
 
 `extensions/memory/init.lua` is the first consumer and the working example of

@@ -6103,8 +6103,8 @@ end
 
 -- Settings > Extensions: extension panels sit behind their own entry (ST's
 -- split between the app's settings and the extensions), not among the app's
--- own rows. The list is real now: toggles, a Settings row and (Debug Mode
--- only) the install entries.
+-- own rows. One row per extension (switch + page) and, in Debug Mode, the
+-- third-party install entries.
 do
     local T = require("gettext")
     local app_e = fake_app({ page = "settings" })
@@ -6139,21 +6139,18 @@ do
         "settings: the install rows stay hidden without Debug Mode")
 
     local mem_row = row_named(captured_e, T("Memory"))
-    if mem_row then mem_row.callback(0, 0) end
+    -- ONE row per extension: the switch strip toggles it, the row body opens
+    -- its own page (the old second "Settings" card per extension is gone).
+    ok(not listed(names_e, T("Settings")),
+        "settings: extensions do not add a second Settings card")
+    if mem_row and mem_row.on_toggle then mem_row.on_toggle(0, 0) end
     ok(calls_e[#calls_e] == "toggle:memory=false",
-        "settings: the extension toggle reloads the host ("
+        "settings: the extension row's switch reloads the host ("
         .. tostring(calls_e[#calls_e]) .. ")")
-    local settings_row = nil
-    for ri = 1, #(captured_e or {}) do
-        if captured_e[ri].text == T("Settings") and captured_e[ri].subtext == "memory" then
-            settings_row = captured_e[ri]
-        end
-    end
-    ok(settings_row ~= nil, "settings: each extension has a settings entry")
-    if settings_row then settings_row.callback(0, 0) end
+    if mem_row then mem_row.callback(0, 0) end
     ok(calls_e[#calls_e] == "extension_page"
         and app_e.state.extension_id == "memory",
-        "settings: the settings entry opens the extension page ("
+        "settings: tapping the extension row opens its page ("
         .. tostring(calls_e[#calls_e]) .. ")")
 
     -- Debug Mode + the experimental switch expose the third-party installs.
@@ -6179,14 +6176,34 @@ do
 end
 
 -- The generic extension page paints (no extension registered in the harness
--- falls back to the "no settings" notice instead of dying).
+-- falls back to the "no settings" notice instead of dying) and owns the
+-- removal row for installed extensions.
 do
+    local T = require("gettext")
     local app_p = fake_app({ page = "extension_page" })
     local view_p = { app = app_p, hitboxes = {}, refresh = function() end }
     local okp = pcall(function()
         Pages.extension_page(view_p, new_bb(), 0, 0, VW, VH, 0, "memory")
     end)
     ok(okp, "extension page: paints without a registered extension")
+
+    app_p.state.extensions = {
+        { id = "demo", name = "Demo", bundled = false, enabled = true },
+    }
+    local captured_p = nil
+    local real_section_p = Pages.settings_section
+    Pages.settings_section = function(...)
+        captured_p = select(8, ...)
+        return 0
+    end
+    pcall(function()
+        Pages.extension_page(view_p, new_bb(), 0, 0, VW, VH, 0, "demo")
+    end)
+    Pages.settings_section = real_section_p
+    local remove_p = row_named(captured_p, T("Remove"))
+    ok(remove_p ~= nil
+        and remove_p.subtext == T("Deletes the extension folder"),
+        "extension page: installed extensions are removed from their own page")
 end
 
 -- The host itself: discovery, manifest validation, the enable map, hook
