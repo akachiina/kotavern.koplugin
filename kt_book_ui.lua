@@ -87,6 +87,24 @@ local function readable_text(text)
     return s
 end
 
+-- A live reply can run to hundreds of KB. Re-laying the whole thing out every
+-- second is what turns a weak device into an out-of-memory crash, so the
+-- expanded view keeps the tail: the part still growing, and the part being
+-- written when Expand is tapped during streaming.
+local PREVIEW_MAX_CHARS = 20000
+
+local function preview_tail(s)
+    if #s <= PREVIEW_MAX_CHARS then return s end
+    local cut = #s - PREVIEW_MAX_CHARS
+    -- Do not start in the middle of a UTF-8 sequence.
+    while cut < #s do
+        local b = s:byte(cut + 1)
+        if not b or b < 0x80 or b >= 0xC0 then break end
+        cut = cut + 1
+    end
+    return s:sub(cut + 1)
+end
+
 -- The look of the streaming panel is a book-theme section, read from the
 -- settings every time (the HUD is never painted from the theme editor).
 local function hud_settings()
@@ -295,6 +313,7 @@ local preview = {
     status = nil,
     last = nil,
     pending = false,
+    shown = nil,
 }
 
 local function preview_body(theme)
@@ -302,7 +321,7 @@ local function preview_body(theme)
     if body == "" and (theme == nil or theme.hud_reasoning ~= false) then
         body = readable_text(preview.reasoning)
     end
-    return body
+    return preview_tail(body)
 end
 
 local function preview_apply()
@@ -310,6 +329,11 @@ local function preview_apply()
     local textw = preview.scroll and preview.scroll.text_widget
     if not textw then return end
     local body = preview_body(hud_theme())
+    if body == preview.shown then
+        preview.last = os.time()
+        preview.pending = false
+        return
+    end
     local ok_ratio, _low, high = pcall(function()
         return textw:getVisibleHeightRatios()
     end)
@@ -324,6 +348,8 @@ local function preview_apply()
     end)
     if not ok then
         logger.warn("kotavern/book: preview update failed:", tostring(err))
+    else
+        preview.shown = body
     end
     preview.last = os.time()
     preview.pending = false
@@ -371,94 +397,115 @@ function BookUI.preview_close()
     preview.reasoning = ""
     preview.status = nil
     preview.pending = false
+    preview.shown = nil
     pcall(function() UIManager:close(widget, "ui") end)
 end
 
 function BookUI.preview_open()
     if preview.widget then return end
-    local Blitbuffer = require("ffi/blitbuffer")
-    local FrameContainer = require("ui/widget/container/framecontainer")
-    local InputContainer = require("ui/widget/container/inputcontainer")
-    local CenterContainer = require("ui/widget/container/centercontainer")
-    local VerticalGroup = require("ui/widget/verticalgroup")
-    local TitleBar = require("ui/widget/titlebar")
-    local ScrollTextWidget = require("ui/widget/scrolltextwidget")
-    local GestureRange = require("ui/gesturerange")
-    local Font = require("ui/font")
-    local Size = require("ui/size")
-    local Geom = require("ui/geometry")
-
     preview.text = hud.text or ""
     preview.reasoning = hud.reasoning or ""
     preview.status = hud.status
+    -- The panel must FIT the screen: KOReader sizes are exact, so a frame that
+    -- grows past the viewport (titlebar + text + padding + borders counted
+    -- twice) is clipped by the graphics backend, and on a device with a tight
+    -- blitbuffer path (Kindle) that overflow crashed the reader on Expand.
+    -- Everything below is derived from the room the frame leaves.
+    local ok, err = pcall(function()
+        local Blitbuffer = require("ffi/blitbuffer")
+        local FrameContainer = require("ui/widget/container/framecontainer")
+        local InputContainer = require("ui/widget/container/inputcontainer")
+        local CenterContainer = require("ui/widget/container/centercontainer")
+        local VerticalGroup = require("ui/widget/verticalgroup")
+        local TitleBar = require("ui/widget/titlebar")
+        local ScrollTextWidget = require("ui/widget/scrolltextwidget")
+        local GestureRange = require("ui/gesturerange")
+        local Font = require("ui/font")
+        local Size = require("ui/size")
+        local Geom = require("ui/geometry")
 
-    local margin = Screen:scaleBySize(8)
-    local padding = Size.padding.large
-    local width = Screen:getWidth() - 2 * margin - 2 * padding
-    local height = Screen:getHeight() - 2 * margin - 2 * padding
-    local face = Font:getFace("x_smallinfofont")
+        local margin = Screen:scaleBySize(8)
+        local padding = Size.padding.large
+        local border = Size.border.window
+        -- Room left for the frame's CONTENT (titlebar + text).
+        local width = math.max(1, Screen:getWidth() - 2 * margin - 2 * padding - 2 * border)
+        local height = math.max(1, Screen:getHeight() - 2 * margin - 2 * padding - 2 * border)
+        local face = Font:getFace("x_smallinfofont")
 
-    local overlay = InputContainer:new{
-        covers_fullscreen = true,
-        dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
-    }
-    local titlebar = TitleBar:new{
-        width = width,
-        title = hud_label("hud_preview_title", _("Live preview")),
-        with_bottom_line = true,
-        close_callback = function() BookUI.preview_close() end,
-        show_parent = overlay,
-    }
-    local text_height = math.max(1, height - titlebar:getHeight())
-    local scroll = ScrollTextWidget:new{
-        text = preview_body(hud_theme()),
-        face = face,
-        width = width,
-        height = text_height,
-        alignment = "left",
-        scroll_by_pan = true,
-    }
-    local frame = FrameContainer:new{
-        background = Blitbuffer.COLOR_WHITE,
-        color = Blitbuffer.COLOR_BLACK,
-        bordersize = Size.border.window,
-        padding = padding,
-        margin = 0,
-        VerticalGroup:new{ titlebar, scroll },
-    }
-    overlay[1] = CenterContainer:new{
-        dimen = overlay.dimen,
-        frame,
-    }
-    -- Everything outside the text (the title bar, the margins) must not leak
-    -- to the reader behind: the viewer owns the screen while it is open.
-    overlay.ges_events = {
-        Tap = { GestureRange:new{ ges = "tap", range = overlay.dimen } },
-        Swipe = { GestureRange:new{ ges = "swipe", range = overlay.dimen } },
-        Pan = { GestureRange:new{ ges = "pan", range = overlay.dimen } },
-        PanRelease = { GestureRange:new{ ges = "pan_release", range = overlay.dimen } },
-    }
-    function overlay:onTap() return true end
-    function overlay:onSwipe() return true end
-    function overlay:onPan() return true end
-    function overlay:onPanRelease() return true end
-    if Device:hasKeys() then
-        overlay.key_events = {
-            Close = { { Device.input.group.Back } },
+        local overlay = InputContainer:new{
+            covers_fullscreen = true,
+            dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() },
         }
-        function overlay:onClose()
-            BookUI.preview_close()
-            return true
+        local titlebar = TitleBar:new{
+            width = width,
+            title = hud_label("hud_preview_title", _("Live preview")),
+            with_bottom_line = true,
+            close_callback = function() BookUI.preview_close() end,
+            show_parent = overlay,
+        }
+        local text_height = math.max(1, height - titlebar:getHeight())
+        local scroll = ScrollTextWidget:new{
+            text = preview_body(hud_theme()),
+            face = face,
+            width = width,
+            height = text_height,
+            alignment = "left",
+            scroll_by_pan = true,
+        }
+        -- ScrollTextWidget refreshes through `dialog` when the text moves; with
+        -- none it raised inside updateScrollBar and the expanded view never
+        -- repainted (the text stayed as it was when the panel opened).
+        scroll.dialog = scroll
+        local frame = FrameContainer:new{
+            background = Blitbuffer.COLOR_WHITE,
+            color = Blitbuffer.COLOR_BLACK,
+            bordersize = border,
+            padding = padding,
+            margin = 0,
+            VerticalGroup:new{ titlebar, scroll },
+        }
+        overlay[1] = CenterContainer:new{
+            dimen = overlay.dimen,
+            frame,
+        }
+        -- Taps on the text never reach here (the text widget takes them), so
+        -- the margins close the panel like a modal dialog; swipes outside are
+        -- swallowed so they cannot turn the page underneath.
+        overlay.ges_events = {
+            Tap = { GestureRange:new{ ges = "tap", range = overlay.dimen } },
+            Swipe = { GestureRange:new{ ges = "swipe", range = overlay.dimen } },
+        }
+        function overlay:onTap() return true end
+        function overlay:onSwipe() return true end
+        if Device:hasKeys() then
+            overlay.key_events = {
+                Close = { { Device.input.group.Back } },
+            }
+            function overlay:onClose()
+                BookUI.preview_close()
+                return true
+            end
         end
-    end
 
-    preview.widget = overlay
-    preview.titlebar = titlebar
-    preview.scroll = scroll
-    preview.last = os.time()
-    preview.pending = false
-    UIManager:show(overlay, "ui")
-    UIManager:setDirty(overlay, "ui")
+        preview.widget = overlay
+        preview.titlebar = titlebar
+        preview.scroll = scroll
+        -- Paint the first tick immediately: otherwise the first second of the
+        -- reply was missing from the view until the next refresh.
+        preview.last = 0
+        preview.pending = false
+        UIManager:show(overlay, "ui")
+        UIManager:setDirty(overlay, "ui")
+    end)
+    if not ok then
+        -- Whatever the device could not build, the reply is still readable:
+        -- fall back to KOReader's plain dialog instead of letting the error
+        -- reach the reader.
+        logger.warn("kotavern/book: expanded preview failed:", tostring(err))
+        BookUI.preview_close()
+        local body = preview_body(hud_theme())
+        Modals.info(body ~= "" and body or _("(empty)"))
+    end
 end
 
 -- === HUD lifecycle ===
@@ -473,6 +520,10 @@ end
 function BookUI.hud_refresh_meta()
     if not hud.frame then return end
     if preview.pending then preview_apply() end
+    -- While the expanded view is open it covers the panel: repainting a widget
+    -- nobody can see is pure work on a slow device (and the HUD is the one
+    -- thing still being rebuilt under a fullscreen overlay).
+    if preview.widget then return end
     local theme = hud_theme()
     local ok = pcall(function()
         hud.status_widget:setText(hud_line(theme, hud.status, hud.chars))

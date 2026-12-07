@@ -361,6 +361,31 @@ ok(invalid_html:find(overlong_emoji, 1, true) ~= nil
 Book.remove(chat_path)
 ok(not Book.exists(chat_path), "T7: Book.remove drops the generated file")
 
+-- === T26b: the expanded streaming preview ===================================
+-- Expand sits on top of the reader, so a widget that cannot be built (or a
+-- panel larger than the screen) took the reader down with it on a Kindle. The
+-- viewer must open, repaint from a live tick and close, leaving no window.
+do
+    local BookUI = require("kt_book_ui")
+    local before = #UIManager._window_stack
+    local opened, open_err = pcall(function() BookUI.preview_open() end)
+    ok(opened and BookUI.preview_is_open(),
+        "T26b1: Expand builds the preview viewer (" .. tostring(open_err) .. ")")
+    if BookUI.preview_is_open() then
+        local updated, upd_err = pcall(function()
+            BookUI.preview_update("**Hello** world", "thinking out loud", "generating")
+        end)
+        ok(updated, "T26b2: a live tick repaints the viewer ("
+            .. tostring(upd_err) .. ")")
+        ok(BookUI.preview_is_open(),
+            "T26b3: the viewer survives the repaint")
+        pcall(function() BookUI.preview_close() end)
+        ok(not BookUI.preview_is_open() and #UIManager._window_stack == before,
+            "T26b4: closing leaves the window stack as it was ("
+            .. tostring(#UIManager._window_stack) .. "/" .. tostring(before) .. ")")
+    end
+end
+
 -- === T27: the book theme drives the generated HTML ==========================
 do
     local BookTheme = require("kt_book_theme")
