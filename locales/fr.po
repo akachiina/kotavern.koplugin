@@ -2472,3 +2472,6 @@ msgstr "Le prompt du résumé revient au texte par défaut."
 
 msgid "Compact actions link"
 msgstr "Lien d'actions compact"
+
+msgid "Extensions"
+msgstr "Extensions"

@@ -654,6 +654,8 @@ function AppView:draw_content(bb, x, y, w, h)
         max_scroll = Pages.chat_memory(self, bb, x, y, w, h, scroll)
     elseif page == "settings_memory" then
         max_scroll = Pages.settings_memory(self, bb, x, y, w, h, scroll)
+    elseif page == "settings_extensions" then
+        max_scroll = Pages.settings_extensions(self, bb, x, y, w, h, scroll)
     elseif page == "appearance_chat_edit" then
         max_scroll = Pages.appearance_chat_edit(self, bb, x, y, w, h, scroll)
     elseif page == "appearance_book_edit" then

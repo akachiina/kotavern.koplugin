@@ -89,6 +89,7 @@ local function page_title(view)
             settings_dashboard = _("Dashboard"),
             settings_behavior = _("Behavior"),
             settings_memory = _("Memory"),
+            settings_extensions = _("Extensions"),
             settings_network = _("Network"),
             settings_language = _("Language"),
             settings_data = _("Data"),

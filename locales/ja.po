@@ -2472,3 +2472,6 @@ msgstr "要約プロンプトが既定の文章に戻ります。"
 
 msgid "Compact actions link"
 msgstr "アクションリンクをコンパクト表示"
+
+msgid "Extensions"
+msgstr "拡張機能"

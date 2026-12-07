@@ -2472,3 +2472,6 @@ msgstr "摘要提示词将恢复为默认文本。"
 
 msgid "Compact actions link"
 msgstr "紧凑操作链接"
+
+msgid "Extensions"
+msgstr "扩展"

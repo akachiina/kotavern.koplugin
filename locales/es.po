@@ -2556,3 +2556,6 @@ msgstr "El prompt del resumen vuelve al texto predeterminado."
 
 msgid "Compact actions link"
 msgstr "Enlace de acciones compacto"
+
+msgid "Extensions"
+msgstr "Extensiones"

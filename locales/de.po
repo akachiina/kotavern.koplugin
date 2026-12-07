@@ -2472,3 +2472,6 @@ msgstr "Der Zusammenfassungs-Prompt kehrt zum Standardtext zurück."
 
 msgid "Compact actions link"
 msgstr "Kompakter Aktionslink"
+
+msgid "Extensions"
+msgstr "Erweiterungen"

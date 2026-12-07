@@ -2472,3 +2472,6 @@ msgstr "Il prompt del riassunto torna al testo predefinito."
 
 msgid "Compact actions link"
 msgstr "Link azioni compatto"
+
+msgid "Extensions"
+msgstr "Estensioni"

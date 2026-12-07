@@ -5908,6 +5908,57 @@ do
     ok(not leaked, "memory: 'none' injects nothing")
 end
 
+-- Settings > Extensions: extension panels sit behind their own entry (ST's
+-- split between the app's settings and the extensions), not among the app's
+-- own rows.
+do
+    local T_e = require("gettext")
+    local app_e = fake_app({ page = "settings" })
+    local view_e = { app = app_e, hitboxes = {}, refresh = function() end }
+    local calls_e = {}
+    app_e.navigate = function(_, page) calls_e[#calls_e + 1] = page end
+    local real_section_e = Pages.settings_section
+    local captured_e = nil
+    Pages.settings_section = function(...)
+        captured_e = select(8, ...)
+        return 0
+    end
+    pcall(function() Pages.settings(view_e, new_bb(), 0, 0, VW, VH, 0) end)
+    Pages.settings_section = real_section_e
+    local names_e = {}
+    for ri = 1, #(captured_e or {}) do
+        if not captured_e[ri].section then
+            names_e[#names_e + 1] = tostring(captured_e[ri].text)
+        end
+    end
+    local function named(list, wanted)
+        for ii = 1, #list do
+            if list[ii] == wanted then return true end
+        end
+        return false
+    end
+    ok(captured_e ~= nil and named(names_e, T_e("Extensions")),
+        "settings: the Extensions entry exists")
+    ok(not named(names_e, T_e("Memory")),
+        "settings: Memory is no longer a top-level settings row")
+    local rows_e = nil
+    Pages.settings_section = function(...)
+        rows_e = select(8, ...)
+        return 0
+    end
+    pcall(function() Pages.settings_extensions(view_e, new_bb(), 0, 0, VW, VH, 0) end)
+    Pages.settings_section = real_section_e
+    local mem_row = nil
+    for ri = 1, #(rows_e or {}) do
+        if rows_e[ri].text == T_e("Memory") then mem_row = rows_e[ri] end
+    end
+    ok(mem_row ~= nil, "settings: the Extensions page lists Memory")
+    if mem_row then mem_row.callback(0, 0) end
+    ok(calls_e[#calls_e] == "settings_memory",
+        "settings: Memory opens its panel from Extensions ("
+        .. tostring(calls_e[#calls_e]) .. ")")
+end
+
 -- The Memory page: summary row, manual summarize, the enable toggle and the
 -- pickers all route to the app methods.
 do

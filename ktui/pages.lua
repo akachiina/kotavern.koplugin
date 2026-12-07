@@ -352,10 +352,9 @@ function Pages.settings(view, bb, x, y, w, h, scroll)
         },
         { text = _("Appearance"), icon = "magic", callback = function() app:navigate("settings_appearance") end },
         { text = _("Behavior"), icon = "wrench", callback = function() app:navigate("settings_behavior") end },
-        -- The memory knobs are global (SillyTavern keeps them in the extension
-        -- settings, not in the chat), so they also live here; the Chat Options
-        -- page shows the same panel with the open chat's summary on top.
-        { text = _("Memory"), icon = "bookmark", callback = function() app:navigate("settings_memory") end },
+        -- SillyTavern's split: Settings holds the app's own options, extension
+        -- panels live behind their own entry (Memory is the only one today).
+        { text = _("Extensions"), icon = "bookmark", callback = function() app:navigate("settings_extensions") end },
         { text = _("Network"), icon = "bolt", callback = function() app:navigate("settings_network") end },
         { text = _("Language"), icon = "comments", callback = function() app:navigate("settings_language") end },
         { text = _("Presets"), icon = "sliders", callback = function() app:navigate("presets") end },
@@ -1289,6 +1288,22 @@ function Pages.chat_memory(view, bb, x, y, w, h, scroll)
                 end,
             })
         end,
+    }
+    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+end
+
+-- Settings > Extensions: one row per extension panel, the same split
+-- SillyTavern makes (Settings for the app, the Extensions panel for
+-- extensions). Memory is the only one today; its knobs live in
+-- extension_settings.memory and the chat's own summary comes from its header.
+function Pages.settings_extensions(view, bb, x, y, w, h, scroll)
+    local app = view.app
+    local rows = {
+        {
+            text = _("Memory"),
+            icon = "bookmark",
+            callback = function() app:navigate("settings_memory") end,
+        },
     }
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 end

@@ -2472,3 +2472,6 @@ msgstr "요약 프롬프트가 기본 텍스트로 돌아갑니다."
 
 msgid "Compact actions link"
 msgstr "작업 링크를 간단히 표시"
+
+msgid "Extensions"
+msgstr "확장 기능"
