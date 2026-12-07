@@ -980,6 +980,44 @@ do
     local _, empty_err = Client.handle_http_response(empty_body, 200, nil)
     ok(empty_err == "Unexpected API response format",
         "content: an empty parts list is still an error")
+    -- A 2xx without text must say WHY (and keep the body for the debug log):
+    -- a reasoning model cut by the token cap sends an empty content with
+    -- finish_reason = length.
+    local cut_body = '{"choices":[{"message":{"content":[]},'
+        .. '"finish_reason":"length"}]}'
+    local _, cut_err = Client.handle_http_response(cut_body, 200, nil)
+    ok(cut_err == "Unexpected API response format (finish_reason: length)",
+        "content: the empty answer names the finish_reason ("
+        .. tostring(cut_err) .. ")")
+    ok(Client.last_http and Client.last_http.status == 200
+        and Client.last_http.body == cut_body,
+        "content: the raw 2xx body is kept for the debug bundle")
+    local reasoning_body = '{"choices":[{"message":{"content":null,'
+        .. '"reasoning_content":"thinking"}}]}'
+    local _, reasoning_err = Client.handle_http_response(reasoning_body, 200, nil)
+    ok(reasoning_err == "Unexpected API response format (the model sent reasoning only, no text)",
+        "content: reasoning-only answers are named ("
+        .. tostring(reasoning_err) .. ")")
+end
+
+-- The summary request: a reasoning model needs more than words*2 tokens or it
+-- spends the cap thinking and answers with no text at all.
+do
+    local App = require("kt_app")
+    local app_mt = fake_app({ settings = {
+        memory = { enabled = true, words = 200, interval = 10 } } })
+    app_mt.state.messages = {
+        { role = "user", content = "a" },
+        { role = "assistant", content = "b" },
+        { role = "user", content = "c" },
+    }
+    function app_mt:_chat_memory() return { text = "", at = 0 } end
+    function app_mt:active_preset() return {} end
+    setmetatable(app_mt, { __index = App })
+    local req_mt = app_mt:_memory_request()
+    ok(req_mt ~= nil and req_mt.max_tokens >= 1024,
+        "memory: the summary request leaves room for reasoning ("
+        .. tostring(req_mt and req_mt.max_tokens) .. ")")
 end
 
 -- === 4h. Error context + debug bundle (never leaks the key) ===================

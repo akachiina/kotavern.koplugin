@@ -583,8 +583,24 @@ handle_http_response = function(body, code, callback)
     end
 
     if not content or type(content) ~= "string" then
-        if callback then callback(nil, "Unexpected API response format") end
-        return nil, "Unexpected API response format"
+        -- No text on a 2xx: keep the raw body for the debug bundle (the toast
+        -- alone hid WHY - an empty parts list, a null content with only a
+        -- reasoning channel, a non-chat shape) and name the finish_reason
+        -- when the provider sent one: "length" means the model was cut
+        -- before it wrote anything, which is a budget problem, not a format
+        -- the parser is missing.
+        note_http(code, body)
+        local choice = data.choices and data.choices[1]
+        local err = "Unexpected API response format"
+        local finish = type(choice) == "table" and choice.finish_reason
+        if type(finish) == "string" and finish ~= "" then
+            err = err .. " (finish_reason: " .. finish .. ")"
+        elseif type(choice) == "table" and choice.message
+            and Client.parse_reasoning_delta(choice.message) then
+            err = err .. " (the model sent reasoning only, no text)"
+        end
+        if callback then callback(nil, err) end
+        return nil, err
     end
 
     -- Multi-choice (preset `n > 1`): collect every choice's text so callers

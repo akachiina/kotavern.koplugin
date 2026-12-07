@@ -3244,7 +3244,12 @@ function App:_memory_request()
     if not rec then return nil end
     local preset = self:active_preset() or {}
     local max_ctx = tonumber(preset.openai_max_context) or 0
-    local out_tokens = math.max(256, (cfg.words > 0 and cfg.words * 2) or 0)
+    -- words*2 alone (400 for the default 200 words) is not a budget a
+    -- reasoning model can finish in: NVIDIA's nemotron spent it thinking and
+    -- answered with no text at all, which the client reported as "Unexpected
+    -- API response format" only on this request - replies stream and get the
+    -- preset's fuller cap. Give the summary at least a normal reply's room.
+    local out_tokens = math.max(1024, (cfg.words > 0 and cfg.words * 2) or 0)
     -- ST's budget: the model's prompt window minus the summary response.
     -- Without a preset window fall back to a conservative 6000 tokens.
     local budget = 6000
