@@ -22,6 +22,7 @@ local M = {}
 
 M.api = nil
 M.busy = false
+M.task = nil
 M.DEFAULT_PROMPT = nil
 
 -- === Settings =============================================================
@@ -173,19 +174,27 @@ function M.summarize(silent)
         if not silent then api.ui.toast(_("Nothing new to summarize yet."), 2) end
         return false
     end
-    local cfg = M.cfg()
     local path = api.chat.path()
     M.busy = true
+    M.task = nil
     if not silent then api.ui.toast(_("Summarizing…"), 1) end
-    local started, err = api.request(req.messages, { max_tokens = req.max_tokens },
-        function(content, request_err)
-            M.busy = false
+    local function settled()
+        M.busy = false
+        M.task = nil
+    end
+    -- The request goes through the host's task queue: it survives the page
+    -- closing, it can be cancelled, and unloading the extension drops it.
+    local task, err = api.task.start{
+        name = "memory:summarize",
+        messages = req.messages,
+        opts = { max_tokens = req.max_tokens },
+        on_done = function(content)
+            settled()
             local text = type(content) == "string"
                 and (content:match("^%s*(.-)%s*$") or "") or ""
             if text == "" then
                 if not silent then
-                    api.ui.toast(_("API Error: ") .. tostring(request_err
-                        or _("Unknown error")), 5)
+                    api.ui.toast(_("API Error: ") .. tostring(_("Unknown error")), 5)
                 end
                 return
             end
@@ -193,15 +202,34 @@ function M.summarize(silent)
             if not rec or rec.paused then return end
             M._save(path, Memory.record_new(rec, text, req.last_index))
             if api.chat.path() == path then api.chat.refresh() end
-        end)
-    if started == false then
-        M.busy = false
+        end,
+        on_error = function(request_err)
+            settled()
+            if not silent then
+                api.ui.toast(_("API Error: ") .. tostring(request_err
+                    or _("Unknown error")), 5)
+            end
+        end,
+        on_cancel = settled,
+    }
+    if not task then
+        settled()
         if not silent then
             api.ui.toast(tostring(err or _("No API connection configured.")), 4)
         end
         return false
     end
+    M.task = task
     return true
+end
+
+-- Stop the running summarization. A late answer is dropped by the host.
+function M.cancel()
+    local api = M.api
+    if not api or not M.task or not api.task then return false end
+    local cancelled = api.task.cancel(M.task)
+    if cancelled and api.ui and api.ui.reload then api.ui.reload() end
+    return cancelled
 end
 
 -- Automatic update (ST trigger): after a reply lands.
@@ -231,6 +259,7 @@ end
 
 function M.disabled()
     M.busy = false
+    M.task = nil
 end
 
 function M.prompt_context(ctx)
@@ -350,6 +379,17 @@ function M.page(api, opts)
             enabled = not M.busy,
             on_tap = function() M.summarize(false) end,
         }
+        -- The task queue lets the user stop a slow summarization without
+        -- waiting for the connection to time out.
+        if M.busy and M.task then
+            summary[#summary + 1] = {
+                kind = "action",
+                text = _("Cancel"),
+                subtext = _("Summarizing…"),
+                icon = "times",
+                on_tap = function() M.cancel() end,
+            }
+        end
         summary[#summary + 1] = {
             kind = "action",
             text = _("Restore previous"),

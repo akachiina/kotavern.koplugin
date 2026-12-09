@@ -17,6 +17,7 @@
 
 local Constants = require("kt_constants")
 local Storage = require("kt_storage")
+local Tasks = require("kt_ext_tasks")
 
 local Extensions = {}
 
@@ -427,6 +428,25 @@ function Extensions.build_api(app, entry)
         return app:extension_request(messages, opts or {}, cb)
     end
 
+    -- Queued background work (kt_ext_tasks.lua): one request in flight per
+    -- extension, the rest wait in order. The handle has .status ("queued",
+    -- "running", "done", "failed", "cancelled") the page can read, and
+    -- api.task.cancel(task) drops a late answer.
+    api.task = {
+        start = function(spec)
+            return Tasks.start(entry.id, spec)
+        end,
+        cancel = function(task)
+            return Tasks.cancel(task)
+        end,
+        list = function()
+            return Tasks.list(entry.id)
+        end,
+        busy = function()
+            return Tasks.busy(entry.id)
+        end,
+    }
+
     api.ui = {
         input = function(title, value, hint, ok_label, on_done, multiline)
             require("ktui/modals").input(title, value, hint,
@@ -467,6 +487,9 @@ Extensions._loaded = Extensions._loaded or {}
 
 local function unload_all()
     for _i, ext in ipairs(Extensions._loaded) do
+        -- Background work dies with the code that started it: a late answer
+        -- must never reach a module the host is about to drop.
+        Tasks.cancel_all(ext.id)
         if ext.module and type(ext.module.disabled) == "function" then
             pcall(ext.module.disabled, ext.api)
         end
@@ -479,6 +502,10 @@ Extensions.unload_all = unload_all
 -- broken file disables itself, never the app.
 function Extensions.load_all(app)
     unload_all()
+    -- api.task runs through the same request path a reply uses.
+    Tasks.set_runner(function(messages, opts, cb)
+        return app:extension_request(messages, opts, cb)
+    end)
     local entries = Extensions.list(app.state.settings)
     local experimental = Extensions.experimental_allowed(app.state.settings)
     for _i, entry in ipairs(entries) do

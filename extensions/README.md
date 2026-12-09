@@ -162,6 +162,16 @@ local api = {
 
     request = function(messages, { max_tokens = 1024 }, cb) end,
 
+    -- Queued background work: one request in flight per extension, the rest
+    -- wait in order. Returns a handle with .status ("queued", "running",
+    -- "done", "failed", "cancelled") that the page can read.
+    task = {
+        start = function{ name, messages, opts, on_done, on_error, on_cancel } end,
+        cancel = function(task) end,
+        list = function() end,          -- running task, then the queue
+        busy = function() end,
+    },
+
     ui = {
         input = function(title, value, hint, ok_label, on_done, multiline) end,
         number = function{ title, value, min, max, step, callback } end,
@@ -178,6 +188,13 @@ local api = {
 background path a reply uses; `cb(content, err)` runs on the UI thread and
 `request` returns `false, reason` when it cannot start (no connection, no API
 key).
+
+`api.task.start` is the same request behind a queue. One task runs at a time
+per extension and the rest wait in order, so two answers can never mix. The
+handle keeps `.status` for the page to read, `api.task.cancel(task)` drops the
+answer of a task already in flight, and unloading the extension cancels its
+work (a late answer never reaches a module the host has dropped). Memory uses
+this for "Summarize now" and shows a Cancel row while it runs.
 
 ## SillyTavern parity
 

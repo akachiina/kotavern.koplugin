@@ -5969,6 +5969,36 @@ local function fake_memory_api(opts)
             if opts.reply then cb(opts.reply, nil) end
             return true
         end,
+        task = {
+            start = function(spec)
+                effects.requests[#effects.requests + 1] =
+                    { messages = spec.messages, opts = spec.opts, name = spec.name }
+                local task = { id = #effects.requests, status = "running",
+                    spec = spec }
+                effects.tasks = effects.tasks or {}
+                effects.tasks[#effects.tasks + 1] = task
+                -- pending = the answer never lands (a slow connection); the
+                -- page must show the work and offer Cancel.
+                if opts.pending then return task end
+                if opts.reply then
+                    if spec.on_done then spec.on_done(opts.reply) end
+                elseif spec.on_error then
+                    spec.on_error("no reply")
+                end
+                return task
+            end,
+            cancel = function(task)
+                if type(task) ~= "table" or task.status ~= "running" then
+                    return false
+                end
+                task.status = "cancelled"
+                effects.cancels = (effects.cancels or 0) + 1
+                if task.spec and task.spec.on_cancel then task.spec.on_cancel() end
+                return true
+            end,
+            list = function() return effects.tasks or {} end,
+            busy = function() return #(effects.tasks or {}) > 0 end,
+        },
         ui = {
             toast = function(text) effects.toasts[#effects.toasts + 1] = text end,
             number = function(spec) effects.number = spec end,
@@ -6233,6 +6263,77 @@ do
         "memory page: the compiled spec paints and wires its rows ("
         .. tostring(count_hits(view)) .. " hits)")
     dump(bb, "ext_memory_spec")
+end
+
+do
+    -- A slow summarization runs as a host task: the page shows the work and
+    -- offers Cancel, and the late answer never reaches a cancelled task.
+    local T = require("gettext")
+    local api, effects = fake_memory_api{
+        settings = { enabled = true },
+        chat_path = "/tmp/chat.jsonl",
+        messages = { { role = "user", content = "a" } },
+        metadata = { text = "old summary", at = 0 },
+        messages = {
+            { role = "user", content = "a" },
+            { role = "assistant", content = "b" },
+        },
+        pending = true,
+    }
+    local MemExt = load_extension("extensions/memory/init.lua", api)
+    local started_task = MemExt.summarize(true)
+    ok(started_task == true and MemExt.busy == true,
+        "memory: summarization goes through the task queue ("
+        .. tostring(started_task) .. ", " .. tostring(MemExt.busy) .. ", "
+        .. tostring(#effects.requests) .. ")")
+    local busy_rows = require("ktui/ext_spec").build(
+        MemExt.page(api, { has_chat = true }), api.ui)
+    local cancel_row = row_named(busy_rows, T("Cancel"))
+    ok(cancel_row ~= nil and cancel_row.subtext == T("Summarizing…"),
+        "memory page: a running summarization offers Cancel")
+    if cancel_row then cancel_row.callback(0, 0) end
+    ok(effects.cancels == 1 and MemExt.busy == false and MemExt.task == nil,
+        "memory: Cancel stops the task and clears the busy state")
+    local after_rows = require("ktui/ext_spec").build(
+        MemExt.page(api, { has_chat = true }), api.ui)
+    ok(row_named(after_rows, T("Cancel")) == nil,
+        "memory page: the Cancel row goes away when the task ends")
+end
+
+do
+    -- The task queue itself (kt_ext_tasks.lua): one request in flight per
+    -- extension, FIFO after it, cancel drops the answer, unload drops all.
+    local Tasks = require("kt_ext_tasks")
+    local prev_runner = Tasks._runner
+    local sent, callbacks, done = {}, {}, {}
+    Tasks.set_runner(function(messages, _request_opts, cb)
+        sent[#sent + 1] = messages[1]
+        callbacks[#callbacks + 1] = cb
+        return true
+    end)
+    local first = Tasks.start("probe", { name = "one", messages = { "a" },
+        on_done = function(content) done[#done + 1] = "one:" .. tostring(content) end })
+    local second = Tasks.start("probe", { name = "two", messages = { "b" },
+        on_done = function(content) done[#done + 1] = "two:" .. tostring(content) end })
+    ok(first and first.status == "running" and second and second.status == "queued"
+        and #sent == 1 and #Tasks.list("probe") == 2,
+        "tasks: one request in flight, the rest wait (" .. #sent .. ")")
+    callbacks[1]("ok", nil)
+    ok(#done == 1 and done[1] == "one:ok" and second.status == "running"
+        and #sent == 2,
+        "tasks: the queued task starts when the first one ends")
+    ok(Tasks.cancel(second) == true and second.status == "cancelled",
+        "tasks: a running task can be cancelled")
+    callbacks[2]("late", nil)
+    ok(#done == 1 and #Tasks.list("probe") == 0,
+        "tasks: a cancelled task drops its late answer")
+    local third = Tasks.start("probe", { name = "three", messages = { "c" } })
+    ok(Tasks.cancel_all("probe") == 1 and third.status == "cancelled",
+        "tasks: unloading an extension cancels its work")
+    ok(Tasks.start("", { messages = { "x" } }) == nil
+        and select(2, Tasks.start("probe", { nope = true })) == "invalid task",
+        "tasks: a bad task is refused with a reason")
+    Tasks.set_runner(prev_runner)
 end
 
 do
