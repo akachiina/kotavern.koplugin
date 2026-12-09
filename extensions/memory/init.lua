@@ -293,6 +293,8 @@ function M.chat_actions()
         {
             label = _("Memory"),
             icon = "bookmark",
+            section = "top",
+            order = 10,
             on_tap = function()
                 M.api.ui.navigate("chat_memory")
             end,

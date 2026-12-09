@@ -3792,7 +3792,7 @@ function App:show_chat_options()
                 self:show_quick_replies()
             end,
         },
-        { label = _("Save as Profile"), icon = "bookmark", on_tap = function()
+        { label = _("Save as Profile"), icon = "save", on_tap = function()
                 self:save_profile_from_current()
             end,
         },
@@ -3813,9 +3813,12 @@ function App:show_chat_options()
             end,
         },
     }
-    -- Extension actions (Memory, ...) go above the destructive rows.
+    -- Extension actions (Memory, ...) land where the extension asks for:
+    -- `section` picks the area and `order` sorts inside it.
     local Extensions = require("kt_extensions")
-    self:_add_extension_actions(actions, Extensions.emit("chat_actions"))
+    local ext_actions = {}
+    self:_add_extension_actions(ext_actions, Extensions.emit("chat_actions"))
+    self:_place_extension_actions(actions, ext_actions)
     actions[#actions + 1] = {
         label = _("Delete Chat"), icon = "trash", danger = true, on_tap = function()
             self:delete_chat(self.state.current_chat_path, function()
@@ -3840,6 +3843,50 @@ function App:_add_extension_actions(actions, results)
         end
     end
     return actions
+end
+
+-- Put the extension rows in the host list. `section = "top"` means right
+-- below the first row, because the sheet is long and a row at the end needs a
+-- scroll to be found at all; anything else (the default) goes last, above
+-- "Delete Chat", which the caller appends after this.
+function App:_place_extension_actions(actions, ext_actions)
+    local top_rows, bottom_rows = {}, {}
+    for index = 1, #(ext_actions or {}) do
+        local action = ext_actions[index]
+        if action.section == "top" then
+            top_rows[#top_rows + 1] = action
+        else
+            bottom_rows[#bottom_rows + 1] = action
+        end
+    end
+    self:_sort_extension_actions(top_rows)
+    self:_sort_extension_actions(bottom_rows)
+    for index = #top_rows, 1, -1 do
+        table.insert(actions, 2, top_rows[index])
+    end
+    for index = 1, #bottom_rows do
+        actions[#actions + 1] = bottom_rows[index]
+    end
+    return actions
+end
+
+-- Order one area: `order` first (lower wins, default 1000), and the hook order
+-- breaks ties so the sort stays stable.
+function App:_sort_extension_actions(rows)
+    local keyed = {}
+    for index = 1, #rows do
+        keyed[index] = {
+            action = rows[index],
+            order = tonumber(rows[index].order) or 1000,
+            index = index,
+        }
+    end
+    table.sort(keyed, function(left, right)
+        if left.order ~= right.order then return left.order < right.order end
+        return left.index < right.index
+    end)
+    for index = 1, #keyed do rows[index] = keyed[index].action end
+    return rows
 end
 
 -- Impersonation (ST): generate one reply as the user, then open it in the

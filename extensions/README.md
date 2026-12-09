@@ -74,7 +74,7 @@ other fields are optional hooks:
 | `generation_finished(info)` | `{ path, ok, stopped? }` | a reply settled (done, failed or stopped) |
 | `after_reply(info)` | `{ path = <chat path> }` | react to a finished reply |
 | `chat_changed(info)` | `{ path = <chat path> }` | the open chat changed (opened/switched) |
-| `chat_actions()` | – | rows added to Chat Options (`{label, icon, on_tap}`) |
+| `chat_actions()` | – | rows added to Chat Options (`{label, icon, on_tap, section?, order?}`) |
 | `page(api, opts)` | `{ has_chat = bool }` | the extension's settings page, as a **spec** (see below) |
 | `page_rows(api, opts)` | `{ has_chat = bool }` | legacy: raw rows. The host uses `page` first |
 | `installed(info)` | `{ id, dir }` | right after the install finished |
@@ -83,6 +83,22 @@ other fields are optional hooks:
 Every hook runs inside `pcall`: a throwing hook is logged, disabled for the
 session, and never breaks a reply or a paint. The failures are listed on
 Settings → Extensions under **Problems**, so nothing fails silently.
+
+## Chat Options rows
+
+`chat_actions()` returns one row or a list of rows. The extension decides where
+its row sits, because only it knows how important the row is:
+
+| Field | Meaning |
+| --- | --- |
+| `label` | row text (required) |
+| `icon` | name from the host icon set |
+| `on_tap` | the callback |
+| `section` | `"top"` puts the row right below the first row; anything else (default) puts it last, above *Delete Chat* |
+| `order` | number inside the section, lower first; default 1000; equal values keep the extension order |
+
+Use `section = "top"` for a row the user opens often: the sheet holds about 19
+rows, so a row at the end needs a scroll to be found at all.
 
 ## Interceptors
 
@@ -170,7 +186,7 @@ is opened from inside a chat (the chat's own panel). From Settings it is
 ```lua
 local api = {
     id = "my_extension",
-    api_version = 1,
+    api_version = 2,
     dir = "<folder of the extension>",
     log = function(message) end,
 

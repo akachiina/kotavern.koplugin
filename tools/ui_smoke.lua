@@ -6252,6 +6252,24 @@ do
     ok(#actions == 4 and labels[2] == "Memory" and labels[4] == "Two",
         "chat options: extension rows land in the list ("
         .. table.concat(labels, ", ") .. ")")
+    -- The extension picks where its row sits: "top" goes right below the first
+    -- row (the sheet is long), the default goes last, and `order` sorts inside
+    -- an area (lower first, ties keep the extension order).
+    local placed = { { label = "Start new chat" }, { label = "Middle" } }
+    App._place_extension_actions(App, placed, {
+        { label = "Late", order = 20 },
+        { label = "First", section = "top", order = 5 },
+        { label = "Never", section = "top", order = 99 },
+        { label = "Early", order = 1 },
+    })
+    local placed_labels = {}
+    for index, action in ipairs(placed) do
+        placed_labels[#placed_labels + 1] = action.label
+    end
+    local placed_text = table.concat(placed_labels, ", ")
+    ok(placed_text == "Start new chat, First, Never, Middle, Early, Late",
+        "chat options: section and order decide the row position ("
+        .. placed_text .. ")")
     -- The compiled spec must paint through the normal settings painter and
     -- register its own hitboxes (the host owns both).
     local view = { hitboxes = {} }
@@ -6571,6 +6589,22 @@ do
         local ok_emit = pcall(Extensions.emit, "prompt_context", ctx_probe)
         ok(ok_emit and ctx_probe.probe_seen == true,
             "extensions: a hook runs against the ctx")
+        -- Chat Options gets the bundled Memory row through the same pipe the
+        -- app uses: emit("chat_actions") -> _add_extension_actions.
+        local ChatApp = require("kt_app")
+        local options = {}
+        ChatApp._add_extension_actions(ChatApp, options,
+            Extensions.emit("chat_actions"))
+        local memory_row
+        for _oi, action in ipairs(options) do
+            if action.label == require("gettext")("Memory") then memory_row = action end
+        end
+        ok(memory_row ~= nil and type(memory_row.on_tap) == "function",
+            "chat options: the bundled Memory action shows up")
+        local memory_placed = { { label = "Start new chat" }, { label = "Tail" } }
+        ChatApp._place_extension_actions(ChatApp, memory_placed, options)
+        ok(memory_placed[2] == memory_row,
+            "chat options: the bundled Memory action asks for the top")
         -- The throwing hook is isolated: the second call does not run it again
         -- and the extension stays loaded (its page/settings still work).
         local ok_again = pcall(Extensions.emit, "prompt_context", {})
