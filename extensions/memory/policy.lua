@@ -2,9 +2,10 @@
 -- adapted). The summary is stored in the chat header (chat_metadata.memory),
 -- refreshed as the chat grows, and injected into the prompt as a block.
 --
--- Everything here is PURE: plain tables in, plain tables/strings out. The app
--- owns storage, the API call and the UI; this module owns the policy, so the
--- harness can test the whole thing without a chat file or a connection.
+-- Everything here is PURE: plain tables in, plain tables/strings out. The
+-- extension (init.lua) owns storage, the API call and the UI; this module owns
+-- the policy, so the harness can test the whole thing without a chat file or
+-- a connection. It is loaded through api.load("policy").
 
 local Memory = {}
 

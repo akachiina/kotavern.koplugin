@@ -949,24 +949,21 @@ function BookUI.authors_note(app)
     Modals.actions(_("Author's Note"), rows)
 end
 
--- Native counterpart of the canvas Memory page (chat_memory): the rolling
--- summary, the manual update and the automatic switch, over the reader. The
--- storage writers are the same ones list mode uses.
 -- Memory (book mode): the native twin of the canvas Memory page. The reader
 -- cannot host a canvas page over itself, so the panel carries the same rows
--- the settings page does, numbers included (KOReader's SpinWidget).
+-- the settings page does, numbers included (KOReader's SpinWidget). The panel
+-- belongs to the bundled Memory extension: the reader only renders it (the
+-- extension owns policy, storage and requests).
 function BookUI.memory(app)
-    local Memory = require("kt_memory")
-    -- The panel belongs to the bundled Memory extension: the reader only
-    -- renders it (the extension owns storage, requests and policy).
     local Extensions = require("kt_extensions")
     local function mem(name, ...)
         local args = { ... }
         return Extensions.call("memory", name, unpack(args))
     end
+    local cfg = mem("cfg")
+    if not cfg then return end
     local rec = mem("record") or { text = "", at = 0, history = {} }
-    local cfg = mem("cfg") or Memory.cfg({})
-    local word_count = Memory.words(rec.text)
+    local word_count = mem("words", rec.text) or 0
 
     local position_labels = {
         prompt = _("In the prompt"),
@@ -1049,9 +1046,10 @@ function BookUI.memory(app)
 
     rows[#rows + 1] = {
         text = _("Enabled"),
-        checked_func = function() return (mem("cfg") or Memory.cfg({})).enabled end,
+        checked_func = function() return (mem("cfg") or cfg).enabled end,
         callback = function()
-            mem("set", "enabled", not (mem("cfg") or Memory.cfg({})).enabled)
+            local now = mem("cfg") or cfg
+            mem("set", "enabled", not now.enabled)
         end,
     }
     rows[#rows + 1] = {
@@ -1122,7 +1120,7 @@ function BookUI.memory(app)
         callback = function()
             Modals.confirm(_("The summary prompt goes back to the default text."),
                 _("Restore"), function()
-                    mem("set", "prompt", Memory.DEFAULT_PROMPT)
+                    mem("set", "prompt", mem("default_prompt") or "")
                 end)
         end,
     }
@@ -1406,6 +1404,12 @@ end
 
 -- === Global actions dialog (the "Menu do livro" link / colophon) ===
 
+-- The Memory row is the bundled extension's: no extension, no row (the same
+-- rule the canvas Chat Options list follows, which only lists loaded ones).
+local function memory_available()
+    return require("kt_extensions").loaded_entry("memory") ~= nil
+end
+
 function BookUI.global_actions(app)
     if not app then return end
     local busy = app.state and app.state.is_generating
@@ -1465,11 +1469,13 @@ function BookUI.global_actions(app)
         icon = "edit",
         callback = function() BookUI.authors_note(app) end,
     }
-    rows[#rows + 1] = {
-        text = label(app, "memory", _("Memory")),
-        icon = "bookmark",
-        callback = function() BookUI.memory(app) end,
-    }
+    if memory_available() then
+        rows[#rows + 1] = {
+            text = label(app, "memory", _("Memory")),
+            icon = "bookmark",
+            callback = function() BookUI.memory(app) end,
+        }
+    end
     rows[#rows + 1] = {
         text = label(app, "system_note", _("Add System Note")),
         icon = "info-circle",
@@ -1601,8 +1607,10 @@ function BookUI.add_to_main_menu(menu_items)
             end)
             items[#items + 1] = menu_item(_("Author's Note"),
                 function() BookUI.authors_note(app) end)
-            items[#items + 1] = menu_item(_("Memory"),
-                function() BookUI.memory(app) end)
+            if memory_available() then
+                items[#items + 1] = menu_item(_("Memory"),
+                    function() BookUI.memory(app) end)
+            end
             items[#items + 1] = menu_item(_("Add System Note"),
                 function() app:add_system_note() end)
             items[#items + 1] = menu_item(_("Impersonate"),

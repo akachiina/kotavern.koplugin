@@ -3812,22 +3812,34 @@ function App:show_chat_options()
                 self:export_chat_txt()
             end,
         },
-        { label = _("Delete Chat"), icon = "trash", danger = true, on_tap = function()
-                self:delete_chat(self.state.current_chat_path, function()
-                    self:go_back()
-                end)
-            end,
-        },
     }
-    -- Extension actions (Memory, ...): each loaded extension may add entries
-    -- to the chat's own options.
+    -- Extension actions (Memory, ...) go above the destructive rows.
     local Extensions = require("kt_extensions")
-    for _ai, action in ipairs(Extensions.emit("chat_actions")) do
-        if type(action) == "table" and action.label then
-            table.insert(actions, action)
+    self:_add_extension_actions(actions, Extensions.emit("chat_actions"))
+    actions[#actions + 1] = {
+        label = _("Delete Chat"), icon = "trash", danger = true, on_tap = function()
+            self:delete_chat(self.state.current_chat_path, function()
+                self:go_back()
+            end)
+        end,
+    }
+    Sheets.show(self, { title = _("Chat Options"), actions = actions })
+end
+
+-- Rows an extension adds to Chat Options. A hook returns ONE action or a LIST
+-- of them, so the flat action list is the only shape a caller must handle.
+function App:_add_extension_actions(actions, results)
+    for _ei, result in ipairs(results or {}) do
+        if type(result) == "table" then
+            local list = result.label and { result } or result
+            for _ai, action in ipairs(list) do
+                if type(action) == "table" and action.label then
+                    actions[#actions + 1] = action
+                end
+            end
         end
     end
-    Sheets.show(self, { title = _("Chat Options"), actions = actions })
+    return actions
 end
 
 -- Impersonation (ST): generate one reply as the user, then open it in the
@@ -5779,7 +5791,7 @@ function App:_do_generate(api_messages, opts)
                 -- Book mode: the reply (or its failure) is settled; the
                 -- generation-end hook hides the HUD and reloads the book.
                 self_ref:_book_generation(false)
-                -- Memory (kt_memory): the chat grew - refresh the summary when
+                -- Memory extension: the chat grew - refresh the summary when
                 -- the automatic trigger is due (no-op otherwise).
                 if content then
                     self_ref:notify_extensions("after_reply", { path = path })
@@ -6223,7 +6235,7 @@ function App:_do_stream_message(api_messages, opts)
             -- hides the HUD and reloads the book (debounced, so auto-continue
             -- chains coalesce into one reload).
             self_ref:_book_generation(false)
-            -- Memory (kt_memory): automatic summary trigger, same rule as the
+            -- Memory extension: automatic summary trigger, same rule as the
             -- non-streaming path.
             self_ref:notify_extensions("after_reply", { path = path })
 

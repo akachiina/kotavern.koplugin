@@ -19,7 +19,8 @@ def main():
     for path in glob.glob("**/*.lua", recursive=True):
         # Skip our own tooling, per-device data and the reference clones under
         # ref/ (they are not part of the plugin and have their own i18n).
-        if (path.startswith("tools/") or "/data/" in path
+        if (path.startswith("tools/") or path.startswith("data/")
+                or "/data/" in path
                 or path.startswith("ref/") or "/ref/" in path):
             continue
         with open(path, encoding="utf-8", errors="replace") as f:

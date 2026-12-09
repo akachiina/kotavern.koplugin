@@ -56,12 +56,67 @@ other fields are optional hooks:
 | `after_reply(info)` | `{ path = <chat path> }` | react to a finished reply |
 | `chat_changed(info)` | `{ path = <chat path> }` | the open chat changed (opened/switched) |
 | `chat_actions()` | – | rows added to Chat Options (`{label, icon, on_tap}`) |
-| `page_rows(api, opts)` | `{ has_chat = bool }` | rows for the extension's settings page |
+| `page(api, opts)` | `{ has_chat = bool }` | the extension's settings page, as a **spec** (see below) |
+| `page_rows(api, opts)` | `{ has_chat = bool }` | legacy: raw rows. The host uses `page` first |
 | `installed(info)` | `{ id, dir }` | right after the install finished |
 | `removed(api)` | the API table | before the folder is deleted |
 
 Every hook runs inside `pcall`: a throwing hook is logged, disabled for the
 session, and never breaks a reply or a paint.
+
+## Page specs
+
+An extension does not paint. It describes its settings screen and the host
+lays it out with the app's own rows, hitboxes and refresh. Return a spec from
+the `page` hook:
+
+```lua
+function M.page(api)
+    return {
+        sections = {
+            { text = _("Summary"), rows = {
+                { kind = "toggle", text = _("Enabled"),
+                  get = function() return api.settings.get("enabled") end,
+                  set = function(value) api.settings.set("enabled", value) end },
+                { kind = "number", text = _("Depth"),
+                  get = function() return api.settings.get("depth", 2) end,
+                  set = function(value) api.settings.set("depth", value) end,
+                  min = 0, max = 20, step = 1 },
+                { kind = "choice", text = _("Where"),
+                  get = function() return api.settings.get("position", "prompt") end,
+                  set = function(value) api.settings.set("position", value) end,
+                  options = { { label = _("In the prompt"), value = "prompt" },
+                              { label = _("At depth"), value = "depth" } } },
+                { kind = "edit", text = _("Template"),
+                  get = function() return api.settings.get("template") end,
+                  set = function(value) api.settings.set("template", value) end,
+                  multiline = true },
+                { kind = "action", text = _("Summarize now"), icon = "bookmark",
+                  on_tap = function() M.summarize() end },
+            } },
+        },
+    }
+end
+```
+
+| Kind | Fields | The host does |
+| --- | --- | --- |
+| `text` | `text`, `subtext`, `icon` | paints a read-only line |
+| `action` | `text`, `subtext`, `icon`, `value`, `on_tap`, `chevron`, `danger` | runs `on_tap` |
+| `toggle` | `text`, `get()`, `set(v)` | flips through `set` |
+| `number` | `text`, `get()`, `set(v)`, `min`, `max`, `step`, `unit` | opens the number dialog |
+| `choice` | `text`, `get()`, `set(v)`, `options` | opens a sheet, marks the current option |
+| `edit` | `text`, `get()`, `set(v)`, `multiline` | opens the text dialog |
+| `section` | `text` | a header (use `sections` instead) |
+
+`get` and `set` are functions. A row without `kind` is inferred: `options`
+makes a `choice`, `on_tap` makes an `action`, anything else is `text`. After a
+change the host repaints the page, so a spec may read the live value every
+time.
+
+`page(api, opts)` gets one flag: `opts.has_chat` is `true` only when the page
+is opened from inside a chat (the chat's own panel). From Settings it is
+`false`. Use it to keep the rows that act on the open chat out of Settings.
 
 ## API
 
@@ -71,6 +126,10 @@ local api = {
     api_version = 1,
     dir = "<folder of the extension>",
     log = function(message) end,
+
+    -- One of the extension's OWN modules (<dir>/<name>.lua), loaded once and
+    -- cached per extension (Memory's policy.lua).
+    load = function(name) end,
 
     settings = {                       -- settings.extension_settings[id]
         get = function(key, default) end,
@@ -87,6 +146,7 @@ local api = {
         metadata = function(key) end,   -- chat_metadata[key]
         set_metadata = function(key, value, path) end,
         update_messages = function(fn, path) end, -- mutate + persist
+        send = function(text) end,      -- send a user message + generate
         refresh = function() end,
         choose_connection = function() end,
     },
@@ -109,6 +169,7 @@ local api = {
         confirm = function{ title, text, ok_label, on_ok } end,
         toast = function(text, timeout) end,
         navigate = function(page) end,
+        reload = function() end,         -- repaint the current page
     },
 }
 ```
@@ -129,6 +190,7 @@ canvas, no DOM):
 | `extensionSettings[MODULE_NAME]` + `saveSettingsDebounced()` | `api.settings` = `extension_settings.<id>`, written on every `set` |
 | `chatMetadata` + `saveMetadata()` | `api.chat.metadata` / `set_metadata` (by path) |
 | `chat` array (mutable), `addOneMessage`, `deleteMessage` | `api.chat.messages()` to read, `api.chat.update_messages(fn, path)` to mutate and persist |
+| the send button (`sendMessageAsUser`) | `api.chat.send(text)` (returns `false, reason` when a reply is running) |
 | `characters`, `characterId` | `api.chat.character()` (the open chat's card) |
 | `setExtensionPrompt(pos, depth, role, scan)` | `api.prompt.add_block{ text, position = "prompt"\|"depth", depth, role }` |
 | `generateRaw()` / `generateQuietPrompt()` | `api.request(messages, { max_tokens }, cb)` on the chat's own connection and preset |
@@ -162,8 +224,9 @@ server.
 `extensions/memory/init.lua` is the first consumer and the working example of
 the whole contract: global knobs in `api.settings`, the per-chat summary in
 `api.chat.metadata`, the prompt block through `api.prompt.add_block`, the
-summary completion through `api.request`, the panel through `page_rows` and
-the Chat Options entry through `chat_actions`.
+summary completion through `api.request`, the panel through `page_rows`, the
+Chat Options entry through `chat_actions` and the pure policy in its own
+`policy.lua`, pulled in with `api.load`.
 
 ## Installing a third-party extension
 

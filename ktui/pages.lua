@@ -252,9 +252,12 @@ function Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
                 on_toggle = row.on_toggle,
                 callback = row.callback,
                 -- Chevron default: a value-less row advertises the drill-down.
-                -- A toggle row has to ask for it (`chevron = true`).
-                chevron = row.chevron ~= nil and row.chevron
-                    or (not row.toggle and row.value == nil),
+                -- A toggle row has to ask for it (`chevron = true`) and an
+                -- explicit `chevron = false` always wins.
+                chevron = (function()
+                    if row.chevron ~= nil then return row.chevron end
+                    return not row.toggle and row.value == nil
+                end)(),
                 enabled = row.enabled,
             })
         end
@@ -1091,19 +1094,25 @@ function Pages.appearance_book_edit(view, bb, x, y, w, h, scroll)
 end
 
 -- === Extension pages (generic) ============================================
--- An extension declares its settings through the `page_rows` hook and the
--- host paints them with the same row list every settings screen uses.
+-- An extension declares its settings through the `page` hook (a spec) and
+-- the host paints them with the same row list every settings screen uses.
 -- Bundled Memory is the reference consumer; a third-party extension gets the
 -- same surface without touching the canvas code.
-function Pages.extension_page(view, bb, x, y, w, h, scroll, ext_id)
+function Pages.extension_page(view, bb, x, y, w, h, scroll, ext_id, opts)
     local app = view.app
     local Extensions = require("kt_extensions")
     ext_id = ext_id or app.state.extension_id
     local rows
     if ext_id then
-        rows = Extensions.page_rows(ext_id, {
-            has_chat = app.state.current_chat_path ~= nil,
-        })
+        -- The Settings entry shows the extension's own knobs only; the chat
+        -- panel (chat_memory) passes has_chat so the page can add the rows
+        -- that act on the open chat.
+        local page_opts = { has_chat = false }
+        for key, value in pairs(opts or {}) do page_opts[key] = value end
+        -- Declarative spec first (the extension describes the page, the host
+        -- lays it out); page_rows stays as the raw fallback.
+        rows = Extensions.page(ext_id, page_opts)
+            or Extensions.page_rows(ext_id, page_opts)
     end
     if not rows then
         rows = {
@@ -1147,9 +1156,11 @@ function Pages.extension_page(view, bb, x, y, w, h, scroll, ext_id)
 end
 
 -- The chat's Memory panel and its Settings entry both route to the bundled
--- extension. When it is disabled the settings page simply says so.
+-- extension. Only the chat panel gets the rows that act on the open chat.
 function Pages.chat_memory(view, bb, x, y, w, h, scroll)
-    return Pages.extension_page(view, bb, x, y, w, h, scroll, "memory")
+    local app = view.app
+    return Pages.extension_page(view, bb, x, y, w, h, scroll, "memory",
+        { has_chat = app.state.current_chat_path ~= nil })
 end
 
 function Pages.settings_memory(view, bb, x, y, w, h, scroll)

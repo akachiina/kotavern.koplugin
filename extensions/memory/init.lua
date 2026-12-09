@@ -2,8 +2,9 @@
 --
 -- One rolling summary per chat, stored in the chat header
 -- (chat_metadata.memory), refreshed in the background and injected into the
--- prompt. The policy (triggers, input, template) lives in the core library
--- kt_memory.lua; everything that touches the app goes through `api`:
+-- prompt. The policy (triggers, input, template) lives next to this file in
+-- policy.lua and is loaded through api.load: the extension is self-contained.
+-- Everything that touches the app goes through `api`:
 --   api.settings  -> extension_settings.memory (global knobs)
 --   api.chat      -> open chat state, header record, persistence
 --   api.prompt    -> ctx injections
@@ -14,27 +15,38 @@
 -- the automatic updates, the chat action and the panel, without touching the
 -- summaries already stored in the chats.
 
-local Memory = require("kt_memory")
+local Memory          -- policy.lua, loaded in init(api)
 local _ = require("gettext")
 
 local M = {}
 
 M.api = nil
 M.busy = false
-M.DEFAULT_PROMPT = Memory.DEFAULT_PROMPT
+M.DEFAULT_PROMPT = nil
 
 -- === Settings =============================================================
 
 function M.cfg()
     local api = M.api
-    if not api then return Memory.cfg(nil) end
+    if not api or not Memory then return nil end
     return Memory.cfg({ extension_settings = { memory = api.settings.all() } })
+end
+
+-- Small policy helpers the native book dialog needs: the reader cannot host
+-- the extension's page, so it renders these same values natively.
+function M.words(text)
+    return Memory and Memory.words(text) or 0
+end
+
+function M.default_prompt()
+    return Memory and Memory.DEFAULT_PROMPT or ""
 end
 
 function M.set(key, value)
     local api = M.api
     if not api then return end
     local cfg = M.cfg()
+    if not cfg then return end
     cfg[key] = value
     -- Write the normalized table back so a bad value can never persist.
     local clean = Memory.cfg({ extension_settings = { memory = cfg } })
@@ -46,7 +58,7 @@ end
 
 function M.record(path)
     local api = M.api
-    if not api then return nil end
+    if not api or not Memory then return nil end
     local value = api.chat.metadata("memory", path)
     local is_open = path == nil or path == api.chat.path()
     -- The messages are only read for the SillyTavern import fallback
@@ -209,6 +221,12 @@ end
 
 function M.init(api)
     M.api = api
+    local policy, err = api.load("policy")
+    if not policy then
+        error("cannot load policy.lua: " .. tostring(err))
+    end
+    Memory = policy
+    M.DEFAULT_PROMPT = policy.DEFAULT_PROMPT
 end
 
 function M.disabled()
@@ -217,7 +235,7 @@ end
 
 function M.prompt_context(ctx)
     local api = M.api
-    if not api then return end
+    if not api or not Memory then return end
     local cfg = M.cfg()
     if not cfg.enabled then return end
     local rec = M.record()
@@ -253,45 +271,55 @@ function M.chat_actions()
     }
 end
 
--- === Settings page =======================================================
+-- === Settings page ========================================================
 
-local POSITION_LABELS = {
-    prompt = _("In the prompt"),
-    depth = _("At depth"),
-    none = _("None"),
+-- The page is a SPEC (ktui/ext_spec.lua): Memory says WHAT the screen has and
+-- the host owns the layout, the hitboxes and the refresh. No canvas here.
+-- `opts.has_chat` is false on the Settings entry, so the chat-only rows are
+-- not drawn there; the chat panel passes the real value.
+
+local POSITION_OPTIONS = {
+    { label = _("In the prompt"), value = "prompt" },
+    { label = _("At depth"), value = "depth" },
+    { label = _("None"), value = "none" },
 }
-local POSITION_ORDER = { "prompt", "depth", "none" }
-local ROLE_LABELS = { [0] = "system", [1] = "user", [2] = "assistant" }
 
-local function number_row(api, text, current, key, min, max, step, subtext)
+local ROLE_OPTIONS = {
+    { label = "system", value = 0 },
+    { label = "user", value = 1 },
+    { label = "assistant", value = 2 },
+}
+
+local function number_row(text, key, min, max, step, subtext)
     return {
+        kind = "number",
         text = text,
         subtext = subtext,
-        value = function() return tostring(current) end,
-        callback = function()
-            api.ui.number{
-                title = text,
-                value = current,
-                min = min,
-                max = max,
-                step = step,
-                callback = function(value) M.set(key, value) end,
-            }
-        end,
+        get = function() return M.cfg()[key] end,
+        set = function(value) M.set(key, value) end,
+        min = min,
+        max = max,
+        step = step,
     }
 end
 
-function M.page_rows(api, opts)
+function M.page(api, opts)
     local cfg = M.cfg()
+    -- The rows that act on a chat belong to the chat's Memory panel only: the
+    -- Settings entry passes has_chat = false and sees the defaults alone.
     local has_chat = api.chat.path() ~= nil
+        and not (opts and opts.has_chat == false)
     local rec = has_chat and M.record() or { text = "", at = 0, history = {} }
-    local word_count = Memory.words(rec.text)
+    local word_count = M.words(rec.text)
 
-    local rows = { { section = true, text = _("Summary") } }
+    local summary = {}
     if has_chat then
-        rows[#rows + 1] = {
+        summary[#summary + 1] = {
+            kind = "action",
             text = _("Connection"),
             icon = "plug",
+            -- It opens the connection picker even though it shows a value.
+            chevron = true,
             value = function()
                 local conn = api.chat.connection()
                 if not conn then return _("None") end
@@ -299,38 +327,42 @@ function M.page_rows(api, opts)
                 local model = preset.model_id or conn.model_id or "?"
                 return tostring(conn.name or "?") .. " (" .. tostring(model) .. ")"
             end,
-            callback = function() api.chat.choose_connection() end,
+            on_tap = function() api.chat.choose_connection() end,
         }
-        rows[#rows + 1] = {
+        summary[#summary + 1] = {
+            kind = "action",
             text = _("Current summary"),
             subtext = rec.text ~= ""
                 and (tostring(word_count) .. " / " .. tostring(cfg.words)
                     .. (rec.updated_at and
                         (" · " .. os.date("%d/%m %H:%M", rec.updated_at)) or ""))
                 or _("Empty"),
-            callback = function()
+            on_tap = function()
                 api.ui.input(_("Summary"), rec.text or "",
                     _("Edit the summary by hand"), _("Save"),
                     function(text) M.set_text(text) end, true)
             end,
         }
-        rows[#rows + 1] = {
+        summary[#summary + 1] = {
+            kind = "action",
             text = _("Summarize now"),
             icon = "bookmark",
             enabled = not M.busy,
-            callback = function() M.summarize(false) end,
+            on_tap = function() M.summarize(false) end,
         }
-        rows[#rows + 1] = {
+        summary[#summary + 1] = {
+            kind = "action",
             text = _("Restore previous"),
             icon = "refresh",
             enabled = #(rec.history or {}) > 0,
-            callback = function() M.restore() end,
+            on_tap = function() M.restore() end,
         }
-        rows[#rows + 1] = {
+        summary[#summary + 1] = {
+            kind = "action",
             text = _("Clear summary"),
             icon = "trash",
             enabled = rec.text ~= "",
-            callback = function()
+            on_tap = function()
                 api.ui.confirm{
                     title = _("Clear summary"),
                     text = _("The summary is removed from this chat."),
@@ -340,98 +372,103 @@ function M.page_rows(api, opts)
             end,
         }
     else
-        rows[#rows + 1] = {
+        summary[#summary + 1] = {
+            kind = "text",
             text = _("Open a chat to edit its summary"),
             subtext = _("The options below are the defaults for every chat"),
         }
     end
-    rows[#rows + 1] = { section = true, text = _("Automatic") }
-    rows[#rows + 1] = {
-        text = _("Enabled"),
-        toggle = true,
-        value = function() return cfg.enabled end,
-        callback = function() M.set("enabled", not cfg.enabled) end,
+
+    local automatic = {
+        {
+            kind = "toggle",
+            text = _("Enabled"),
+            get = function() return M.cfg().enabled end,
+            set = function(value) M.set("enabled", value) end,
+        },
     }
     if has_chat then
-        rows[#rows + 1] = {
+        automatic[#automatic + 1] = {
+            kind = "toggle",
             text = _("Paused"),
-            toggle = true,
-            value = function() return rec.paused == true end,
-            callback = function() M.set_paused(not rec.paused) end,
+            get = function() return M.record().paused == true end,
+            set = function(value) M.set_paused(value) end,
         }
     end
-    rows[#rows + 1] = number_row(api, _("Summarize every N messages"),
-        cfg.interval, "interval", 0, 100, 1, _("0 = off"))
-    rows[#rows + 1] = number_row(api, _("Summarize after N words"),
-        cfg.force_words, "force_words", 0, 20000, 50, _("0 = off"))
-    rows[#rows + 1] = { section = true, text = _("Where") }
-    rows[#rows + 1] = {
-        text = _("Where"),
-        value = function() return POSITION_LABELS[cfg.position] end,
-        callback = function()
-            local actions = {}
-            for index = 1, #POSITION_ORDER do
-                local value = POSITION_ORDER[index]
-                actions[index] = {
-                    label = POSITION_LABELS[value],
-                    checked = cfg.position == value,
-                    on_tap = function() M.set("position", value) end,
-                }
-            end
-            api.ui.sheet({ title = _("Where"), actions = actions })
-        end,
+    automatic[#automatic + 1] = number_row(_("Summarize every N messages"),
+        "interval", 0, 100, 1, _("0 = off"))
+    automatic[#automatic + 1] = number_row(_("Summarize after N words"),
+        "force_words", 0, 20000, 50, _("0 = off"))
+
+    local where_rows = {
+        {
+            kind = "choice",
+            text = _("Where"),
+            get = function() return M.cfg().position end,
+            set = function(value) M.set("position", value) end,
+            options = POSITION_OPTIONS,
+        },
     }
     if cfg.position == "depth" then
-        rows[#rows + 1] = number_row(api, _("Depth"), cfg.depth, "depth", 0, 20, 1)
-        rows[#rows + 1] = {
+        where_rows[#where_rows + 1] = number_row(_("Depth"), "depth", 0, 20, 1)
+        where_rows[#where_rows + 1] = {
+            kind = "choice",
             text = _("Role"),
-            value = function() return ROLE_LABELS[cfg.role] or "system" end,
-            callback = function()
-                local actions = {}
-                for role = 0, 2 do
-                    local value = role
-                    actions[#actions + 1] = {
-                        label = ROLE_LABELS[value],
-                        checked = cfg.role == value,
-                        on_tap = function() M.set("role", value) end,
-                    }
-                end
-                api.ui.sheet({ title = _("Role"), actions = actions })
-            end,
+            get = function() return M.cfg().role end,
+            set = function(value) M.set("role", value) end,
+            options = ROLE_OPTIONS,
         }
     end
-    rows[#rows + 1] = { section = true, text = _("Insertion") }
-    rows[#rows + 1] = number_row(api, _("Target length"), cfg.words, "words",
-        50, 2000, 50, _("Words in the summary"))
-    rows[#rows + 1] = {
-        text = _("Template"),
-        value = function() return cfg.template end,
-        callback = function()
-            api.ui.input(_("Template"), cfg.template, "", _("Save"),
-                function(text) M.set("template", tostring(text or "")) end, true)
-        end,
+
+    local insertion = {
+        number_row(_("Target length"), "words", 50, 2000, 50,
+            _("Words in the summary")),
+        {
+            kind = "edit",
+            text = _("Template"),
+            get = function() return M.cfg().template end,
+            set = function(value) M.set("template", tostring(value or "")) end,
+            multiline = true,
+        },
+        {
+            kind = "edit",
+            text = _("Summary prompt"),
+            subtext = _("The instruction sent to the model"),
+            get = function() return M.cfg().prompt end,
+            set = function(value) M.set("prompt", tostring(value or "")) end,
+            multiline = true,
+        },
+        {
+            kind = "action",
+            text = _("Restore default prompt"),
+            icon = "refresh",
+            on_tap = function()
+                api.ui.confirm{
+                    title = _("Restore default prompt"),
+                    text = _("The summary prompt goes back to the default text."),
+                    ok_label = _("Restore"),
+                    on_ok = function() M.set("prompt", M.default_prompt()) end,
+                }
+            end,
+        },
     }
-    rows[#rows + 1] = {
-        text = _("Summary prompt"),
-        subtext = _("The instruction sent to the model"),
-        callback = function()
-            api.ui.input(_("Summary prompt"), cfg.prompt, "", _("Save"),
-                function(text) M.set("prompt", tostring(text or "")) end, true)
-        end,
+
+    return {
+        sections = {
+            { text = _("Summary"), rows = summary },
+            { text = _("Automatic"), rows = automatic },
+            { text = _("Where"), rows = where_rows },
+            { text = _("Insertion"), rows = insertion },
+        },
     }
-    rows[#rows + 1] = {
-        text = _("Restore default prompt"),
-        icon = "refresh",
-        callback = function()
-            api.ui.confirm{
-                title = _("Restore default prompt"),
-                text = _("The summary prompt goes back to the default text."),
-                ok_label = _("Restore"),
-                on_ok = function() M.set("prompt", Memory.DEFAULT_PROMPT) end,
-            }
-        end,
-    }
-    return rows
+end
+
+-- Legacy row-level hook (extensions written before the spec used it): the same
+-- spec, compiled by the host renderer.
+function M.page_rows(api, opts)
+    local ok, Spec = pcall(require, "ktui/ext_spec")
+    if not ok then return nil end
+    return Spec.build(M.page(api, opts), api.ui)
 end
 
 return M

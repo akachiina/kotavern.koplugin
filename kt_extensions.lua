@@ -336,6 +336,25 @@ function Extensions.build_api(app, entry)
         refresh = function()
             if app.refresh then app:refresh(true) end
         end,
+        -- Send a user message through the normal send path (append, save,
+        -- generate). A VN-style extension needs it to turn a picked choice
+        -- into the player's next line; the same guards as the composer.
+        send = function(text)
+            if type(text) ~= "string" or text:match("^%s*$") then
+                return false, "empty message"
+            end
+            if not app.state.current_chat_path then
+                return false, "no open chat"
+            end
+            if app.state.is_generating then
+                return false, "a reply is still being generated"
+            end
+            if type(app._do_send_message) ~= "function" then
+                return false, "cannot send"
+            end
+            app:_do_send_message(text)
+            return true
+        end,
         choose_connection = function()
             if app.choose_connection then app:choose_connection() end
         end,
@@ -376,6 +395,29 @@ function Extensions.build_api(app, entry)
         end,
     }
 
+    -- One of the extension's OWN modules (<dir>/<name>.lua), loaded once and
+    -- cached per extension: how a bundled extension keeps its pure policy
+    -- next to its UI instead of inside the plugin's root modules.
+    local modules = entry._modules or {}
+    entry._modules = modules
+    function api.load(name)
+        if type(name) ~= "string" or name:match("^[%w_%-]+$") == nil then
+            return nil, "invalid module name"
+        end
+        if modules[name] ~= nil then return modules[name] end
+        local path = entry.dir .. "/" .. name .. ".lua"
+        if not has_file(path) then return nil, "missing " .. name .. ".lua" end
+        local chunk, load_err = loadfile(path)
+        if not chunk then return nil, tostring(load_err) end
+        local ok, result = pcall(chunk)
+        if not ok then return nil, tostring(result) end
+        if type(result) ~= "table" then
+            return nil, name .. ".lua did not return a table"
+        end
+        modules[name] = result
+        return result
+    end
+
     -- Background completion on the OPEN chat's connection/preset, with the
     -- same curl path a reply uses. cb(content, err) runs on the UI thread.
     api.request = function(messages, opts, cb)
@@ -398,6 +440,11 @@ function Extensions.build_api(app, entry)
         end,
         confirm = function(spec)
             require("ktui/sheets").confirm(app, spec)
+        end,
+        -- Repaint the page after the extension changed something the spec
+        -- reads (a settings page has no other way to refresh itself).
+        reload = function()
+            if app.refresh then app:refresh(true) end
         end,
         toast = function(text, timeout)
             require("ui/uimanager"):show(
@@ -535,6 +582,25 @@ function Extensions.call(id, name, ...)
 end
 
 -- Rows for a generic settings page, if the extension provides one.
+-- Declarative path (preferred): `page(api, opts)` returns a SPEC (see
+-- ktui/ext_spec.lua) and the host compiles it to rows, so the extension never
+-- touches the canvas, the hitboxes or the refresh.
+function Extensions.page(id, opts)
+    local ext = Extensions.loaded_entry(id)
+    if not ext then return nil end
+    local fn = ext.module.page
+    if type(fn) ~= "function" then return nil end
+    local ok, spec = pcall(fn, ext.api, opts or {})
+    if not ok or type(spec) ~= "table" then
+        log_warn("page failed", id, tostring(spec))
+        return nil
+    end
+    local rows = require("ktui/ext_spec").build(spec, ext.api.ui)
+    if type(rows) ~= "table" or #rows == 0 then return nil end
+    return rows
+end
+
+-- Raw row-level fallback for extensions written before the spec existed.
 function Extensions.page_rows(id, opts)
     local ext = Extensions.loaded_entry(id)
     if not ext then return nil end

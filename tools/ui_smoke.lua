@@ -5699,7 +5699,11 @@ end
 -- page. The API call itself is the normal background curl path (already
 -- covered by the generation tests).
 do
-    local Memory = require("kt_memory")
+    -- The policy ships INSIDE the extension: load it from its own folder, the
+    -- way api.load("policy") does on the device.
+    local Constants = require("kt_constants")
+    local Memory = assert(loadfile(Constants.PLUGIN_DIR
+        .. "/extensions/memory/policy.lua"))()
 
     -- Settings: unknown keys dropped, bad position falls back, negatives clamp.
     local cfg = Memory.cfg({ memory = { enabled = true, position = "bogus",
@@ -5895,7 +5899,20 @@ end
 -- effect instead of touching files, a chat or a network.
 local function load_extension(rel, api)
     local Constants = require("kt_constants")
-    local chunk = assert(loadfile(Constants.PLUGIN_DIR .. "/" .. rel))
+    local path = Constants.PLUGIN_DIR .. "/" .. rel
+    local dir = path:match("^(.*)/[^/]+$")
+    local modules = {}
+    -- The host's api.load, over the extension's own folder.
+    api.load = function(name)
+        if modules[name] ~= nil then return modules[name] end
+        local file = dir .. "/" .. name .. ".lua"
+        local chunk = loadfile(file)
+        if not chunk then return nil, "missing " .. name .. ".lua" end
+        local module = chunk()
+        modules[name] = module
+        return module
+    end
+    local chunk = assert(loadfile(path))
     local module = chunk()
     if type(module.init) == "function" then module.init(api) end
     return module
@@ -6076,6 +6093,148 @@ do
         "memory page: depth and role appear with the depth placement")
 end
 
+-- Declarative pages (the modern extension contract): the extension describes
+-- WHAT the page has and the host compiles the spec into the rows the settings
+-- painter already draws. No canvas, no hitboxes, no refresh from an extension.
+do
+    local Spec = require("ktui/ext_spec")
+    local state = { on = false, depth = 3, where = "depth" }
+    local opened, last_sheet = nil, nil
+    local ui = {
+        number = function(spec) opened = "number:" .. tostring(spec.value) end,
+        input = function(title) opened = "input:" .. tostring(title) end,
+        sheet = function(spec)
+            opened = "sheet:" .. tostring(spec.title)
+            last_sheet = spec
+        end,
+    }
+    local rows = Spec.build({
+        sections = {
+            { text = "General", rows = {
+                { kind = "toggle", text = "Enabled",
+                  get = function() return state.on end,
+                  set = function(value) state.on = value end },
+                { kind = "number", text = "Depth",
+                  get = function() return state.depth end,
+                  set = function(value) state.depth = value end, min = 0, max = 20 },
+                { kind = "choice", text = "Where",
+                  get = function() return state.where end,
+                  set = function(value) state.where = value end,
+                  options = { { label = "In the prompt", value = "prompt" },
+                              { label = "At depth", value = "depth" } } },
+                { kind = "edit", text = "Template", get = function() return "Hi" end,
+                  set = function() end, multiline = true },
+                { kind = "action", text = "Run",
+                  value = function() return "3 / 9" end,
+                  on_tap = function() opened = "run" end },
+                { kind = "text", text = "Empty", subtext = "Nothing yet" },
+            } },
+        },
+    }, ui)
+    ok(#rows == 7 and rows[1].section == true and rows[1].text == "General",
+        "spec: a section header opens the row list (" .. tostring(#rows) .. ")")
+    local toggle_row = rows[2]
+    ok(toggle_row.toggle == true and toggle_row.value() == false,
+        "spec: a toggle row paints its getter")
+    toggle_row.callback(0, 0)
+    ok(state.on == true, "spec: a toggle row writes through set")
+    local depth_row = rows[3]
+    ok(depth_row.value() == "3", "spec: a number row paints the value")
+    depth_row.callback(0, 0)
+    ok(opened == "number:3", "spec: a number row opens the number dialog")
+    local where_row = rows[4]
+    ok(where_row.value() == "At depth", "spec: a choice row paints the current label")
+    where_row.callback(0, 0)
+    ok(opened == "sheet:Where" and last_sheet and #last_sheet.actions == 2
+        and last_sheet.actions[2].checked == true,
+        "spec: a choice row opens a sheet with the current option checked")
+    if last_sheet then last_sheet.actions[1].on_tap() end
+    ok(state.where == "prompt", "spec: picking an option writes through set")
+    rows[5].callback(0, 0)
+    ok(opened == "input:Template", "spec: an edit row opens the input dialog")
+    ok(rows[6].value() == "3 / 9" and rows[6].chevron == false,
+        "spec: an action row can show a value and drops the chevron")
+    rows[6].callback(0, 0)
+    ok(opened == "run", "spec: an action row runs its tap handler")
+    ok(rows[7].chevron == false, "spec: a text row is not tappable")
+
+    -- The host prefers the declarative page and keeps page_rows as fallback.
+    local Extensions = require("kt_extensions")
+    local saved = Extensions._loaded
+    Extensions._loaded = {
+        {
+            id = "probe_page",
+            module = {
+                page = function()
+                    return { rows = { { kind = "text", text = "Spec page" } } }
+                end,
+                page_rows = function() return { { text = "Legacy page" } } end,
+            },
+            api = { ui = {} },
+        },
+    }
+    local spec_rows = Extensions.page("probe_page")
+    local legacy_rows = Extensions.page_rows("probe_page")
+    Extensions._loaded = saved
+    ok(spec_rows and #spec_rows == 1 and spec_rows[1].text == "Spec page"
+        and legacy_rows[1].text == "Legacy page",
+        "extensions: the host prefers the declarative page")
+end
+
+do
+    -- Memory writes its page as a spec now; the compiled rows are the same
+    -- screen the row-level hook used to build by hand.
+    local T = require("gettext")
+    local api = fake_memory_api{
+        settings = { enabled = true },
+        chat_path = "/tmp/chat.jsonl",
+        messages = { { role = "user", content = "a" } },
+        metadata = { text = "the dragon sleeps", at = 0 },
+    }
+    local MemExt = load_extension("extensions/memory/init.lua", api)
+    local spec = MemExt.page(api, {})
+    ok(type(spec) == "table" and type(spec.sections) == "table",
+        "memory page: the extension describes its page as a spec")
+    local rows = require("ktui/ext_spec").build(spec, api.ui)
+    ok(row_named(rows, T("Enabled")) ~= nil
+        and row_named(rows, T("Current summary")) ~= nil,
+        "memory page: the spec compiles to the same rows")
+    -- The Settings entry has the chat open too, but it must not show the rows
+    -- that act on that chat: only the chat's own panel gets them.
+    local settings_rows = require("ktui/ext_spec").build(
+        MemExt.page(api, { has_chat = false }), api.ui)
+    ok(row_named(settings_rows, T("Current summary")) == nil
+        and row_named(settings_rows, T("Connection")) == nil
+        and row_named(settings_rows, T("Paused")) == nil
+        and row_named(settings_rows, T("Enabled")) ~= nil,
+        "memory settings: the chat-only rows stay out of the Settings entry")
+    -- Chat Options merges the hook results: an extension may return one action
+    -- or a list of them (emit gives one result per extension).
+    local App = require("kt_app")
+    local actions = { { label = "Start new chat" } }
+    App._add_extension_actions(App, actions, {
+        { label = "Memory", icon = "bookmark" },
+        "junk",
+        { { label = "One" }, { label = "Two" } },
+    })
+    local labels = {}
+    for _li, action in ipairs(actions) do labels[#labels + 1] = action.label end
+    ok(#actions == 4 and labels[2] == "Memory" and labels[4] == "Two",
+        "chat options: extension rows land in the list ("
+        .. table.concat(labels, ", ") .. ")")
+    -- The compiled spec must paint through the normal settings painter and
+    -- register its own hitboxes (the host owns both).
+    local view = { hitboxes = {} }
+    local bb = new_bb()
+    local painted = pcall(function()
+        Pages.settings_section(view, bb, 0, 0, VW, VH, 0, rows)
+    end)
+    ok(painted and count_hits(view) > 3,
+        "memory page: the compiled spec paints and wires its rows ("
+        .. tostring(count_hits(view)) .. " hits)")
+    dump(bb, "ext_memory_spec")
+end
+
 do
     -- Prompt injection: a summary becomes one block, at the chosen placement.
     local api, effects = fake_memory_api{
@@ -6127,6 +6286,9 @@ do
         { id = "macroprobe", dir = "/tmp", loaded = true })
     ok(api_m.prompt.add_macro("mood", "calm") == false,
         "macros: add_macro outside prompt_context is a no-op")
+    -- api.load only resolves modules inside the extension's own folder.
+    ok(api_m.load("../init") == nil and api_m.load("nope") == nil,
+        "extensions: api.load refuses invalid and missing modules")
 end
 
 -- Settings > Extensions: extension panels sit behind their own entry (ST's

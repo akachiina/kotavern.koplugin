@@ -15,7 +15,7 @@ local PROMPT_TOP_DEPTH = 100000
 
 local ROLE_BY_NUMBER = { [1] = "user", [2] = "assistant" }
 
--- The memory summary (kt_memory) as an @depth injection, or nil when there is
+-- The Memory extension's summary as an @depth injection, or nil when there is
 -- none. Shared by the presets path and the legacy path so both layouts place
 -- it identically: "prompt" = top of the history, "depth" = @depth in-chat.
 local function memory_injection(ctx)
@@ -397,7 +397,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
                     })
                 end
             end
-            -- Memory summary (kt_memory): "prompt" rides at the top of the
+            -- Memory summary: "prompt" rides at the top of the
             -- history (right after the prompt block - ST's IN_PROMPT), "depth"
             -- is an ordinary @depth injection. The helper is shared with the
             -- legacy path below so both layouts behave the same.
@@ -469,7 +469,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
         end
     end
 
-    -- Memory summary (kt_memory): "prompt" folds into the system block (the
+    -- Memory summary: "prompt" folds into the system block (the
     -- summary belongs with the story string), "depth" goes in-chat below.
     local mem_inj = memory_injection(ctx)
     if mem_inj and mem_inj.depth >= PROMPT_TOP_DEPTH then
