@@ -8,10 +8,45 @@ import os
 import re
 import sys
 
-PAT = re.compile(r'_\(\"((?:[^\"\\\\]|\\\\.)*)\"\)')
-ENTRY = re.compile(r'(?m)^msgid ("(?:[^"\\]|\\.)*")\nmsgstr ("(?:[^"\\]|\\.)*")$')
+PAT = re.compile(r'_\("((?:[^"\\]|\\.)*)"\)')
 PLACEHOLDER = re.compile(r"%(?:[-+#0 ]*\d*(?:\.\d+)?[cdiouxXeEfgGqs])")
 LANGUAGES = ("pt_BR", "es", "ja", "zh_CN", "ko", "de", "fr", "it")
+
+
+def parse_po(content):
+    """Return (msgid -> msgstr, duplicated msgids).
+
+    A PO entry may be split over several lines (msgid "a" then "b"): the old
+    one-line regex could not see those, so a wrapped long string looked
+    translated while it was absent, and those entries never failed the gate.
+    """
+    entries = {}
+    duplicates = []
+    state = {"id": None, "str": None, "field": None}
+
+    def flush():
+        msgid, value = state["id"], state["str"]
+        if msgid is not None and value is not None:
+            if msgid in entries:
+                duplicates.append(msgid)
+            else:
+                entries[msgid] = value
+        state["id"] = state["str"] = state["field"] = None
+
+    for line in content.splitlines():
+        if line.startswith("msgid "):
+            flush()
+            state["id"] = json.loads(line[6:])
+            state["field"] = "id"
+        elif line.startswith("msgstr "):
+            state["str"] = json.loads(line[7:])
+            state["field"] = "str"
+        elif line.startswith('"') and state["field"]:
+            state[state["field"]] += json.loads(line)
+        elif not line.strip():
+            flush()
+    flush()
+    return entries, duplicates
 
 
 def main():
@@ -34,19 +69,15 @@ def main():
             continue
         with open(po_path, encoding="utf-8") as f:
             content = f.read()
-        entries = {}
-        for raw_id, raw_value in ENTRY.findall(content):
-            try:
-                msgid = json.loads(raw_id)
-                value = json.loads(raw_value)
-            except ValueError as error:
-                print(f"{lang}.po: invalid entry: {error}")
-                failed = True
-                continue
-            if msgid in entries:
-                print(f"{lang}.po: duplicate msgid {msgid!r}")
-                failed = True
-            entries[msgid] = value
+        try:
+            entries, duplicates = parse_po(content)
+        except ValueError as error:
+            print(f"{lang}.po: invalid entry: {error}")
+            failed = True
+            continue
+        for msgid in duplicates:
+            print(f"{lang}.po: duplicate msgid {msgid!r}")
+            failed = True
         decoded_ids = set()
         for msgid in ids:
             try:

@@ -796,6 +796,9 @@ msgstr "再帰から除外"
 msgid "Experimental"
 msgstr "実験的"
 
+msgid "Export"
+msgstr "エクスポート"
+
 msgid "Export Card"
 msgstr "カードをエクスポート"
 
@@ -1345,11 +1348,20 @@ msgstr "次の候補"
 msgid "No API connection configured."
 msgstr "API接続が設定されていません。"
 
+msgid "No API connection configured.\nOpen Options → Change API Connection to set one."
+msgstr "API 接続が設定されていません。\nオプション → API 接続の変更 で設定してください。"
+
 msgid "No API connections available."
 msgstr "利用可能なAPI接続がありません。"
 
+msgid "No API connections yet!\nGo to API tab to add one."
+msgstr "API 接続がまだありません!\nAPI タブで追加してください。"
+
 msgid "No API connections yet. Add one to start chatting!"
 msgstr "API接続がありません。追加してチャットを始めましょう！"
+
+msgid "No API key configured for this connection.\nOpen the connection editor and paste your key."
+msgstr "この接続の API キーが設定されていません。\n接続エディターを開いてキーを貼り付けてください。"
 
 msgid "No active connection."
 msgstr "有効な接続がありません。"
@@ -1602,6 +1614,9 @@ msgstr "前の候補"
 
 msgid "Probability (%)"
 msgstr "確率（%）"
+
+msgid "Profile"
+msgstr "プロフィール"
 
 msgid "Profile deleted: "
 msgstr "プロフィールを削除しました: "

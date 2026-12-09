@@ -796,6 +796,9 @@ msgstr "从递归中排除"
 msgid "Experimental"
 msgstr "实验性"
 
+msgid "Export"
+msgstr "导出"
+
 msgid "Export Card"
 msgstr "导出角色卡"
 
@@ -1345,11 +1348,20 @@ msgstr "下一条候选回复"
 msgid "No API connection configured."
 msgstr "尚未配置 API 连接。"
 
+msgid "No API connection configured.\nOpen Options → Change API Connection to set one."
+msgstr "尚未配置 API 连接。\n打开 选项 → 更改 API 连接 来设置一个。"
+
 msgid "No API connections available."
 msgstr "没有可用的 API 连接。"
 
+msgid "No API connections yet!\nGo to API tab to add one."
+msgstr "还没有 API 连接！\n前往 API 标签页添加一个。"
+
 msgid "No API connections yet. Add one to start chatting!"
 msgstr "还没有 API 连接。添加一个即可开始聊天！"
+
+msgid "No API key configured for this connection.\nOpen the connection editor and paste your key."
+msgstr "此连接未配置 API 密钥。\n打开连接编辑器并粘贴你的密钥。"
 
 msgid "No active connection."
 msgstr "没有活动连接。"
@@ -1602,6 +1614,9 @@ msgstr "上一条候选回复"
 
 msgid "Probability (%)"
 msgstr "概率（%）"
+
+msgid "Profile"
+msgstr "配置文件"
 
 msgid "Profile deleted: "
 msgstr "已删除配置文件："

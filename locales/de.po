@@ -796,6 +796,9 @@ msgstr "Von Rekursion ausschließen"
 msgid "Experimental"
 msgstr "Experimentell"
 
+msgid "Export"
+msgstr "Exportieren"
+
 msgid "Export Card"
 msgstr "Karte exportieren"
 
@@ -1345,11 +1348,20 @@ msgstr "Nächste Antwortvariante"
 msgid "No API connection configured."
 msgstr "Keine API-Verbindung eingerichtet."
 
+msgid "No API connection configured.\nOpen Options → Change API Connection to set one."
+msgstr "Keine API-Verbindung konfiguriert.\nÖffne Optionen → API-Verbindung wechseln, um eine festzulegen."
+
 msgid "No API connections available."
 msgstr "Keine API-Verbindungen verfügbar."
 
+msgid "No API connections yet!\nGo to API tab to add one."
+msgstr "Noch keine API-Verbindungen!\nGehe zum API-Tab, um eine hinzuzufügen."
+
 msgid "No API connections yet. Add one to start chatting!"
 msgstr "Noch keine API-Verbindung. Füge eine hinzu, um zu chatten!"
+
+msgid "No API key configured for this connection.\nOpen the connection editor and paste your key."
+msgstr "Kein API-Schlüssel für diese Verbindung konfiguriert.\nÖffne den Verbindungseditor und füge deinen Schlüssel ein."
 
 msgid "No active connection."
 msgstr "Keine aktive Verbindung."
@@ -1602,6 +1614,9 @@ msgstr "Vorherige Antwortvariante"
 
 msgid "Probability (%)"
 msgstr "Wahrscheinlichkeit (%)"
+
+msgid "Profile"
+msgstr "Profil"
 
 msgid "Profile deleted: "
 msgstr "Profil gelöscht: "

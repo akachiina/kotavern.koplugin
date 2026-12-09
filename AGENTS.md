@@ -5,6 +5,7 @@ KOTavern — SillyTavern-style AI chat client for KOReader. This repo root **is*
 ## Verification (mirror CI before pushing)
 
 - Syntax (CI runs this on every .lua): `luajit -bl <file> > /dev/null` — LuaJIT is the reference interpreter, not lua/luac 5.4.
+- Extension manifests: `python3 tools/check_extensions.py` reads every `extensions/*/manifest.json` and fails on a bad id, a missing entry file, an `api_version` above the host's, an unknown permission name or a non-numeric `loading_order`. Run it after touching a manifest or `Extensions.API_VERSION`.
 - i18n gate: `python3 tools/check_i18n.py` (from repo root). Every `_("…")` msgid in any .lua (`tools/` excluded) must have a non-empty `msgstr` in BOTH `locales/pt_BR.po` and `locales/es.po`, or CI fails. Ship new UI strings with both .po updates in the same change.
 - UI smoke test (PLAN.md's merge gate): needs a KOReader checkout and its luajit; plain luajit won't load fonts/blitbuffer. Run it FROM KOReader's root — the harness prepends `common/?.lua;frontend/?.lua;...` to `package.path` relatively, so any other cwd dies on `ffi/loadlib`. KO_HOME points KOReader's data dir at a writable location (the install dir is often read-only), and the dir must already exist or `list_all_chats` raises on a missing `chats/`:
   ```

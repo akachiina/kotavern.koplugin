@@ -7799,6 +7799,83 @@ do
     dump(bb, "sheet_sublabels")
 end
 
+-- Section headers: a header row labels a group of actions. It uses the same
+-- row slot (uniform scroll math) but is not a button - no hit, no icon.
+do
+    local Sheets = require("ktui/sheets")
+    local app = fake_app({ page = "chat" })
+    app.state.sheet = { title = "Chat Options", scroll = 0, actions = {
+        { header = true, label = "Chat" },
+        { label = "Um" },
+        { header = true, label = "Profile" },
+        { label = "Dois" },
+    } }
+    local view = { app = app, hitboxes = {} }
+    local bb = new_bb()
+    local okp, err = pcall(function() Sheets.draw(view, bb) end)
+    ok(okp and count_hits(view) == 4,
+        "sheets: a header row paints but registers no tap ("
+        .. tostring(count_hits(view)) .. " hits, " .. tostring(err) .. ")")
+    ok(has_hit(view, "sheet:Um") and has_hit(view, "sheet:Dois")
+        and not has_hit(view, "sheet:Chat"),
+        "sheets: the rows around a header keep their taps")
+    dump(bb, "sheet_headers")
+end
+
+-- Chat Options groups its 19 rows and the extension row lands under the
+-- first header, so Memory is visible without scrolling to the end.
+do
+    local App = require("kt_app")
+    local Sheets = require("ktui/sheets")
+    -- Capture the list instead of opening the sheet: the real show() paints.
+    local real_show, captured = Sheets.show, nil
+    Sheets.show = function(sheet_app, opts) captured = opts end
+    local app = setmetatable({ state = { scroll = {} } }, { __index = App })
+    local okp, err = pcall(function() App.show_chat_options(app) end)
+    Sheets.show = real_show
+    local sheet = captured or {}
+    local actions = sheet.actions or {}
+    local headers, labels = {}, {}
+    for index, action in ipairs(actions) do
+        labels[#labels + 1] = action.label
+        if action.header then headers[#headers + 1] = action.label end
+    end
+    local text = table.concat(headers, ", ")
+    ok(okp and text == "Chat, Profile, Export" and headers[1] == actions[1].label,
+        "chat options: the rows are grouped under headers (" .. text
+        .. ", " .. tostring(err) .. ")")
+    -- The extension rows land at index 2, right under the first header, so
+    -- Memory is on screen without a scroll. Only the extensions loaded for
+    -- THIS app contribute, so the check is skipped when none is loaded.
+    local Extensions = require("kt_extensions")
+    local ext_rows = {}
+    App._add_extension_actions(App, ext_rows, Extensions.emit("chat_actions"))
+    if #ext_rows > 0 then
+        ok(actions[2] == ext_rows[1],
+            "chat options: the extension row sits under the first header ("
+            .. tostring(actions[2] and actions[2].label) .. ")")
+    else
+        ok(actions[2] ~= nil and not actions[2].header and actions[2].on_tap ~= nil,
+            "chat options: without extensions the first row under the header "
+            .. "is a tap target (" .. tostring(actions[2] and actions[2].label) .. ")")
+    end
+    ok(actions[#actions] ~= nil and actions[#actions].label
+        == require("gettext")("Delete Chat"),
+        "chat options: Delete Chat stays last, outside the groups")
+    -- No two rows of one group share an icon: repeated icons were what made
+    -- the sheet read as a wall.
+    local seen, repeats = {}, {}
+    for index, action in ipairs(actions) do
+        if not action.header and action.icon then
+            if seen[action.icon] then repeats[#repeats + 1] = action.icon end
+            seen[action.icon] = true
+        end
+    end
+    ok(#repeats == 1 and repeats[1] == "trash",
+        "chat options: only the two delete rows share an icon ("
+        .. table.concat(repeats, ", ") .. ")")
+end
+
 -- Nested sheets (Options -> Select Persona) must not lose the page scroll:
 -- outer zeroes it, inner must carry the outer saved position, close
 -- restores it (the chat "jumped to top" bug).

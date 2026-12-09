@@ -3741,6 +3741,10 @@ function App:show_chat_options()
     local _ = require("gettext")
 
     local actions = {
+        -- Rows group into named sections: 19 lines in one flat list read as a
+        -- wall, and the eye had no anchor. Extension rows land right under
+        -- this first header (App:_place_extension_actions inserts at 2).
+        { header = true, label = _("Chat") },
         { label = _("Start new chat"), icon = "plus", on_tap = function()
                 self:start_new_chat(self.state.current_character_file, self.state.current_character)
             end,
@@ -3772,7 +3776,7 @@ function App:show_chat_options()
                 self:navigate("settings_bubble_themes")
             end,
         },
-        { label = _("Author's Note"), icon = "edit", on_tap = function()
+        { label = _("Author's Note"), icon = "tag", on_tap = function()
                 self:show_authors_note()
             end,
         },
@@ -3784,7 +3788,7 @@ function App:show_chat_options()
                 self:add_system_note()
             end,
         },
-        { label = _("Impersonate"), icon = "user", on_tap = function()
+        { label = _("Impersonate"), icon = "comments", on_tap = function()
                 self:impersonate()
             end,
         },
@@ -3792,6 +3796,7 @@ function App:show_chat_options()
                 self:show_quick_replies()
             end,
         },
+        { header = true, label = _("Profile") },
         { label = _("Save as Profile"), icon = "save", on_tap = function()
                 self:save_profile_from_current()
             end,
@@ -3804,6 +3809,7 @@ function App:show_chat_options()
                 self:delete_profile()
             end,
         },
+        { header = true, label = _("Export") },
         { label = _("Export Chat"), icon = "upload", on_tap = function()
                 self:export_chat()
             end,

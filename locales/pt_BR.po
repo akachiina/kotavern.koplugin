@@ -823,6 +823,9 @@ msgstr "Excluir da recursão"
 msgid "Experimental"
 msgstr "Experimental"
 
+msgid "Export"
+msgstr "Exportar"
+
 msgid "Export Card"
 msgstr "Exportar card"
 
@@ -1662,6 +1665,9 @@ msgstr "Alternativa anterior"
 
 msgid "Probability (%)"
 msgstr "Probabilidade (%)"
+
+msgid "Profile"
+msgstr "Perfil"
 
 msgid "Profile deleted: "
 msgstr "Perfil excluído: "

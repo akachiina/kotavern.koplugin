@@ -343,7 +343,25 @@ function Sheets.draw(view, bb)
         local ay = list_top - scroll
         for i, action in ipairs(sheet.actions or {}) do
             -- Strict culling: rows never bleed over the title or Cancel
-            if ay >= list_top and ay + row_h <= list_bottom + 1 then
+            if action.header then
+                -- Section label: same row slot as an action (the scroll math
+                -- stays uniform), muted and with NO hit - it is not a button.
+                if ay >= list_top and ay + row_h <= list_bottom + 1 then
+                    local label = Widgets.sanitize(action.label)
+                    local width = pw - pad * 2 - sb_gutter
+                    P.vcenter_text(bb, label, px + pad, ay, width, row_h,
+                        "small", { bold = true, color = Theme.muted })
+                    -- A hairline under the label turns the row into a divider:
+                    -- without it the header reads as another action (same ink
+                    -- and size as the title, which sits right above the first
+                    -- group).
+                    local size = P.text_size(label, width, "small")
+                    local uy = ay + Geom.center_offset(row_h, size.h) + size.h
+                        + Theme.scale(3)
+                    P.rect(bb, px + pad, uy, width, math.max(1, Theme.scale(1)),
+                        Theme.soft)
+                end
+            elseif ay >= list_top and ay + row_h <= list_bottom + 1 then
                 local enabled = action.enabled ~= false
                 local color = (not enabled) and Theme.muted or (action.danger and Theme.danger or Theme.ink)
                 local tx = px + pad
