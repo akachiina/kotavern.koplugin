@@ -2556,3 +2556,12 @@ msgstr "https://…/extension.zip"
 
 msgid "third-party"
 msgstr "타사"
+
+msgid "Problems"
+msgstr "문제"
+
+msgid "Permissions"
+msgstr "권한"
+
+msgid "none"
+msgstr "없음"

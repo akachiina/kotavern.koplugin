@@ -2556,3 +2556,12 @@ msgstr "https://…/extension.zip"
 
 msgid "third-party"
 msgstr "サードパーティ"
+
+msgid "Problems"
+msgstr "問題"
+
+msgid "Permissions"
+msgstr "権限"
+
+msgid "none"
+msgstr "なし"

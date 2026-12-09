@@ -3,7 +3,7 @@
     "version": "0.2.1",
     "author": "KOTavern",
     "description": "Rolling summary of the chat, refreshed in the background and injected into the prompt.",
-    "api_version": 1,
+    "api_version": 2,
     "entry": "init.lua",
     "loading_order": 10,
     "default_enabled": true

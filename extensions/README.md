@@ -29,10 +29,16 @@ as a bundled one is ignored (the shipped copy is the trusted one).
     "version": "0.2.1",
     "author": "KOTavern",
     "description": "Rolling summary of the chat.",
-    "api_version": 1,
+    "api_version": 2,
     "entry": "init.lua",
     "loading_order": 10,
-    "default_enabled": true
+    "default_enabled": true,
+    "permissions": ["settings", "chat.write", "prompt", "network", "ui"],
+    "settings": [
+        { "key": "enabled", "label": "Enabled", "type": "toggle", "default": true },
+        { "key": "depth", "label": "Depth", "type": "number", "default": 2, "min": 1, "max": 20 },
+        { "key": "template", "label": "Template", "type": "string", "default": "" }
+    ]
 }
 ```
 
@@ -42,6 +48,14 @@ as a bundled one is ignored (the shipped copy is the trusted one).
 - `default_enabled` only applies to bundled extensions; installed ones always
   start disabled.
 - `loading_order` sorts hooks (lower runs first).
+- `permissions` declares the capabilities the API grants (see
+  [Permissions](#permissions)). A manifest WITHOUT the field keeps every
+  capability: bundled extensions and older third-party code must not break.
+- `settings` lets the host paint the extension's page with no `page` code.
+  Each entry is a row: `key`, `label`, `type` (`toggle`, `number`,
+  `choice`, `string`, `text`), `default`, and the fields that type needs
+  (`min`, `max`, `step`, `unit`, `hint`, `multiline`, `options`). A declared
+  `default` is what `api.settings.get(key)` answers until a value is written.
 
 ## Entry file
 
@@ -53,6 +67,11 @@ other fields are optional hooks:
 | `init(api)` | the API table | store the API, register state |
 | `disabled(api)` | the API table | release state (unload/disable) |
 | `prompt_context(ctx)` | the generation context | add prompt blocks and macros |
+| `intercept_user_input(text, info)` | text, `{ path }` | rewrite the typed text; return a string, `nil` keeps it |
+| `intercept_prompt(messages, info)` | API array, `{ path, character }` | rewrite what the model sees; return a message list |
+| `intercept_reply(text, info)` | model output, `{ path }` | rewrite the reply before it is stored |
+| `generation_started(info)` | `{ path, regenerate }` | a reply is starting |
+| `generation_finished(info)` | `{ path, ok, stopped? }` | a reply settled (done, failed or stopped) |
 | `after_reply(info)` | `{ path = <chat path> }` | react to a finished reply |
 | `chat_changed(info)` | `{ path = <chat path> }` | the open chat changed (opened/switched) |
 | `chat_actions()` | – | rows added to Chat Options (`{label, icon, on_tap}`) |
@@ -62,7 +81,35 @@ other fields are optional hooks:
 | `removed(api)` | the API table | before the folder is deleted |
 
 Every hook runs inside `pcall`: a throwing hook is logged, disabled for the
-session, and never breaks a reply or a paint.
+session, and never breaks a reply or a paint. The failures are listed on
+Settings → Extensions under **Problems**, so nothing fails silently.
+
+## Interceptors
+
+Three hooks transform what the host is about to use. They run in
+`loading_order`, one after the other, and each one receives the output of the
+previous one:
+
+| Hook | Value | What the host does with the result |
+| --- | --- | --- |
+| `intercept_user_input` | the typed text | appends it as the user message (an empty result drops it) |
+| `intercept_prompt` | the final API message array | sends it to the model |
+| `intercept_reply` | the model output | stores it (contents, swipes) |
+
+Return `nil` to keep the value. Return a new string (or a new message list)
+to replace it. A broken interceptor is skipped and reported, and the reply
+still lands.
+
+```lua
+function M.intercept_reply(text)
+    return text:gsub("%s+$", "")          -- trim what the model left
+end
+
+function M.intercept_prompt(messages, info)
+    table.insert(messages, { role = "system", content = "Stay in character." })
+    return messages
+end
+```
 
 ## Page specs
 
@@ -160,6 +207,8 @@ local api = {
         add_macro = function(name, value) end,
     },
 
+    -- Capability-gated (manifest `permissions`): without it the call returns
+    -- false + "permission denied: <name>".
     request = function(messages, { max_tokens = 1024 }, cb) end,
 
     -- Queued background work: one request in flight per extension, the rest
@@ -214,6 +263,10 @@ canvas, no DOM):
 | `event_types.MESSAGE_RECEIVED` | `after_reply({ path })` |
 | `event_types.CHAT_CHANGED` | `chat_changed({ path })` |
 | `generate_interceptor` (prompt interceptors) | `prompt_context(ctx)`, ordered by `loading_order` |
+| `interceptUserInput` (user input) | `intercept_user_input(text, info)` |
+| `event_types.GENERATION_STARTED` / `GENERATION_ENDED` | `generation_started(info)` / `generation_finished(info)` |
+| `event_types.MESSAGE_SENT` (rewrite before storage) | `intercept_reply(text, info)` |
+| `event_types.MESSAGE_SWIPED` (all swipes) | `intercept_reply` runs on each choice of a multi-reply |
 | `macros.register(name, { handler })` | `api.prompt.add_macro(name, value)` |
 | `hooks.activate` / `hooks.enable` | `init(api)` |
 | `hooks.disable` | `disabled(api)` |
@@ -228,6 +281,23 @@ Still missing: `hooks.update` / `hooks.clean` (there is no updater and no
 namespace) and the manifest fields that have no meaning here (`css`,
 `dependencies` / `requires`, `minimum_client_version`, per-extension `i18n`).
 
+## Permissions
+
+An extension is plain Lua, so a permission is a boundary in the API, not a
+sandbox. `permissions` in the manifest names the capabilities the API grants:
+
+| Capability | Unlocks |
+| --- | --- |
+| `settings` | `api.settings.set` (reads always work) |
+| `chat.write` | `api.chat.set_metadata`, `update_messages`, `send` |
+| `prompt` | `api.prompt.add_block`, `add_macro` |
+| `network` | `api.request`, `api.task.start` |
+| `ui` | `api.ui.input`, `number`, `sheet`, `confirm`, `toast`, `navigate` |
+
+A denied call returns `false, "permission denied: <name>"`. No `permissions`
+field means every capability (bundled extensions, older third-party code).
+Settings → Extensions shows the declared list under the extension's name.
+
 ## Not ported
 
 `fetch`, DOM/CSS, tool calling, TTS/Extras, custom providers and server
@@ -241,9 +311,9 @@ server.
 `extensions/memory/init.lua` is the first consumer and the working example of
 the whole contract: global knobs in `api.settings`, the per-chat summary in
 `api.chat.metadata`, the prompt block through `api.prompt.add_block`, the
-summary completion through `api.request`, the panel through `page_rows`, the
-Chat Options entry through `chat_actions` and the pure policy in its own
-`policy.lua`, pulled in with `api.load`.
+summary completion through `api.request` (queued with `api.task`), the panel
+through `page`, the Chat Options entry through `chat_actions` and the pure
+policy in its own `policy.lua`, pulled in with `api.load`.
 
 ## Installing a third-party extension
 

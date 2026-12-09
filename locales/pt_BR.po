@@ -2640,3 +2640,12 @@ msgstr "https://…/extensao.zip"
 
 msgid "third-party"
 msgstr "terceiros"
+
+msgid "Problems"
+msgstr "Problemas"
+
+msgid "Permissions"
+msgstr "Permissões"
+
+msgid "none"
+msgstr "nenhuma"

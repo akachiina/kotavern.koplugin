@@ -6595,6 +6595,102 @@ do
     end
 end
 
+-- Interceptors, permissions and the host-painted settings schema: what a
+-- SillyTavern-style extension needs beyond the hook table.
+do
+    local Extensions = require("kt_extensions")
+    local settings = { debug_mode = true, extensions_experimental = true }
+    local app_i = fake_app({ settings = settings })
+    app_i.state.settings = settings
+
+    -- Transform chain: loading order, nil keeps the value, a throwing hook is
+    -- poisoned and the chain goes on with the next extension.
+    local saved = Extensions._loaded
+    Extensions._loaded = {
+        { id = "a", entry = { id = "a", loading_order = 1 }, api = {}, module = {
+            intercept_user_input = function(text) return text .. " A" end,
+            intercept_reply = function() error("boom") end,
+        } },
+        { id = "b", entry = { id = "b", loading_order = 2 }, api = {}, module = {
+            intercept_user_input = function(text) return text .. " B" end,
+        } },
+    }
+    ok(Extensions.transform("intercept_user_input", "hi", {}) == "hi A B",
+        "interceptors: transforms chain in loading order")
+    ok(Extensions.transform("intercept_reply", "x", {}) == "x",
+        "interceptors: a throwing hook keeps the value")
+    local poisoned = false
+    for _i, ext in ipairs(Extensions._loaded) do
+        if ext.id == "a" and ext._failed_hooks
+            and ext._failed_hooks.intercept_reply then
+            poisoned = true
+        end
+    end
+    ok(poisoned, "interceptors: a throwing hook is disabled for the session")
+    local reported = false
+    for _i, problem in ipairs(Extensions.problems(settings)) do
+        if problem.id == "a"
+            and tostring(problem.text):find("intercept_reply", 1, true) then
+            reported = true
+        end
+    end
+    ok(reported, "extensions: a failed hook reaches the Problems list")
+    Extensions._loaded = saved
+
+    -- Permissions: a manifest that declares them gets only those.
+    local api_ro = Extensions.build_api(app_i, {
+        id = "readonly", dir = "/tmp",
+        permissions = { prompt = true }, permissions_declared = true,
+    })
+    local set_ok, set_why = api_ro.settings.set("k", 1)
+    ok(set_ok == false and tostring(set_why):find("settings", 1, true),
+        "permissions: settings writes need the capability")
+    local send_ok, send_why = api_ro.chat.send("hi")
+    ok(send_ok == false and tostring(send_why):find("chat.write", 1, true),
+        "permissions: sends need chat.write (" .. tostring(send_why) .. ")")
+    local req_ok, req_why = api_ro.request({}, {}, function() end)
+    ok(req_ok == false and tostring(req_why):find("network", 1, true),
+        "permissions: requests need network")
+    -- No `permissions` field keeps everything (bundled/older extensions).
+    local api_all = Extensions.build_api(app_i, { id = "open", dir = "/tmp" })
+    ok(api_all.settings.set("k", 1) == true,
+        "permissions: a manifest without the field keeps full access")
+
+    -- Manifest settings schema: the host paints the page, no page code.
+    local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
+    if ok_lfs then
+        local root = Extensions.root()
+        local dir = root .. "/schemaprobe"
+        os.execute("rm -rf '" .. dir .. "'")
+        lfs.mkdir(root:match("^(.*)/[^/]+$") or root)
+        lfs.mkdir(root)
+        lfs.mkdir(dir)
+        local f = io.open(dir .. "/manifest.json", "w")
+        f:write('{"name":"Schema","api_version":2,"settings":[')
+        f:write('{"key":"enabled","label":"Enabled","type":"toggle","default":true},')
+        f:write('{"key":"depth","label":"Depth","type":"number","default":3,"min":1,"max":9},')
+        f:write('{"key":"mode","label":"Mode","type":"choice","default":"a",')
+        f:write('"options":[{"label":"A","value":"a"},{"label":"B","value":"b"}]}]}')
+        f:close()
+        local entry = Extensions.find("schemaprobe", settings)
+        ok(entry ~= nil and type(entry.settings_schema) == "table"
+            and #entry.settings_schema == 3,
+            "manifest: the settings schema is parsed")
+        local api_s = Extensions.build_api(app_i, entry)
+        ok(api_s.settings.get("depth") == 3,
+            "manifest: a schema default answers get()")
+        Extensions._loaded = { {
+            id = "schemaprobe", entry = entry, module = {}, api = api_s,
+        } }
+        local rows = Extensions.page("schemaprobe")
+        Extensions._loaded = saved
+        ok(type(rows) == "table" and #rows == 4,
+            "manifest: the schema alone paints a page ("
+            .. tostring(rows and #rows) .. " rows)")
+        os.execute("rm -rf '" .. dir .. "'")
+    end
+end
+
 -- The experimental book switch lives in the Debug category (Experimental
 -- section, first row) - the Appearance picker only shows while Debug Mode
 -- is armed.

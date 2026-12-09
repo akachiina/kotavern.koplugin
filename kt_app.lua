@@ -5476,6 +5476,23 @@ function App:_build_api_messages(history)
     -- OpenAI-compatible endpoints like vLLM/llama.cpp/TabbyAPI; the official
     -- OpenAI API ignores trailing assistant messages). Configured via the
     -- connection editor field with the same name.
+    -- Interceptor: the final API array as the model will see it. An
+    -- extension may add, drop or rewrite entries (ST's generate interceptor).
+    local Extensions = require("kt_extensions")
+    if #Extensions.loaded() > 0 then
+        local replaced = Extensions.transform("intercept_prompt", messages, {
+            path = self.state.current_chat_path,
+            character = character,
+        })
+        if type(replaced) == "table" and #replaced > 0 then
+            messages = replaced
+        end
+    end
+    -- start_reply_with (SillyTavern parity, experimental): append a partial
+    -- assistant message so the model continues from it (works on local
+    -- OpenAI-compatible endpoints like vLLM/llama.cpp/TabbyAPI; the official
+    -- OpenAI API ignores trailing assistant messages). Configured via the
+    -- connection editor field with the same name.
     local conn = self.state.current_connection
     local srw = conn and conn.start_reply_with
     if type(srw) == "string" and srw ~= "" and #messages > 0 then
@@ -5525,6 +5542,16 @@ function App:_do_send_message(text)
             timeout = 2,
         })
         return
+    end
+
+    -- Interceptor: an extension may rewrite the typed text (ST's user-input
+    -- interceptor). An empty result drops the message instead of sending it.
+    local Extensions = require("kt_extensions")
+    if #Extensions.loaded() > 0 then
+        text = Extensions.transform("intercept_user_input", text, {
+            path = self.state.current_chat_path,
+        })
+        if type(text) ~= "string" or Util.trim(text) == "" then return end
     end
 
     -- Add user message
@@ -5648,6 +5675,12 @@ function App:_do_generate(api_messages, opts)
     else
         use_streaming = global_streaming ~= false
     end
+
+    -- Extensions: a generation is starting (ST's GENERATION_STARTED).
+    self:notify_extensions("generation_started", {
+        path = self.state.current_chat_path,
+        regenerate = opts.regenerate ~= nil or opts.continue_into ~= nil,
+    })
 
     if use_streaming then
         self:_book_generation(true)
@@ -5791,6 +5824,10 @@ function App:_do_generate(api_messages, opts)
                 -- Book mode: the reply (or its failure) is settled; the
                 -- generation-end hook hides the HUD and reloads the book.
                 self_ref:_book_generation(false)
+                self_ref:notify_extensions("generation_finished", {
+                    path = path,
+                    ok = content ~= nil,
+                })
                 -- Memory extension: the chat grew - refresh the summary when
                 -- the automatic trigger is due (no-op otherwise).
                 if content then
@@ -6008,7 +6045,8 @@ end
 
 -- Post-process finished AI output (ST behavior settings): collapse excess
 -- newlines and trim trailing incomplete sentences.
-function App:_postprocess_ai(text)    text = tostring(text or "")
+function App:_postprocess_ai(text)
+    text = tostring(text or "")
     local s = self.state.settings or {}
     if s.collapse_newlines then
         text = text:gsub("\n{3,}", "\n\n")
@@ -6024,6 +6062,16 @@ function App:_postprocess_ai(text)    text = tostring(text or "")
         if cut then
             text = text:sub(1, cut)
         end
+    end
+    -- Interceptor: an extension may rewrite the model output before it is
+    -- stored (a formatting or cleanup extension). A broken hook is logged
+    -- and skipped, never fatal.
+    local Extensions = require("kt_extensions")
+    if #Extensions.loaded() > 0 then
+        local replaced = Extensions.transform("intercept_reply", text, {
+            path = self.state.current_chat_path,
+        })
+        if type(replaced) == "string" then text = replaced end
     end
     return text
 end
@@ -6235,6 +6283,10 @@ function App:_do_stream_message(api_messages, opts)
             -- hides the HUD and reloads the book (debounced, so auto-continue
             -- chains coalesce into one reload).
             self_ref:_book_generation(false)
+            self_ref:notify_extensions("generation_finished", {
+                path = path,
+                ok = true,
+            })
             -- Memory extension: automatic summary trigger, same rule as the
             -- non-streaming path.
             self_ref:notify_extensions("after_reply", { path = path })
@@ -6298,6 +6350,10 @@ function App:_do_stream_message(api_messages, opts)
                 timeout = 4,
             })
             self_ref:_book_generation(false)
+            self_ref:notify_extensions("generation_finished", {
+                path = path,
+                ok = false,
+            })
             self_ref:refresh(true)
         end
     )
@@ -6394,6 +6450,11 @@ function App:stop_generation()
     self.state.stream_buffer = ""
     self.state.scroll[self:scroll_key()] = 999999
     self:_book_generation(false)
+    self:notify_extensions("generation_finished", {
+        path = self.state.current_chat_path,
+        ok = false,
+        stopped = true,
+    })
     self:refresh(true)
 end
 

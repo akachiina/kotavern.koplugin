@@ -1176,6 +1176,7 @@ function Pages.settings_extensions(view, bb, x, y, w, h, scroll)
     local entries = app.state.extensions or Extensions.list(app.state.settings)
     local debug = app.state.settings.debug_mode == true
     local experimental = Extensions.experimental_allowed(app.state.settings)
+    local problems = Extensions.problems(app.state.settings)
 
     local rows = { { section = true, text = _("Installed") } }
     if #entries == 0 then
@@ -1190,6 +1191,18 @@ function Pages.settings_extensions(view, bb, x, y, w, h, scroll)
             subtext = tostring(ext.error)
         elseif ext.version ~= "" then
             subtext = (subtext ~= "" and (subtext .. " · ") or "") .. "v" .. ext.version
+        end
+        -- A manifest that declares its capabilities shows them here: the
+        -- switch above grants exactly those APIs, nothing more.
+        if ext.permissions_declared then
+            local allowed = {}
+            for _pi, name in ipairs(Extensions.PERMISSIONS) do
+                if Extensions.allows(ext, name) then allowed[#allowed + 1] = name end
+            end
+            local tag = #allowed > 0 and table.concat(allowed, ", ")
+                or _("none")
+            subtext = (subtext ~= "" and (subtext .. " · ") or "")
+                .. _("Permissions") .. ": " .. tag
         end
         if subtext == "" then subtext = nil end
         -- ONE row per extension: the switch flips it, the rest of the row
@@ -1216,6 +1229,18 @@ function Pages.settings_extensions(view, bb, x, y, w, h, scroll)
                 app:navigate("extension_page")
             end,
         }
+    end
+
+    -- A refused manifest or a hook that threw is not a log line: it is the
+    -- reason an extension is off, and it belongs on this page.
+    if #problems > 0 then
+        rows[#rows + 1] = { section = true, text = _("Problems") }
+        for _pi, problem in ipairs(problems) do
+            rows[#rows + 1] = {
+                text = tostring(problem.name or problem.id or ""),
+                subtext = tostring(problem.text or ""),
+            }
+        end
     end
 
     rows[#rows + 1] = { section = true, text = _("Experimental") }

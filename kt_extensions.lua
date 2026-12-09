@@ -22,7 +22,18 @@ local Tasks = require("kt_ext_tasks")
 local Extensions = {}
 
 -- Bump when a host API changes in a way extensions can observe.
-Extensions.API_VERSION = 1
+Extensions.API_VERSION = 2
+
+-- Capabilities a manifest may declare (`permissions`). A manifest WITHOUT
+-- the field keeps full access - bundled extensions and older third-party code
+-- must not break - and a manifest that declares the list gets only those.
+Extensions.PERMISSIONS = {
+    "settings",     -- api.settings.set
+    "chat.write",   -- set_metadata, update_messages, send
+    "prompt",       -- add_block, add_macro
+    "network",      -- api.request, api.task.start
+    "ui",           -- dialogs, sheets, toasts, navigation
+}
 
 local ok_logger, logger = pcall(require, "logger")
 local function log_warn(...)
@@ -77,6 +88,72 @@ end
 
 -- === Manifest =============================================================
 
+-- manifest `permissions` -> { name = true }, or nil for "everything".
+-- "all" is an explicit alias for the unrestricted default.
+local function parse_permissions(raw)
+    if type(raw) ~= "table" then return nil, false end
+    local set = {}
+    local declared = false
+    for _i, name in ipairs(raw) do
+        if type(name) == "string" and name ~= "" then
+            declared = true
+            if name == "all" then set.all = true else set[name] = true end
+        end
+    end
+    if not declared then return nil, false end
+    return set, true
+end
+
+-- manifest `settings` -> rows the host can paint by itself (see
+-- Extensions.schema_spec). Values are normalized here so a typo in the
+-- manifest degrades to a text row instead of a broken page.
+local function parse_settings_schema(raw)
+    if type(raw) ~= "table" then return nil end
+    local out = {}
+    for _i, item in ipairs(raw) do
+        if type(item) == "table" and type(item.key) == "string"
+            and item.key ~= "" then
+            local kind = tostring(item.type or item.kind or "text")
+            if kind == "bool" or kind == "boolean" then kind = "toggle"
+            elseif kind == "int" or kind == "float" then kind = "number"
+            elseif kind == "string" then kind = "edit" end
+            local options
+            if type(item.options) == "table" then
+                options = {}
+                for _oi, option in ipairs(item.options) do
+                    if type(option) == "table" then
+                        options[#options + 1] = {
+                            label = tostring(option.label or option.value or ""),
+                            value = option.value,
+                            icon = option.icon,
+                        }
+                    else
+                        options[#options + 1] = {
+                            label = tostring(option),
+                            value = option,
+                        }
+                    end
+                end
+            end
+            out[#out + 1] = {
+                key = item.key,
+                label = tostring(item.label or item.key),
+                kind = kind,
+                default = item.default,
+                min = tonumber(item.min),
+                max = tonumber(item.max),
+                step = tonumber(item.step),
+                unit = item.unit,
+                hint = item.hint,
+                multiline = item.multiline == true,
+                options = options,
+            }
+        end
+    end
+    if #out == 0 then return nil end
+    return out
+end
+
 -- Decode and normalize one manifest. Never throws: a broken manifest is a
 -- listed-but-disabled entry with `error` set, so the Extensions page can say
 -- what is wrong instead of hiding the folder.
@@ -99,6 +176,7 @@ function Extensions.parse_manifest(dir, bundled)
     if entry:find("%.%.") or entry:sub(1, 1) == "/" then
         return nil, "invalid entry path"
     end
+    local permissions, permissions_declared = parse_permissions(data.permissions)
     return {
         name = tostring(data.name or data.display_name or ""),
         version = tostring(data.version or ""),
@@ -109,6 +187,9 @@ function Extensions.parse_manifest(dir, bundled)
         loading_order = tonumber(data.loading_order) or 10,
         default_enabled = data.default_enabled == true,
         bundled = bundled == true,
+        permissions = permissions,
+        permissions_declared = permissions_declared,
+        settings_schema = parse_settings_schema(data.settings),
     }
 end
 
@@ -163,6 +244,11 @@ function Extensions.list(settings)
                             api_version = manifest and manifest.api_version or 0,
                             entry = manifest and manifest.entry or "init.lua",
                             loading_order = manifest and manifest.loading_order or 10,
+                            permissions = manifest and manifest.permissions or nil,
+                            permissions_declared = manifest ~= nil
+                                and manifest.permissions_declared == true,
+                            settings_schema = manifest and manifest.settings_schema or nil,
+                            status = err and "error" or (is_on and "on" or "off"),
                         }
                     end
                 end
@@ -225,6 +311,76 @@ end
 
 -- === Host API =============================================================
 
+-- Declared capabilities of one entry. No `permissions` field -> everything.
+function Extensions.allows(entry, name)
+    local set = type(entry) == "table" and entry.permissions or nil
+    if type(set) ~= "table" then return true end
+    if set.all == true then return true end
+    return set[name] == true
+end
+
+-- Rows for an extension that only declares a `settings` schema: the host
+-- paints the knobs (toggle/number/choice/edit) with no page code at all.
+-- Returns a spec, so it goes through the same compiler as any other page.
+function Extensions.schema_spec(entry, api)
+    local schema = type(entry) == "table" and entry.settings_schema or nil
+    if type(schema) ~= "table" or #schema == 0 or not api then return nil end
+    local rows = {}
+    for _i, item in ipairs(schema) do
+        rows[#rows + 1] = {
+            kind = item.kind,
+            text = item.label,
+            hint = item.hint,
+            unit = item.unit,
+            min = item.min,
+            max = item.max,
+            step = item.step,
+            options = item.options,
+            multiline = item.multiline,
+            get = function() return api.settings.get(item.key, item.default) end,
+            set = function(value) api.settings.set(item.key, value) end,
+        }
+    end
+    local title = tostring(entry.name or entry.id or "")
+    if title == "" then title = nil end
+    return { sections = { { text = title, rows = rows } } }
+end
+
+-- Everything the user should see: a manifest that failed, a load that
+-- failed, a hook that threw. Settings → Extensions lists these, so an
+-- extension cannot fail silently.
+function Extensions.problems(settings)
+    local out, seen = {}, {}
+    for _i, entry in ipairs(Extensions.list(settings)) do
+        if entry.error then
+            local key = entry.id .. ":manifest"
+            if not seen[key] then
+                seen[key] = true
+                out[#out + 1] = {
+                    id = entry.id,
+                    name = entry.name,
+                    text = tostring(entry.error),
+                }
+            end
+        end
+    end
+    for _i, ext in ipairs(Extensions._loaded) do
+        local hooks = ext._failed_hooks or {}
+        local names = {}
+        for hook, _ in pairs(hooks) do names[#names + 1] = tostring(hook) end
+        if #names > 0 then
+            table.sort(names)
+            out[#out + 1] = {
+                id = ext.id,
+                name = (ext.entry and ext.entry.name ~= "")
+                    and ext.entry.name or ext.id,
+                text = "hook failed: " .. table.concat(names, ", "),
+            }
+        end
+    end
+    return out
+end
+
 -- settings.extension_settings[id]: the namespace every extension's knobs
 -- live in (SillyTavern's `extension_settings` object, one key per extension).
 local function namespace_for(settings, id)
@@ -246,9 +402,21 @@ Extensions.namespace_for = namespace_for
 function Extensions.build_api(app, entry)
     local settings = app.state.settings
     local namespace = namespace_for(settings, entry.id)
+    -- Declared schema defaults: what get() answers until a value is written.
+    local defaults = {}
+    for _i, item in ipairs(entry.settings_schema or {}) do
+        if item.default ~= nil then defaults[item.key] = item.default end
+    end
 
     local function save_settings()
         Storage.save_settings(settings)
+    end
+
+    -- Capability check (manifest `permissions`). Returns false + reason when
+    -- the manifest did not declare the capability, so the extension can react.
+    local function permit(name)
+        if Extensions.allows(entry, name) then return true end
+        return false, "permission denied: " .. name
     end
 
     -- Chat metadata access. Reads the OPEN chat; writes go through the
@@ -313,12 +481,16 @@ function Extensions.build_api(app, entry)
     api.settings = {
         get = function(key, default)
             local value = namespace[key]
-            if value == nil then return default end
-            return value
+            if value ~= nil then return value end
+            if defaults[key] ~= nil then return defaults[key] end
+            return default
         end,
         set = function(key, value)
+            local ok_set, why = permit("settings")
+            if not ok_set then return false, why end
             namespace[key] = value
             save_settings()
+            return true
         end,
         all = function()
             return namespace
@@ -332,8 +504,18 @@ function Extensions.build_api(app, entry)
         connection = function() return app.state.current_connection end,
         preset = function() return app:active_preset() end,
         metadata = metadata,
-        set_metadata = set_metadata,
-        update_messages = update_messages,
+        -- Writes are a capability (chat.write): a read-only extension keeps
+        -- the readers above and gets false + a reason here.
+        set_metadata = function(key, value, path)
+            local ok_write, why = permit("chat.write")
+            if not ok_write then return false, why end
+            return set_metadata(key, value, path)
+        end,
+        update_messages = function(fn, path)
+            local ok_write, why = permit("chat.write")
+            if not ok_write then return false, why end
+            return update_messages(fn, path)
+        end,
         refresh = function()
             if app.refresh then app:refresh(true) end
         end,
@@ -341,6 +523,8 @@ function Extensions.build_api(app, entry)
         -- generate). A VN-style extension needs it to turn a picked choice
         -- into the player's next line; the same guards as the composer.
         send = function(text)
+            local ok_write, why = permit("chat.write")
+            if not ok_write then return false, why end
             if type(text) ~= "string" or text:match("^%s*$") then
                 return false, "empty message"
             end
@@ -365,6 +549,8 @@ function Extensions.build_api(app, entry)
     -- history by depth ("prompt" = top of the history).
     api.prompt = {
         add_block = function(block)
+            local ok_prompt, why = permit("prompt")
+            if not ok_prompt then return false, why end
             local ctx = entry._ctx
             if type(ctx) ~= "table" then return false end
             if type(block) ~= "table" or type(block.text) ~= "string"
@@ -384,6 +570,8 @@ function Extensions.build_api(app, entry)
         -- kt_models expands it after the built-ins. Valid for the generation
         -- being built - call it from prompt_context.
         add_macro = function(name, value)
+            local ok_prompt, why = permit("prompt")
+            if not ok_prompt then return false, why end
             local ctx = entry._ctx
             if type(ctx) ~= "table" then return false end
             if type(name) ~= "string" or name:match("^[%w_]+$") == nil then
@@ -422,6 +610,8 @@ function Extensions.build_api(app, entry)
     -- Background completion on the OPEN chat's connection/preset, with the
     -- same curl path a reply uses. cb(content, err) runs on the UI thread.
     api.request = function(messages, opts, cb)
+        local ok_net, why = permit("network")
+        if not ok_net then return false, why end
         if type(messages) ~= "table" or type(cb) ~= "function" then
             return false, "invalid request"
         end
@@ -434,6 +624,8 @@ function Extensions.build_api(app, entry)
     -- api.task.cancel(task) drops a late answer.
     api.task = {
         start = function(spec)
+            local ok_net, why = permit("network")
+            if not ok_net then return nil, why end
             return Tasks.start(entry.id, spec)
         end,
         cancel = function(task)
@@ -447,19 +639,36 @@ function Extensions.build_api(app, entry)
         end,
     }
 
+    -- Dialogs are a capability too: a passive extension cannot put a modal
+    -- over the reader. Each helper returns false + the reason when denied.
+    local function ui_allowed()
+        return permit("ui")
+    end
+
     api.ui = {
         input = function(title, value, hint, ok_label, on_done, multiline)
+            local ok_ui, why = ui_allowed()
+            if not ok_ui then return false, why end
             require("ktui/modals").input(title, value, hint,
                 ok_label or "Save", on_done, nil, multiline)
         end,
         number = function(spec)
+            local ok_ui, why = ui_allowed()
+            if not ok_ui then return false, why end
             require("ktui/modals").number(spec)
+            return true
         end,
         sheet = function(spec)
+            local ok_ui, why = ui_allowed()
+            if not ok_ui then return false, why end
             require("ktui/sheets").show(app, spec)
+            return true
         end,
         confirm = function(spec)
+            local ok_ui, why = ui_allowed()
+            if not ok_ui then return false, why end
             require("ktui/sheets").confirm(app, spec)
+            return true
         end,
         -- Repaint the page after the extension changed something the spec
         -- reads (a settings page has no other way to refresh itself).
@@ -467,6 +676,8 @@ function Extensions.build_api(app, entry)
             if app.refresh then app:refresh(true) end
         end,
         toast = function(text, timeout)
+            local ok_ui, why = ui_allowed()
+            if not ok_ui then return false, why end
             require("ui/uimanager"):show(
                 require("ui/widget/infomessage"):new{
                     text = tostring(text or ""),
@@ -474,7 +685,10 @@ function Extensions.build_api(app, entry)
                 })
         end,
         navigate = function(page, params)
+            local ok_ui, why = ui_allowed()
+            if not ok_ui then return false, why end
             if app.navigate then app:navigate(page, params) end
+            return true
         end,
     }
 
@@ -570,6 +784,19 @@ end
 -- Call a hook on every loaded extension. A hook that throws is reported once
 -- and the extension stops receiving events for the session (its other code,
 -- like the settings page, keeps working: only that hook is poisoned).
+-- One hook call with the shared poisoning rule: a hook that throws is
+-- logged once, disabled for the session, and reported to the Settings page
+-- (Extensions.problems).
+local function invoke(ext, hook, fn, ...)
+    local ok, result = pcall(fn, ...)
+    if ok then return true, result end
+    ext._failed_hooks[hook] = true
+    log_warn("hook failed", ext.id, hook, tostring(result))
+    pcall(Storage.append_debug, "[extension:" .. ext.id
+        .. "] hook " .. hook .. " failed: " .. tostring(result))
+    return false
+end
+
 function Extensions.emit(hook, ...)
     local results = {}
     for _i, ext in ipairs(Extensions._loaded) do
@@ -577,19 +804,32 @@ function Extensions.emit(hook, ...)
         if not ext._failed_hooks[hook] then
             local fn = ext.module[hook]
             if type(fn) == "function" then
-                local ok, result = pcall(fn, ...)
-                if ok then
-                    results[#results + 1] = result
-                else
-                    ext._failed_hooks[hook] = true
-                    log_warn("hook failed", ext.id, hook, tostring(result))
-                    pcall(Storage.append_debug, "[extension:" .. ext.id
-                        .. "] hook " .. hook .. " failed: " .. tostring(result))
-                end
+                local ok, result = invoke(ext, hook, fn, ...)
+                if ok then results[#results + 1] = result end
             end
         end
     end
     return results
+end
+
+-- A transform hook (interceptor): every loaded extension, in loading order,
+-- receives the current value and may return a replacement. nil keeps the
+-- current one. The chain is what the host then uses - `intercept_user_input`
+-- rewrites the typed text, `intercept_prompt` rewrites the message array and
+-- `intercept_reply` rewrites the model output before it is stored.
+function Extensions.transform(hook, value, info)
+    local current = value
+    for _i, ext in ipairs(Extensions._loaded) do
+        ext._failed_hooks = ext._failed_hooks or {}
+        if not ext._failed_hooks[hook] then
+            local fn = ext.module[hook]
+            if type(fn) == "function" then
+                local ok, result = invoke(ext, hook, fn, current, info)
+                if ok and result ~= nil then current = result end
+            end
+        end
+    end
+    return current
 end
 
 -- Call one named function on one extension (used by core UI that delegates
@@ -615,13 +855,25 @@ end
 function Extensions.page(id, opts)
     local ext = Extensions.loaded_entry(id)
     if not ext then return nil end
+    local spec
     local fn = ext.module.page
-    if type(fn) ~= "function" then return nil end
-    local ok, spec = pcall(fn, ext.api, opts or {})
-    if not ok or type(spec) ~= "table" then
-        log_warn("page failed", id, tostring(spec))
-        return nil
+    if type(fn) == "function" then
+        local ok, result = pcall(fn, ext.api, opts or {})
+        if ok and type(result) == "table" then
+            spec = result
+        elseif not ok then
+            -- Report it like any other failed hook: the page says what broke.
+            ext._failed_hooks = ext._failed_hooks or {}
+            ext._failed_hooks.page = true
+            log_warn("page failed", id, tostring(result))
+            pcall(Storage.append_debug, "[extension:" .. id
+                .. "] hook page failed: " .. tostring(result))
+        end
     end
+    -- No page hook: a manifest `settings` schema is painted by the host, so
+    -- the simplest extension needs no page code at all.
+    spec = spec or Extensions.schema_spec(ext.entry, ext.api)
+    if type(spec) ~= "table" then return nil end
     local rows = require("ktui/ext_spec").build(spec, ext.api.ui)
     if type(rows) ~= "table" or #rows == 0 then return nil end
     return rows
