@@ -149,39 +149,42 @@ function Models.expand_macros(text, mctx)
 end
 
 -- Enforce the model context window: drop OLDEST history entries until the
--- estimated prompt fits (max_context - max_tokens). Leading system messages
--- are protected; trimming stops before eating into the last exchanges.
--- Returns messages, trimmed_flag.
+-- estimated prompt fits (max_context - max_tokens). Leading system messages and
+-- everything marked _keep (preset prompts, card, @depth injections) stay, as do
+-- the last 2 history entries. Returns messages (without the marks), trimmed_flag.
 function Models.enforce_context_budget(messages, ctx)
     ctx = ctx or {}
+    local trimmed = false
     local max_ctx = tonumber(ctx.openai_max_context)
-    if not max_ctx or max_ctx <= 0 or #messages == 0 then
-        return messages, false
+    local budget = max_ctx and max_ctx > 0 and max_ctx - (tonumber(ctx.openai_max_tokens) or 0) or 0
+    if budget > 0 then
+        local total = 0
+        for _, m in ipairs(messages) do
+            total = total + approx_tokens(m.content)
+        end
+        local head = 1
+        while head <= #messages and messages[head].role == "system" do
+            head = head + 1
+        end
+        local history = 0
+        for i = head, #messages do
+            if not messages[i]._keep then history = history + 1 end
+        end
+        local i = head
+        while total > budget and history > 2 and i <= #messages do
+            if messages[i]._keep then
+                i = i + 1
+            else
+                total = total - approx_tokens(table.remove(messages, i).content)
+                history = history - 1
+                trimmed = true
+            end
+        end
     end
-    local budget = max_ctx - (tonumber(ctx.openai_max_tokens) or 0)
-    if budget <= 0 then
-        return messages, false
-    end
-    local total = 0
     for _, m in ipairs(messages) do
-        total = total + approx_tokens(m.content)
+        m._keep = nil
     end
-    if total <= budget then
-        return messages, false
-    end
-    -- Protect the preamble: everything up to (and including) the first
-    -- non-system message stays.
-    local head = 1
-    while head <= #messages and messages[head].role == "system" do
-        head = head + 1
-    end
-    -- Never trim below preamble + last 2 entries.
-    local floor = math.min(#messages - 2, head)
-    while total > budget and head < #messages and #messages > floor do
-        local removed = table.remove(messages, head)
-        total = total - approx_tokens(removed.content)
-    end
-    return messages, true
+    return messages, trimmed
 end
 
 -- Build the system prompt for a character (story_string style, ST-compatible)
@@ -437,13 +440,13 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
                     end)
                     for _, inj in ipairs(injections) do
                         local pos = math.max(0, #history - math.max(0, inj.depth))
-                        table.insert(history, pos + 1, { role = inj.role, content = inj.content })
+                        table.insert(history, pos + 1, { role = inj.role, content = inj.content, _keep = true })
                     end
                     for _, h in ipairs(history) do
                         table.insert(messages, h)
                     end
                 else
-                    table.insert(messages, { role = item.role, content = item.content })
+                    table.insert(messages, { role = item.role, content = item.content, _keep = true })
                 end
             end
             -- Presets without a chatHistory marker still get the history
@@ -569,7 +572,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
     -- Apply @depth injections (depth = messages from the end)
     for _, inj in ipairs(injections) do
         local pos = math.max(0, #history - math.max(0, inj.depth))
-        table.insert(history, pos + 1, { role = inj.role, content = inj.content })
+        table.insert(history, pos + 1, { role = inj.role, content = inj.content, _keep = true })
     end
 
     for _, entry in ipairs(history) do
