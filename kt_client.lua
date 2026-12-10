@@ -67,6 +67,21 @@ local function build_headers(connection)
     return headers
 end
 
+-- Headers carry the API key, so curl reads them from a private -K file instead
+-- of the command line, which any process listing shows. os.tmpname creates the
+-- file readable by the owner only. Returns the path, or nil.
+local function header_config(headers)
+    local path = os.tmpname()
+    local f = io.open(path, "w")
+    if not f then return nil end
+    for k, v in pairs(headers) do
+        local line = (k .. ": " .. v):gsub("[\r\n]", " "):gsub("\\", "\\\\"):gsub('"', '\\"')
+        f:write('header = "', line, '"\n')
+    end
+    f:close()
+    return path
+end
+
 local function process_alive(pid)
     -- LuaJIT's os.execute returns the raw exit code; Lua 5.x returns nil,"exit",code.
     local a, b, c = os.execute("kill -0 " .. tostring(pid) .. " 2>/dev/null")
@@ -660,9 +675,13 @@ curl_completion = function(url, headers, encoded, callback, backend)
     f:close()
 
     local cmd = 'curl -s --max-time ' .. tostring(math.floor(SYNC_TIMEOUT * 4)) .. ' -X POST -w "%{http_code}"'
-    for k, v in pairs(headers) do
-        cmd = cmd .. " -H " .. shell_escape(k .. ": " .. v)
+    local headers_file = header_config(headers)
+    if not headers_file then
+        os.remove(req_file)
+        if callback then callback(nil, "Failed to create temp file") end
+        return nil, "Failed to create temp file"
     end
+    cmd = cmd .. " -K " .. shell_escape(headers_file)
     cmd = cmd
         .. " -d @" .. shell_escape(req_file)
         .. " " .. shell_escape(url)
@@ -672,6 +691,7 @@ curl_completion = function(url, headers, encoded, callback, backend)
         os.remove(req_file)
         os.remove(resp_file)
         os.remove(status_file)
+        os.remove(headers_file)
     end
 
     local function handle(code_str)
@@ -789,9 +809,13 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     -- 4xx/5xx bodies can be reported instead of a generic stream error.
     local headers = build_headers(connection)
     local cmd = "curl -s -N -X POST"
-    for k, v in pairs(headers) do
-        cmd = cmd .. " -H " .. shell_escape(k .. ": " .. v)
+    local headers_file = header_config(headers)
+    if not headers_file then
+        os.remove(req_file)
+        if on_error then on_error("Failed to create temp file") end
+        return nil
     end
+    cmd = cmd .. " -K " .. shell_escape(headers_file)
     cmd = cmd
         .. " -d @" .. shell_escape(req_file)
         .. " " .. shell_escape(url)
@@ -805,6 +829,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         if on_error then on_error("Failed to spawn curl") end
         os.remove(req_file)
         os.remove(resp_file)
+        os.remove(headers_file)
         return nil
     end
 
@@ -815,6 +840,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         if on_error then on_error("Failed to start curl stream") end
         os.remove(req_file)
         os.remove(resp_file)
+        os.remove(headers_file)
         return nil
     end
 
@@ -842,6 +868,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         os.remove(req_file)
         os.remove(resp_file)
         os.remove(status_file)
+        os.remove(headers_file)
         active_streams[stream_id] = nil
     end
 
@@ -988,11 +1015,12 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         -- Only checked when no new data arrived, to avoid shelling out every poll.
         if not finished and not had_new and not process_alive(pid) then
             local http_code = read_status()
+            -- Read the error body first: cleanup() deletes the file.
+            local fr = io.open(resp_file, "r")
+            local body = fr and fr:read("*a") or ""
+            if fr then fr:close() end
             cleanup()
             if http_code and http_code >= 400 then
-                local fr = io.open(resp_file, "r")
-                local body = fr and fr:read("*a") or ""
-                if fr then fr:close() end
                 local ok_err, decoded = pcall(json.decode, body)
                 local msg = "API error (HTTP " .. tostring(http_code) .. ")"
                 if ok_err and type(decoded) == "table" and type(decoded.error) == "table"
@@ -1105,19 +1133,25 @@ function Client:list_models(connection, callback)
     -- Hard caps so a hanging endpoint can never freeze the UI (sync call).
     local cmd = "curl -s --max-time " .. tostring(math.floor(SYNC_TIMEOUT * 2))
         .. " --connect-timeout 10 -w \"%{http_code}\" -X GET"
-    for k, v in pairs(headers) do
-        cmd = cmd .. " -H " .. shell_escape(k .. ": " .. v)
+    local headers_file = header_config(headers)
+    if not headers_file then
+        os.remove(resp_file)
+        if callback then callback(nil, "Failed to create temp file") end
+        return nil, "Failed to create temp file"
     end
+    cmd = cmd .. " -K " .. shell_escape(headers_file)
     cmd = cmd .. " " .. shell_escape(url) .. " -o " .. shell_escape(resp_file)
 
     local p = io.popen(cmd .. " 2>/dev/null", "r")
     if not p then
         os.remove(resp_file)
+        os.remove(headers_file)
         if callback then callback(nil, "Failed to spawn curl") end
         return nil, "Failed to spawn curl"
     end
     local code_str = p:read("*a")
     p:close()
+    os.remove(headers_file)
     local http_code = tonumber(code_str and code_str:match("(%d%d%d)"))
     local fr = io.open(resp_file, "r")
     local body = fr and fr:read("*a") or ""
