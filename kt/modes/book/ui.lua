@@ -838,7 +838,7 @@ function BookUI.quick_replies(app)
             icon = "bolt",
             callback = function()
                 if app.state.current_chat_path and not app.state.is_generating then
-                    app:_do_send_message(reply.text or "")
+                    app:send_quick_reply(reply.text)
                 end
             end,
         }

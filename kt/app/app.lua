@@ -4448,6 +4448,56 @@ function App:add_prompt_item()
 end
 
 -- === Quick Replies (global set) ===
+-- A quick reply is a template: its macros are filled in as it is sent.
+function App:send_quick_reply(text)
+    local Models = require("kt/domain/models")
+    local persona = self:_active_persona()
+    self:_do_send_message(Models.expand_macros(text or "", {
+        char = Models.macro_name(self.state.current_character_data, self.state.current_character),
+        user = persona and persona.name or "You",
+        persona = persona and persona.description or "",
+        model = self.state.current_connection and self.state.current_connection.model_id or "",
+        vars = { ["local"] = {}, global = {} },
+    }))
+end
+
+-- Returns how many were added and how many could not be, nil for other files.
+function App:add_quick_reply_file(path)
+    local f = io.open(path, "rb")
+    if not f then return nil end
+    local content = f:read("*a")
+    f:close()
+    local ok, data = pcall(function() return require("json").decode(content) end)
+    local list, skipped
+    if ok then
+        list, skipped = require("kt/domain/quick_replies").from_set(Util.clean_json(data))
+    end
+    if not list then return nil end
+    local replies = self.state.settings.quick_replies or {}
+    for _i, reply in ipairs(list) do replies[#replies + 1] = reply end
+    self.state.settings.quick_replies = replies
+    Storage.save_settings(self.state.settings)
+    return #list, skipped
+end
+
+function App:import_quick_replies()
+    local _ = require("gettext")
+    self:choose_file_path(function(path)
+        local added, skipped = self:add_quick_reply_file(path)
+        local text
+        if not added then
+            text = _("No quick replies in this file.")
+        else
+            text = _("Quick replies imported: %d"):format(added)
+            if skipped > 0 then
+                text = text .. "\n" .. _("Left out (scripts or empty): %d"):format(skipped)
+            end
+        end
+        self:refresh(true)
+        UIManager:show(InfoMessage:new{ text = text, timeout = 4 })
+    end)
+end
+
 function App:show_quick_replies()
     local Sheets = require("ktui/sheets")
     local _ = require("gettext")
@@ -4467,7 +4517,7 @@ function App:show_quick_replies()
             icon = "bolt",
             on_tap = function()
                 if self_ref.state.current_chat_path and not self_ref.state.is_generating then
-                    self_ref:_do_send_message(qr.text or "")
+                    self_ref:send_quick_reply(qr.text)
                 end
             end,
         })
@@ -4510,6 +4560,8 @@ function App:manage_quick_replies()
     local qrs = self.state.settings.quick_replies or {}
     local actions = {
         { label = _("New Quick Reply"), icon = "plus", on_tap = function() add_or_edit(nil) end },
+        { label = _("Import SillyTavern set"), icon = "download",
+          on_tap = function() self_ref:import_quick_replies() end },
     }
     -- NOTE: the index var is NOT `_` on purpose: `_` is gettext here, and a
     -- `for _, qr` loop would shadow it (nested on_tap closures would call the

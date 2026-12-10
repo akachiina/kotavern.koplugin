@@ -1093,6 +1093,9 @@ msgstr "キャラクターカードをインポート"
 msgid "Import Chat"
 msgstr "チャットをインポート"
 
+msgid "Import SillyTavern set"
+msgstr "SillyTavernのセットを読み込む"
+
 msgid "Import a character card or create one."
 msgstr "キャラクターカードを読み込むか、作成してください。"
 
@@ -1227,6 +1230,9 @@ msgstr "デフォルトを使う場合は空欄"
 
 msgid "Left"
 msgstr "左"
+
+msgid "Left out (scripts or empty): %d"
+msgstr "除外（スクリプトまたは空）: %d"
 
 msgid "Light"
 msgstr "ライト"
@@ -1531,6 +1537,9 @@ msgstr "プロフィールがありません。まずこのメニューから保
 msgid "No prompts in this preset."
 msgstr "このプリセットにプロンプトはありません。"
 
+msgid "No quick replies in this file."
+msgstr "このファイルにクイック返信はありません。"
+
 msgid "No quick replies. Manage them in Settings → Data."
 msgstr "クイック返信がありません。「設定」→「データ」で管理できます。"
 
@@ -1776,6 +1785,9 @@ msgstr "クイック返信"
 
 msgid "Quick Reply"
 msgstr "クイック返信"
+
+msgid "Quick replies imported: %d"
+msgstr "読み込んだクイック返信: %d"
 
 msgid "Quit"
 msgstr "終了"

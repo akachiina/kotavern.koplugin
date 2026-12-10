@@ -1093,6 +1093,9 @@ msgstr "Importer une carte de personnage"
 msgid "Import Chat"
 msgstr "Importer une discussion"
 
+msgid "Import SillyTavern set"
+msgstr "Importer un ensemble SillyTavern"
+
 msgid "Import a character card or create one."
 msgstr "Importez une carte de personnage ou créez-en une."
 
@@ -1227,6 +1230,9 @@ msgstr "Laisser vide pour utiliser la valeur par défaut"
 
 msgid "Left"
 msgstr "Gauche"
+
+msgid "Left out (scripts or empty): %d"
+msgstr "Ignorées (scripts ou vides) : %d"
 
 msgid "Light"
 msgstr "Clair"
@@ -1531,6 +1537,9 @@ msgstr "Aucun profil : enregistrez-en d’abord un depuis ce menu."
 msgid "No prompts in this preset."
 msgstr "Aucun prompt dans ce préréglage."
 
+msgid "No quick replies in this file."
+msgstr "Aucune réponse rapide dans ce fichier."
+
 msgid "No quick replies. Manage them in Settings → Data."
 msgstr "Aucune réponse rapide. Gérez-les dans Paramètres → Données."
 
@@ -1776,6 +1785,9 @@ msgstr "Réponses rapides"
 
 msgid "Quick Reply"
 msgstr "Réponse rapide"
+
+msgid "Quick replies imported: %d"
+msgstr "Réponses rapides importées : %d"
 
 msgid "Quit"
 msgstr "Quitter"

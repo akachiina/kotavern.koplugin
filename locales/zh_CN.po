@@ -1093,6 +1093,9 @@ msgstr "导入角色卡"
 msgid "Import Chat"
 msgstr "导入聊天"
 
+msgid "Import SillyTavern set"
+msgstr "导入 SillyTavern 集合"
+
 msgid "Import a character card or create one."
 msgstr "导入角色卡或新建一个。"
 
@@ -1227,6 +1230,9 @@ msgstr "留空以使用默认值"
 
 msgid "Left"
 msgstr "左"
+
+msgid "Left out (scripts or empty): %d"
+msgstr "已略过（脚本或空白）：%d"
 
 msgid "Light"
 msgstr "浅色"
@@ -1531,6 +1537,9 @@ msgstr "暂无配置文件，请先在此菜单中保存一个。"
 msgid "No prompts in this preset."
 msgstr "此预设中没有提示词。"
 
+msgid "No quick replies in this file."
+msgstr "此文件中没有快捷回复。"
+
 msgid "No quick replies. Manage them in Settings → Data."
 msgstr "没有快捷回复。可在“设置 → 数据”中管理。"
 
@@ -1776,6 +1785,9 @@ msgstr "快捷回复"
 
 msgid "Quick Reply"
 msgstr "快捷回复"
+
+msgid "Quick replies imported: %d"
+msgstr "已导入快捷回复：%d"
 
 msgid "Quit"
 msgstr "退出"
