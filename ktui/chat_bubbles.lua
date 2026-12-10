@@ -1048,29 +1048,32 @@ local function html_layout_for(app, view, content, width, revealed, det_revealed
     -- rebuild in the same paint that needs them). Non-table slots (the cap
     -- field itself) are never victims.
     local paint_id = view and view._chat_paint_id or 0
-    local live = {}
-    local lc = view and view._chat_layout_cache or nil
-    if type(lc) == "table" then
-        for lk, l in pairs(lc) do
-            if type(l) == "table" and l._paint_id == paint_id then
-                for ei = 1, #(l.entries or {}) do
-                    local e = l.entries[ei]
-                    if type(e) == "table" and e.kind == "html" and e.doc_key then
-                        live[e.doc_key] = true
+    local n = docs.n or 0
+    -- Only when over the cap, and not again in a paint that had nothing to
+    -- drop: this runs once per measured message, so scanning every time was
+    -- quadratic on a long chat.
+    if n > (docs.cap or 32) and docs.stuck_paint ~= paint_id then
+        local live = {}
+        local lc = view and view._chat_layout_cache or nil
+        if type(lc) == "table" then
+            for lk, l in pairs(lc) do
+                if type(l) == "table" and l._paint_id == paint_id then
+                    for ei = 1, #(l.entries or {}) do
+                        local e = l.entries[ei]
+                        if type(e) == "table" and e.kind == "html" and e.doc_key then
+                            live[e.doc_key] = true
+                        end
                     end
-                end
-                -- Reasoning entries in HTML mode hold their own docs.
-                for ri = 1, #(l.reasoning_entries or {}) do
-                    local re = l.reasoning_entries[ri]
-                    if type(re) == "table" and re.kind == "html" and re.doc_key then
-                        live[re.doc_key] = true
+                    -- Reasoning entries in HTML mode hold their own docs.
+                    for ri = 1, #(l.reasoning_entries or {}) do
+                        local re = l.reasoning_entries[ri]
+                        if type(re) == "table" and re.kind == "html" and re.doc_key then
+                            live[re.doc_key] = true
+                        end
                     end
                 end
             end
         end
-    end
-    local n = docs.n or 0
-    if n > (docs.cap or 32) + 1 then
         local victims = {}
         for k, v in pairs(docs) do
             if type(k) == "string" and k ~= key and type(v) == "table"
@@ -1079,6 +1082,7 @@ local function html_layout_for(app, view, content, width, revealed, det_revealed
                 victims[#victims + 1] = k
             end
         end
+        if #victims == 0 then docs.stuck_paint = paint_id end
         local removed = 0
         for vi = 1, #victims do
             if removed >= n - (docs.cap or 32) then break end
@@ -1102,6 +1106,9 @@ local function html_layout_for(app, view, content, width, revealed, det_revealed
     if css_extra and css_extra ~= "" then
         css = css .. "\n" .. css_extra
     end
+    -- The reasoning layer is italic: with it every face stays.
+    css = require("ktui/kthtml").used_faces(body, css,
+        (resolved.custom_css or "") .. (css_extra or ""))
     -- font_scale layers on the base size (ST font_scale parity).
     local base_px = Theme.scale(Theme.get_base_font_size())
         * (tonumber(resolved.font_scale) or 1)

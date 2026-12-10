@@ -189,6 +189,28 @@ end
 -- must measure only the text itself. body background is set but the widget
 -- bitmap box is cropped to the scanned text band, so the bubble's own
 -- panel color (painted by chat_bubbles around the blit) stays visible.
+local BOLD_TAGS = { b = true, strong = true, th = true, h1 = true, h2 = true,
+    h3 = true, h4 = true, h5 = true, h6 = true }
+local ITALIC_TAGS = { i = true, em = true, cite = true, var = true, dfn = true, address = true }
+
+-- MuPDF loads every @font-face of a document, and a message is one document:
+-- keep the bold and italic faces only when the body can use them (about 3x
+-- faster to measure plain text). Author CSS may style anything.
+function KtHTML.used_faces(body, css, custom_css)
+    if custom_css and custom_css ~= "" then return css end
+    local bold, italic = false, false
+    for tag in tostring(body):gmatch("<([%a][%w]*)") do
+        tag = tag:lower()
+        bold = bold or BOLD_TAGS[tag] or false
+        italic = italic or ITALIC_TAGS[tag] or false
+    end
+    return (css:gsub("@font%-face%s*%b{}", function(face)
+        if face:find("font-weight: bold", 1, true) and not bold then return "" end
+        if face:find("font-style: italic", 1, true) and not italic then return "" end
+        return face
+    end))
+end
+
 function KtHTML.chat_css(resolved)
     -- `resolved` = ChatTheme.resolved(app) output: theme colors/text knobs
     -- already merged with the plain settings and the live palette. nil
