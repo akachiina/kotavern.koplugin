@@ -102,7 +102,6 @@ function Client.should_retry(status, attempt)
     return status == 429 or status >= 500
 end
 
--- Build the standard OpenAI chat completion payload
 -- Human name of a well-known provider preset matching base_url (nil when
 -- custom/empty). Used so the connection editor shows WHICH provider is
 -- configured instead of a permanent "(empty)". Comparison ignores a trailing
@@ -110,9 +109,7 @@ end
 function Client.provider_name(base_url)
     if not base_url or base_url == "" then return nil end
     local norm = tostring(base_url):gsub("/+$", ""):gsub("/chat/completions$", "")
-    local ok_app, App = pcall(require, "kt/app/app")
-    local presets = (ok_app and App.PROVIDER_PRESETS) or {}
-    for _, p in ipairs(presets) do
+    for _, p in ipairs(require("kt/providers/presets")) do
         local pu = tostring((p and p.url) or ""):gsub("/+$", "")
         if pu ~= "" and norm == pu then
             return p.name

@@ -13,6 +13,7 @@ local Storage = require("kt/files/storage")
 local Repo = require("kt/files/chat_repo")
 local ChatSession = require("kt/domain/chat_session")
 local Generation = require("kt/domain/generation")
+local Modes = require("kt/modes/registry")
 local I18n = require("kt/core/i18n")
 local Constants = require("kt/core/constants")
 local Util = require("kt/core/util")
@@ -2579,12 +2580,7 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
     -- Honor the display mode for freshly created chats too. open_chat() is
     -- NOT reused here: it reloads the chat from disk and resets the state we
     -- just built.
-    if self.state.settings.chat_mode == "book" then
-        self:open_book(chat_info.path)
-        return
-    end
-
-    self:navigate("chat")
+    Modes.current(self).open(self, chat_info.path)
 end
 
 -- Load one chat into App.state (character, persona, preset, connection,
@@ -2686,15 +2682,9 @@ function App:open_chat(char_name, chat_path, connection)
         path = self.state.current_chat_path,
     })
 
-    -- Book mode: the chat opens as a book in KOReader's native reader. The
-    -- canvas stays underneath (untouched) and is back when the reader closes;
+    -- A reader mode leaves the canvas underneath, back when the reader closes.
     -- force_list is the explicit "open in list view" escape hatch.
-    if self.state.settings.chat_mode == "book" and not self.state.force_list then
-        self:open_book(chat_path)
-        return
-    end
-
-    self:navigate("chat")
+    Modes.current(self).open(self, chat_path)
 end
 
 -- Open a chat as a "book" in the native reader (crengine).
@@ -2759,10 +2749,11 @@ end
 -- chat on screen. Off the chat page the mode simply applies to the next
 -- chat opened.
 function App:set_chat_mode(mode)
-    if mode ~= "list" and mode ~= "book" then
+    if not Modes.get(mode) then
         mode = "list"
     end
-    if self.state.settings.chat_mode == mode then
+    local previous = self.state.settings.chat_mode
+    if previous == mode then
         self:refresh(true)
         return
     end
@@ -2770,13 +2761,11 @@ function App:set_chat_mode(mode)
     Storage.save_settings(self.state.settings)
     self:apply_settings()
 
-    local Session = require("kt/modes/book/session")
-    if mode == "list" then
-        if Session.is_active() then
-            Session.close()
-        end
-    elseif self.state.current_chat_path and self.state.page == "chat" then
-        self:open_book(self.state.current_chat_path)
+    local old = Modes.get(previous)
+    if old and old.leave then old.leave(self) end
+    local new = Modes.get(mode)
+    if new.surface == "reader" and self.state.current_chat_path and self.state.page == "chat" then
+        new.open(self, self.state.current_chat_path)
     end
     self:refresh(true)
 end
@@ -2786,44 +2775,20 @@ function App:toggle_book_mode()
     self:set_chat_mode(self.state.settings.chat_mode == "book" and "list" or "book")
 end
 
--- Book mode live hooks. All of them are no-ops unless a book session is
--- active for the current chat, so the canvas code paths stay untouched.
+-- Notices for the presentation modes (see kt/modes/registry). Today only book
+-- mode listens, and only while its reader is open.
 function App:_book_mutated(opts)
-    local ok, Session = pcall(require, "kt/modes/book/session")
-    if ok and Session.is_active() then
-        Session.on_chat_changed(self.state.current_chat_path, opts or { kind = "mutation" })
-    end
+    Modes.notify("mutated", self, opts)
 end
 
--- Drop the generated book cache for one chat (or all of them) and close the
--- reader if it is showing that same book.
 function App:_book_forget(chat_path)
-    local ok, Session = pcall(require, "kt/modes/book/session")
-    if ok and Session.is_active() then
-        local open = Session.chat_path()
-        if chat_path == nil or open == chat_path then
-            Session.close()
-        end
-    end
-    local ok_book, Book = pcall(require, "kt/modes/book/book")
-    if not ok_book then return end
-    if chat_path then
-        pcall(Book.remove, chat_path)
-    else
-        pcall(Book.clear)
-    end
+    Modes.notify("forget", self, chat_path)
 end
 
-function App:_book_generation(active)
+function App:_book_generation(running)
     -- Every generation passes through here on start and end.
-    self:_hold_standby(active)
-    local ok, Session = pcall(require, "kt/modes/book/session")
-    if not ok or not Session.is_active() then return end
-    if active then
-        Session.on_generation_start(self)
-    else
-        Session.on_generation_end()
-    end
+    self:_hold_standby(running)
+    Modes.notify("generation", self, running)
 end
 
 -- A device that dozes off mid-reply drops the connection and the answer.
@@ -2842,13 +2807,8 @@ function App:save_partial()
     self:generation():save_partial()
 end
 
--- Streaming preview for the book HUD (one call per chunk). The reasoning
--- channel rides along so the "thinking" state can show the model's own text.
 function App:_book_stream_tick(text, reasoning)
-    local ok, Session = pcall(require, "kt/modes/book/session")
-    if not ok or not Session.is_active() then return end
-    local has_text = type(text) == "string" and text ~= ""
-    Session.on_stream_tick(text, has_text and "generating" or "thinking", reasoning)
+    Modes.notify("stream", self, text, reasoning)
 end
 
 -- === Message Flow ===
@@ -3700,11 +3660,7 @@ function App:open_past_chat(chat)
     self.state.current_connection = self.state.current_connection or previous_connection
     self:notify_extensions("chat_changed", { path = chat.path })
     self:refresh_chats_index()
-    if self.state.settings.chat_mode == "book" and not self.state.force_list then
-        self:open_book(chat.path)
-        return
-    end
-    self:navigate("chat")
+    Modes.current(self).open(self, chat.path)
 end
 
 function App:delete_past_chat(chat)
@@ -6134,22 +6090,7 @@ App.CONNECTION_FIELDS = {
     { key = "streaming", title = "Streaming", boolean = true },
 }
 
--- Well-known OpenAI-compatible endpoints (SillyTavern "source" parity):
--- one tap fills the URL (and the name when empty) - typing URLs on e-ink
--- keyboards is the slowest possible interaction.
-App.PROVIDER_PRESETS = {
-    { name = "OpenAI", url = "https://api.openai.com/v1" },
-    { name = "OpenRouter", url = "https://openrouter.ai/api/v1" },
-    { name = "DeepSeek", url = "https://api.deepseek.com/v1" },
-    { name = "Groq", url = "https://api.groq.com/openai/v1" },
-    { name = "Mistral", url = "https://api.mistral.ai/v1" },
-    { name = "Gemini (OpenAI-compat)", url = "https://generativelanguage.googleapis.com/v1beta/openai" },
-    { name = "Ollama (local)", url = "http://localhost:11434/v1" },
-    { name = "LM Studio (local)", url = "http://localhost:1234/v1" },
-    { name = "llama.cpp (local)", url = "http://localhost:8080/v1" },
-    { name = "TabbyAPI (local)", url = "http://localhost:5000/v1" },
-    { name = "Pollinations (free)", url = "https://text.pollinations.ai/openai" },
-}
+App.PROVIDER_PRESETS = require("kt/providers/presets")
 
 function App:pick_provider()
     local Sheets = require("ktui/sheets")
