@@ -22,22 +22,13 @@ settings. **Safe mode** (same menu) loads only the bundled extensions.
 
 ## Writing one
 
-The API is documented in
-[`docs/extension-api.md`](../docs/extension-api.md) of the repository. Working
-examples:
+The bundled extensions are the reference:
 
 | Extension | Shows |
 |---|---|
-| `extensions/memory` (bundled) | prompt hook, events, background requests, screen, service |
-| `examples/dice` | kit screen, macro, reply hook, per-chat storage, translations |
-| `extensions/translator` (bundled, off) | input and display hooks, message action, settings form |
-| `examples/azure-provider` | a new API type |
-| `examples/scene` (experimental) | chat mode drawn on a canvas, assets |
-
-`examples/` is not part of the release package: copy a folder to the device
-and install it from its `manifest.json`.
-
-Check manifests with `python3 tools/check_extensions.py`.
+| `memory` | prompt hook, events, background requests, screen, service |
+| `translator` (off by default) | input and display hooks, message action, settings form |
+| `claude`, `gemini`, `textgen` | new API types |
 
 ## SillyTavern
 

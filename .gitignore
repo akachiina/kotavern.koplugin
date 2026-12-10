@@ -6,7 +6,12 @@
 # temp files
 *.tmp
 .DS_Store
-# local deploy helper (machine-specific paths)
-/tools/deploy_koreader.sh
+# development files, kept on the developer's machine only
+/docs/
+/tests/
+/tools/
+/examples/
+/CLAUDE.md
+/AGENTS.md
 ref/
 __pycache__/
