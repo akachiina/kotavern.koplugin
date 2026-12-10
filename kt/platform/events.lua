@@ -1,0 +1,90 @@
+-- Events notify (read-only copy, no order promised); hooks transform or block
+-- (priority, then owner). Every callback is isolated: after MAX_FAILURES it is
+-- switched off for the session and listed in problems().
+local Events = {}
+
+local MAX_FAILURES = 3
+
+local listeners, hooks, problems
+
+function Events.reset()
+    listeners, hooks, problems = {}, {}, {}
+end
+Events.reset()
+
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local out = {}
+    for k, v in pairs(value) do out[k] = v end
+    return out
+end
+
+-- Runs one callback; returns ok plus its results.
+local function guard(entry, name, ...)
+    if entry.failures >= MAX_FAILURES then return false end
+    local ok, result = pcall(entry.fn, ...)
+    if ok then return true, result end
+    entry.failures = entry.failures + 1
+    local ok_log, logger = pcall(require, "logger")
+    if ok_log then logger.warn("kotavern:", name, tostring(entry.owner), tostring(result)) end
+    if entry.failures == MAX_FAILURES then
+        problems[#problems + 1] = { name = name, owner = entry.owner, error = tostring(result) }
+    end
+    return false
+end
+
+function Events.on(name, fn, owner)
+    listeners[name] = listeners[name] or {}
+    table.insert(listeners[name], { fn = fn, owner = owner, failures = 0 })
+end
+
+function Events.emit(name, payload)
+    for _i, entry in ipairs(listeners[name] or {}) do
+        guard(entry, name, copy(payload or {}))
+    end
+end
+
+function Events.add_hook(name, fn, opts)
+    opts = opts or {}
+    hooks[name] = hooks[name] or {}
+    local list = hooks[name]
+    table.insert(list, {
+        fn = fn, owner = opts.owner, failures = 0,
+        priority = opts.priority or 100, seq = #list + 1,
+    })
+    table.sort(list, function(a, b)
+        if a.priority ~= b.priority then return a.priority < b.priority end
+        local ao, bo = tostring(a.owner or ""), tostring(b.owner or "")
+        if ao ~= bo then return ao < bo end
+        return a.seq < b.seq
+    end)
+end
+
+-- Returns the value and, when a hook cancelled, its reason.
+function Events.run_hook(name, value, ctx)
+    ctx = ctx or {}
+    local reason
+    ctx.cancel = function(_self, why) reason = why or true end
+    for _i, entry in ipairs(hooks[name] or {}) do
+        local ok, result = guard(entry, name, ctx, value)
+        if ok and result ~= nil then value = result end
+        if reason then break end
+    end
+    return value, reason
+end
+
+function Events.remove_owner(owner)
+    for _i, group in ipairs({ listeners, hooks }) do
+        for _name, list in pairs(group) do
+            for i = #list, 1, -1 do
+                if list[i].owner == owner then table.remove(list, i) end
+            end
+        end
+    end
+end
+
+function Events.problems()
+    return problems
+end
+
+return Events

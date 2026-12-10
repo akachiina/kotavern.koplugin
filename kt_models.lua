@@ -768,12 +768,24 @@ function Models.to_st_message(msg)
     msg.id = msg.id or require("kt/data/chat_repo").new_id()
     extra.kt_id = msg.id
     st.extra = extra
+    -- Who spoke, in the fields SillyTavern uses for group chats.
+    if msg.speaker_id then
+        st.original_avatar = msg.speaker_id
+    end
 
     if type(msg.swipes) == "table" and #msg.swipes > 0 then
         st.swipes = msg.swipes
         st.swipe_id = (tonumber(msg.swipe_id) or 1) - 1
         if st.swipe_id < 0 then
             st.swipe_id = 0
+        end
+        -- `content` mirrors the active swipe; if an edit changed only content,
+        -- content wins. A reply being regenerated is the exception: its
+        -- content is the half-written text and the swipes are the originals.
+        local active = st.swipe_id + 1
+        if not (msg.is_streaming or msg._streaming_reuse) and type(msg.content) == "string"
+            and st.swipes[active] and st.swipes[active] ~= msg.content then
+            st.swipes[active] = msg.content
         end
     else
         st.swipes = nil
@@ -858,6 +870,9 @@ function Models.from_st_message(st)
     }
     if hidden then
         msg.hidden = true
+    end
+    if type(st.original_avatar) == "string" then
+        msg.speaker_id = st.original_avatar
     end
 
     -- Snapshot for round-trip: everything except the canonical ST fields
