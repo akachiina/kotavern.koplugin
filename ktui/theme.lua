@@ -23,6 +23,7 @@ local palettes = {
         button_bg = Blitbuffer.COLOR_BLACK,
         button_text = Blitbuffer.COLOR_WHITE,
         danger = Blitbuffer.COLOR_BLACK,
+        hairline = Blitbuffer.gray(0.4),
     },
     inverted = {
         bg = Blitbuffer.COLOR_BLACK,
@@ -34,6 +35,7 @@ local palettes = {
         button_bg = Blitbuffer.COLOR_WHITE,
         button_text = Blitbuffer.COLOR_BLACK,
         danger = Blitbuffer.COLOR_WHITE,
+        hairline = Blitbuffer.gray(0.6),
     },
 }
 
@@ -73,6 +75,7 @@ local Theme = {
     button_bg = palettes.light.button_bg,
     button_text = palettes.light.button_text,
     danger = palettes.light.danger,
+    hairline = palettes.light.hairline,
     -- Chat surface (see chat_surfaces)
     chat_bg = palettes.light.bg,
     chat_panel = palettes.light.panel,
@@ -101,6 +104,7 @@ function Theme.set_theme(name)
     Theme.button_bg = c.button_bg
     Theme.button_text = c.button_text
     Theme.danger = c.danger
+    Theme.hairline = c.hairline
     Theme._apply_chat_colors()
 end
 
@@ -290,6 +294,11 @@ function Theme.font_scale(value)
     return math.max(1, math.floor(Theme.scale(value) * damped_ratio + 0.5))
 end
 
+-- Bottom navigation: a row of words under a double rule.
+function Theme.nav_h()
+    return math.max(Theme.scale(66), Theme.line_h("control") + Theme.scale(28))
+end
+
 function Theme.has_color()
     return Device:hasColorScreen()
 end
@@ -301,13 +310,13 @@ function Theme.metrics()
         screen_w = w,
         screen_h = h,
         pad = Theme.scale(10 * d),
-        titlebar_h = Theme.scale(48),
+        titlebar_h = math.max(Theme.scale(68), Theme.line_h("title") + Theme.scale(20)),
         -- NOTE: no toolbar_h here on purpose. The header pill toolbar height
         -- (btn_h + 16) lives in Header.height/draw (single definition); an
         -- earlier metrics.toolbar_h aliased chrome_bar_h() (the icon+label
         -- bar formula, ~6px taller) but nothing ever read it - keeping it
         -- invited pages to size content against a height Header never paints.
-        nav_h = Theme.chrome_bar_h(),
+        nav_h = Theme.nav_h(),
         card_gap = Theme.scale(8 * d),
         card_h = Theme.scale(400),
         touch_min = Theme.scale(44),
@@ -323,7 +332,7 @@ end
 
 -- Canonical button heights (pill buttons, icon buttons).
 function Theme.btn_h()
-    return Theme.scale(42)
+    return math.max(Theme.scale(44), Theme.line_h("control_bold") + Theme.scale(18))
 end
 
 function Theme.icon_btn()
@@ -377,23 +386,33 @@ function Theme.chat_face()
     return face
 end
 
+-- Type roles (docs/design-system.md). Serif for titles, names and speech, sans
+-- for controls. Each entry: font, offset from the base size, smallest size.
+local TYPE = {
+    display = { "NotoSerif-Bold.ttf", 10, 14 },
+    title = { "NotoSerif-Bold.ttf", 6, 12 },
+    heading = { "NotoSerif-Bold.ttf", 2, 10 },
+    name = { "NotoSerif-Bold.ttf", 1, 10 },
+    serif = { "NotoSerif-Regular.ttf", 0, 10 },
+    quote = { "NotoSerif-Italic.ttf", -3, 10 },
+    default = { "cfont", 0, 8 },
+    control = { "smallinfofont", -3, 10 },
+    control_bold = { "NotoSans-Bold.ttf", -3, 10 },
+    support = { "smallinfofont", -5, 9 },
+    label = { "NotoSans-Bold.ttf", -7, 9 },
+    -- Floors keep secondary text legible at MIN_BASE_FONT_SIZE (8).
+    small = { "smallinfofont", -2, 10 },
+    tiny = { "smallinfofont", -4, 8 },
+}
+
 function Theme.face(role)
-    if role == "title" then
-        return Font:getFace("cfont", base_font_size + 5)
-    elseif role == "heading" then
-        return Font:getFace("cfont", base_font_size + 2)
-    elseif role == "small" then
-        -- Floors keep secondary text legible at MIN_BASE_FONT_SIZE (8):
-        -- base-2/base-4 with no floor produced 6px/4px ink smears.
-        return Font:getFace("smallinfofont", math.max(10, base_font_size - 2))
-    elseif role == "tiny" then
-        return Font:getFace("smallinfofont", math.max(8, base_font_size - 4))
-    elseif role == "chrome" then
+    if role == "chrome" then
         return Font:getFace("smallinfofont", chrome_size())
     elseif role == "chip" then
         return Font:getFace("smallinfofont", chip_size())
     end
-    return Font:getFace("cfont", base_font_size)
+    local spec = TYPE[role] or TYPE.default
+    return Font:getFace(spec[1], math.max(spec[3], base_font_size + spec[2]))
 end
 
 -- Real height of a single text line for a role face (e-ink layout accuracy).

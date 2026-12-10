@@ -13,10 +13,18 @@ local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
 local Icons = require("ktui/icons")
 local Widgets = require("ktui/widgets")
+local Kit = require("ktui/kit")
 local Constants = require("kt/core/constants")
 local _ = require("gettext")
 
 local Header = {}
+
+-- Pages reached from the bottom bar: no back button.
+local ROOT_PAGES = { dashboard = true, chats = true, library = true, settings = true }
+
+function Header.is_root(page)
+    return ROOT_PAGES[page] == true
+end
 
 -- Pill geometry (ZenPM header metrics): icon slot 24, gaps 6. Pill height is
 -- Theme.btn_h() (single source of truth - no unscaled duplicates here).
@@ -46,7 +54,9 @@ local function page_title(view)
     local page = state.page
     local Storage = require("kt/files/storage")
     if page == "dashboard" then
-        return _("Welcome to KOTavern")
+        return "KoTavern"
+    elseif page == "library" then
+        return _("Library")
     elseif page == "chats" then
         local visible = view.app:chats_visible()
         local total = tostring(#(state.chats_index or {}))
@@ -203,7 +213,7 @@ local function draw_kebab(view, bb, x, y, s, ink_color)
 end
 
 -- ---------------------------------------------------------------------------
--- Pills (solid black, measured contents; ZenPM header metrics)
+-- Toolbar buttons (square; the primary one is solid black)
 -- ---------------------------------------------------------------------------
 
 -- One pill: icon slot + label, both measured. width = 10 + icon + 6 + text + 14.
@@ -229,14 +239,15 @@ local function draw_pill(view, bb, o)
     local h = Theme.btn_h()
     local w = o.w or pill_width(o.label, o.icon)
     local enabled = o.enabled ~= false
+    local filled = enabled and o.primary
     P.box(bb, o.x, o.y, w, h, {
-        border = not enabled,
-        border_size = 1,
-        border_color = Theme.soft,
-        background = enabled and Theme.ink or Theme.bg,
-        radius = math.floor(h / 2),
+        border = not filled,
+        border_size = math.max(1, Theme.scale(1)),
+        border_color = enabled and Theme.ink or Theme.hairline,
+        background = filled and Theme.ink or Theme.bg,
+        radius = 0,
     })
-    local color = enabled and Theme.button_text or Theme.muted
+    local color = filled and Theme.button_text or (enabled and Theme.ink or Theme.muted)
     local cx = o.x + Theme.scale(10)
     if o.icon then
         -- The solid pill is Theme.ink (black on light, WHITE on inverted):
@@ -246,10 +257,10 @@ local function draw_pill(view, bb, o)
         -- ALWAYS yields muted (Lua and/or trap) and dimmed the icon box into
         -- a gray square on the black pill.
         local icon_opts
-        if enabled then
+        if filled then
             icon_opts = { invert = (Theme.get_theme() ~= "inverted") }
         else
-            icon_opts = { color = Theme.muted }
+            icon_opts = { color = color }
         end
         Icons.center(bb, o.icon, cx, o.y, Theme.scale(PILL_ICON), h, Theme.scale(12), icon_opts)
         cx = cx + Theme.scale(PILL_ICON) + (o.label and o.label ~= "" and Theme.scale(PILL_GAP) or 0)
@@ -275,20 +286,7 @@ function Header.toolbar_spec(view)
     local state = app.state
     local page = state.page
 
-    if page == "dashboard" then
-        return {
-            left = {
-                { icon = "sort", label = _("Sort"), on_tap = function() app:show_dashboard_sort() end },
-                { icon = "filter", label = _("Filter"), on_tap = function() app:show_dashboard_filter() end },
-                { icon = (state.settings.dashboard_view == "list") and "list" or "grid",
-                  label = _("View"), on_tap = function() app:toggle_dashboard_view() end },
-            },
-            right = {
-                { icon = "search", label = _("Search"), on_tap = function() app:show_dashboard_search() end },
-                { icon = "plus", label = _("Import"), on_tap = function() app:show_import() end },
-            },
-        }
-    elseif page == "chats" then
+    if page == "chats" then
         return {
             left = {
                 { icon = "sort", label = _("Sort"), on_tap = function() app:show_chats_sort() end },
@@ -300,33 +298,33 @@ function Header.toolbar_spec(view)
     elseif page == "connections" then
         return {
             right = {
-                { icon = "plus", label = _("New Connection"), on_tap = function() app:edit_connection(nil) end },
+                { icon = "plus", label = _("New Connection"), primary = true, on_tap = function() app:edit_connection(nil) end },
             },
         }
     elseif page == "personas" then
         return {
             right = {
-                { icon = "plus", label = _("New Persona"), on_tap = function() app:edit_persona(nil) end },
+                { icon = "plus", label = _("New Persona"), primary = true, on_tap = function() app:edit_persona(nil) end },
             },
         }
     elseif page == "presets" then
         return {
             right = {
                 { icon = "download", label = _("Import"), on_tap = function() app:import_preset() end },
-                { icon = "plus", label = _("New Preset"), on_tap = function() app:edit_preset(nil) end },
+                { icon = "plus", label = _("New Preset"), primary = true, on_tap = function() app:edit_preset(nil) end },
             },
         }
     elseif page == "lorebooks" then
         return {
             right = {
                 { icon = "download", label = _("Import"), on_tap = function() app:import_lorebook() end },
-                { icon = "plus", label = _("New Lorebook"), on_tap = function() app:new_lorebook() end },
+                { icon = "plus", label = _("New Lorebook"), primary = true, on_tap = function() app:new_lorebook() end },
             },
         }
     elseif page == "regex_scripts" then
         return {
             right = {
-                { icon = "plus", label = _("New Script"), on_tap = function() app:new_regex_script() end },
+                { icon = "plus", label = _("New Script"), primary = true, on_tap = function() app:new_regex_script() end },
             },
         }
     end
@@ -366,7 +364,7 @@ local function draw_toolbar(view, bb, x, y, w)
     for _, b in ipairs(left) do
         -- NOTE: `labeled and nil or X` would ALWAYS yield X (Lua and/or trap);
         -- build the opts explicitly.
-        local opts = { x = cx, y = py, icon = b.icon, on_tap = b.on_tap }
+        local opts = { x = cx, y = py, icon = b.icon, on_tap = b.on_tap, primary = b.primary }
         if labeled then
             opts.label = b.label
         else
@@ -385,6 +383,7 @@ local function draw_toolbar(view, bb, x, y, w)
             label = labeled and b.label or nil,
             w = bw,
             on_tap = b.on_tap,
+            primary = b.primary,
         })
         rx = rx - gap
     end
@@ -411,7 +410,13 @@ function Header.draw(view, bb, x, y, w)
     local h_ink = (chrome and chrome.ink) or Theme.ink
     local h_soft = (chrome and chrome.muted) or Theme.soft
     P.box(bb, x, y, w, h, { border = false, background = h_bg })
-    P.rect(bb, x, y + h - Theme.scale(1), w, Theme.scale(1), h_soft)
+    -- Double rule between chrome and content (design system). A chat theme
+    -- that owns the chrome gets one line in its own muted color.
+    if chrome then
+        P.rect(bb, x, y + h - Theme.scale(1), w, Theme.scale(1), h_soft)
+    else
+        Kit.double_rule(bb, x, y + h - Kit.double_rule_h(), w)
+    end
 
     -- Right side: kebab dots only (the X/close button was removed; exiting
     -- is via kebab -> Quit). Registered after the title swallow below so it
@@ -433,36 +438,58 @@ function Header.draw(view, bb, x, y, w)
         end
     end
 
-    -- Brand/title. The swallow hit covers ONLY the text zone: taps on the bare
-    -- title area must still reach AppView's KOReader-menu passthrough.
-    local title_x = x + pad
-    if page == "dashboard" then
-        local logo_s = Theme.scale(34)
-        local ly = y + math.floor((h - logo_s) / 2)
-        if not P.image(bb, Constants.PLUGIN_DIR .. "/assets/logo.svg", x + pad, ly, logo_s, logo_s, { is_icon = true }) then
-            P.center_text_box(bb, "K", x + pad, ly, logo_s, logo_s, "title", { bold = true })
-        end
-        title_x = x + pad + logo_s + Theme.scale(14)
-        local title_w = math.max(0, kebab_x - Theme.scale(6) - stats_w - title_x)
-        local title = Widgets.fit_text(page_title(view), title_w, "title", { bold = true })
-        P.vcenter_text(bb, title, title_x, y, title_w, h, "title", { bold = true, color = h_ink })
-    else
-        -- ZenPM back: dedicated 46px square, CENTERED in the titlebar band
-        -- (not full-height), with a chevron SVG. No background box: the
-        -- titlebar is already uniform, and a box here bleeds past edges.
+    -- Title. Section roots (the bottom bar's tabs) have no back button. The
+    -- swallow hit covers ONLY the text zone: taps on the bare title area must
+    -- still reach AppView's KOReader-menu passthrough.
+    local title_x = x + Kit.pad()
+    local right = kebab_x - Theme.scale(6) - stats_w
+    if not Header.is_root(page) then
         local back_s = Theme.scale(46)
         local by = y + math.floor((h - back_s) / 2)
         Icons.center(bb, "chev-left", x + pad, by, back_s, back_s, Theme.scale(16), { color = h_ink })
         P.hit(view, x + pad, by, back_s, back_s, function() view.app:go_back() end, "back")
         title_x = x + pad + back_s + Theme.scale(6)
-        local title_text = Widgets.sanitize(page_title(view))
-        if title_text == "" then title_text = _("Untitled") end
-        P.vcenter_text(bb, title_text, title_x, y, math.max(0, kebab_x - Theme.scale(6) - stats_w - title_x), h, "heading", { bold = true, color = h_ink })
+    end
+    local title_text = Widgets.sanitize(page_title(view))
+    if title_text == "" then title_text = _("Untitled") end
+    local role = Header.is_root(page) and "title" or "heading"
+    local title_w = math.max(0, right - title_x)
+
+    -- A section root may keep one action in the title bar itself.
+    if page == "library" then
+        local label = "＋ " .. _("Import")
+        local bw = Kit.button_w(label)
+        local bh = Theme.btn_h()
+        right = right - bw
+        Kit.button(view, bb, { x = right, y = y + math.floor((h - bh) / 2), w = bw, h = bh,
+            label = label, kind = "secondary", id = "header_import",
+            on_tap = function() view.app:show_import() end })
+        right = right - Theme.scale(10)
+        title_w = math.max(0, right - title_x)
     end
 
+    -- Home: the active model, in italics, opens the connections.
+    if page == "dashboard" then
+        local conn = view.app.default_connection and view.app:default_connection()
+        local label = conn and (conn.name or conn.model) or _("Connect a model")
+        local name_w = math.max(0, title_w - P.text_size(title_text, nil, role).w - Theme.scale(20))
+        label = Widgets.fit_text(Widgets.sanitize(label), name_w, "quote")
+        local lw = P.text_size(label, nil, "quote").w
+        if lw > 0 and name_w > Theme.scale(60) then
+            local lx = right - lw
+            P.vcenter_text(bb, label, lx, y, lw, h, "quote", { color = h_ink })
+            P.hit(view, lx - Theme.scale(10), y, lw + Theme.scale(10), h, function()
+                view.app:show_connections()
+            end, "header_model")
+            right = lx - Theme.scale(10)
+            title_w = math.max(0, right - title_x)
+        end
+    end
+    P.vcenter_text(bb, Widgets.fit_text(title_text, title_w, role), title_x, y, title_w, h, role, { color = h_ink })
+
     -- Title-zone swallow (see comment above).
-    if kebab_x - Theme.scale(6) - stats_w > title_x then
-        P.hit(view, title_x, y, kebab_x - Theme.scale(6) - stats_w - title_x, h, function() end, "header_title")
+    if right > title_x then
+        P.hit(view, title_x, y, right - title_x, h, function() end, "header_title")
     end
 
     -- Stats readout + tap-through for the details modal. Registered after

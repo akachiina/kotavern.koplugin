@@ -2230,9 +2230,6 @@ msgstr "Visibile nella chat, nascosto all’IA"
 msgid "Welcome"
 msgstr "Benvenuto"
 
-msgid "Welcome to KOTavern"
-msgstr "Benvenuto in KOTavern"
-
 msgid "What's new"
 msgstr "Novità"
 
@@ -2589,3 +2586,108 @@ msgstr "Impossibile salvare: "
 
 msgid "Some files could not be read. A copy was kept:"
 msgstr "Impossibile leggere alcuni file. Ne è stata conservata una copia:"
+
+msgid "%d chats"
+msgstr "%d chat"
+
+msgid "%d days ago"
+msgstr "%d giorni fa"
+
+msgid "%d h ago"
+msgstr "%d h fa"
+
+msgid "%d messages · ~%s tokens"
+msgstr "%d messaggi · ~%s token"
+
+msgid "%d min ago"
+msgstr "%d min fa"
+
+msgid "%d · %d favorites"
+msgstr "%d · %d preferiti"
+
+msgid "1 chat"
+msgstr "1 chat"
+
+msgid "Active: %s"
+msgstr "Attiva: %s"
+
+msgid "Appearance and character"
+msgstr "Aspetto e personaggio"
+
+msgid "Application"
+msgstr "Applicazione"
+
+msgid "Author's Note and lorebooks"
+msgstr "Nota dell’autore e lorebook"
+
+msgid "Branch"
+msgstr "Ramifica"
+
+msgid "Characters"
+msgstr "Personaggi"
+
+msgid "Connect a model"
+msgstr "Collega un modello"
+
+msgid "Dashboard settings"
+msgstr "Impostazioni della home"
+
+msgid "Extend"
+msgstr "Estendi"
+
+msgid "History"
+msgstr "Cronologia"
+
+msgid "In this chat"
+msgstr "In questa chat"
+
+msgid "Library"
+msgstr "Raccolta"
+
+msgid "Manage extensions"
+msgstr "Gestisci estensioni"
+
+msgid "More…"
+msgstr "Altro…"
+
+msgid "New"
+msgstr "Nuova"
+
+msgid "Recent"
+msgstr "Recenti"
+
+msgid "Resume"
+msgstr "Riprendi"
+
+msgid "Talking needs a model. Add a connection to start."
+msgstr "Per conversare serve un modello. Aggiungi una connessione per iniziare."
+
+msgid "View character"
+msgstr "Vedi personaggio"
+
+msgid "With whom and how"
+msgstr "Con chi e come"
+
+msgid "export, rename, delete"
+msgstr "esporta, rinomina, elimina"
+
+msgid "just now"
+msgstr "proprio ora"
+
+msgid "no chats"
+msgstr "nessuna chat"
+
+msgid "page %d of %d"
+msgstr "pagina %d di %d"
+
+msgid "yesterday"
+msgstr "ieri"
+
+msgid "%d books"
+msgstr "%d libri"
+
+msgid "%d presets"
+msgstr "%d preset"
+
+msgid "%d scripts"
+msgstr "%d script"

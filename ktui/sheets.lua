@@ -11,6 +11,8 @@ local Theme = require("ktui/theme")
 local Icons = require("ktui/icons")
 local Geom = require("ktui/geom")
 local Widgets = require("ktui/widgets")
+local Kit = require("ktui/kit")
+local Thumbs = require("ktui/thumbs")
 local UIManager = require("ui/uimanager")
 local Device = require("device")
 local Blitbuffer = require("ffi/blitbuffer")
@@ -59,8 +61,11 @@ function Sheets.active(app)
     return app.state.sheet ~= nil
 end
 
--- opts: title, text (optional message), actions = {
---   { label, sublabel, icon, on_tap, enabled, danger, checked } }, on_close
+-- opts: title, text (optional message), on_close,
+--   header = { title, subtitle, image } (a card instead of the plain title),
+--   quick = { { label, icon, on_tap, enabled } } (a row of up to four),
+--   actions = { { label, sublabel, value, chevron, on_tap, enabled, danger,
+--   checked } | { header = true, label } }
 -- Page scroll invariant: show() saves the current page scroll and zeroes it
 -- (the sheet paints over a scrubbed screen); close() restores the exact
 -- saved position when still on the same page (ST parity: menus never move
@@ -82,6 +87,8 @@ function Sheets.show(app, opts)
     end
     app.state.sheet = {
         title = opts.title,
+        header = opts.header,
+        quick = opts.quick,
         text = opts.text,
         actions = opts.actions or {},
         on_close = opts.on_close,
@@ -177,16 +184,27 @@ function Sheets.scroll_by(app, delta)
     return true
 end
 
+local function head_h(sheet)
+    if sheet and sheet.header then
+        return math.max(Kit.u(100), Theme.line_h("name") + Theme.line_h("support") + Kit.u(30))
+    end
+    return math.max(Kit.u(60), Theme.line_h("heading") + Kit.u(24))
+end
+
+local function quick_h(sheet)
+    if sheet and sheet.quick and #sheet.quick > 0 then
+        return math.max(Kit.u(92), Theme.line_h("support") + Kit.u(58))
+    end
+    return 0
+end
+
 -- Compute panel geometry (shared by draw and gesture handlers).
 local function panel_geom(view)
     local m = Theme.metrics()
     local sw, sh = m.screen_w, m.screen_h
-    local margin = Theme.scale(12)
-    local px, pw = margin, sw - margin * 2
     local sheet = view.app.state.sheet
     -- Two-line rows (label + sublabel) need a taller slot: a single-line
-    -- row_h makes every sublabel overflow into the next row, which crammed
-    -- the Author's Note sheet into unreadable overlaps (v0.6.8).
+    -- row_h makes every sublabel overflow into the next row.
     local has_sublabel = false
     if sheet and type(sheet.actions) == "table" then
         for _i, a in ipairs(sheet.actions) do
@@ -195,34 +213,29 @@ local function panel_geom(view)
     end
     local row_h
     if has_sublabel then
-        row_h = math.max(Theme.scale(48), Theme.line_h("default")
-            + Theme.scale(2) + Theme.line_h("tiny") + Theme.scale(12))
+        row_h = math.max(Kit.u(60), Theme.line_h("control_bold")
+            + Theme.line_h("support") + Kit.u(14))
     else
-        row_h = math.max(Theme.scale(44), Theme.line_h("default") + Theme.scale(16))
+        row_h = math.max(Kit.u(54), Theme.line_h("control_bold") + Kit.u(20))
     end
-    local title_h = Theme.line_h("small") + Theme.scale(14)
-    local pad = Theme.pad or Theme.scale(12)
-    local max_h = sh - m.titlebar_h - Theme.scale(20)
+    local pad = Kit.pad()
+    local max_h = sh - m.titlebar_h - Kit.u(10)
 
-    local body_h = 0
+    local body_h = Kit.double_rule_h() + head_h(sheet)
     if sheet and sheet.confirm then
         -- Reserve the REAL painted height (TextBoxWidget paints ~1px/line
         -- taller than the nominal lines*line_h): the nominal budget let long
         -- confirm text creep into the Cancel/OK row.
         local text_h = (sheet.text and sheet.text ~= "")
-            and P.paragraph_height(sheet.text, pw - pad * 2, "default") or 0
-        body_h = Theme.scale(6) + title_h
-            + (text_h > 0 and (text_h + Theme.scale(12)) or 0)
-            + Theme.btn_h() + Theme.scale(12)
+            and P.paragraph_height(sheet.text, sw - pad * 2, "default") or 0
+        body_h = body_h + (text_h > 0 and (text_h + Kit.u(12)) or 0)
+            + Theme.btn_h() + Kit.u(18)
     else
-        local n = sheet and #sheet.actions or 0
-        body_h = Theme.scale(6) + title_h + n * row_h + Theme.scale(12)
-            + Theme.btn_h() + Theme.scale(12)
+        body_h = body_h + quick_h(sheet) + (sheet and #sheet.actions or 0) * row_h + Kit.u(10)
     end
 
     local ph = math.min(body_h, max_h)
-    local py = sh - ph - Theme.scale(10)
-    return px, py, pw, ph, row_h, title_h, pad, max_h
+    return 0, sh - ph, sw, ph, row_h, head_h(sheet), pad, max_h
 end
 
 -- Top edge of the sheet panel (for the swipe-down-to-close gesture).
@@ -251,7 +264,8 @@ local function paint_scrollbar(bb, px, pw, pad, list_top, list_bottom,
     if max_scroll <= 0 then return end
     local band_h = list_bottom - list_top
     if band_h <= 0 then return end
-    local track_x = px + pw - pad - Theme.scale(7)
+    -- In the right margin, clear of the rows.
+    local track_x = px + pw - pad + Kit.u(9)
     local track_w = Theme.scale(7)
     P.rect(bb, track_x, list_top, track_w, band_h, Theme.soft)
     local total = max_scroll + band_h
@@ -270,7 +284,7 @@ function Sheets.draw(view, bb)
     if not sheet then return end
 
     local m = Theme.metrics()
-    local px, py, pw, ph, row_h, title_h, pad, max_h = panel_geom(view)
+    local px, py, pw, ph, row_h, title_h, pad = panel_geom(view)
 
     -- Scrim the whole screen (page + chrome are already painted underneath).
     P.scrim(bb, 0, 0, m.screen_w, m.screen_h, 0.3)
@@ -279,17 +293,46 @@ function Sheets.draw(view, bb)
     -- hits registered after it are checked before it).
     P.hit(view, 0, 0, m.screen_w, m.screen_h, function() Sheets.close(app) end, "sheet:dismiss")
 
-    -- Panel
-    P.box(bb, px, py, pw, ph, {
-        border = true, border_size = 1, border_color = Theme.soft,
-        background = Theme.panel, radius = Theme.scale(10),
-    })
+    -- Panel: a double rule separates it from the page.
+    P.rect(bb, px, py, pw, ph, Theme.bg)
+    local cy = py + Kit.double_rule(bb, px, py, pw)
 
-    local cy = py + Theme.scale(6)
-
-    -- Title
-    if sheet.title and sheet.title ~= "" then
-        P.text(bb, Widgets.sanitize(sheet.title), px + pad, cy, pw - pad * 2, "small", { bold = true, color = Theme.muted })
+    local close_w = sheet.confirm and 0 or Kit.u(56)
+    local text_w = pw - pad * 2 - close_w
+    if sheet.header then
+        local head = sheet.header
+        local iw, ih = Kit.u(56), math.min(Kit.u(68), title_h - Kit.u(20))
+        local tx = px + pad
+        local iy = cy + math.floor((title_h - ih) / 2)
+        local drawn = false
+        if head.image and head.image:lower():match("%.png$") then
+            local thumb = Thumbs.ensure(head.image, app)
+            drawn = thumb and P.image(bb, thumb, tx, iy, iw, ih, { cover = true })
+        end
+        if not drawn then
+            P.rect(bb, tx, iy, iw, ih, Theme.soft)
+            P.center_text_box(bb, Widgets.first_glyph(head.title or "?"):upper(), tx, iy, iw, ih, "name")
+        end
+        P.stroke(bb, tx, iy, iw, ih, math.max(1, Kit.u(1)), Theme.ink)
+        tx = tx + iw + Kit.u(18)
+        local w = px + pw - pad - close_w - tx
+        local block = Theme.line_h("name") + Theme.line_h("support")
+        local top = cy + math.floor((title_h - block) / 2)
+        P.text(bb, Widgets.fit_text(Widgets.sanitize(head.title or ""), w, "name"), tx, top, w, "name")
+        P.text(bb, Widgets.fit_text(head.subtitle or "", w, "support"), tx, top + Theme.line_h("name"),
+            w, "support")
+        Kit.rule(bb, px + pad, cy + title_h - math.max(1, Kit.u(1)), pw - pad * 2, Theme.ink)
+    elseif sheet.title and sheet.title ~= "" then
+        P.vcenter_text(bb, Widgets.fit_text(Widgets.sanitize(sheet.title), text_w, "heading"),
+            px + pad, cy, text_w, title_h, "heading")
+        Kit.rule(bb, px + pad, cy + title_h - math.max(1, Kit.u(1)), pw - pad * 2, Theme.ink)
+    end
+    if not sheet.confirm then
+        local size = Kit.u(52)
+        local bx = px + pw - pad - size + Kit.u(14)
+        local by = cy + math.floor((title_h - size) / 2)
+        Icons.center(bb, "times", bx, by, size, size, Kit.u(11), { color = Theme.ink })
+        P.hit(view, bx, by, size, size, function() Sheets.close(app) end, "sheet:cancel")
     end
     cy = cy + title_h
 
@@ -323,20 +366,40 @@ function Sheets.draw(view, bb)
         -- matches the Cancel button top exactly, and body_h reserves the same
         -- band, so content fits the panel with zero slack (no culling when
         -- it fits).
+        local qh = quick_h(sheet)
+        if qh > 0 then
+            local widths = Geom.distribute_remainder(pw - pad * 2, #sheet.quick)
+            local qx = px + pad
+            for i, action in ipairs(sheet.quick) do
+                local w = widths[i]
+                local enabled = action.enabled ~= false
+                local color = enabled and Theme.ink or Theme.muted
+                local icon_h = qh - Theme.line_h("support") - Kit.u(20)
+                if action.icon then
+                    Icons.center(bb, action.icon, qx, cy + Kit.u(6), w, icon_h, Kit.u(11), { color = color })
+                end
+                local label = Widgets.fit_text(action.label, w - Kit.u(4), "support")
+                P.center_text_box(bb, label, qx, cy + icon_h + Kit.u(4), w,
+                    Theme.line_h("support") + Kit.u(8), "support", { color = color })
+                if enabled then
+                    P.hit(view, qx, cy, w, qh, function()
+                        Sheets.close(app)
+                        if action.on_tap then action.on_tap() end
+                    end, "sheet:" .. tostring(action.label))
+                end
+                qx = qx + w
+            end
+            cy = cy + qh
+            Kit.rule(bb, px + pad, cy - math.max(1, Kit.u(1)), pw - pad * 2, Theme.ink)
+        end
+
         local list_top = cy
-        local list_bottom = py + ph - Theme.scale(12) - Theme.btn_h()
+        local list_bottom = py + ph - Kit.u(10)
         local list_h = math.max(row_h, list_bottom - list_top)
         local total_h = #(sheet.actions or {}) * row_h
         local max_scroll = math.max(0, total_h - list_h)
         sheet._max_scroll = max_scroll
         local scroll = math.min(sheet.scroll or 0, max_scroll)
-        -- Mini scrollbar affordance (display-only; swipe/wheel already
-        -- scroll): slim track at the panel's right edge with a proportional
-        -- thumb, so a cut bottom row reads as "more below". Rows yield its
-        -- width (the list gutter pattern) so ink never underlaps the track.
-        local scrollable = max_scroll > 0
-        local sb_gutter = scrollable and (Theme.scale(7) + Theme.scale(4)) or 0
-
         -- Clip region: paint a bg rect then rows offset by -scroll. Rows that
         -- don't fit are skipped (same culling rule as scrolled_list).
         P.rect(bb, px + 1, list_top - (scroll > 0 and Theme.scale(6) or 0), pw - 2, list_h + (scroll > 0 and Theme.scale(6) or 0), Theme.panel)
@@ -345,60 +408,53 @@ function Sheets.draw(view, bb)
             -- Strict culling: rows never bleed over the title or Cancel
             if action.header then
                 -- Section label: same row slot as an action (the scroll math
-                -- stays uniform), muted and with NO hit - it is not a button.
+                -- stays uniform) and NO hit - it is not a button.
                 if ay >= list_top and ay + row_h <= list_bottom + 1 then
-                    local label = Widgets.sanitize(action.label)
-                    local width = pw - pad * 2 - sb_gutter
-                    P.vcenter_text(bb, label, px + pad, ay, width, row_h,
-                        "small", { bold = true, color = Theme.muted })
-                    -- A hairline under the label turns the row into a divider:
-                    -- without it the header reads as another action (same ink
-                    -- and size as the title, which sits right above the first
-                    -- group).
-                    local size = P.text_size(label, width, "small")
-                    local uy = ay + Geom.center_offset(row_h, size.h) + size.h
-                        + Theme.scale(3)
-                    P.rect(bb, px + pad, uy, width, math.max(1, Theme.scale(1)),
-                        Theme.soft)
+                    Kit.caps(bb, Widgets.sanitize(action.label), px + pad,
+                        ay + row_h - Theme.line_h("label") - Kit.u(8), pw - pad * 2)
                 end
             elseif ay >= list_top and ay + row_h <= list_bottom + 1 then
                 local enabled = action.enabled ~= false
-                local color = (not enabled) and Theme.muted or (action.danger and Theme.danger or Theme.ink)
+                local color = enabled and Theme.ink or Theme.muted
                 local tx = px + pad
-                local text_right = px + pw - pad - Theme.scale(30) - sb_gutter
-                if action.icon then
-                    local icon_size = Theme.scale(13)
-                    local isz = Icons.text_size(action.icon, icon_size)
-                    Icons.draw(bb, action.icon, tx, ay + math.floor((row_h - isz.h) / 2), icon_size, { color = color })
-                    tx = tx + isz.w + Theme.scale(12)
-                end
-                local label_w = text_right - tx
-                if action.sublabel then
-                    local tlh = Theme.line_h("default")
-                    local slh = Theme.line_h("tiny")
-                    local block = tlh + Theme.scale(1) + slh
-                    local by = ay + math.floor((row_h - block) / 2)
-                    P.text(bb, Widgets.sanitize(action.label), tx, by, label_w, "default", { bold = enabled, color = color })
-                    P.text(bb, action.sublabel, tx, by + tlh + Theme.scale(1), label_w, "tiny", { color = Theme.muted })
-                else
-                    P.vcenter_text(bb, Widgets.sanitize(action.label), tx, ay, label_w, row_h, "default", { bold = enabled, color = color })
-                    if action.danger and enabled then
-                        -- No red on e-ink: a rule under the label is what
-                        -- makes destructive rows distinguishable from normal
-                        -- ones (danger == ink in both palettes). Anchor it to
-                        -- the same centering P.vcenter_text uses (measured box
-                        -- centered in row_h), not an assumed row_h/2 center.
-                        local tsz = P.text_size(Widgets.sanitize(action.label), label_w, "default")
-                        local uy = ay + Geom.center_offset(row_h, tsz.h) + tsz.h + Theme.scale(2)
-                        P.rect(bb, tx, uy, math.min(tsz.w, label_w), math.max(1, Theme.scale(1)), color)
-                    end
+                local right = px + pw - pad
+                if action.chevron then
+                    local cw = P.text_size("›", nil, "name").w
+                    P.vcenter_text(bb, "›", right - cw, ay, cw, row_h, "name", { color = color })
+                    right = right - cw - Kit.u(10)
                 end
                 if action.checked then
-                    local icon_size = Theme.scale(12)
-                    local isz = Icons.text_size("check", icon_size)
-                    local cx = px + pw - pad - isz.w - Theme.scale(4) - sb_gutter
-                    Icons.draw(bb, "check", cx, ay + math.floor((row_h - isz.h) / 2), icon_size, { color = Theme.ink })
+                    local isz = Icons.text_size("check", Kit.u(12))
+                    Icons.draw(bb, "check", right - isz.w, ay + math.floor((row_h - isz.h) / 2),
+                        Kit.u(12), { color = Theme.ink })
+                    right = right - isz.w - Kit.u(10)
                 end
+                if action.value and action.value ~= "" then
+                    local value = Widgets.fit_text(Widgets.sanitize(action.value),
+                        math.floor(pw * 0.5), "control")
+                    local vw = P.text_size(value, nil, "control").w
+                    P.vcenter_text(bb, value, right - vw, ay, vw, row_h, "control", { color = color })
+                    right = right - vw - Kit.u(12)
+                end
+                local label_w = right - tx
+                local label = Widgets.fit_text(Widgets.sanitize(action.label), label_w, "control_bold")
+                if action.sublabel then
+                    local tlh, slh = Theme.line_h("control_bold"), Theme.line_h("support")
+                    local top = ay + math.floor((row_h - tlh - slh) / 2)
+                    P.text(bb, label, tx, top, label_w, "control_bold", { color = color })
+                    P.text(bb, Widgets.fit_text(action.sublabel, label_w, "support"), tx, top + tlh,
+                        label_w, "support", { color = color })
+                else
+                    P.vcenter_text(bb, label, tx, ay, label_w, row_h, "control_bold", { color = color })
+                    if action.danger and enabled then
+                        -- No red on e-ink: a rule under the label is what
+                        -- makes destructive rows distinguishable.
+                        local tsz = P.text_size(label, label_w, "control_bold")
+                        local uy = ay + Geom.center_offset(row_h, tsz.h) + tsz.h + Kit.u(2)
+                        P.rect(bb, tx, uy, math.min(tsz.w, label_w), math.max(1, Kit.u(1)), color)
+                    end
+                end
+                Kit.rule(bb, tx, ay + row_h - math.max(1, Kit.u(1)), pw - pad * 2)
                 local idx = i
                 -- Disabled rows paint muted and register NO hit (same contract
                 -- as W.button / header pills): a visibly disabled row must not
@@ -425,14 +481,6 @@ function Sheets.draw(view, bb)
         paint_scrollbar(bb, px, pw, pad, list_top, list_bottom, scroll,
             max_scroll)
 
-        -- Cancel
-        local cancel_y = list_bottom
-        Widgets.button(view, bb, {
-            x = px + pad, y = cancel_y, w = pw - pad * 2, h = Theme.btn_h(),
-            label = _("Cancel"), kind = "secondary",
-            hit_label = "sheet:cancel",
-            on_tap = function() Sheets.close(app) end,
-        })
     end
 end
 

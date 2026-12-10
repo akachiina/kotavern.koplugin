@@ -121,7 +121,7 @@ function W.button_width(label, icon, icon_size, h)
     if label and label ~= "" then
         -- +4px slack: exact-fit max_width makes TextWidget add a "…" on any
         -- rounding difference between measure and draw.
-        w = w + P.text_size(label, nil, "small", { bold = true }).w + Theme.scale(4)
+        w = w + P.text_size(label, nil, "control_bold").w + Theme.scale(4)
     end
     return w, h
 end
@@ -199,7 +199,7 @@ function W.button(view, bb, o)
     local w = o.w or W.button_width(o.label, o.icon, icon_size, h)
     local enabled = o.enabled ~= false
     local kind = o.kind or "primary"
-    local radius = math.floor(h / 2)
+    local radius = 0
 
     if not enabled then
         P.box(bb, o.x, o.y, w, h, {
@@ -213,7 +213,7 @@ function W.button(view, bb, o)
             tw = isz.w + Theme.scale(7)
         end
         if o.label and o.label ~= "" then
-            P.vcenter_text(bb, o.label, o.x + Theme.scale(14) + tw, o.y, w - Theme.scale(28) - tw, h, "small", { bold = true, color = Theme.muted })
+            P.vcenter_text(bb, o.label, o.x + Theme.scale(14) + tw, o.y, w - Theme.scale(28) - tw, h, "control_bold", { color = Theme.muted })
         end
         return w
     end
@@ -221,7 +221,7 @@ function W.button(view, bb, o)
     if kind == "primary" then
         P.box(bb, o.x, o.y, w, h, { border = false, background = Theme.button_bg, radius = radius })
     elseif kind == "secondary" then
-        P.box(bb, o.x, o.y, w, h, { border = true, border_size = 1, border_color = Theme.muted, background = Theme.panel, radius = radius })
+        P.box(bb, o.x, o.y, w, h, { border = true, border_size = 1, border_color = Theme.ink, background = Theme.panel, radius = radius })
     else
         P.box(bb, o.x, o.y, w, h, { border = false, background = Theme.panel, radius = radius })
     end
@@ -237,7 +237,12 @@ function W.button(view, bb, o)
         tx = tx + isz.w + Theme.scale(7)
     end
     if o.label and o.label ~= "" then
-        P.vcenter_text(bb, o.label, tx, o.y, w - (tx - o.x) - Theme.scale(14), h, "small", { bold = true, color = text_color })
+        if not o.icon then
+            -- A label on its own sits in the middle of the button.
+            local size = P.text_size(o.label, nil, "control_bold")
+            tx = o.x + math.max(Theme.scale(8), math.floor((w - size.w) / 2))
+        end
+        P.vcenter_text(bb, o.label, tx, o.y, w - (tx - o.x) - Theme.scale(8), h, "control_bold", { color = text_color })
     end
     local hit_label = o.hit_label or ("btn:" .. tostring(o.label or o.icon))
     P.hit(view, o.x, o.y, w, h, o.on_tap, hit_label)
@@ -268,9 +273,8 @@ end
 
 -- Small bold muted label above a group. Returns the height consumed.
 function W.section_header(view, bb, x, y, w, text)
-    local lh = Theme.line_h("small")
-    P.text(bb, W.sanitize(text), x + Theme.scale(2), y + Theme.scale(4), w - Theme.scale(4), "small", { bold = true, color = Theme.muted })
-    return lh + Theme.scale(10)
+    -- Kit builds on this module, so it is only required at paint time.
+    return require("ktui/kit").section(bb, x, y, w, W.sanitize(text))
 end
 
 
@@ -286,19 +290,18 @@ end
 -- Returns the drawn height.
 function W.row(view, bb, o)
     local m = Theme.metrics()
-    local pad = m.pad
-    local title_lh = Theme.line_h("default")
-    local sub_lh = o.subtitle and Theme.line_h("tiny") or 0
-    local h = o.h or math.max(Theme.metrics().touch_min, title_lh + sub_lh + Theme.scale(14))
+    local pad = Theme.scale(2)
+    local title_lh = Theme.line_h("control_bold")
+    local sub_lh = o.subtitle and Theme.line_h("support") or 0
+    local h = o.h or math.max(m.touch_min, title_lh + sub_lh + Theme.scale(14))
     local w = o.w
     local x, y = o.x, o.y
-    local style = o.style or "card"
 
-    if style == "card" then
-        P.box(bb, x, y, w, h, {
-            border = true, border_size = 1, border_color = Theme.soft,
-            background = Theme.panel, radius = Theme.scale(6),
-        })
+    -- A hairline closes the row (design system: no boxes). "plain" rows sit
+    -- next to a thumbnail whose painter owns the separator.
+    if o.style ~= "plain" then
+        local line = math.max(1, Theme.scale(1))
+        P.rect(bb, x, y + h - line, w, line, Theme.hairline)
     end
 
     -- Left icon slot
@@ -359,10 +362,11 @@ function W.row(view, bb, o)
     -- otherwise tostring(true) leaks into the row as a "true" label.
     local text_right = right
     if type(o.value) == "string" and o.value ~= "" then
-        local vs = P.text_size(o.value, nil, "small", { color = Theme.muted })
+        local vs = P.text_size(o.value, nil, "control")
         local max_vw = math.floor(w * 0.5)
         local vw = math.min(vs.w, max_vw)
-        P.vcenter_text(bb, o.value, text_right - vw, y, vw, h, "small", { color = Theme.muted })
+        P.vcenter_text(bb, o.value, text_right - vw, y, vw, h, "control",
+            { color = o.enabled == false and Theme.muted or Theme.ink })
         text_right = text_right - vw - Theme.scale(8)
     end
 
@@ -372,10 +376,10 @@ function W.row(view, bb, o)
     if o.subtitle then
         local block_h = title_lh + Theme.scale(2) + sub_lh
         local by = y + Geom.center_offset(h, block_h)
-        P.text(bb, W.sanitize(o.title), tx, by, text_w, "default", { bold = true, color = title_color })
-        P.text(bb, o.subtitle, tx, by + title_lh + Theme.scale(2), text_w, "tiny", { color = Theme.muted })
+        P.text(bb, W.sanitize(o.title), tx, by, text_w, "control_bold", { color = title_color })
+        P.text(bb, o.subtitle, tx, by + title_lh + Theme.scale(2), text_w, "support", { color = title_color })
     else
-        P.vcenter_text(bb, W.sanitize(o.title), tx, y, text_w, h, "default", { bold = true, color = title_color })
+        P.vcenter_text(bb, W.sanitize(o.title), tx, y, text_w, h, "control_bold", { color = title_color })
     end
 
     -- Hits: whole row first, then sub-slots (registered later → checked first).

@@ -63,7 +63,7 @@ local SETTINGS_DEFAULTS = {
     api_timeout = 30,          -- sync request timeout (s)
     stream_timeout = 120,      -- stream idle timeout (s)
     api_retries = 1,           -- automatic retries for HTTP 429/5xx
-    dashboard_view = "grid",   -- grid | list
+    dashboard_view = "list",   -- list | grid
     dashboard_sort = "name_asc",
     last_seen_chats = 0,       -- epoch; nav badge counts chats newer than this
     -- Dashboard customization (Fase I)
@@ -1252,11 +1252,32 @@ end
 
 function App:set_dashboard_filter(filter)
     self.state.dashboard_filter = filter or "all"
+    self.state.dashboard_recent = false
+    if self.state.scroll then self.state.scroll.dashboard = 0 end
     self:refresh()
 end
 
+-- The Recent tab: only characters that already have a chat, newest first.
+function App:set_dashboard_recent()
+    self:set_dashboard_filter("all")
+    self.state.dashboard_recent = true
+    self:refresh()
+end
+
+-- The connection of the latest chat, else the first one: what Home shows as
+-- "the current model" (every chat keeps its own).
+function App:default_connection()
+    local connections = Storage.list_connections()
+    for _i, chat in ipairs(self.state.chats_index or {}) do
+        for _j, c in ipairs(connections) do
+            if c.id == chat.connection_id then return c end
+        end
+    end
+    return connections[1]
+end
+
 function App:toggle_dashboard_view()
-    local current = self.state.settings.dashboard_view == "list" and "grid" or "list"
+    local current = self.state.settings.dashboard_view == "grid" and "list" or "grid"
     self.state.settings.dashboard_view = current
     Storage.save_settings(self.state.settings)
     self:refresh()
@@ -1572,6 +1593,22 @@ function App:dashboard_items()
         })
     end
 
+    local chat_count, last_chat = {}, {}
+    for _i, chat in ipairs(self.state.chats_index or {}) do
+        local key = chat.character_path
+        if key then
+            chat_count[key] = (chat_count[key] or 0) + 1
+            last_chat[key] = math.max(last_chat[key] or 0, chat.modified or 0)
+        end
+    end
+    local recent = self.state.dashboard_recent
+    local kept = {}
+    for _i, item in ipairs(items) do
+        item.chats = chat_count[item.path] or 0
+        if not recent or item.chats > 0 then kept[#kept + 1] = item end
+    end
+    items = kept
+
     -- Metadata is needed to filter by name/creator/tag. Without such a
     -- filter the cards are parsed lazily, when they are painted.
     local query = (self.state.dashboard_query or ""):lower()
@@ -1636,7 +1673,7 @@ function App:dashboard_items()
     end
 
     -- Sort
-    local sort = self.state.settings.dashboard_sort or "name_asc"
+    local sort = recent and "recent" or self.state.settings.dashboard_sort or "name_asc"
     local function by_name(a, b)
         return (a.name or ""):lower() < (b.name or ""):lower()
     end
@@ -1668,14 +1705,6 @@ function App:dashboard_items()
             return ma < mb
         end)
     elseif sort == "recent" then
-        local last_chat = {}
-        for _, chat in ipairs(self.state.chats_index or {}) do
-            local key = chat.character_path
-            local mod = chat.modified or 0
-            if not last_chat[key] or mod > last_chat[key] then
-                last_chat[key] = mod
-            end
-        end
         table.sort(items, function(a, b)
             local ma = last_chat[a.path] or 0
             local mb = last_chat[b.path] or 0
@@ -1712,6 +1741,17 @@ App.CHARACTER_FIELDS = {
     { key = "tags", title = "Tags (comma separated)" },
     { key = "character_version", title = "Version" },
 }
+
+-- One tap on a character goes back to the latest chat with it; a long press
+-- (or a character without chats) opens the character's actions.
+function App:open_character(item)
+    for _i, chat in ipairs(self.state.chats_index or {}) do
+        if chat.character_path == item.path then
+            return chat.callback()
+        end
+    end
+    self:show_character_actions(item)
+end
 
 function App:show_character_actions(item)
     local Sheets = require("ktui/sheets")
@@ -3718,106 +3758,124 @@ function App:choose_connection()
             end,
         })
     end
+    items[#items + 1] = { header = true, label = _("Profile") }
+    items[#items + 1] = { label = _("Save as Profile"), on_tap = function() self:save_profile_from_current() end }
+    items[#items + 1] = { label = _("Switch Profile"), on_tap = function() self:switch_profile() end }
+    items[#items + 1] = { label = _("Delete Profile"), danger = true, on_tap = function() self:delete_profile() end }
     Sheets.show(self, { title = _("Select API"), actions = items })
 end
 
+-- The conversation menu: what is open, four quick actions, then who and how,
+-- then what belongs to this conversation. Less frequent actions sit one level
+-- down, so nothing needs a scroll.
 function App:show_chat_options()
     local Sheets = require("ktui/sheets")
     local _ = require("gettext")
+    local messages = self.state.messages or {}
 
-    local actions = {
-        -- Rows group into named sections: 19 lines in one flat list read as a
-        -- wall, and the eye had no anchor. Extension rows land right under
-        -- this first header (App:_place_extension_actions inserts at 2).
-        { header = true, label = _("Chat") },
-        { label = _("Start new chat"), icon = "plus", on_tap = function()
-                self:start_new_chat(self.state.current_character_file, self.state.current_character)
-            end,
-        },
-        { label = _("Past Chats"), icon = "clock", on_tap = function()
-                self:show_past_chats()
-            end,
-        },
-        { label = _("Rename Chat"), icon = "edit", on_tap = function()
-                self:rename_chat(self.state.current_chat_path)
-            end,
-        },
-        { label = _("Change API Connection"), icon = "plug", on_tap = function()
-                self:choose_connection()
-            end,
-        },
-        { label = _("Persona"), icon = "user", on_tap = function()
-                self:choose_chat_persona()
-            end,
-        },
-        { label = _("Preset"), icon = "sliders", on_tap = function()
-                self:choose_chat_preset()
-            end,
-        },
-        -- The per-chat theme override lives HERE (in the conversation):
-        -- opens the SAME Themes list with the in-chat context (Follow the
-        -- default + tap-to-apply), not a separate sheet.
-        { label = _("Theme for this chat"), icon = "magic", on_tap = function()
-                self:navigate("settings_bubble_themes")
-            end,
-        },
-        { label = _("Author's Note"), icon = "tag", on_tap = function()
-                self:show_authors_note()
-            end,
-        },
-        { label = _("Lorebooks"), icon = "book", on_tap = function()
-                self:show_lorebooks()
-            end,
-        },
-        { label = _("Add System Note"), icon = "info-circle", on_tap = function()
-                self:add_system_note()
-            end,
-        },
-        { label = _("Impersonate"), icon = "comments", on_tap = function()
-                self:impersonate()
-            end,
-        },
-        { label = _("Quick Reply"), icon = "bolt", on_tap = function()
-                self:show_quick_replies()
-            end,
-        },
-        { header = true, label = _("Profile") },
-        { label = _("Save as Profile"), icon = "save", on_tap = function()
-                self:save_profile_from_current()
-            end,
-        },
-        { label = _("Switch Profile"), icon = "swap", on_tap = function()
-                self:switch_profile()
-            end,
-        },
-        { label = _("Delete Profile"), icon = "trash", on_tap = function()
-                self:delete_profile()
-            end,
-        },
-        { header = true, label = _("Export") },
-        { label = _("Export Chat"), icon = "upload", on_tap = function()
-                self:export_chat()
-            end,
-        },
-        { label = _("Export TXT"), icon = "file", on_tap = function()
-                self:export_chat_txt()
-            end,
-        },
-    }
-    -- Extension actions (Memory, ...) land where the extension asks for:
-    -- `section` picks the area and `order` sorts inside it.
+    local chars = 0
+    for _i, msg in ipairs(messages) do chars = chars + #tostring(msg.content or "") end
+    local tokens = math.ceil(chars / 4)
+    local amount = tokens < 1000 and tostring(tokens) or string.format("%.1fk", tokens / 1000)
+
+    local connection = self.state.current_connection
+    local persona = self:_active_persona()
+    local persona_name = persona and persona.name or _("None")
+    local preset = self:active_preset()
+
+    local function submenu(title, actions)
+        return function() Sheets.show(self, { title = title, actions = actions }) end
+    end
+
+    -- Extension rows: `section = "top"` stays in the menu, the rest share one
+    -- "Extensions" entry.
     local Extensions = require("kt/platform/extensions")
     local ext_actions = {}
     self:_add_extension_actions(ext_actions, Extensions.emit("chat_actions"))
-    self:_place_extension_actions(actions, ext_actions)
-    actions[#actions + 1] = {
-        label = _("Delete Chat"), icon = "trash", danger = true, on_tap = function()
-            self:delete_chat(self.state.current_chat_path, function()
-                self:go_back()
-            end)
-        end,
+    local pinned, grouped = {}, {}
+    for _i, action in ipairs(ext_actions) do
+        local list = action.section == "top" and pinned or grouped
+        list[#list + 1] = action
+    end
+    self:_sort_extension_actions(pinned)
+    self:_sort_extension_actions(grouped)
+
+    local actions = {
+        { header = true, label = _("With whom and how") },
+        { label = _("Model"), value = connection and (connection.name or connection.model_id) or _("None"),
+          chevron = true, on_tap = function() self:choose_connection() end },
+        { label = _("Persona"), value = persona_name, chevron = true,
+          on_tap = function() self:choose_chat_persona() end },
+        { label = _("Preset"), value = preset and preset.name or _("None"), chevron = true,
+          on_tap = function() self:choose_chat_preset() end },
+        { header = true, label = _("In this chat") },
     }
-    Sheets.show(self, { title = _("Chat Options"), actions = actions })
+    for _i, action in ipairs(pinned) do
+        if action.chevron == nil and not action.value then action.chevron = true end
+        actions[#actions + 1] = action
+    end
+    actions[#actions + 1] = { label = _("Author's Note and lorebooks"), chevron = true,
+        on_tap = submenu(_("Author's Note and lorebooks"), {
+            { label = _("Author's Note"), on_tap = function() self:show_authors_note() end },
+            { label = _("Lorebooks"), on_tap = function() self:show_lorebooks() end },
+            { label = _("Add System Note"), on_tap = function() self:add_system_note() end },
+            { label = _("Quick Reply"), on_tap = function() self:show_quick_replies() end },
+        }) }
+    local look = {
+        -- The per-chat theme override: the same Themes list, in chat context.
+        { label = _("Theme for this chat"), on_tap = function()
+            self:navigate("settings_bubble_themes")
+        end },
+    }
+    local character_file = self.state.current_character_file
+    if character_file then
+        look[#look + 1] = { label = _("View character"), on_tap = function()
+            self:view_character({ path = character_file })
+        end }
+    end
+    actions[#actions + 1] = { label = _("Appearance and character"), chevron = true,
+        on_tap = submenu(_("Appearance and character"), look) }
+    if #grouped > 0 then
+        local names, rows = {}, {}
+        for _i, action in ipairs(grouped) do
+            names[#names + 1] = action.label
+            rows[#rows + 1] = action
+        end
+        rows[#rows + 1] = { label = _("Manage extensions"), chevron = true,
+            on_tap = function() self:navigate("settings_extensions") end }
+        actions[#actions + 1] = { label = _("Extensions"), value = table.concat(names, ", "),
+            chevron = true, on_tap = submenu(_("Extensions"), rows) }
+    end
+    actions[#actions + 1] = { label = _("More…"), value = _("export, rename, delete"), chevron = true,
+        on_tap = submenu(_("More…"), {
+            { label = _("Rename Chat"), on_tap = function()
+                self:rename_chat(self.state.current_chat_path)
+            end },
+            { label = _("Export Chat"), on_tap = function() self:export_chat() end },
+            { label = _("Export TXT"), on_tap = function() self:export_chat_txt() end },
+            { label = _("Delete Chat"), danger = true, on_tap = function()
+                self:delete_chat(self.state.current_chat_path, function() self:go_back() end)
+            end },
+        }) }
+
+    Sheets.show(self, {
+        header = {
+            title = self.state.current_character or _("Chat"),
+            subtitle = _("%d messages · ~%s tokens"):format(#messages, amount),
+            image = character_file,
+        },
+        quick = {
+            { label = _("New"), icon = "plus", on_tap = function()
+                self:start_new_chat(self.state.current_character_file, self.state.current_character)
+            end },
+            { label = _("History"), icon = "clock", on_tap = function() self:show_past_chats() end },
+            { label = _("Branch"), icon = "branch", enabled = #messages > 0, on_tap = function()
+                self:branch_from(#self.state.messages)
+            end },
+            { label = _("Impersonate"), icon = "edit", on_tap = function() self:impersonate() end },
+        },
+        actions = actions,
+    })
 end
 
 -- Rows an extension adds to Chat Options. A hook returns ONE action or a LIST
@@ -3832,31 +3890,6 @@ function App:_add_extension_actions(actions, results)
                 end
             end
         end
-    end
-    return actions
-end
-
--- Put the extension rows in the host list. `section = "top"` means right
--- below the first row, because the sheet is long and a row at the end needs a
--- scroll to be found at all; anything else (the default) goes last, above
--- "Delete Chat", which the caller appends after this.
-function App:_place_extension_actions(actions, ext_actions)
-    local top_rows, bottom_rows = {}, {}
-    for index = 1, #(ext_actions or {}) do
-        local action = ext_actions[index]
-        if action.section == "top" then
-            top_rows[#top_rows + 1] = action
-        else
-            bottom_rows[#bottom_rows + 1] = action
-        end
-    end
-    self:_sort_extension_actions(top_rows)
-    self:_sort_extension_actions(bottom_rows)
-    for index = #top_rows, 1, -1 do
-        table.insert(actions, 2, top_rows[index])
-    end
-    for index = 1, #bottom_rows do
-        actions[#actions + 1] = bottom_rows[index]
     end
     return actions
 end
@@ -8088,6 +8121,10 @@ end
 -- Debug Mode gate: triple-tapping "Installed" on Updates arms debug mode.
 function App:show_settings()
     self:navigate("settings")
+end
+
+function App:show_library()
+    self:navigate("library")
 end
 
 function App:show_connections()

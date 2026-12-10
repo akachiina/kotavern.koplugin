@@ -2230,9 +2230,6 @@ msgstr "채팅에는 표시하고 AI에는 숨김"
 msgid "Welcome"
 msgstr "환영합니다"
 
-msgid "Welcome to KOTavern"
-msgstr "KOTavern에 오신 것을 환영합니다"
-
 msgid "What's new"
 msgstr "새로운 소식"
 
@@ -2589,3 +2586,108 @@ msgstr "저장할 수 없습니다: "
 
 msgid "Some files could not be read. A copy was kept:"
 msgstr "일부 파일을 읽을 수 없어 사본을 보관했습니다:"
+
+msgid "%d chats"
+msgstr "대화 %d개"
+
+msgid "%d days ago"
+msgstr "%d일 전"
+
+msgid "%d h ago"
+msgstr "%d시간 전"
+
+msgid "%d messages · ~%s tokens"
+msgstr "메시지 %d개 · 약 %s 토큰"
+
+msgid "%d min ago"
+msgstr "%d분 전"
+
+msgid "%d · %d favorites"
+msgstr "%d · 즐겨찾기 %d"
+
+msgid "1 chat"
+msgstr "대화 1개"
+
+msgid "Active: %s"
+msgstr "사용 중: %s"
+
+msgid "Appearance and character"
+msgstr "모양과 캐릭터"
+
+msgid "Application"
+msgstr "앱"
+
+msgid "Author's Note and lorebooks"
+msgstr "작가 노트와 로어북"
+
+msgid "Branch"
+msgstr "분기"
+
+msgid "Characters"
+msgstr "캐릭터"
+
+msgid "Connect a model"
+msgstr "모델 연결"
+
+msgid "Dashboard settings"
+msgstr "홈 설정"
+
+msgid "Extend"
+msgstr "확장"
+
+msgid "History"
+msgstr "기록"
+
+msgid "In this chat"
+msgstr "이 대화"
+
+msgid "Library"
+msgstr "보관함"
+
+msgid "Manage extensions"
+msgstr "확장 기능 관리"
+
+msgid "More…"
+msgstr "더 보기…"
+
+msgid "New"
+msgstr "새로 만들기"
+
+msgid "Recent"
+msgstr "최근"
+
+msgid "Resume"
+msgstr "이어하기"
+
+msgid "Talking needs a model. Add a connection to start."
+msgstr "대화하려면 모델이 필요합니다. 연결을 추가해 시작하세요."
+
+msgid "View character"
+msgstr "캐릭터 보기"
+
+msgid "With whom and how"
+msgstr "누구와 어떻게"
+
+msgid "export, rename, delete"
+msgstr "내보내기, 이름 변경, 삭제"
+
+msgid "just now"
+msgstr "방금"
+
+msgid "no chats"
+msgstr "대화 없음"
+
+msgid "page %d of %d"
+msgstr "%d / %d 페이지"
+
+msgid "yesterday"
+msgstr "어제"
+
+msgid "%d books"
+msgstr "%d권"
+
+msgid "%d presets"
+msgstr "프리셋 %d개"
+
+msgid "%d scripts"
+msgstr "스크립트 %d개"

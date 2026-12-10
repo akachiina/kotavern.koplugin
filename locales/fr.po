@@ -2230,9 +2230,6 @@ msgstr "Visible dans la discussion, masqué à l’IA"
 msgid "Welcome"
 msgstr "Bienvenue"
 
-msgid "Welcome to KOTavern"
-msgstr "Bienvenue sur KOTavern"
-
 msgid "What's new"
 msgstr "Nouveautés"
 
@@ -2589,3 +2586,108 @@ msgstr "Impossible d'enregistrer : "
 
 msgid "Some files could not be read. A copy was kept:"
 msgstr "Certains fichiers sont illisibles. Une copie a été conservée :"
+
+msgid "%d chats"
+msgstr "%d discussions"
+
+msgid "%d days ago"
+msgstr "il y a %d jours"
+
+msgid "%d h ago"
+msgstr "il y a %d h"
+
+msgid "%d messages · ~%s tokens"
+msgstr "%d messages · ~%s tokens"
+
+msgid "%d min ago"
+msgstr "il y a %d min"
+
+msgid "%d · %d favorites"
+msgstr "%d · %d favoris"
+
+msgid "1 chat"
+msgstr "1 discussion"
+
+msgid "Active: %s"
+msgstr "Active : %s"
+
+msgid "Appearance and character"
+msgstr "Apparence et personnage"
+
+msgid "Application"
+msgstr "Application"
+
+msgid "Author's Note and lorebooks"
+msgstr "Note d’auteur et lorebooks"
+
+msgid "Branch"
+msgstr "Brancher"
+
+msgid "Characters"
+msgstr "Personnages"
+
+msgid "Connect a model"
+msgstr "Connecter un modèle"
+
+msgid "Dashboard settings"
+msgstr "Réglages de l’accueil"
+
+msgid "Extend"
+msgstr "Étendre"
+
+msgid "History"
+msgstr "Historique"
+
+msgid "In this chat"
+msgstr "Dans cette discussion"
+
+msgid "Library"
+msgstr "Bibliothèque"
+
+msgid "Manage extensions"
+msgstr "Gérer les extensions"
+
+msgid "More…"
+msgstr "Plus…"
+
+msgid "New"
+msgstr "Nouveau"
+
+msgid "Recent"
+msgstr "Récents"
+
+msgid "Resume"
+msgstr "Reprendre"
+
+msgid "Talking needs a model. Add a connection to start."
+msgstr "Il faut un modèle pour discuter. Ajoutez une connexion pour commencer."
+
+msgid "View character"
+msgstr "Voir le personnage"
+
+msgid "With whom and how"
+msgstr "Avec qui et comment"
+
+msgid "export, rename, delete"
+msgstr "exporter, renommer, supprimer"
+
+msgid "just now"
+msgstr "à l’instant"
+
+msgid "no chats"
+msgstr "aucune discussion"
+
+msgid "page %d of %d"
+msgstr "page %d sur %d"
+
+msgid "yesterday"
+msgstr "hier"
+
+msgid "%d books"
+msgstr "%d livres"
+
+msgid "%d presets"
+msgstr "%d préréglages"
+
+msgid "%d scripts"
+msgstr "%d scripts"

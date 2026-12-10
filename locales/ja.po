@@ -2230,9 +2230,6 @@ msgstr "チャットに表示し、AIには送信しない"
 msgid "Welcome"
 msgstr "ようこそ"
 
-msgid "Welcome to KOTavern"
-msgstr "KOTavernへようこそ"
-
 msgid "What's new"
 msgstr "更新内容"
 
@@ -2589,3 +2586,108 @@ msgstr "保存できませんでした: "
 
 msgid "Some files could not be read. A copy was kept:"
 msgstr "一部のファイルを読み込めませんでした。コピーを保存しました:"
+
+msgid "%d chats"
+msgstr "%d件の会話"
+
+msgid "%d days ago"
+msgstr "%d日前"
+
+msgid "%d h ago"
+msgstr "%d時間前"
+
+msgid "%d messages · ~%s tokens"
+msgstr "%d件のメッセージ · 約%sトークン"
+
+msgid "%d min ago"
+msgstr "%d分前"
+
+msgid "%d · %d favorites"
+msgstr "%d人 · お気に入り%d"
+
+msgid "1 chat"
+msgstr "1件の会話"
+
+msgid "Active: %s"
+msgstr "使用中: %s"
+
+msgid "Appearance and character"
+msgstr "外観とキャラクター"
+
+msgid "Application"
+msgstr "アプリ"
+
+msgid "Author's Note and lorebooks"
+msgstr "作者ノートとロアブック"
+
+msgid "Branch"
+msgstr "分岐"
+
+msgid "Characters"
+msgstr "キャラクター"
+
+msgid "Connect a model"
+msgstr "モデルを接続"
+
+msgid "Dashboard settings"
+msgstr "ホームの設定"
+
+msgid "Extend"
+msgstr "拡張"
+
+msgid "History"
+msgstr "履歴"
+
+msgid "In this chat"
+msgstr "この会話"
+
+msgid "Library"
+msgstr "ライブラリ"
+
+msgid "Manage extensions"
+msgstr "拡張機能を管理"
+
+msgid "More…"
+msgstr "その他…"
+
+msgid "New"
+msgstr "新規"
+
+msgid "Recent"
+msgstr "最近"
+
+msgid "Resume"
+msgstr "再開"
+
+msgid "Talking needs a model. Add a connection to start."
+msgstr "会話にはモデルが必要です。接続を追加して始めましょう。"
+
+msgid "View character"
+msgstr "キャラクターを見る"
+
+msgid "With whom and how"
+msgstr "相手と方法"
+
+msgid "export, rename, delete"
+msgstr "書き出し・名前変更・削除"
+
+msgid "just now"
+msgstr "たった今"
+
+msgid "no chats"
+msgstr "会話なし"
+
+msgid "page %d of %d"
+msgstr "%d / %d ページ"
+
+msgid "yesterday"
+msgstr "昨日"
+
+msgid "%d books"
+msgstr "%d冊"
+
+msgid "%d presets"
+msgstr "プリセット%d件"
+
+msgid "%d scripts"
+msgstr "スクリプト%d件"

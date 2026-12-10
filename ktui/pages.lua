@@ -6,9 +6,12 @@ local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
 local Scroll = require("ktui/scroll")
 local Cards = require("ktui/cards")
+local Home = require("ktui/screens/home")
+local Library = require("ktui/screens/library")
 local Icons = require("ktui/icons")
 local Geom = require("ktui/geom")
 local Widgets = require("ktui/widgets")
+local Kit = require("ktui/kit")
 local Sheets = require("ktui/sheets")
 local UIManager = require("ui/uimanager")
 local InfoMessage = require("ui/widget/infomessage")
@@ -53,10 +56,6 @@ function Pages.error(view, bb, x, y, w, h, message)
     end)
     Scroll.set_list_bounds(view, x, y, w, h, h)
 end
-
--- === Dashboard ===
--- (The Search/Sort/Filter/View/Import toolbar moved into the header as
--- contextual pills - see ui/header.lua. The page body is now all content.)
 
 -- Deck-fitted TEXT rows (round 4): natural content height, stretch to close
 -- the viewport exactly but at a SOFTER cap (1.25×, down from 1.6×) - the
@@ -106,110 +105,14 @@ local function sandbox_step(app, view, list_box, key, id, node, dflt_min, dflt_m
     end
 end
 
+-- === Dashboard ===
 function Pages.dashboard(view, bb, x, y, w, h, scroll)
-    P.rect(bb, x, y, w, h, Theme.bg)
+    return Home.draw(view, bb, x, y, w, h, scroll)
+end
 
-    local app = view.app
-    local m = Theme.metrics()
-    local pad = m.pad
-    local card_gap = m.card_gap
-    local gutter = Theme.scrollbar_w()
-    local cols = app:dashboard_columns() or 3
-    local card_w = math.floor((w - pad * 2 - (cols - 1) * card_gap - gutter) / cols)
-    local desired_card_h = app:dashboard_card_h()
-    -- Rich 3-line row: name + tags + meta. Grows with the measured lines so
-    -- nothing ever overflows at any DPI/font size.
-    local list_row_h = math.max(Theme.scale(84),
-        Theme.line_h("small") + Theme.line_h("chip") + Theme.line_h("tiny") + Theme.scale(8))
-
-    local items = app:dashboard_items()
-    local view_mode = app.state.settings.dashboard_view == "list" and "list" or "grid"
-    local query_active = (app.state.dashboard_query or "") ~= ""
-    local filter_active = (app.state.dashboard_filter or "all") ~= "all"
-
-    -- Content starts right under the header (the toolbar lives there now).
-    local list_top = y + Theme.scale(6)
-
-    -- Item count line when filtering/searching (measured height)
-    if query_active or filter_active then
-        P.text(bb, tostring(#items) .. " " .. _("characters"), x + pad, list_top + Theme.scale(2), w - pad * 2, "tiny", { color = Theme.muted })
-        list_top = list_top + Theme.line_h("tiny") + Theme.scale(8)
-    end
-
-    if #items == 0 then
-        local remaining = h - (list_top - y)
-        if query_active or filter_active then
-            Widgets.empty_state(view, bb, {
-                x = x, y = list_top, w = w, h = math.max(remaining, Theme.scale(200)),
-                icon = "search",
-                text = _("No characters match."),
-                action = { label = _("Clear"), on_tap = function()
-                    app:set_dashboard_query("")
-                    app:set_dashboard_filter("all")
-                end },
-            })
-        else
-            Widgets.empty_state(view, bb, {
-                x = x, y = list_top, w = w, h = math.max(remaining, Theme.scale(200)),
-                icon = "user",
-                text = _("No characters yet. Import a character card to start."),
-                action = { label = _("Import"), icon = "plus", on_tap = function()
-                    app:show_import()
-                end },
-            })
-        end
-        Scroll.set_list_bounds(view, x, list_top, w, h - (list_top - y), h - (list_top - y))
-        return 0
-    end
-
-    local list_h = h - (list_top - y)
-    -- Fixed card heights (ST-style): the desired height from Settings →
-    -- Dashboard, CAPPED at what fills exactly 2 rows - so 6 cards always fit
-    -- with zero scroll. The row count still comes from the content and the
-    -- overflow SCROLLS at the same height. (Cap depends only on the
-    -- viewport, never on the count: sizes stay identical across 6/7/8+.)
-    local card_h = Geom.cap_two_rows(list_h, card_gap, desired_card_h,
-        math.floor(card_w * 0.9))
-    if os.getenv("KT_DEBUG_GRID") then
-        print("DBG grid: rows=" .. math.max(1, math.ceil(#items / cols))
-            .. " card_h=" .. card_h
-            .. " list_h=" .. list_h .. " desired=" .. desired_card_h
-            .. " card_w=" .. card_w)
-    end
-    -- NOTE: scrolled_list takes the ITEM height (it adds the gap itself):
-    -- grid rows pass card_h, list rows list_row_h. Passing step (h + gap)
-    -- double-counts the gap and inflates max_scroll by N*gaps.
-    local max_scroll
-    if view_mode == "grid" then
-        -- scrolled_list advances cy per item, so group cards into rows: each
-        -- drawn row contains up to `cols` cards side by side.
-        local rows = {}
-        for i = 1, #items, cols do
-            local row = {}
-            for c = 0, cols - 1 do
-                row[c + 1] = items[i + c]
-            end
-            table.insert(rows, row)
-        end
-        max_scroll = Scroll.scrolled_list(view, bb, rows, x, list_top, w, list_h, scroll, card_h, card_gap, function(row, cy, scrollable)
-            for c = 0, cols - 1 do
-                local card = row[c + 1]
-                if card then
-                    local cx = x + pad + c * (card_w + card_gap)
-                    Cards.character(view, bb, card, cx, cy, card_w, card_h)
-                end
-            end
-        end)
-    else
-        max_scroll = Scroll.scrolled_list(view, bb, items, x, list_top, w, list_h, scroll, list_row_h, card_gap, function(item, cy, scrollable)
-            local row_gutter = scrollable and gutter or 0
-            -- Lazy card metadata (the list mode shows the same name/tags).
-            if app.apply_card_meta then app:apply_card_meta(item) end
-            Cards.list_item(view, bb, item, x + pad, cy, w - pad * 2 - row_gutter, list_row_h)
-        end)
-    end
-
-    return max_scroll
+-- === Library ===
+function Pages.library(view, bb, x, y, w, h, scroll)
+    return Library.draw(view, bb, x, y, w, h, scroll)
 end
 
 -- === Settings ===
@@ -218,10 +121,11 @@ end
 function Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
     local m = Theme.metrics()
     local pad = m.pad
-    local gap = m.card_gap
+    pad = Kit.pad()
+    local gap = 0 -- rows are separated by their own hairline
     local small_lh = Theme.line_h("small")
-    local header_h = small_lh + Theme.scale(12)
-    local row_h = math.max(m.touch_min, small_lh + Theme.scale(14))
+    local header_h = Kit.section_h()
+    local row_h = math.max(m.touch_min, Theme.line_h("control_bold") + Theme.scale(24))
     local gutter = Theme.scrollbar_w()
 
     -- Expand the row spec into variable-height items. Deck rule (round 4,
@@ -342,41 +246,31 @@ end
 -- Settings main menu: categories that open submenus (SillyTavern-style).
 function Pages.settings(view, bb, x, y, w, h, scroll)
     local app = view.app
-    local Storage = require("kt/files/storage")
     local rows = {
-        {
-            text = _("Personas"), icon = "user",
-            value = function()
-                local data = Storage.list_personas()
-                local active_id = data.active
-                local count = #(data.list or {})
-                for _, p in ipairs(data.list or {}) do
-                    if p.id == active_id then
-                        return (p.name or "?") .. " (" .. tostring(count) .. ")"
-                    end
-                end
-                return count == 0 and _("None") or tostring(count)
-            end,
-            callback = function()
-                app:navigate("personas")
-            end,
-        },
-        { text = _("Appearance"), icon = "magic", callback = function() app:navigate("settings_appearance") end },
-        { text = _("Behavior"), icon = "wrench", callback = function() app:navigate("settings_behavior") end },
+        { section = true, text = _("Chat") },
+        { text = _("API Connections"), chevron = true,
+          value = function()
+              local conn = app.default_connection and app:default_connection()
+              return conn and (conn.name or conn.model_id) or _("None")
+          end,
+          callback = function() app:navigate("connections") end },
+        { text = _("Behavior"), callback = function() app:navigate("settings_behavior") end },
+        { text = _("Appearance"), callback = function() app:navigate("settings_appearance") end },
+        { section = true, text = _("Extend") },
         -- SillyTavern's split: Settings holds the app's own options, extension
-        -- panels live behind their own entry (Memory is the only one today).
-        { text = _("Extensions"), icon = "bookmark", callback = function() app:navigate("settings_extensions") end },
-        { text = _("Network"), icon = "bolt", callback = function() app:navigate("settings_network") end },
-        { text = _("Language"), icon = "comments", callback = function() app:navigate("settings_language") end },
-        { text = _("Presets"), icon = "sliders", callback = function() app:navigate("presets") end },
-        { text = _("Data"), icon = "folder", callback = function() app:navigate("settings_data") end },
-        { text = _("Updates"), icon = "download", callback = function() app:navigate("settings_updates") end },
+        -- panels live behind their own entry.
+        { text = _("Extensions"), callback = function() app:navigate("settings_extensions") end },
+        { section = true, text = _("Application") },
+        { text = _("Language"), callback = function() app:navigate("settings_language") end },
+        { text = _("Data"), callback = function() app:navigate("settings_data") end },
+        { text = _("Updates"), callback = function() app:navigate("settings_updates") end },
+        { text = _("Network"), callback = function() app:navigate("settings_network") end },
     }
     -- Debug Mode category: only exists while the mode is armed (triple-tap
     -- "Installed" on Updates). Holds the experimental/dangerous options.
     if app.state.settings.debug_mode then
         rows[#rows + 1] = {
-            text = _("Debug"), icon = "wrench",
+            text = _("Debug"),
             callback = function() app:navigate("settings_debug") end,
         }
     end

@@ -106,7 +106,7 @@ function Cards.character(view, bb, item, x, y, w, h)
         end
     end
     if not has_image then
-        P.rounded_rect(bb, x, y, w, h, Theme.soft, math.floor(Theme.metrics().radius))
+        P.rect(bb, x, y, w, h, Theme.soft)
         local initial = Widgets.first_glyph(item.name or "?"):upper()
         -- Center in the art area ABOVE the caption band (not a magic 40px):
         -- the band height is settings-driven so this stays aligned with it.
@@ -146,8 +146,9 @@ function Cards.character(view, bb, item, x, y, w, h)
     -- Full-card hitbox FIRST: hitboxes are checked in reverse registration
     -- order, so the star badge below must come after it to win its corner.
     P.hit(view, x, y, w, h, function()
-        view.app:show_character_actions(item)
+        view.app:open_character(item)
     end, "char:" .. tostring(item.path))
+    view.hitboxes[#view.hitboxes].on_hold = function() view.app:show_character_actions(item) end
 
     -- Favorite star over the cover: always visible in "always" mode (outline
     -- when not favorite), only when favorite in "fav" mode. ZenPM-style solid
@@ -170,7 +171,7 @@ function Cards.character(view, bb, item, x, y, w, h)
     end
 
     -- Frame on top of everything so borders stay crisp over the cover
-    P.stroke(bb, x, y, w, h, math.max(1, Theme.scale(1)), Theme.soft)
+    P.stroke(bb, x, y, w, h, math.max(1, Theme.scale(1)), Theme.ink)
 end
 
 -- List row: thumbnail + name + tags line + meta line (tokens · creator),

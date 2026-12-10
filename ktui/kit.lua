@@ -1,0 +1,211 @@
+-- Design-system components (docs/design-system.md). Screens compose these
+-- instead of drawing primitives. Sizes are given in design units (u), which are
+-- DPI-independent; every interactive component registers its own hit area, and
+-- a disabled one registers none.
+
+local P = require("ktui/primitives")
+local Theme = require("ktui/theme")
+local Widgets = require("ktui/widgets")
+
+local Kit = {}
+
+local function u(n)
+    return Theme.scale(n)
+end
+Kit.u = u
+
+Kit.space = { xs = 4, s = 8, m = 12, l = 16, xl = 24 }
+
+-- Side margin of every screen.
+function Kit.pad()
+    return u(26)
+end
+
+local function px()
+    return math.max(1, u(1))
+end
+
+function Kit.rule(bb, x, y, w, color)
+    P.rect(bb, x, y, w, px(), color or Theme.hairline)
+    return px()
+end
+
+-- The mark that separates chrome from content.
+function Kit.double_rule(bb, x, y, w)
+    local line = px()
+    P.rect(bb, x, y, w, line, Theme.ink)
+    P.rect(bb, x, y + line * 3, w, line, Theme.ink)
+    return line * 4
+end
+
+function Kit.double_rule_h()
+    return px() * 4
+end
+
+-- Spaced capitals for section and speaker labels. ASCII and Latin-1 letters are
+-- upper-cased; other scripts keep their form, only spaced out.
+function Kit.caps_text(text)
+    text = tostring(text or "")
+    text = text:upper():gsub("\195([\160-\182\184-\190])", function(c)
+        return "\195" .. string.char(c:byte() - 32)
+    end)
+    local out = {}
+    for ch in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        out[#out + 1] = ch
+    end
+    return table.concat(out, "\226\128\138")
+end
+
+function Kit.caps(bb, text, x, y, w, color)
+    return P.text(bb, Widgets.fit_text(Kit.caps_text(text), w, "label"), x, y, w, "label",
+        { color = color or Theme.ink })
+end
+
+function Kit.section_h()
+    return Theme.line_h("label") + u(18)
+end
+
+function Kit.section(bb, x, y, w, text)
+    Kit.caps(bb, text, x, y + Kit.section_h() - Theme.line_h("label") - u(4), w)
+    return Kit.section_h()
+end
+
+-- o = { x, y, w, h, label, kind = "primary"|"secondary", on_tap, enabled, id }
+function Kit.button(view, bb, o)
+    return Widgets.button(view, bb, {
+        x = o.x, y = o.y, w = o.w, h = o.h, label = o.label, kind = o.kind,
+        enabled = o.enabled, on_tap = o.on_tap, hit_label = o.id,
+    })
+end
+
+function Kit.button_w(label)
+    return (Widgets.button_width(label))
+end
+
+function Kit.tabs_h()
+    return math.max(u(54), Theme.line_h("control_bold") + u(26))
+end
+
+-- o = { x, y, w, items = { { label, active, on_tap, id } }, actions = { { label, on_tap, id } } }
+function Kit.tabs(view, bb, o)
+    local h = Kit.tabs_h()
+    local x = o.x + Kit.pad()
+    local right = o.x + o.w - Kit.pad()
+    -- Actions sit on the right; the last of the list is the rightmost.
+    for i = #(o.actions or {}), 1, -1 do
+        local action = o.actions[i]
+        local size = P.text_size(action.label, nil, "control")
+        local ax = right - size.w
+        P.vcenter_text(bb, action.label, ax, o.y, size.w, h, "control")
+        P.hit(view, ax - u(8), o.y, size.w + u(16), h, action.on_tap, action.id or ("tabs:" .. action.label))
+        right = ax - u(18)
+    end
+    for _i, item in ipairs(o.items) do
+        local role = item.active and "control_bold" or "control"
+        local text = Kit.caps_text(item.label)
+        local width = P.text_size(text, nil, role).w
+        if x + width > right then break end
+        P.vcenter_text(bb, text, x, o.y, width, h, role)
+        if item.active then
+            P.rect(bb, x, o.y + h - u(4), width, u(4), Theme.ink)
+        end
+        P.hit(view, x - u(10), o.y, width + u(20), h, item.on_tap, item.id or ("tab:" .. item.label))
+        x = x + width + u(28)
+    end
+    Kit.rule(bb, o.x, o.y + h - px(), o.w, Theme.ink)
+    return h
+end
+
+function Kit.row_h(two_lines)
+    if two_lines then
+        return math.max(u(78), Theme.line_h("name") + Theme.line_h("support") + u(24))
+    end
+    return math.max(u(60), Theme.line_h("control_bold") + u(30))
+end
+
+-- A line of a list. With `subtitle` the title is a serif name; without it the
+-- row is a setting: bold label left, `value` right.
+-- o = { x, y, w, h, title, subtitle, value, chevron, leading(bb,x,y,size),
+--       trailing = { text, on_tap }, on_tap, on_hold, enabled, separator, id }
+function Kit.row(view, bb, o)
+    local h = o.h or Kit.row_h(o.subtitle ~= nil)
+    local enabled = o.enabled ~= false
+    local ink = enabled and Theme.ink or Theme.muted
+    local x = o.x
+    local right = o.x + o.w
+    if o.leading then
+        local size = h - u(18)
+        o.leading(bb, x, o.y + math.floor((h - size) / 2), size)
+        x = x + size + u(18)
+    end
+    local trailing_x
+    if o.trailing then
+        local size = math.max(u(48), P.text_size(o.trailing.text, nil, "name").w + u(20))
+        trailing_x = right - size
+        P.center_text_box(bb, o.trailing.text, trailing_x, o.y, size, h, "name", { color = ink })
+        right = trailing_x
+    end
+    if o.chevron then
+        local size = P.text_size("›", nil, "name").w
+        P.vcenter_text(bb, "›", right - size, o.y, size, h, "name", { color = ink })
+        right = right - size - u(10)
+    end
+    if o.value and o.value ~= "" then
+        local max = math.floor(o.w * 0.55)
+        local value = Widgets.fit_text(Widgets.sanitize(o.value), max, "control")
+        local width = P.text_size(value, nil, "control").w
+        P.vcenter_text(bb, value, right - width, o.y, width, h, "control", { color = ink })
+        right = right - width - u(12)
+    end
+    local width = math.max(0, right - x)
+    local role = o.subtitle ~= nil and "name" or "control_bold"
+    local title = Widgets.fit_text(Widgets.sanitize(o.title or ""), width, role)
+    if o.subtitle ~= nil then
+        local title_h, sub_h = Theme.line_h("name"), Theme.line_h("support")
+        local top = o.y + math.floor((h - title_h - sub_h) / 2)
+        P.text(bb, title, x, top, width, role, { color = ink })
+        P.text(bb, Widgets.fit_text(Widgets.sanitize(o.subtitle), width, "support"), x, top + title_h,
+            width, "support", { color = ink })
+    else
+        P.vcenter_text(bb, title, x, o.y, width, h, role, { color = ink })
+    end
+    if o.separator ~= false then
+        Kit.rule(bb, o.x, o.y + h - px(), o.w)
+    end
+    if enabled and (o.on_tap or o.on_hold) then
+        P.hit(view, o.x, o.y, o.w, h, o.on_tap or function() end, o.id or ("row:" .. tostring(o.title)))
+        view.hitboxes[#view.hitboxes].on_hold = o.on_hold
+        if trailing_x and o.trailing.on_tap then
+            -- Registered after the row, so it wins its own zone.
+            P.hit(view, trailing_x, o.y, o.x + o.w - trailing_x, h, o.trailing.on_tap,
+                (o.id or ("row:" .. tostring(o.title))) .. ":trailing")
+        end
+    end
+    return h
+end
+
+function Kit.pager_h()
+    return math.max(u(54), Theme.line_h("quote") + u(24))
+end
+
+-- "‹ page 1 of 4 ›". o = { x, y, w, page, pages, label, on_page(n) }
+function Kit.pager(view, bb, o)
+    local h = Kit.pager_h()
+    if (o.pages or 1) <= 1 then return h end
+    local width = P.text_size(o.label, nil, "quote").w
+    local cx = o.x + math.floor((o.w - width) / 2)
+    P.vcenter_text(bb, o.label, cx, o.y, width, h, "quote")
+    local side = u(70)
+    for _i, step in ipairs({ { "‹", -1, cx - side, "pager:prev" }, { "›", 1, cx + width, "pager:next" } }) do
+        local target = o.page + step[2]
+        local enabled = target >= 1 and target <= o.pages
+        P.center_text_box(bb, step[1], step[3], o.y, side, h, "heading",
+            { color = enabled and Theme.ink or Theme.hairline })
+        if enabled then
+            P.hit(view, step[3], o.y, side, h, function() o.on_page(target) end, step[4])
+        end
+    end
+    return h
+end
+
+return Kit

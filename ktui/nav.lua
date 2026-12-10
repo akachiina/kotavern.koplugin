@@ -1,10 +1,9 @@
--- Bottom navigation bar rendering for AppView.
--- Uses the shared Bar helper so the nav icons are exactly the same size as
--- the dashboard toolbar's (and nothing overflows the bar).
+-- Bottom navigation bar: four text tabs, one per section of the app. The tab
+-- of the current section is bold and underlined, also on its sub-pages.
 
 local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
-local Bar = require("ktui/bar")
+local Kit = require("ktui/kit")
 local Geom = require("ktui/geom")
 local _ = require("gettext")
 
@@ -14,11 +13,32 @@ local Nav = {}
 -- the boot language forever (I18n.install runs later). Nav.labels()
 -- resolves them at paint time so switching language updates the bar.
 local NAV_ITEMS = {
-    { id = "dashboard",  msgid = "Home",     icon = "home" },
-    { id = "chats",      msgid = "Chats",    icon = "comments" },
-    { id = "connections", msgid = "API",     icon = "plug" },
-    { id = "settings",   msgid = "Settings", icon = "cog" },
+    { id = "dashboard", msgid = "Home",     open = "show_dashboard" },
+    { id = "chats",     msgid = "Chats",    open = "show_chats" },
+    { id = "library",   msgid = "Library",  open = "show_library" },
+    { id = "settings",  msgid = "Settings", open = "show_settings" },
 }
+
+-- Sub-pages that belong to a section other than Home.
+local SECTION_OF = {
+    chats = "chats", chat_history = "chats",
+    library = "library", personas = "library", presets = "library",
+    preset_editor = "library", prompt_manager = "library",
+    lorebooks = "library", lorebook_editor = "library", lorebook_entry = "library",
+    regex_scripts = "library",
+    settings = "settings", connections = "settings", connection_editor = "settings",
+    model_picker = "settings", release_notes = "settings", data_storage = "settings",
+    theme_edit = "settings", extension_page = "settings", chat_memory = "settings",
+}
+
+function Nav.section(page)
+    page = tostring(page or "")
+    if SECTION_OF[page] then return SECTION_OF[page] end
+    if page:sub(1, 9) == "settings_" or page:sub(1, 11) == "appearance_" then
+        return "settings"
+    end
+    return "dashboard"
+end
 
 -- Translated tab labels in item order (pure: follows the active language).
 function Nav.labels()
@@ -29,73 +49,46 @@ function Nav.labels()
     return out
 end
 
+local function draw_badge(bb, count, x, y)
+    local size = Theme.scale(24)
+    P.box(bb, x, y, size, size, { border = false, background = Theme.ink, radius = math.floor(size / 2) })
+    P.center_text_box(bb, count < 100 and tostring(count) or "99", x, y, size, size, "tiny",
+        { color = Theme.bg })
+end
+
 function Nav.draw(view, bb, x, y, w, h)
-    local m = Theme.metrics()
-    local pad = m.pad
-    local n = #NAV_ITEMS
     -- Spread the floor remainder 1px over the first tabs instead of
     -- dumping it all on the last tab (which came out visibly wider).
-    local widths = Geom.distribute_remainder(w, n)
+    local widths = Geom.distribute_remainder(w, #NAV_ITEMS)
+    P.box(bb, x, y, w, h, { border = false, background = Theme.bg })
+    local rule_h = Kit.double_rule(bb, x, y, w)
 
-    -- Background
-    P.box(bb, x, y, w, h, { border = false, background = Theme.panel })
-    -- Top border (ZenPM: 2px muted line separating content from the nav)
-    P.rect(bb, x, y, w, Theme.scale(2), Theme.muted)
-
-    local current_page = view.app.state.page
-
+    local section = Nav.section(view.app.state.page)
     local ix = x
     for i, item in ipairs(NAV_ITEMS) do
         local iw = widths[i]
-        local is_active = (current_page == item.id)
-        local is_dashboard = (current_page == "dashboard" and item.id == "dashboard")
+        local active = section == item.id
+        local role = active and "control_bold" or "control"
+        local label = _(item.msgid)
+        local lw = math.min(P.text_size(label, nil, role).w, iw - Theme.scale(8))
+        local lh = Theme.line_h(role)
+        local lx = ix + math.floor((iw - lw) / 2)
+        local ly = y + rule_h + math.floor((h - rule_h - lh) / 2)
+        P.text(bb, label, lx, ly, lw, role)
+        if active then
+            P.rect(bb, lx, ly + lh + Theme.scale(2), lw, Theme.scale(3), Theme.ink)
+        end
+        P.hit(view, ix, y, iw, h, function()
+            view.app[item.open](view.app)
+            if view.app.reset_history then view.app:reset_history() end
+        end, "nav:" .. item.id)
 
-        Bar.item(view, bb, ix, y, iw, h, {
-            icon = item.icon,
-            label = _(item.msgid),
-            active = is_active or is_dashboard,
-            cb = function()
-                if item.id == "dashboard" then
-                    view.app:show_dashboard()
-                elseif item.id == "chats" then
-                    view.app:show_chats()
-                elseif item.id == "connections" then
-                    view.app:show_connections()
-                elseif item.id == "settings" then
-                    view.app:show_settings()
-                end
-                if view.app.reset_history then view.app:reset_history() end
-            end,
-        }, {
-            indicator = true,
-            label_bottom = true,
-            max_icon = Theme.scale(22),
-            min_icon = Theme.scale(10),
-        })
-
-        -- ZenPM-style circular badge (Chats tab): number of chats modified
-        -- since the last time the Chats page was opened. Drawn after Bar.item
-        -- so it sits over the tab without affecting its hitbox (taps open
-        -- Chats either way).
+        -- Chats badge: chats modified since the list was last opened.
         if item.id == "chats" and view.app.chats_unseen_count then
             local unseen = view.app:chats_unseen_count()
             if unseen > 0 then
-                local badge_s = Theme.scale(24)
-                local badge_x = ix + iw - badge_s - Theme.scale(8)
-                local badge_y = y + Theme.scale(5)
-                P.box(bb, badge_x, badge_y, badge_s, badge_s, {
-                    border = false,
-                    background = Theme.ink,
-                    radius = math.floor(badge_s / 2),
-                })
-                local Font = require("ui/font")
-                local badge_face = unseen >= 10
-                    and Font:getFace("smallinfofont", Theme.font_scale(12)) or nil
-                -- No manual offset: center_text_box already centers the
-                -- measured box, and a hand fudge drifts with font size (it
-                -- also differed per face while using one constant).
-                P.center_text_box(bb, tostring(unseen), badge_x, badge_y,
-                    badge_s, badge_s, "tiny", { bold = true, color = Theme.bg, face = badge_face })
+                draw_badge(bb, unseen, math.min(lx + lw + Theme.scale(4), ix + iw - Theme.scale(26)),
+                    y + rule_h + Theme.scale(4))
             end
         end
         ix = ix + iw

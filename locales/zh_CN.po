@@ -2230,9 +2230,6 @@ msgstr "在聊天中可见，对 AI 隐藏"
 msgid "Welcome"
 msgstr "欢迎"
 
-msgid "Welcome to KOTavern"
-msgstr "欢迎使用 KOTavern"
-
 msgid "What's new"
 msgstr "更新内容"
 
@@ -2589,3 +2586,108 @@ msgstr "无法保存："
 
 msgid "Some files could not be read. A copy was kept:"
 msgstr "部分文件无法读取，已保留副本："
+
+msgid "%d chats"
+msgstr "%d 个会话"
+
+msgid "%d days ago"
+msgstr "%d 天前"
+
+msgid "%d h ago"
+msgstr "%d 小时前"
+
+msgid "%d messages · ~%s tokens"
+msgstr "%d 条消息 · 约 %s token"
+
+msgid "%d min ago"
+msgstr "%d 分钟前"
+
+msgid "%d · %d favorites"
+msgstr "%d · %d 个收藏"
+
+msgid "1 chat"
+msgstr "1 个会话"
+
+msgid "Active: %s"
+msgstr "当前：%s"
+
+msgid "Appearance and character"
+msgstr "外观与角色"
+
+msgid "Application"
+msgstr "应用"
+
+msgid "Author's Note and lorebooks"
+msgstr "作者注释与世界书"
+
+msgid "Branch"
+msgstr "分支"
+
+msgid "Characters"
+msgstr "角色"
+
+msgid "Connect a model"
+msgstr "连接模型"
+
+msgid "Dashboard settings"
+msgstr "主页设置"
+
+msgid "Extend"
+msgstr "扩展功能"
+
+msgid "History"
+msgstr "历史"
+
+msgid "In this chat"
+msgstr "此会话"
+
+msgid "Library"
+msgstr "资料库"
+
+msgid "Manage extensions"
+msgstr "管理扩展"
+
+msgid "More…"
+msgstr "更多…"
+
+msgid "New"
+msgstr "新建"
+
+msgid "Recent"
+msgstr "最近"
+
+msgid "Resume"
+msgstr "继续"
+
+msgid "Talking needs a model. Add a connection to start."
+msgstr "对话需要模型。请先添加一个连接。"
+
+msgid "View character"
+msgstr "查看角色"
+
+msgid "With whom and how"
+msgstr "对象与方式"
+
+msgid "export, rename, delete"
+msgstr "导出、重命名、删除"
+
+msgid "just now"
+msgstr "刚刚"
+
+msgid "no chats"
+msgstr "暂无会话"
+
+msgid "page %d of %d"
+msgstr "第 %d 页，共 %d 页"
+
+msgid "yesterday"
+msgstr "昨天"
+
+msgid "%d books"
+msgstr "%d 本"
+
+msgid "%d presets"
+msgstr "%d 个预设"
+
+msgid "%d scripts"
+msgstr "%d 个脚本"

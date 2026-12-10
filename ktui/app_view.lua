@@ -561,6 +561,7 @@ function AppView:paintTo(bb, x, y)
     self.scroll_step = nil
     self.swipe_step = nil
     self.scrollbar = nil
+    self.paged = nil
     -- Reset per-paint: pages that paint bitmaps (cards, avatars, the GIF
     -- banner, MuPDF pages) set this back to true so the next refresh carries
     -- the dither hint (KOReader core honors view.dithered automatically on
@@ -662,6 +663,8 @@ function AppView:draw_content(bb, x, y, w, h)
         max_scroll = Pages.dashboard(self, bb, x, y, w, h, scroll)
     elseif page == "chats" then
         max_scroll = Pages.chats(self, bb, x, y, w, h, scroll)
+    elseif page == "library" then
+        max_scroll = Pages.library(self, bb, x, y, w, h, scroll)
     elseif page == "settings" then
         max_scroll = Pages.settings(self, bb, x, y, w, h, scroll)
     elseif page == "settings_appearance" then
@@ -751,9 +754,12 @@ function AppView:draw_content(bb, x, y, w, h)
         max_scroll = Pages.chat_history(self, bb, x, y, w, h, scroll)
     end
 
-    Scroll.draw_scrollbar(self, bb, max_scroll, scroll)
+    -- Paginated screens show a pager instead.
+    if not self.paged then
+        Scroll.draw_scrollbar(self, bb, max_scroll, scroll)
+    end
     -- Switching styles heals itself: a stale offset past max clamps back.
-    if scroll > max_scroll then
+    if (state.scroll[scroll_key] or 0) > max_scroll then
         state.scroll[scroll_key] = max_scroll
     end
     self.max_scroll = max_scroll

@@ -97,4 +97,14 @@ function Util.clean_json(value)
     return value
 end
 
+-- How long ago, in the largest whole unit: "now", "minutes", "hours" or "days"
+-- plus the count. The UI turns it into words.
+function Util.age(seconds)
+    seconds = tonumber(seconds) or 0
+    if seconds < 60 then return "now" end
+    if seconds < 3600 then return "minutes", math.floor(seconds / 60) end
+    if seconds < 86400 then return "hours", math.floor(seconds / 3600) end
+    return "days", math.floor(seconds / 86400)
+end
+
 return Util
