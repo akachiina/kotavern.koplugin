@@ -5,12 +5,12 @@
 -- which chat is open, which ReaderUI is showing it, whether a reload is in
 -- flight, and what to do when the reply lands.
 --
--- The app (kt_app) only calls this module. The ReaderUI integration lives in
--- kt_book_reader; the native dialogs and the streaming HUD live in
--- kt_book_ui. This module never requires ReaderUI at load time so the app can
+-- The app (kt/app/app) only calls this module. The ReaderUI integration lives in
+-- kt/modes/book/reader; the native dialogs and the streaming HUD live in
+-- kt/modes/book/ui. This module never requires ReaderUI at load time so the app can
 -- run without a reader.
 --
--- Refresh policy (see PLAN / kt_book_reader):
+-- Refresh policy (see PLAN / kt/modes/book/reader):
 --   kind = "user"     the user sent a message: reload, follow the tail
 --   kind = "done"     a generation finished: reload, follow the tail when the
 --                     user was already on the last page
@@ -25,9 +25,9 @@ local InfoMessage = require("ui/widget/infomessage")
 local logger = require("logger")
 local _ = require("gettext")
 
-local Book = require("kt_book")
-local BookTheme = require("kt_book_theme")
-local Storage = require("kt_storage")
+local Book = require("kt/modes/book/book")
+local BookTheme = require("kt/modes/book/theme")
+local Storage = require("kt/files/storage")
 
 local Session = {}
 
@@ -84,7 +84,7 @@ function Session.theme()
     return BookTheme.from_settings(st and st.settings or {})
 end
 
--- Header metadata, mtime-cached by kt_storage (cheap enough for every build).
+-- Header metadata, mtime-cached by kt/files/storage (cheap enough for every build).
 local function read_meta(chat_path)
     local header = Storage.chat_header(chat_path)
     local meta = header and header.chat_metadata or {}
@@ -156,14 +156,14 @@ end
 
 -- === Reader helpers ===
 
--- The reader module is required lazily: kt_book_reader hooks ReadHistory at
+-- The reader module is required lazily: kt/modes/book/reader hooks ReadHistory at
 -- load time and must not be pulled in by a plain canvas boot.
 local function reader()
-    return require("kt_book_reader")
+    return require("kt/modes/book/reader")
 end
 
 local function book_ui()
-    return require("kt_book_ui")
+    return require("kt/modes/book/ui")
 end
 
 local function current_page(ui)

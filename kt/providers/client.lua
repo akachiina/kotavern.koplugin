@@ -152,7 +152,7 @@ end
 function Client.provider_name(base_url)
     if not base_url or base_url == "" then return nil end
     local norm = tostring(base_url):gsub("/+$", ""):gsub("/chat/completions$", "")
-    local ok_app, App = pcall(require, "kt_app")
+    local ok_app, App = pcall(require, "kt/app/app")
     local presets = (ok_app and App.PROVIDER_PRESETS) or {}
     for _, p in ipairs(presets) do
         local pu = tostring((p and p.url) or ""):gsub("/+$", "")
@@ -453,7 +453,7 @@ function Client:chat_completion(messages, connection, preset, callback, backend)
     -- message array for restrictive endpoints before building the payload.
     local post = connection.post_processing
     if post and post ~= "" and post ~= "none" then
-        messages = require("kt_models").post_process_messages(messages, post)
+        messages = require("kt/domain/models").post_process_messages(messages, post)
     end
 
     local url = chat_url(connection.base_url)
@@ -579,7 +579,7 @@ handle_http_response = function(body, code, callback)
     -- LuaJSON decodes null into a truthy sentinel function; without this,
     -- `"content": null` would leak through the guard below as content.
     if type(data) == "table" then
-        local Util = require("kotaven_util")
+        local Util = require("kt/core/util")
         data = Util.clean_json(data)
     end
 
@@ -783,7 +783,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     -- Prompt post-processing (SillyTavern custom-endpoint parity).
     local post = connection.post_processing
     if post and post ~= "" and post ~= "none" then
-        messages = require("kt_models").post_process_messages(messages, post)
+        messages = require("kt/domain/models").post_process_messages(messages, post)
     end
 
     local url = chat_url(connection.base_url)
@@ -1083,7 +1083,7 @@ function Client:parse_models_response(body)
         return nil, "Invalid response"
     end
     -- LuaJSON null sentinels become FUNCTIONS; clean before indexing.
-    data = require("kotaven_util").clean_json(data)
+    data = require("kt/core/util").clean_json(data)
     local entries
     if type(data.data) == "table" then
         entries = data.data

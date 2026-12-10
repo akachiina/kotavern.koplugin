@@ -18,11 +18,11 @@
 --   kt:continue     continue the last reply
 --   kt:menu         book actions
 --   kt:end          jump to the last page
--- kt_book_reader.lua intercepts taps on those links before ReaderLink.
+-- kt/modes/book/reader.lua intercepts taps on those links before ReaderLink.
 
-local Storage = require("kt_storage")
+local Storage = require("kt/files/storage")
 local Md = require("ktui/md")
-local BookTheme = require("kt_book_theme")
+local BookTheme = require("kt/modes/book/theme")
 local _ = require("gettext")
 local T = require("ffi/util").template
 
@@ -930,7 +930,7 @@ function Book.build(data)
     return table.concat(out, "\n")
 end
 
--- Atomic write: temp file + rename (same convention as kt_storage).
+-- Atomic write: temp file + rename (same convention as kt/files/storage).
 function Book.save(book_path, html)
     if type(book_path) ~= "string" or book_path == "" then
         return nil, "invalid path"

@@ -20,7 +20,7 @@ local Icons = require("ktui/icons")
 local Md = require("ktui/md")
 local Widgets = require("ktui/widgets")
 local Images = require("ktui/images")
-local Models = require("kt_models")
+local Models = require("kt/domain/models")
 local _ = require("gettext")
 
 local ChatBubbles = {}
@@ -1329,7 +1329,7 @@ local function html_widget_for(view, doc)
         pcall(function() doc.widget:free() end)
         doc.widget = nil
     end
-    local Constants = require("kt_constants")
+    local Constants = require("kt/core/constants")
     local Geom = require("ui/geometry")
     local HtmlBoxWidget = require("ui/widget/htmlboxwidget")
     local ok, err = pcall(function()
@@ -2510,7 +2510,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 -- layout key, so editing a script rebuilds every visible doc.
                 local scripts = settings.regex_scripts
                 if type(scripts) == "table" and #scripts > 0 then
-                    content_text = require("kt_regex_engine").apply(content_text, scripts, "display")
+                    content_text = require("kt/domain/regex_engine").apply(content_text, scripts, "display")
                 end
                 local render_text = content_text
                 if is_streaming then render_text = render_text .. " ▌" end

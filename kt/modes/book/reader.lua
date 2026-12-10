@@ -3,7 +3,7 @@
 -- The reader is instantiated by KOReader from main.lua: when the plugin loads
 -- inside a ReaderUI (self.ui.name == "ReaderUI") the plugin asks this module
 -- to attach. Attach only does something when the document is a book generated
--- by kt_book AND the session has it pending/reloading - a real book opened by
+-- by kt/modes/book/book AND the session has it pending/reloading - a real book opened by
 -- the user is never touched.
 --
 -- Integration points (all official hooks, no monkey-patching of handleEvent):
@@ -21,13 +21,13 @@
 --   * ReadHistory:addItem/updateLastBookTime - the generated book must never
 --     appear in the history or the "open last document" slot.
 --
--- Refresh policy/state lives in kt_book_session; this module is the plumbing.
+-- Refresh policy/state lives in kt/modes/book/session; this module is the plumbing.
 
 local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local logger = require("logger")
 
-local Book = require("kt_book")
+local Book = require("kt/modes/book/book")
 
 local Reader = {}
 
@@ -142,7 +142,7 @@ local function on_tap(ui, ges)
         return false
     end
     local ok, err = pcall(function()
-        require("kt_book_session").handle_uri(uri)
+        require("kt/modes/book/session").handle_uri(uri)
     end)
     if not ok then
         logger.warn("kotavern/book: kt: link failed:", tostring(err))
@@ -161,12 +161,12 @@ local function install_listener(ui)
         -- Always consume: ReaderStatus would mark the book as finished and
         -- bounce the user into the file manager.
         pcall(function()
-            require("kt_book_session").on_end_of_book()
+            require("kt/modes/book/session").on_end_of_book()
         end)
         return true
     end
     listener.onCloseWidget = function()
-        require("kt_book_session").on_close_widget(ui)
+        require("kt/modes/book/session").on_close_widget(ui)
     end
     -- Position 2, never 1: child 1 is the readerview and must keep painting.
     table.insert(ui, 2, listener)
@@ -193,7 +193,7 @@ local function install_menu(ui)
     ui.menu:registerToMainMenu({
         addToMainMenu = function(menu_items)
             pcall(function()
-                require("kt_book_ui").add_to_main_menu(menu_items)
+                require("kt/modes/book/ui").add_to_main_menu(menu_items)
             end)
         end,
     })
@@ -206,7 +206,7 @@ function Reader.on_reader_init(ui)
         return false
     end
 
-    local Session = require("kt_book_session")
+    local Session = require("kt/modes/book/session")
     if not Session.attach(ui) then
         -- Generated book opened outside the app (file manager after a
         -- restart): stay read-only. History is still suppressed.
@@ -240,7 +240,7 @@ function Reader.ensure_emoji_font()
     if emoji_font_registered then return true end
     local ok, err = pcall(function()
         require("document/credocument"):engineInit()
-        local Constants = require("kt_constants")
+        local Constants = require("kt/core/constants")
         require("libs/libkoreader-cre").registerFont(
             Constants.ASSET_DIR .. "/emoji-noto.ttf")
     end)

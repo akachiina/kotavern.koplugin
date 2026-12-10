@@ -24,7 +24,7 @@ if not ok_lfs or not lfs then
 end
 
 local function thumbs_dir()
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     local dir = Storage.data_dir() .. "/chat_thumbs"
     if lfs and lfs.attributes(dir, "mode") ~= "directory" then
         lfs.mkdir(dir)

@@ -67,7 +67,7 @@ local HtmlBoxWidget = require("ui/widget/htmlboxwidget")
 local logger = require("logger")
 local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
-local Constants = require("kt_constants")
+local Constants = require("kt/core/constants")
 
 local lfs_ok, lfs = pcall(require, "libs/libkoreader-lfs")
 if not lfs_ok or not lfs then
@@ -487,7 +487,7 @@ function KtHTML.render_body(template, app)
 end
 
 function KtHTML.page_path(name)
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     if not name or name == "" then return nil end
     if not name:match("%.html$") then name = name .. ".html" end
     if name:find("/", 1, true) or name:find("\\", 1, true) then return nil end
@@ -590,7 +590,7 @@ function KtHTML.check_anim(name)
     if not name:match("^[%w_%-]+$") then
         return "bad anim name: " .. tostring(name)
     end
-    local Constants = require("kt_constants")
+    local Constants = require("kt/core/constants")
     local dir = Constants.PLUGIN_DIR .. "/assets/" .. name
     local pngs = 0
     if lfs then
@@ -609,7 +609,7 @@ function KtHTML.check_anim(name)
 end
 
 function KtHTML.anim_dir(name)
-    local Constants = require("kt_constants")
+    local Constants = require("kt/core/constants")
     return Constants.PLUGIN_DIR .. "/assets/" .. tostring(name)
 end
 
@@ -631,7 +631,7 @@ function KtHTML.ensure(app, view, page, src, w, h, opts)
     end
     if cached then KtHTML.free_doc(cached) end
     logger.dbg("KtHTML: rebuild start", page)
-    local Constants = require("kt_constants")
+    local Constants = require("kt/core/constants")
     local widget = HtmlBoxWidget:new{
         dimen = Geom:new{ w = w, h = h },
     }

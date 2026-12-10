@@ -3,7 +3,7 @@
 
 local Png = {}
 
-local Util = require("kotaven_util")
+local Util = require("kt/core/util")
 
 local function read_int(file)
     local s = file:read(4)

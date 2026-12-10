@@ -425,7 +425,7 @@ end
 function WI.active_context(app, character)
     local path = app.state.current_chat_path
     if not path then return nil end
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     local chat_data = Storage.load_chat(path)
     local meta = chat_data and chat_data.header and chat_data.header.chat_metadata
     local cfg = meta and meta.world_info

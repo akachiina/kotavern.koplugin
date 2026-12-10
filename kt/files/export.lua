@@ -1,5 +1,5 @@
 -- Export helpers for KOTavern.
--- PNG character card writer ported from kotaven.koplugin/kotaven_export.lua.
+-- PNG character card writer ported from kotaven.koplugin/kt/files/export.lua.
 -- Exported files use the SillyTavern formats so they are interchangeable:
 --   character PNG → PNG with ccv3 JSON embedded in the tEXt chunk
 --   character JSON → ccv3 JSON card
@@ -9,7 +9,7 @@ local JSON = require("json")
 local bit = require("bit")
 local lfs = require("libs/libkoreader-lfs")
 
-local Util = require("kotaven_util")
+local Util = require("kt/core/util")
 
 local Export = {}
 

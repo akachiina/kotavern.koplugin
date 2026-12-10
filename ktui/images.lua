@@ -16,7 +16,7 @@
 local lfs_ok, lfs = pcall(require, "libs/libkoreader-lfs")
 local http = require("socket.http")
 
-local Storage = require("kt_storage")
+local Storage = require("kt/files/storage")
 
 local Images = {}
 

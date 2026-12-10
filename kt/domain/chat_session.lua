@@ -1,7 +1,7 @@
 -- The open chat: owns the message list the screens show and keeps the file in
 -- step with it. Messages are found on disk by id, so another writer adding
 -- metadata or removing lines does not shift a save onto the wrong message.
-local Repo = require("kt/data/chat_repo")
+local Repo = require("kt/files/chat_repo")
 local Events = require("kt/platform/events")
 
 local ChatSession = {}

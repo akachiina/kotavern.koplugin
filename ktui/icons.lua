@@ -17,7 +17,7 @@
 -- color = Theme.muted dims them (lighten on light theme, darken on inverted)
 -- instead; other colors are honored only by the glyph fallback.
 
-local Constants = require("kt_constants")
+local Constants = require("kt/core/constants")
 local P = require("ktui/primitives")
 local Font = require("ui/font")
 local Theme = require("ktui/theme")

@@ -6,8 +6,8 @@
 local lfs = require("libs/libkoreader-lfs")
 local DataStorage = require("datastorage")
 
-local Util = require("kotaven_util")
-local Constants = require("kt_constants")
+local Util = require("kt/core/util")
+local Constants = require("kt/core/constants")
 
 local Storage = {}
 
@@ -523,7 +523,7 @@ function Storage.list_presets()
     local path = data_dir() .. "/presets.json"
     return cached_table(path, function()
         local presets = read_json_file(path) or {}
-        local Export = require("kotaven_export")
+        local Export = require("kt/files/export")
         for _i, preset in ipairs(presets) do
             Export.promote_st_fields(preset)
         end
@@ -961,7 +961,7 @@ function Storage.load_chat(path)
     local header = table.remove(items, 1)
     local messages = items
     -- Convert ST-schema messages to the internal model (auto-detects legacy too)
-    local Models = require("kt_models")
+    local Models = require("kt/domain/models")
     local meta = Models.from_st_header(header)
     for i, msg in ipairs(messages) do
         msg = Models.normalize_message(msg)
@@ -996,7 +996,7 @@ function Storage.update_message(chat_path, index, msg)
 end
 
 function Storage.save_chat(path, header, messages)
-    local Models = require("kt_models")
+    local Models = require("kt/domain/models")
     local meta = {}
     if type(header) == "table" then
         if type(header.chat_metadata) == "table" then

@@ -15,9 +15,9 @@
 -- manifest.json: { id?, name, version?, author?, description?,
 --                  api_version?, entry?, loading_order?, default_enabled? }
 
-local Constants = require("kt_constants")
-local Storage = require("kt_storage")
-local Tasks = require("kt_ext_tasks")
+local Constants = require("kt/core/constants")
+local Storage = require("kt/files/storage")
+local Tasks = require("kt/platform/ext_tasks")
 
 local Extensions = {}
 
@@ -545,7 +545,7 @@ function Extensions.build_api(app, entry)
         end,
     }
 
-    -- Prompt blocks land in ctx.injections, which kt_models merges into the
+    -- Prompt blocks land in ctx.injections, which kt/domain/models merges into the
     -- history by depth ("prompt" = top of the history).
     api.prompt = {
         add_block = function(block)
@@ -567,7 +567,7 @@ function Extensions.build_api(app, entry)
             return true
         end,
         -- {{name}} for the prompt scaffolding (SillyTavern's macros.register):
-        -- kt_models expands it after the built-ins. Valid for the generation
+        -- kt/domain/models expands it after the built-ins. Valid for the generation
         -- being built - call it from prompt_context.
         add_macro = function(name, value)
             local ok_prompt, why = permit("prompt")
@@ -618,7 +618,7 @@ function Extensions.build_api(app, entry)
         return app:extension_request(messages, opts or {}, cb)
     end
 
-    -- Queued background work (kt_ext_tasks.lua): one request in flight per
+    -- Queued background work (kt/platform/ext_tasks.lua): one request in flight per
     -- extension, the rest wait in order. The handle has .status ("queued",
     -- "running", "done", "failed", "cancelled") the page can read, and
     -- api.task.cancel(task) drops a late answer.
@@ -893,7 +893,7 @@ function Extensions.page_rows(id, opts)
     return rows
 end
 
--- Prompt context hooks: the extension receives the SAME ctx table kt_models
+-- Prompt context hooks: the extension receives the SAME ctx table kt/domain/models
 -- consumes, so api.prompt.add_block can append injections to it.
 function Extensions.prompt_context(ctx)
     for _i, ext in ipairs(Extensions._loaded) do

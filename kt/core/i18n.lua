@@ -4,7 +4,7 @@ local ok_logger, logger = pcall(require, "logger")
 -- Resolve the module directory while its relative source path is valid.
 -- Catalog lookup must keep working if the process later changes directory.
 local function resolve_plugin_dir()
-    local dir = (debug.getinfo(1, "S").source:match("^@(.+)/[^/]+%.lua$") or ".")
+    local dir = (debug.getinfo(1, "S").source:match("^@(.+)/kt/core/[^/]+%.lua$") or ".")
     if dir:sub(1, 1) ~= "/" then
         local ok, absolute = pcall(function()
             return require("ffi/util").realpath(dir)

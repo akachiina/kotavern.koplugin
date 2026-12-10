@@ -13,7 +13,7 @@ local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
 local Icons = require("ktui/icons")
 local Widgets = require("ktui/widgets")
-local Constants = require("kt_constants")
+local Constants = require("kt/core/constants")
 local _ = require("gettext")
 
 local Header = {}
@@ -44,7 +44,7 @@ end
 local function page_title(view)
     local state = view.app.state
     local page = state.page
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     if page == "dashboard" then
         return _("Welcome to KOTavern")
     elseif page == "chats" then
@@ -162,7 +162,7 @@ local function show_global_actions(view, anchor_box)
             app:check_updates_now()
         end },
         { text = _("About / version"), icon = "info-circle", callback = function()
-            local Update = require("kt_update")
+            local Update = require("kt/update/update")
             local build = Update.installed_build(
                 app.state and app.state.settings and app.state.settings.installed_build)
             Modals.info(Update.about_title(build)

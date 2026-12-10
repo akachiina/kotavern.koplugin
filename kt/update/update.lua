@@ -9,8 +9,8 @@
 
 local JSON = require("json")
 
-local Constants = require("kt_constants")
-local Util = require("kotaven_util")
+local Constants = require("kt/core/constants")
+local Util = require("kt/core/util")
 
 local Update = {}
 

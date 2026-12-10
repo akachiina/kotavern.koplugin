@@ -19,14 +19,14 @@ local logger = require("logger")
 local _ = require("gettext")
 
 local Modals = require("ktui/modals")
-local Storage = require("kt_storage")
+local Storage = require("kt/files/storage")
 
 local BookUI = {}
 
 local Screen = Device.screen
 
 local function session()
-    return require("kt_book_session")
+    return require("kt/modes/book/session")
 end
 
 local function toast(text, timeout)
@@ -37,7 +37,7 @@ end
 -- in-book links, the speaker names and the native menus). An empty override
 -- keeps the translated default.
 local function label(app, key, default)
-    local ok, BookTheme = pcall(require, "kt_book_theme")
+    local ok, BookTheme = pcall(require, "kt/modes/book/theme")
     if not ok or not BookTheme then return default end
     local settings = app and app.state and app.state.settings or {}
     return BookTheme.label(BookTheme.from_settings(settings), key, default)
@@ -108,20 +108,20 @@ end
 -- The look of the streaming panel is a book-theme section, read from the
 -- settings every time (the HUD is never painted from the theme editor).
 local function hud_settings()
-    local ok, Session = pcall(require, "kt_book_session")
+    local ok, Session = pcall(require, "kt/modes/book/session")
     if not ok or not Session or not Session.app then return nil end
     local app = Session.app()
     return app and app.state and app.state.settings or nil
 end
 
 local function hud_theme()
-    local ok, BookTheme = pcall(require, "kt_book_theme")
+    local ok, BookTheme = pcall(require, "kt/modes/book/theme")
     if not ok or not BookTheme then return nil end
     return BookTheme.from_settings(hud_settings() or {})
 end
 
 local function hud_label(key, default)
-    local ok, BookTheme = pcall(require, "kt_book_theme")
+    local ok, BookTheme = pcall(require, "kt/modes/book/theme")
     if not ok or not BookTheme then return default end
     return BookTheme.label(BookTheme.from_settings(hud_settings() or {}), key, default)
 end
@@ -511,7 +511,7 @@ end
 -- === HUD lifecycle ===
 
 function BookUI.hud_stop()
-    local ok, Session = pcall(require, "kt_book_session")
+    local ok, Session = pcall(require, "kt/modes/book/session")
     local app = ok and Session and Session.app and Session.app() or nil
     if not app or not app.stop_generation then return end
     pcall(function() app:stop_generation() end)
@@ -955,7 +955,7 @@ end
 -- belongs to the bundled Memory extension: the reader only renders it (the
 -- extension owns policy, storage and requests).
 function BookUI.memory(app)
-    local Extensions = require("kt_extensions")
+    local Extensions = require("kt/platform/extensions")
     local function mem(name, ...)
         local args = { ... }
         return Extensions.call("memory", name, unpack(args))
@@ -1262,8 +1262,8 @@ function BookUI.book_appearance(app)
             text = _("Theme"),
             callback = function()
                 -- The looks of this chat (the per-chat override).
-                local Storage = require("kt_storage")
-                local BookTheme = require("kt_book_theme")
+                local Storage = require("kt/files/storage")
+                local BookTheme = require("kt/modes/book/theme")
                 local rows = {
                     {
                         text = _("Follow the default"),
@@ -1407,7 +1407,7 @@ end
 -- The Memory row is the bundled extension's: no extension, no row (the same
 -- rule the canvas Chat Options list follows, which only lists loaded ones).
 local function memory_available()
-    return require("kt_extensions").loaded_entry("memory") ~= nil
+    return require("kt/platform/extensions").loaded_entry("memory") ~= nil
 end
 
 function BookUI.global_actions(app)

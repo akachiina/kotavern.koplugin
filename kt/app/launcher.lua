@@ -8,7 +8,7 @@ function Launcher.open(plugin)
     if not instance then
         -- The app graph (23 plugin modules + the KOReader UI modules) loads
         -- here, not while KOReader boots: the plugin is only opened on demand.
-        local App = require("kt_app")
+        local App = require("kt/app/app")
         instance = App:new(plugin)
     end
     instance:show()

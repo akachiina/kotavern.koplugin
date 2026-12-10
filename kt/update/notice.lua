@@ -14,7 +14,7 @@ function Notice.observe(settings, identity)
             settings.installed_build = marker.after
         elseif type(settings.installed_build) == "table" then
             settings.installed_build = { channel = "unknown",
-                version = require("kt_constants").VERSION }
+                version = require("kt/core/constants").VERSION }
         end
         settings.build_expected_install = nil
         return false
@@ -43,7 +43,7 @@ function Notice.observe(settings, identity)
         repo = verified and type(pending) ~= "table" and marker.repo or nil,
     }
     settings.installed_build = verified and marker.after
-        or { channel = "unknown", version = require("kt_constants").VERSION }
+        or { channel = "unknown", version = require("kt/core/constants").VERSION }
     settings.build_expected_install = nil
     settings.build_fingerprint = identity
     return true

@@ -14,8 +14,8 @@ local UIManager = require("ui/uimanager")
 local InfoMessage = require("ui/widget/infomessage")
 local TextBoxWidget = require("ui/widget/textboxwidget")
 local Blitbuffer = require("ffi/blitbuffer")
-local Util = require("kotaven_util")
-local Constants = require("kt_constants")
+local Util = require("kt/core/util")
+local Constants = require("kt/core/constants")
 local _ = require("gettext")
 
 local Pages = {}
@@ -342,7 +342,7 @@ end
 -- Settings main menu: categories that open submenus (SillyTavern-style).
 function Pages.settings(view, bb, x, y, w, h, scroll)
     local app = view.app
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     local rows = {
         {
             text = _("Personas"), icon = "user",
@@ -592,7 +592,7 @@ end
 -- hub itself just repaints).
 function Pages.appearance_look_sheet(app, kind, opts)
     local Sheets = require("ktui/sheets")
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     local has_chat = app.state.current_chat_path ~= nil
     local after = opts and opts.after
     local scope = app.state.appearance_scope
@@ -676,7 +676,7 @@ function Pages.appearance_look_sheet(app, kind, opts)
             }
         end
         local builtins = kind == "book"
-            and require("kt_book_theme").BUILTINS()
+            and require("kt/modes/book/theme").BUILTINS()
             or require("ktui/chat_theme").BUILTINS()
         for bi = 1, #builtins do
             local entry = builtins[bi]
@@ -1100,7 +1100,7 @@ end
 -- same surface without touching the canvas code.
 function Pages.extension_page(view, bb, x, y, w, h, scroll, ext_id, opts)
     local app = view.app
-    local Extensions = require("kt_extensions")
+    local Extensions = require("kt/platform/extensions")
     ext_id = ext_id or app.state.extension_id
     local rows
     if ext_id then
@@ -1172,7 +1172,7 @@ end
 -- host in place - no restart.
 function Pages.settings_extensions(view, bb, x, y, w, h, scroll)
     local app = view.app
-    local Extensions = require("kt_extensions")
+    local Extensions = require("kt/platform/extensions")
     local entries = app.state.extensions or Extensions.list(app.state.settings)
     local debug = app.state.settings.debug_mode == true
     local experimental = Extensions.experimental_allowed(app.state.settings)
@@ -1333,8 +1333,8 @@ end
 -- (the list of looks) and an editor (the knobs).
 function Pages.settings_book(view, bb, x, y, w, h, scroll)
     local app = view.app
-    local Storage = require("kt_storage")
-    local BookTheme = require("kt_book_theme")
+    local Storage = require("kt/files/storage")
+    local BookTheme = require("kt/modes/book/theme")
     local _ = require("gettext")
 
     -- The global default (the picker shows the global name, not the
@@ -1377,8 +1377,8 @@ end
 -- editor (from the settings) or applies it to this chat (in a chat
 -- context); the built-ins are read-only code and offer apply/duplicate.
 function Pages.book_theme_rows(app)
-    local Storage = require("kt_storage")
-    local BookTheme = require("kt_book_theme")
+    local Storage = require("kt/files/storage")
+    local BookTheme = require("kt/modes/book/theme")
     local _ = require("gettext")
     local in_chat_ctx = app.state.in_chat_context == true
     local default_id = app.state.settings.book_theme_id or ""
@@ -1442,7 +1442,7 @@ end
 -- app:book_theme() (the editor screen wins over the live look).
 function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
     local app = view.app
-    local BookTheme = require("kt_book_theme")
+    local BookTheme = require("kt/modes/book/theme")
     local _ = require("gettext")
     local theme = app:book_theme()
     local editing_id = app.state.editing_book_theme_id
@@ -1999,7 +1999,7 @@ end
 -- The rows are built by a PURE function so the whole list can be checked
 -- without painting it.
 function Pages.book_label_rows(app)
-    local BookTheme = require("kt_book_theme")
+    local BookTheme = require("kt/modes/book/theme")
     local theme = app:book_theme()
     local labels = theme.labels or {}
     local group_titles = {
@@ -2072,7 +2072,7 @@ function Pages.settings_bubble_themes(view, bb, x, y, w, h, scroll)
     --    (new/import), built-ins LAST (tap = sheet: default/duplicate/
     --    export). The old lying current_chat_path gate is gone.
     local app = view.app
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     local ChatTheme = require("ktui/chat_theme")
     local themes = Storage.list_chat_themes() or {}
     local in_chat_ctx = app.state.in_chat_context == true
@@ -2893,7 +2893,7 @@ end
 
 function Pages.settings_data(view, bb, x, y, w, h, scroll)
     local app = view.app
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     local rows = {
         { text = _("Import Character Card"), icon = "download", callback = function() app:show_import() end },
         { text = _("Import Chat"), icon = "download", callback = function() app:show_import_chat() end },
@@ -2918,7 +2918,7 @@ end
 -- backup export/import and data-folder actions.
 function Pages.data_storage(view, bb, x, y, w, h, scroll)
     local app = view.app
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     local m = Theme.metrics()
     local pad = m.pad
     local info = app:get_storage_info()
@@ -3176,7 +3176,7 @@ end
 
 function Pages.settings_updates(view, bb, x, y, w, h, scroll)
     local app = view.app
-    local Update = require("kt_update")
+    local Update = require("kt/update/update")
     local repo = Util.trim(tostring(app.state.settings.update_repo or ""))
     local shown_repo = repo ~= "" and repo or Update.default_repo()
     local installed = Update.installed_build(app.state.settings.installed_build)
@@ -3190,7 +3190,7 @@ function Pages.settings_updates(view, bb, x, y, w, h, scroll)
         { text = _("Installed"), icon = "info-circle",
             value = function() return Update.about_title(installed) end,
             callback = function()
-                -- Triple-tap arms Debug Mode (1.5s window, see kt_app).
+                -- Triple-tap arms Debug Mode (1.5s window, see kt/app/app).
                 app:_debug_triple_tap()
             end },
         { text = _("Status"), icon = "bolt",
@@ -3261,7 +3261,7 @@ function Pages.release_notes(view, bb, x, y, w, h, scroll)
     local gutter = Theme.scrollbar_w()
     local settings = app.state.settings
     local cache = type(settings.update_notes_cache) == "table" and settings.update_notes_cache or {}
-    local Update = require("kt_update")
+    local Update = require("kt/update/update")
     if cache.channel and Update.normalize_channel(cache.channel)
         ~= Update.normalize_channel(settings.update_channel) then
         -- Keep the old cache for offline use if its channel is selected again,
@@ -3476,7 +3476,7 @@ end
 
 -- === Presets ===
 function Pages.presets(view, bb, x, y, w, h, scroll)
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     P.rect(bb, x, y, w, h, Theme.bg)
     local m = Theme.metrics()
     local pad = m.pad
@@ -3544,7 +3544,7 @@ function Pages.personas(view, bb, x, y, w, h, scroll)
 
     -- New Persona pill moved to the header toolbar (see ui/header.lua).
     local list_top = y + Theme.scale(6)
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     local data = Storage.list_personas()
     local personas = data.list or {}
     local active_id = data.active
@@ -3980,7 +3980,7 @@ function Pages.character_view(view, bb, x, y, w, h, scroll)
                 app:show_past_chats()
             end },
             { label = _("Actions"), icon = "ellipsis-v", kind = "secondary", on_tap = function()
-                local item = { path = profile.path, fav = require("kt_storage").is_favorite(profile.path) }
+                local item = { path = profile.path, fav = require("kt/files/storage").is_favorite(profile.path) }
                 app:show_character_actions(item)
             end },
             { label = _("Start Chat"), icon = "chat", kind = "primary", on_tap = function()
@@ -4420,8 +4420,8 @@ function Pages.lorebooks(view, bb, x, y, w, h, scroll)
 
     -- Import/New Lorebook pills moved to the header toolbar (see ui/header.lua).
     local list_top = y + Theme.scale(6)
-    local Storage = require("kt_storage")
-    local WI = require("kt_world_info")
+    local Storage = require("kt/files/storage")
+    local WI = require("kt/domain/world_info")
     local worlds = Storage.list_worlds() or {}
 
     -- Entry counts, memoized by mtime: parsing every world on every repaint
@@ -4606,7 +4606,7 @@ function Pages.lorebook_entry(view, bb, x, y, w, h, scroll)
         },
     })
 
-    local WI = require("kt_world_info")
+    local WI = require("kt/domain/world_info")
     local logic_labels = { [_("AND any secondary")] = 0, [_("NOT all secondary")] = 1,
         [_("NOT any secondary")] = 2, [_("AND all secondary")] = 3 }
     local logic_label = _("AND any secondary")
@@ -4708,7 +4708,7 @@ function Pages.chats(view, bb, x, y, w, h, scroll)
     end
 
     local items = {}
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     for _, chat in ipairs(chats) do
         -- Normalize to "" (never nil): list_item picks the legacy 2-line
         -- layout by key presence, so every chat row gets the same layout
@@ -4746,7 +4746,7 @@ function Pages.connections(view, bb, x, y, w, h, scroll)
 
     -- New Connection pill moved to the header toolbar (see ui/header.lua).
     local list_top = y + Theme.scale(6)
-    local Storage = require("kt_storage")
+    local Storage = require("kt/files/storage")
     local connections = Storage.list_connections()
 
     if #connections == 0 then
@@ -4770,7 +4770,7 @@ function Pages.connections(view, bb, x, y, w, h, scroll)
     -- freeze the plugin while the provider answers. One test at a time -
     -- the guard lives on the app state so it survives repaints.
     local function test_connection(conn)
-        local Client = require("kt_client")
+        local Client = require("kt/providers/client")
         local app = view.app
         if app.state.testing_conn_id ~= nil then
             UIManager:show(InfoMessage:new{ text = _("Testing connection..."), timeout = 2 })
@@ -4945,7 +4945,7 @@ function Pages.connection_editor(view, bb, x, y, w, h, scroll)
     -- The preview names the matched preset (or the custom URL), so the row
     -- never reads "(empty)" with a provider configured.
     do
-        local Client = require("kt_client")
+        local Client = require("kt/providers/client")
         local pname = Client.provider_name(draft.base_url)
         table.insert(rows, {
             title = _("Provider"),
@@ -4964,7 +4964,7 @@ function Pages.connection_editor(view, bb, x, y, w, h, scroll)
     if not fields then
         -- The App class owns the field list; fall back for callers without it
         -- (headless harness fake apps).
-        local ok_app, App = pcall(require, "kt_app")
+        local ok_app, App = pcall(require, "kt/app/app")
         fields = (ok_app and App.CONNECTION_FIELDS) or {}
     end
     for _i, field in ipairs(fields) do

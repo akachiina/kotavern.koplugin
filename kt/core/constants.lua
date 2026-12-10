@@ -1,7 +1,6 @@
 local source = debug.getinfo(1, "S").source or ""
--- Match the dirname of this file whatever it is named (survives renames;
--- keep module files kt_-prefixed so they never collide with other plugins').
-local plugin_dir = source:match("^@(.+)/[^/]+%.lua$") or "plugins/kotavern.koplugin"
+-- The plugin root is two levels above this file (kt/core/).
+local plugin_dir = source:match("^@(.+)/kt/core/[^/]+%.lua$") or "plugins/kotavern.koplugin"
 
 -- require() paths are cwd-relative on device ("plugins/kotavern.koplugin/..."),
 -- but crengine only accepts absolute font paths: a relative one makes

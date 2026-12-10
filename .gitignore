@@ -1,5 +1,5 @@
 # runtime data (per-device, never committed)
-data/
+/data/
 # internal planning notes (not shipped)
 /PLAN.md
 /API_CONNECTIONS_PROMPT.md

@@ -5,7 +5,7 @@
 
 local bit = require("bit")
 
-local Constants = require("kt_constants")
+local Constants = require("kt/core/constants")
 
 local Backup = {}
 
@@ -223,7 +223,7 @@ function Backup.restore_zip(zip_path, stage_dir)
     if not ok_arch or not Archiver then
         return false, "Archive support is unavailable in this KOReader build."
     end
-    local Update = require("kt_update")
+    local Update = require("kt/update/update")
     local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
     local function ensure(dir)
         if not ok_lfs then return end
@@ -268,7 +268,7 @@ function Backup.read_manifest(stage_dir)
     if not ok or not Backup.valid_manifest(decoded) then
         return nil
     end
-    local Util = require("kotaven_util")
+    local Util = require("kt/core/util")
     return Util.clean_json(decoded)
 end
 

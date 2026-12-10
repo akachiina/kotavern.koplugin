@@ -153,7 +153,7 @@ function Models.expand_macros(text, mctx)
         :gsub("{{%s*model%s*}}", mctx.model or "")
         :gsub("{{%s*summary%s*}}", function() return summary or "" end)
         :gsub("{{%s*memory%s*}}", function() return summary or "" end)
-    -- Extension macros (kt_extensions): {{name}} for anything a prompt_context
+    -- Extension macros (kt/platform/extensions): {{name}} for anything a prompt_context
     -- hook registered. A name nobody registered stays literal.
     if macros then
         text = text:gsub("{{%s*([%w_]+)%s*}}", function(name)
@@ -279,7 +279,7 @@ local function macro_context(character, persona_desc, ctx)
         -- {{summary}}: legacy slot for the memory summary. Extensions use
         -- api.prompt.add_macro("summary", ...), which lands in mctx.macros.
         summary = ctx.memory_text or "",
-        -- Extension macros (kt_extensions): name -> value, expanded after the
+        -- Extension macros (kt/platform/extensions): name -> value, expanded after the
         -- built-ins so a registered name always wins over a literal.
         macros = type(ctx.macros) == "table" and ctx.macros or nil,
     }
@@ -376,7 +376,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
         if sequence then
             -- Prompt-side regex scripts must apply on this path too (parity
             -- with the legacy path below).
-            local RE = ctx.regex_scripts and require("kt_regex_engine") or nil
+            local RE = ctx.regex_scripts and require("kt/domain/regex_engine") or nil
             local history = {}
             for _, msg in ipairs(chat_messages or {}) do
                 if msg.role ~= "system" and msg.hidden ~= true then
@@ -445,7 +445,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
             -- legacy path below so both layouts behave the same.
             local mem_inj = memory_injection(ctx)
             if mem_inj then table.insert(injections, mem_inj) end
-            -- Extension prompt blocks (kt_extensions): "prompt" rides at the
+            -- Extension prompt blocks (kt/platform/extensions): "prompt" rides at the
             -- top of the history (right after the prompt block), anything
             -- else is an ordinary @depth injection.
             for ext_i, block in ipairs(type(ctx.injections) == "table" and ctx.injections or {}) do
@@ -520,7 +520,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
         mem_inj = nil
     end
 
-    -- Extension prompt blocks (kt_extensions): the same layout as the preset
+    -- Extension prompt blocks (kt/platform/extensions): the same layout as the preset
     -- path above - "prompt" = top of the history, "depth" = @depth.
     local ext_injections = {}
     for ext_i, block in ipairs(type(ctx.injections) == "table" and ctx.injections or {}) do
@@ -582,7 +582,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
     end
 
     -- Chat history (hidden/system messages are skipped - SillyTavern is_system)
-    local RE = ctx.regex_scripts and require("kt_regex_engine") or nil
+    local RE = ctx.regex_scripts and require("kt/domain/regex_engine") or nil
     local history = {}
     for _, msg in ipairs(chat_messages or {}) do
         if msg.role == "system" or msg.hidden == true then
@@ -765,7 +765,7 @@ function Models.to_st_message(msg)
         for k, v in pairs(st.extra) do extra[k] = v end
     end
     extra.reasoning = (type(msg.reasoning) == "string" and msg.reasoning ~= "") and msg.reasoning or nil
-    msg.id = msg.id or require("kt/data/chat_repo").new_id()
+    msg.id = msg.id or require("kt/files/chat_repo").new_id()
     extra.kt_id = msg.id
     st.extra = extra
     -- Who spoke, in the fields SillyTavern uses for group chats.

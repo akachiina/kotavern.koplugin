@@ -345,7 +345,7 @@ end
 -- =========================================================== resolved ===
 
 -- The render-side view of the theme: the applied chat theme (state.
--- chat_theme_applied, set by kt_app) with unset keys FILLED from the
+-- chat_theme_applied, set by kt/app/app) with unset keys FILLED from the
 -- plain settings, and colors resolved against the live Theme palette
 -- (apply_bubble_theme already pushed theme surface/panel overrides into
 -- Theme, so "unset" simply reads what the palette says). Everything the

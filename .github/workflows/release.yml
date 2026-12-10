@@ -15,7 +15,7 @@ jobs:
           VER="${GITHUB_REF_NAME#v}"
           STAGE="$(mktemp -d)/kotavern.koplugin"
           mkdir -p "$STAGE"
-          rsync -a --exclude='.git/' --exclude='.github/' --exclude='data/' --exclude='tests/' --exclude='docs/' ./ "$STAGE/"
+          rsync -a --exclude='.git/' --exclude='.github/' --exclude='/data/' --exclude='/tests/' --exclude='/docs/' ./ "$STAGE/"
           find "$STAGE" -name '*.tmp' -delete
           (cd "$(dirname "$STAGE")" && zip -qr "$GITHUB_WORKSPACE/kotavern.koplugin-$VER.zip" kotavern.koplugin)
           unzip -l "$GITHUB_WORKSPACE/kotavern.koplugin-$VER.zip" | head -8
