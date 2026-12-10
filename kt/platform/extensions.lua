@@ -144,7 +144,7 @@ function Extensions.parse_manifest(dir, bundled)
     if not text then
         return nil, "missing manifest.json"
     end
-    local ok, data = pcall(function() return require("json").decode(text) end)
+    local ok, data = pcall(function() return require("kt/core/util").decode_json(text) end)
     if not ok or type(data) ~= "table" then
         return nil, "manifest.json is not valid JSON"
     end

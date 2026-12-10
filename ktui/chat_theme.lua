@@ -480,7 +480,7 @@ function ChatTheme.BUILTINS()
     local order = { "azure", "cappuccino", "celestial", "dark_lite", "dark_v" }
     for bi = 1, #order do
         local key = order[bi]
-        local ok, tbl = pcall(JSON.decode, BUILTIN_ST_JSON[key])
+        local ok, tbl = pcall(require("kt/core/util").decode_json, BUILTIN_ST_JSON[key])
         if ok and tbl then
             local theme = ChatTheme.from_st(tbl)
             if theme then

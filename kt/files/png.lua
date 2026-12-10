@@ -131,7 +131,7 @@ local function parse_json_file(path)
     end
     local content = f:read("*a")
     f:close()
-    local ok, data = pcall(require("json").decode, content)
+    local ok, data = pcall(Util.decode_json, content)
     if not ok then
         return nil, "Failed to parse JSON character file"
     end
@@ -186,7 +186,7 @@ function Png.parse_character(png_path)
         return nil, err
     end
 
-    local ok, data = pcall(require("json").decode, json_str)
+    local ok, data = pcall(Util.decode_json, json_str)
     if not ok then
         return nil, "Failed to parse character JSON"
     end

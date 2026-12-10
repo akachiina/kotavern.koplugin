@@ -115,7 +115,7 @@ function ThemePack.list()
         local body = read(dir .. "/theme.json")
         local decoded
         if body then
-            local good, value = pcall(require("json").decode, body)
+            local good, value = pcall(require("kt/core/util").decode_json, body)
             decoded = good and value or nil
         end
         local theme = decoded and ThemePack.parse(decoded, dir)
@@ -150,7 +150,7 @@ function ThemePack.install_zip(zip_path)
             end
         end
     end
-    local good, raw = pcall(require("json").decode, read(dir .. "/theme.json") or "")
+    local good, raw = pcall(require("kt/core/util").decode_json, read(dir .. "/theme.json") or "")
     local theme, why = ThemePack.parse(good and raw or nil, dir)
     if not theme then return fail(why) end
     local folder = (zip_path:match("([^/]+)%.[zZ][iI][pP]$") or "theme"):lower():gsub("[^%w]+", "-")

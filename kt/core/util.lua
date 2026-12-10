@@ -74,6 +74,38 @@ end
 -- Deep-clean a table decoded by KOReader's LuaJSON: JSON `null`/`undefined`
 -- decode into sentinel functions, so `t.field or default` picks the sentinel
 -- (a function) instead of the default. Replace those sentinels with nil.
+local function utf8_pair(high, low)
+    local code = 0x10000 + (high - 0xD800) * 0x400 + (low - 0xDC00)
+    return string.char(0xF0 + math.floor(code / 0x40000), 0x80 + math.floor(code / 0x1000) % 0x40,
+        0x80 + math.floor(code / 0x40) % 0x40, 0x80 + code % 0x40)
+end
+
+-- KOReader's JSON decoder turns a surrogate pair (an emoji written as two
+-- \u escapes) into six invalid bytes. The pair is joined in the text first;
+-- such bytes already saved by it are repaired too.
+function Util.join_surrogates(text)
+    if type(text) ~= "string" then return text end
+    if text:find("\\u[dD]") then
+        text = text:gsub("(\\*)\\u([dD][89aAbB]%x%x)\\u([dD][c-fC-F]%x%x)", function(slashes, high, low)
+            if #slashes % 2 == 0 then
+                return slashes .. utf8_pair(tonumber(high, 16), tonumber(low, 16))
+            end
+        end)
+    end
+    if text:find("\237[\160-\175]") then
+        text = text:gsub("\237([\160-\175])([\128-\191])\237([\176-\191])([\128-\191])",
+            function(a, b, c, d)
+                local function unit(x, y) return 0xD000 + (x:byte() - 0x80) * 64 + y:byte() - 0x80 end
+                return utf8_pair(unit(a, b), unit(c, d))
+            end)
+    end
+    return text
+end
+
+function Util.decode_json(text)
+    return require("json").decode(Util.join_surrogates(text))
+end
+
 function Util.clean_json(value)
     if type(value) ~= "table" then
         return value

@@ -46,7 +46,7 @@ end
 
 -- Writes the character into `dir`; `read_asset(path)` returns an entry's bytes.
 function CharX.build(card_json, read_asset, dir)
-    local ok, data = pcall(JSON.decode, card_json or "")
+    local ok, data = pcall(Util.decode_json, card_json or "")
     local card = ok and type(data) == "table" and data.data
     if type(card) ~= "table" or type(card.name) ~= "string" or card.name == "" then
         return nil, "no card in the archive"

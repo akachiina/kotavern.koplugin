@@ -2527,7 +2527,7 @@ function App:import_chat(file_path)
     end
     local first_line = f:read("*l")
     f:close()
-    local ok, header = pcall(require("json").decode, first_line or "")
+    local ok, header = pcall(Util.decode_json, first_line or "")
     if not ok or type(header) ~= "table" or type(header.chat_metadata) ~= "table" then
         UIManager:show(InfoMessage:new{
             text = _("Unsupported chat file. Expected a SillyTavern JSONL chat."),
@@ -4489,7 +4489,7 @@ function App:add_quick_reply_file(path)
     if not f then return nil end
     local content = f:read("*a")
     f:close()
-    local ok, data = pcall(function() return require("json").decode(content) end)
+    local ok, data = pcall(function() return Util.decode_json(content) end)
     local list, skipped
     if ok then
         list, skipped = require("kt/domain/quick_replies").from_set(Util.clean_json(data))
@@ -4719,7 +4719,7 @@ function App:add_regex_file(path)
     if not f then return nil end
     local content = f:read("*a")
     f:close()
-    local ok, data = pcall(function() return require("json").decode(content) end)
+    local ok, data = pcall(function() return Util.decode_json(content) end)
     local scripts = ok and type(data) == "table"
         and require("kt/domain/regex_engine").from_file(Util.clean_json(data))
     if not scripts then return nil end
@@ -5014,7 +5014,7 @@ function App:import_lorebook()
         if not f then return end
         local content = f:read("*a")
         f:close()
-        local ok, data = pcall(function() return require("json").decode(content) end)
+        local ok, data = pcall(function() return Util.decode_json(content) end)
         if not ok or type(data) ~= "table" then
             UIManager:show(InfoMessage:new{ text = _("Could not parse the lorebook file."), timeout = 3 })
             return
@@ -5340,7 +5340,7 @@ function App:import_bubble_theme()
             if not f then return nil end
             local content = f:read("*a")
             f:close()
-            return require("json").decode(content)
+            return Util.decode_json(content)
         end)
         if not ok or type(data) ~= "table" then
             UIManager:show(InfoMessage:new{ text = _("Import failed: invalid theme file."), timeout = 3 })
@@ -8314,7 +8314,7 @@ function App:import_book_theme()
             if not f then return nil end
             local content = f:read("*a")
             f:close()
-            return require("json").decode(content)
+            return Util.decode_json(content)
         end)
         if not ok or type(data) ~= "table" then
             UIManager:show(InfoMessage:new{

@@ -391,7 +391,7 @@ function Export.read_preset_json(filepath)
     if not f then return nil, "Cannot open " .. filepath end
     local content = f:read("*a")
     f:close()
-    local ok, data = pcall(JSON.decode, content)
+    local ok, data = pcall(Util.decode_json, content)
     if not ok or type(data) ~= "table" then
         return nil, "Invalid preset JSON file"
     end

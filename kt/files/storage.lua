@@ -175,7 +175,7 @@ local function read_json_file(path)
     if content == "" then
         return nil
     end
-    local ok, data = pcall(require("json").decode, content)
+    local ok, data = pcall(Util.decode_json, content)
     if ok then
         return Util.clean_json(data)
     end
@@ -219,7 +219,7 @@ local function read_jsonl(path)
     local broken = false
     for line in f:lines() do
         if line ~= "" then
-            local ok, data = pcall(require("json").decode, line)
+            local ok, data = pcall(Util.decode_json, line)
             if ok then
                 table.insert(lines, Util.clean_json(data))
             else
@@ -813,7 +813,7 @@ function Storage.chat_preview(path)
         if not last or last == "" then
             return ""
         end
-        local ok, msg = pcall(require("json").decode, last)
+        local ok, msg = pcall(Util.decode_json, last)
         if not ok or type(msg) ~= "table" then
             return ""
         end
@@ -987,7 +987,7 @@ read_jsonl_header = function(path)
     if not line or line == "" then
         return nil
     end
-    local ok, data = pcall(require("json").decode, line)
+    local ok, data = pcall(Util.decode_json, line)
     if ok then
         return Util.clean_json(data)
     end
@@ -1226,7 +1226,7 @@ function Storage.write_line(chat_path, msg, replace_id)
     f:close()
     local first, rest = raw:match("^([^\n]*)\n?(.*)$")
     local json = require("json")
-    local ok, header = pcall(json.decode, first or "")
+    local ok, header = pcall(Util.decode_json, first or "")
     if not ok or type(header) ~= "table" then return false end
     if rest ~= "" and rest:sub(-1) ~= "\n" then rest = rest .. "\n" end
 

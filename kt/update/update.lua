@@ -314,7 +314,7 @@ local function api_get(url)
     if body == "" then
         return nil, "Empty response from GitHub."
     end
-    local ok, decoded = pcall(JSON.decode, body)
+    local ok, decoded = pcall(Util.decode_json, body)
     if not ok or decoded == nil then
         return nil, "Could not read the GitHub response."
     end
@@ -642,7 +642,7 @@ local function bg_fetch(url, deps, callback)
                 body = bf:read("*a") or ""
                 bf:close()
             end
-            local ok_decode, decoded = pcall(JSON.decode, body)
+            local ok_decode, decoded = pcall(Util.decode_json, body)
             if not ok_decode or decoded == nil then
                 finish(false, "Could not read the GitHub response.")
                 return

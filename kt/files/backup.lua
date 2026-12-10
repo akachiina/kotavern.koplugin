@@ -264,7 +264,7 @@ function Backup.read_manifest(stage_dir)
     local content = f:read("*a") or ""
     f:close()
     local json = require("json")
-    local ok, decoded = pcall(json.decode, content)
+    local ok, decoded = pcall(require("kt/core/util").decode_json, content)
     if not ok or not Backup.valid_manifest(decoded) then
         return nil
     end

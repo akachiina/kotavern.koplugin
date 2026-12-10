@@ -362,7 +362,7 @@ handle_http_response = function(body, code, callback, provider)
     provider = provider or OpenAI
     if code and (code < 200 or code >= 300) then
         note_http(code, body)
-        local ok_err, decoded_err = pcall(json.decode, body)
+        local ok_err, decoded_err = pcall(require("kt/core/util").decode_json, body)
         local err_msg = "API error (HTTP " .. tostring(code) .. ")"
         if ok_err and decoded_err and decoded_err.error and decoded_err.error.message then
             err_msg = "API error: " .. decoded_err.error.message
@@ -378,7 +378,7 @@ handle_http_response = function(body, code, callback, provider)
         return nil, err_msg
     end
 
-    local ok_data, data = pcall(json.decode, body)
+    local ok_data, data = pcall(require("kt/core/util").decode_json, body)
     if not ok_data or not data then
         local err = "Invalid API response: " .. (body:sub(1, 200))
         if callback then callback(nil, err) end
@@ -669,7 +669,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
             return true
         end
 
-        local ok_data, data = pcall(json.decode, data_str)
+        local ok_data, data = pcall(require("kt/core/util").decode_json, data_str)
         if not ok_data or type(data) ~= "table" then return false end
         local event = provider.parse_event(data)
         if event.error then
@@ -771,7 +771,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
             if fr then fr:close() end
             cleanup()
             if http_code and http_code >= 400 then
-                local ok_err, decoded = pcall(json.decode, body)
+                local ok_err, decoded = pcall(require("kt/core/util").decode_json, body)
                 local msg = "API error (HTTP " .. tostring(http_code) .. ")"
                 if ok_err and type(decoded) == "table" and type(decoded.error) == "table"
                     and type(decoded.error.message) == "string" then
@@ -824,7 +824,7 @@ end
 --   bare array:                                    [ "id" | { id|name|model } ]
 -- Returns models, err. (Exposed for the headless harness.)
 function Client:parse_models_response(body)
-    local ok_data, data = pcall(json.decode, tostring(body or ""))
+    local ok_data, data = pcall(require("kt/core/util").decode_json, tostring(body or ""))
     if not ok_data or type(data) ~= "table" then
         return nil, "Invalid response"
     end

@@ -40,7 +40,7 @@ local function build_headers(connection)
     local raw = connection.extra_headers
     local map = raw
     if type(raw) == "string" and raw ~= "" then
-        local ok_dec, decoded = pcall(json.decode, raw)
+        local ok_dec, decoded = pcall(require("kt/core/util").decode_json, raw)
         map = (ok_dec and type(decoded) == "table") and decoded or nil
     end
     if type(map) == "table" then
