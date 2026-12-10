@@ -696,12 +696,16 @@ function Storage.load_world(name)
 end
 
 function Storage.save_world(name, data)
+    -- The list is cached by the directory mtime (one-second resolution).
+    _read_cache[Storage.worlds_dir()] = nil
     return write_json_file(world_path(name), data)
 end
 
 function Storage.delete_world(name)
     local path = world_path(name)
     os.remove(path)
+    _read_cache[path] = nil
+    _read_cache[Storage.worlds_dir()] = nil
     return true
 end
 
