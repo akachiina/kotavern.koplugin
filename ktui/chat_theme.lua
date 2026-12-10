@@ -191,6 +191,8 @@ function ChatTheme.normalize(raw)
     out.outline_user_bubbles = raw.outline_user_bubbles == true
     out.chat_footer = raw.chat_footer == true
     out.custom_css = (type(raw.custom_css) == "string" and raw.custom_css) or ""
+    -- Set by a theme package (ktui/theme_pack.lua), which validates it.
+    out.skin = type(raw.skin) == "table" and raw.skin or nil
     return out
 end
 
@@ -232,6 +234,7 @@ function ChatTheme.sig(theme)
     -- content, so a cheap fingerprint (len + head + tail) is enough.
     local cc = t.custom_css
     put("css", #cc .. ":" .. cc:sub(1, 48) .. ":" .. cc:sub(-48))
+    if t.skin then put("skin", tostring(t.skin.dir) .. ":" .. tostring(t.skin.stamp)) end
     return table.concat(parts, "|")
 end
 

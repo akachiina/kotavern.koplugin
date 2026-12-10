@@ -502,6 +502,8 @@ local function extract_zip(zip_path, stage_dir)
     return true
 end
 
+Extensions.extract_zip = extract_zip
+
 -- Resolve the folder that holds manifest.json: the archive root or a single
 -- wrapping directory (GitHub zips put everything under repo-branch/).
 function Extensions.resolve_manifest_dir(stage_dir)

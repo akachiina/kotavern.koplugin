@@ -478,6 +478,22 @@ function Pages.appearance_look_sheet(app, kind, opts)
                 end,
             }
         end
+        if kind == "chat" then
+            for _i, entry in ipairs(require("ktui/theme_pack").list()) do
+                actions[#actions + 1] = {
+                    label = entry.name, sublabel = _("Theme package"),
+                    checked = (entry.id == active),
+                    on_tap = function()
+                        app:appearance_apply(kind, entry.id, scope)
+                        finish()
+                    end,
+                }
+            end
+            actions[#actions + 1] = {
+                label = _("Import theme package…"), icon = "upload",
+                on_tap = function() app:import_theme_pack() end,
+            }
+        end
         actions[#actions + 1] = {
             label = _("New theme…"), icon = "plus",
             sublabel = _("Start from the look you already like"),
@@ -4761,6 +4777,10 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
     -- none - set in Appearance.
     P.rect(bb, x, y, w, h, Theme.chat_bg)
     local state = view.app.state
+    local applied = state.chat_theme_applied
+    if applied and applied.skin then
+        require("ktui/theme_pack").background(bb, x, y, w, h, applied.skin)
+    end
     local messages = state.messages or {}
     local char_name = state.current_character or "?"
     local is_generating = state.is_generating

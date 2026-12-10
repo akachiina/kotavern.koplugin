@@ -271,6 +271,9 @@ msgstr "Calme"
 msgid "Cancel"
 msgstr "Annuler"
 
+msgid "Cannot install the theme"
+msgstr "Impossible d’installer le thème"
+
 msgid "Caption band"
 msgstr "Bande de légende"
 
@@ -1071,6 +1074,9 @@ msgstr "Dans quel personnage importer ?"
 
 msgid "Import theme"
 msgstr "Importer un thème"
+
+msgid "Import theme package…"
+msgstr "Importer un paquet de thème…"
 
 msgid "Import theme…"
 msgstr "Importer un thème…"
@@ -2191,11 +2197,17 @@ msgstr "Thème de cette discussion"
 msgid "Theme imported!"
 msgstr "Thème importé !"
 
+msgid "Theme installed"
+msgstr "Thème installé"
+
 msgid "Theme name"
 msgstr "Nom du thème"
 
 msgid "Theme not found."
 msgstr "Thème introuvable."
+
+msgid "Theme package"
+msgstr "Paquet de thème"
 
 msgid "Themes"
 msgstr "Thèmes"

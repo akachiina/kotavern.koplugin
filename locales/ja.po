@@ -271,6 +271,9 @@ msgstr "落ち着いた"
 msgid "Cancel"
 msgstr "キャンセル"
 
+msgid "Cannot install the theme"
+msgstr "テーマをインストールできません"
+
 msgid "Caption band"
 msgstr "キャプション帯"
 
@@ -1071,6 +1074,9 @@ msgstr "どのキャラクターにインポートしますか？"
 
 msgid "Import theme"
 msgstr "テーマをインポート"
+
+msgid "Import theme package…"
+msgstr "テーマパッケージを読み込む…"
 
 msgid "Import theme…"
 msgstr "テーマをインポート…"
@@ -2191,11 +2197,17 @@ msgstr "このチャットのテーマ"
 msgid "Theme imported!"
 msgstr "テーマをインポートしました！"
 
+msgid "Theme installed"
+msgstr "テーマをインストールしました"
+
 msgid "Theme name"
 msgstr "テーマ名"
 
 msgid "Theme not found."
 msgstr "テーマが見つかりません。"
+
+msgid "Theme package"
+msgstr "テーマパッケージ"
 
 msgid "Themes"
 msgstr "テーマ"

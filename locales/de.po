@@ -271,6 +271,9 @@ msgstr "Ruhig"
 msgid "Cancel"
 msgstr "Abbrechen"
 
+msgid "Cannot install the theme"
+msgstr "Thema kann nicht installiert werden"
+
 msgid "Caption band"
 msgstr "Beschriftungsband"
 
@@ -1071,6 +1074,9 @@ msgstr "In welchen Charakter importieren?"
 
 msgid "Import theme"
 msgstr "Design importieren"
+
+msgid "Import theme package…"
+msgstr "Themenpaket importieren…"
 
 msgid "Import theme…"
 msgstr "Design importieren…"
@@ -2191,11 +2197,17 @@ msgstr "Design für diesen Chat"
 msgid "Theme imported!"
 msgstr "Design importiert!"
 
+msgid "Theme installed"
+msgstr "Thema installiert"
+
 msgid "Theme name"
 msgstr "Designname"
 
 msgid "Theme not found."
 msgstr "Design nicht gefunden."
+
+msgid "Theme package"
+msgstr "Themenpaket"
 
 msgid "Themes"
 msgstr "Designs"

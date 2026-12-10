@@ -271,6 +271,9 @@ msgstr "Calmo"
 msgid "Cancel"
 msgstr "Annulla"
 
+msgid "Cannot install the theme"
+msgstr "Impossibile installare il tema"
+
 msgid "Caption band"
 msgstr "Fascia della didascalia"
 
@@ -1071,6 +1074,9 @@ msgstr "In quale personaggio importare?"
 
 msgid "Import theme"
 msgstr "Importa tema"
+
+msgid "Import theme package…"
+msgstr "Importa pacchetto tema…"
 
 msgid "Import theme…"
 msgstr "Importa tema…"
@@ -2191,11 +2197,17 @@ msgstr "Tema per questa chat"
 msgid "Theme imported!"
 msgstr "Tema importato!"
 
+msgid "Theme installed"
+msgstr "Tema installato"
+
 msgid "Theme name"
 msgstr "Nome del tema"
 
 msgid "Theme not found."
 msgstr "Tema non trovato."
+
+msgid "Theme package"
+msgstr "Pacchetto tema"
 
 msgid "Themes"
 msgstr "Temi"

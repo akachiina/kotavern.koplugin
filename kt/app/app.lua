@@ -4672,10 +4672,29 @@ local BUBBLE_TINT_USER = { none = 0.06, paper = 0.10, gray = 0.14 }
 -- upgrade; built-in ST presets live under "builtin:*" ids.
 local ChatTheme = require("ktui/chat_theme")
 
+function App:import_theme_pack()
+    local _ = require("gettext")
+    self:choose_file_path(function(path)
+        local ok, id, err = pcall(require("ktui/theme_pack").install_zip, path)
+        local failed = not ok and id or err
+        UIManager:show(require("ui/widget/infomessage"):new{
+            text = (ok and id) and _("Theme installed")
+                or (_("Cannot install the theme") .. ": " .. tostring(failed)),
+            timeout = 3,
+        })
+        self:refresh(true)
+    end)
+end
+
 function App:find_chat_theme(id)
     if type(id) ~= "string" or id == "" then return nil end
     for _, b in ipairs(ChatTheme.BUILTINS()) do
         if b.id == id then return b.theme, b.name end
+    end
+    if id:sub(1, 5) == "pack:" then
+        for _i, pack in ipairs(require("ktui/theme_pack").list()) do
+            if pack.id == id then return pack.theme, pack.name end
+        end
     end
     for _, t in ipairs(Storage.list_chat_themes() or {}) do
         if t.id == id then return ChatTheme.normalize(t.theme), t.name end

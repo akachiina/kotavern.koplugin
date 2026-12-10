@@ -289,6 +289,9 @@ msgstr "Suave"
 msgid "Cancel"
 msgstr "Cancelar"
 
+msgid "Cannot install the theme"
+msgstr "No se pudo instalar el tema"
+
 msgid "Caption band"
 msgstr "Banda de leyenda"
 
@@ -1107,6 +1110,9 @@ msgstr "¿Importar en qué personaje?"
 
 msgid "Import theme"
 msgstr "Importar apariencia"
+
+msgid "Import theme package…"
+msgstr "Importar paquete de tema…"
 
 msgid "Import theme…"
 msgstr "Importar tema…"
@@ -2248,11 +2254,17 @@ msgstr "Tema para este chat"
 msgid "Theme imported!"
 msgstr "¡Tema importado!"
 
+msgid "Theme installed"
+msgstr "Tema instalado"
+
 msgid "Theme name"
 msgstr "Nombre del tema"
 
 msgid "Theme not found."
 msgstr "Tema no encontrado."
+
+msgid "Theme package"
+msgstr "Paquete de tema"
 
 msgid "Themes"
 msgstr "Temas"

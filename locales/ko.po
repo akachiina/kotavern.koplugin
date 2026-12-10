@@ -271,6 +271,9 @@ msgstr "차분하게"
 msgid "Cancel"
 msgstr "취소"
 
+msgid "Cannot install the theme"
+msgstr "테마를 설치할 수 없습니다"
+
 msgid "Caption band"
 msgstr "캡션 띠"
 
@@ -1071,6 +1074,9 @@ msgstr "어떤 캐릭터로 가져올까요?"
 
 msgid "Import theme"
 msgstr "테마 가져오기"
+
+msgid "Import theme package…"
+msgstr "테마 패키지 가져오기…"
 
 msgid "Import theme…"
 msgstr "테마 가져오기…"
@@ -2191,11 +2197,17 @@ msgstr "이 채팅의 테마"
 msgid "Theme imported!"
 msgstr "테마를 가져왔습니다!"
 
+msgid "Theme installed"
+msgstr "테마를 설치했습니다"
+
 msgid "Theme name"
 msgstr "테마 이름"
 
 msgid "Theme not found."
 msgstr "테마를 찾을 수 없습니다."
+
+msgid "Theme package"
+msgstr "테마 패키지"
 
 msgid "Themes"
 msgstr "테마"

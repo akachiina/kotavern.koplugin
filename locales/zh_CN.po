@@ -271,6 +271,9 @@ msgstr "平静"
 msgid "Cancel"
 msgstr "取消"
 
+msgid "Cannot install the theme"
+msgstr "无法安装主题"
+
 msgid "Caption band"
 msgstr "标题栏"
 
@@ -1071,6 +1074,9 @@ msgstr "要导入到哪个角色？"
 
 msgid "Import theme"
 msgstr "导入主题"
+
+msgid "Import theme package…"
+msgstr "导入主题包…"
 
 msgid "Import theme…"
 msgstr "导入主题…"
@@ -2191,11 +2197,17 @@ msgstr "此聊天的主题"
 msgid "Theme imported!"
 msgstr "主题已导入！"
 
+msgid "Theme installed"
+msgstr "主题已安装"
+
 msgid "Theme name"
 msgstr "主题名称"
 
 msgid "Theme not found."
 msgstr "未找到主题。"
+
+msgid "Theme package"
+msgstr "主题包"
 
 msgid "Themes"
 msgstr "主题"

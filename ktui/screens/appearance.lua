@@ -24,6 +24,9 @@ local function looks(kind)
         out[#out + 1] = { id = entry.id, theme = entry.theme,
             name = kind == "book" and book_names[entry.id] or entry.name }
     end
+    if kind == "chat" then
+        for _i, entry in ipairs(require("ktui/theme_pack").list()) do out[#out + 1] = entry end
+    end
     for _i, entry in ipairs(mine) do out[#out + 1] = entry end
     return out
 end

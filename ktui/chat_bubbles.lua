@@ -2197,6 +2197,14 @@ local function draw_reply_row(view, bb, l, x, y, w)
     end)
 end
 
+-- A detail toggle: the applied theme decides when it carries the key (false
+-- included), else the setting, else the default.
+function ChatBubbles.theme_flag(theme, settings, key, default)
+    if theme and theme[key] ~= nil then return theme[key] == true end
+    if settings[key] ~= nil then return settings[key] == true end
+    return default
+end
+
 function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_generating, user_name, char_image, thinking_frame)
     -- Paint epoch: html docs built during THIS paint must survive its own
     -- prune pass (their layouts were just measured above and pass 2 below
@@ -2207,16 +2215,14 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     -- An applied bubble theme (chat override or global default) overrides the
     -- detail toggles; plain settings otherwise.
     local theme_live = view.app and view.app.state and view.app.state.chat_theme_applied or nil
-    local show_avatars = (theme_live and theme_live.show_avatars ~= nil)
-        and (theme_live.show_avatars == true) or (settings.show_avatars ~= false)
+    local function flag(key, default)
+        return ChatBubbles.theme_flag(theme_live, settings, key, default)
+    end
+    local show_avatars = flag("show_avatars", true)
     local show_inline = settings.show_inline_images ~= false
-    local outline_user = (theme_live and theme_live.outline_user_bubbles ~= nil)
-        and (theme_live.outline_user_bubbles == true)
-        or (settings.outline_user_bubbles == true)
-    local show_timestamps = (theme_live and theme_live.show_timestamps ~= nil)
-        and (theme_live.show_timestamps == true) or (settings.show_timestamps == true)
-    local show_tokens = (theme_live and theme_live.show_tokens ~= nil)
-        and (theme_live.show_tokens == true) or (settings.show_tokens == true)
+    local outline_user = flag("outline_user_bubbles", false)
+    local show_timestamps = flag("show_timestamps", false)
+    local show_tokens = flag("show_tokens", false)
     -- ST mesIDDisplay / timer_enabled ports (theme keys; plain settings
     -- never carry them, so no fallback chain needed).
     local show_msg_ids = (theme_live and theme_live.show_msg_ids == true) or false
@@ -2302,6 +2308,23 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         panel_x = panel_x + inset
         panel_right = panel_right - inset
     end
+    -- A theme package frames each message; "left"/"right" narrows the column
+    -- and moves it to that side.
+    local skin = panel_mode and theme_live and theme_live.skin or nil
+    local user_shift = 0
+    if skin then
+        pn_pad = Theme.scale(math.max(skin.assistant.frame.padding, skin.user.frame.padding))
+        if skin.assistant.align ~= "full" or skin.user.align ~= "full" then
+            local full_w = panel_right - panel_x
+            local column = math.floor(full_w * 0.86)
+            local spare = full_w - column
+            if skin.assistant.align == "right" then panel_x = panel_x + spare end
+            panel_right = panel_x + column
+            if skin.user.align ~= skin.assistant.align then
+                user_shift = skin.user.align == "right" and spare or -spare
+            end
+        end
+    end
     local inner_left = panel_mode and (panel_x + pn_pad) or panel_x
     local inner_right = panel_mode and (panel_right - pn_pad) or panel_right
     local area = math.max(8, inner_right - inner_left)
@@ -2338,6 +2361,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         tostring(boxed), tostring(panel_mode), tostring(radius),
         tostring(dens), -- global density: pad/gap/metrics scale with it
         tostring(w), tostring(text_w), tostring(bubble_w),
+        tostring(skin and (skin.dir .. skin.stamp)), tostring(pn_pad), tostring(user_shift),
         tostring(settings.avatar_size), tostring(settings.chat_width),
         tostring(settings.reasoning_prefix), tostring(settings.reasoning_suffix),
         tostring(settings.chat_font_file), tostring(settings.chat_font_size),
@@ -2699,8 +2723,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 layout.bubble_y = cy
                 layout.bubble_h = panel_h
                 layout.bubble_w = panel_right - panel_x
-                layout.bx = panel_x
-                layout.cx = col_text_x
+                layout.bx = panel_x + (is_user and user_shift or 0)
+                layout.cx = col_text_x + (is_user and user_shift or 0)
                 layout.text_w = text_w
                 layout.row_h = panel_h + gap
                 cy = cy + layout.row_h
@@ -2816,6 +2840,10 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 draw_blocks(view, bb, l.entries, x + pad, top, area,
                     Theme.chat_muted, Theme.chat_bg, math.max(top, y), math.min(bottom, y + h))
             else
+                local shift = l.is_user and user_shift or 0
+                local panel_x, panel_right = panel_x + shift, panel_right + shift
+                local inner_left, inner_right = inner_left + shift, inner_right + shift
+                local col_text_x = col_text_x + shift
                 local srow_y = top
                 local name_off = panel_mode and pn_pad or 0
                 local panel_color = l.is_user and Theme.chat_panel_user or Theme.chat_panel
@@ -2835,10 +2863,14 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     -- corners and the whole border ring; the off-band part is
                     -- clipped away safely (probe-verified: viewport painting
                     -- clamps - no overflow writes, no crash, negative y ok).
-                    P.box(clip_bb, panel_x, bubble_y, l.bubble_w, l.bubble_h, {
-                        border_color = pb_color, border_size = pb_size,
-                        background = panel_color, radius = Theme.bubble_radius_px(),
-                    })
+                    local framed = skin and require("ktui/theme_pack").frame(clip_bb, l.bx, bubble_y,
+                        l.bubble_w, l.bubble_h, (l.is_user and skin.user or skin.assistant).frame)
+                    if not framed then
+                        P.box(clip_bb, l.bx, bubble_y, l.bubble_w, l.bubble_h, {
+                            border_color = pb_color, border_size = pb_size,
+                            background = panel_color, radius = Theme.bubble_radius_px(),
+                        })
+                    end
                 end
 
                 -- Sender row.
@@ -2859,18 +2891,25 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     })
                 elseif srow_y >= y - name_row_h - name_off and srow_y < y + h then
                     local sender_str = l.display_name or ""
+                    if skin and (l.is_user and skin.user or skin.assistant).name == "hidden" then
+                        sender_str = ""
+                    end
                     local timestamp = show_timestamps and format_time(l.send_date) or nil
-                    if flat and show_avatars and not l.is_thinking then
+                    if flat and not l.is_thinking then
+                        -- The name stays in the column (and in the panel),
+                        -- with or without a portrait beside it.
                         local carve = panel_mode and panel_color or Theme.chat_bg
                         -- NOTE: `a and b or c` falls through to c when b is nil:
                         -- with no persona avatar the user must get the initial
                         -- fallback (draw_avatar handles nil), never char_image.
                         local av_img = l.is_user and user_image or nil
                         if not l.is_user then av_img = char_image end
-                        draw_avatar(view, bb, inner_left, srow_y + name_off, avatar_size,
-                            av_img,
-                            l.is_user and user or char_name, carve)
-                        if av_img and av_img ~= "" then
+                        if show_avatars then
+                            draw_avatar(view, bb, inner_left, srow_y + name_off, avatar_size,
+                                av_img,
+                                l.is_user and user or char_name, carve)
+                        end
+                        if show_avatars and av_img and av_img ~= "" then
                             av_hit = { x = inner_left, y = srow_y + name_off, img = av_img }
                         end
                         local ny = srow_y + name_off + math.floor((name_row_h - name_h) / 2)
