@@ -5120,7 +5120,8 @@ App.PRESET_FIELDS = {
 -- preset and Save writes them back intact. Text fields the editor exposes but
 -- the old whitelist dropped (stop, continue_postfix, reasoning_effort,
 -- verbosity) ride along too - losing them on every Edit was a data-loss bug.
-App.PRESET_DRAFT_TEXT_FIELDS = { "stop", "continue_postfix", "reasoning_effort", "verbosity" }
+App.PRESET_DRAFT_TEXT_FIELDS = { "stop", "continue_postfix", "reasoning_effort", "verbosity",
+    "continue_nudge_prompt", "impersonation_prompt", "imported_effort", "imported_verbosity" }
 
 function App:present_preset(pre)
     local draft = {

@@ -136,11 +136,7 @@ end
 -- Detect reasoning models whose API rejects legacy sampling fields
 -- (SillyTavern parity): o1/o3/o4* and gpt-5* use max_completion_tokens
 -- instead of max_tokens and reject temperature/top_p/top_k overrides.
-local function is_reasoning_model(model, preset)
-    if type(preset) == "table" and type(preset.reasoning_effort) == "string"
-        and preset.reasoning_effort ~= "" then
-        return true
-    end
+local function is_reasoning_model(model)
     local m = tostring(model or ""):lower()
     -- Match anywhere so vendor prefixes work ("openrouter/o3-mini"), and a
     -- bare "o1"/"o3"/"o4" too. "gpt-4o" does NOT match ("o" has no digit).
@@ -314,6 +310,16 @@ function Client.extended_sampler_caps(base_url)
     return false, false
 end
 
+-- reasoning_effort / verbosity worth sending: "auto" means "provider default",
+-- and an untouched imported value only applies to reasoning models.
+local EFFORT_ALIASES = { auto = "", min = "minimal", max = "high" }
+local function reasoning_option(value, imported, model)
+    if type(value) ~= "string" then return nil end
+    if value == imported and not is_reasoning_model(model) then return nil end
+    value = EFFORT_ALIASES[value] or value
+    return value ~= "" and value or nil
+end
+
 function Client:build_payload(messages, connection, preset, stream)
     preset = preset or {}
     local model = preset.model_id or connection.model_id or connection.model or "gpt-4o-mini"
@@ -332,16 +338,16 @@ function Client:build_payload(messages, connection, preset, stream)
         end
     end
 
-    if is_reasoning_model(model, preset) then
+    local effort = reasoning_option(preset.reasoning_effort, preset.imported_effort, model)
+    local verbosity = reasoning_option(preset.verbosity, preset.imported_verbosity, model)
+
+    -- A chosen effort marks models this list does not know about.
+    if effort or is_reasoning_model(model) then
         -- Reasoning models: max_completion_tokens only, no sampling overrides.
         local mt = to_number(preset.max_tokens or connection.max_tokens, 1024)
         if mt then payload.max_completion_tokens = mt end
-        if type(preset.reasoning_effort) == "string" and preset.reasoning_effort ~= "" then
-            payload.reasoning_effort = preset.reasoning_effort
-        end
-        if type(preset.verbosity) == "string" and preset.verbosity ~= "" then
-            payload.verbosity = preset.verbosity
-        end
+        payload.reasoning_effort = effort
+        payload.verbosity = verbosity
     else
         payload.temperature = to_number(preset.temperature or connection.temperature, 0.8)
         payload.max_tokens = to_number(preset.max_tokens or connection.max_tokens, 1024)
@@ -373,17 +379,15 @@ function Client:build_payload(messages, connection, preset, stream)
         end
         maybe("frequency_penalty", preset.frequency_penalty, connection.frequency_penalty)
         maybe("presence_penalty", preset.presence_penalty, connection.presence_penalty)
-        if type(preset.reasoning_effort) == "string" and preset.reasoning_effort ~= "" then
-            payload.reasoning_effort = preset.reasoning_effort
-        end
-        if type(preset.verbosity) == "string" and preset.verbosity ~= "" then
-            payload.verbosity = preset.verbosity
-        end
+        payload.verbosity = verbosity
     end
 
     -- Shared controls (both model families)
-    maybe("seed", preset.seed, connection.seed)
-    maybe("n", preset.n or connection.n, nil)
+    -- ST's defaults (seed -1, n 1) mean "unset"; some endpoints reject them.
+    local seed = to_number(preset.seed, connection.seed)
+    if seed and seed >= 0 then payload.seed = seed end
+    local n = to_number(preset.n or connection.n, nil)
+    if n and n > 1 then payload.n = n end
 
     -- Stop strings (SillyTavern "Custom Stopping Strings" parity): stored
     -- comma-separated in the editors, sent as an array. Max 32 (ST cap).

@@ -276,8 +276,15 @@ local ST_PRESET_KEYS = {
     n = "n",
     max_tokens = "openai_max_tokens",
     openai_max_context = "openai_max_context",
-    model_id = "openai_model",
+    -- Not "openai_model": every ST preset carries one, and applying it would
+    -- override the connection's model. It stays in st_fields.
+    model_id = "kotavern_model_id",
     continue_postfix = "continue_postfix",
+    continue_nudge_prompt = "continue_nudge_prompt",
+    impersonation_prompt = "impersonation_prompt",
+    reasoning_effort = "reasoning_effort",
+    verbosity = "verbosity",
+    stop = "stop",
     -- Prompt Manager structures (v0.6.7): exported so a preset edited here
     -- lands in ST with its utility prompts and saved order intact. key+role+
     -- injection_position/depth+marker+forbid_overrides ride inside entries.
@@ -305,7 +312,33 @@ function Export.preset_to_st(preset)
             end
         end
     end
+    if preset.model_id then st.openai_model = preset.model_id end
     return st
+end
+
+-- Remember which effort/verbosity came from an imported file: ST presets carry
+-- them by default, so the client only applies them to reasoning models until the
+-- user picks a value here (see Client:build_payload).
+local function mark_imported(preset)
+    preset.imported_effort = preset.reasoning_effort
+    preset.imported_verbosity = preset.verbosity
+end
+
+-- Presets stored before these fields were mapped still hold them in st_fields.
+function Export.promote_st_fields(preset)
+    local st = type(preset) == "table" and preset.st_fields
+    if type(st) ~= "table" then return preset end
+    local promoted
+    for _i, key in ipairs({ "continue_nudge_prompt", "impersonation_prompt",
+        "reasoning_effort", "verbosity", "stop" }) do
+        if st[key] ~= nil and preset[key] == nil then
+            preset[key] = st[key]
+            st[key] = nil
+            promoted = true
+        end
+    end
+    if promoted then mark_imported(preset) end
+    return preset
 end
 
 -- Convert a flat ST preset object into a KOTavern preset (id/name left to the
@@ -329,6 +362,7 @@ function Export.preset_from_st(data)
         end
     end
     preset.st_fields = st_fields
+    mark_imported(preset)
     return preset
 end
 

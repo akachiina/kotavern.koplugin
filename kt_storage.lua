@@ -522,7 +522,12 @@ function Storage.list_presets()
     -- mtime cache (audit D2): header count per paint.
     local path = data_dir() .. "/presets.json"
     return cached_table(path, function()
-        return read_json_file(path) or {}
+        local presets = read_json_file(path) or {}
+        local Export = require("kotaven_export")
+        for _i, preset in ipairs(presets) do
+            Export.promote_st_fields(preset)
+        end
+        return presets
     end)
 end
 
