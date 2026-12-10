@@ -12,14 +12,13 @@ local AppView = require("ktui/app_view")
 local Storage = require("kt/files/storage")
 local Repo = require("kt/files/chat_repo")
 local ChatSession = require("kt/domain/chat_session")
+local Generation = require("kt/domain/generation")
 local I18n = require("kt/core/i18n")
 local Constants = require("kt/core/constants")
 local Util = require("kt/core/util")
 
 local App = {}
 
--- How often a streaming reply is written to disk (a whole-file rewrite).
-local PARTIAL_SAVE_SECONDS = 15
 
 local SETTINGS_DEFAULTS = {
     theme = "light",
@@ -2838,27 +2837,9 @@ function App:_hold_standby(active)
     end
 end
 
--- Write the reply streamed so far, so suspend, power off or a crash does not
--- lose it. The placeholder is already on disk at the same index.
+-- Called on suspend and settings flush.
 function App:save_partial()
-    local msgs = self.state.messages
-    local last = msgs and msgs[#msgs]
-    local path = self.state.current_chat_path
-    if not (self.state.is_generating and path and last and last.is_streaming) then return end
-    local text = last.content or ""
-    local base = last._streaming_reuse and last._streaming_base
-    -- Regenerate: the finished reply stays until the new one is complete.
-    -- Continue (the text extends the base) is safe to store.
-    if text == "" or (base and (base == "" or text:sub(1, #base) ~= base)) then return end
-    local chat_data = Storage.load_chat(path)
-    local persisted = chat_data and chat_data.messages[#msgs]
-    if not persisted or persisted.role ~= "assistant" then return end
-    local swipes = persisted.swipes or {}
-    local id = (persisted.swipe_id and persisted.swipe_id >= 1) and persisted.swipe_id or 1
-    swipes[id] = text
-    persisted.swipes, persisted.swipe_id, persisted.content = swipes, id, text
-    persisted.name = last.name or persisted.name
-    Storage.save_chat(path, chat_data.header, chat_data.messages)
+    self:generation():save_partial()
 end
 
 -- Streaming preview for the book HUD (one call per chunk). The reasoning
@@ -2952,17 +2933,6 @@ function App:cycle_swipe(msg_index, direction)
     self:session():swipe(msg, new_id)
     self:_book_mutated({ kind = "mutation", anchor = "#m" .. msg_index })
     self:refresh(true)
-end
-
--- Append a new swipe to a message and make it the active response.
-function App:_append_swipe(msg, new_content)
-    if type(msg.swipes) ~= "table" then
-        msg.swipes = {}
-    end
-    table.insert(msg.swipes, new_content)
-    msg.swipe_id = #msg.swipes
-    msg.content = new_content
-    return msg
 end
 
 -- Continue the last assistant message (SillyTavern nudge mode): the message
@@ -4006,51 +3976,16 @@ function App:impersonate()
     local api_messages = self:_build_api_messages(self.state.messages)
     table.insert(api_messages, { role = "system", content = prompt })
 
-    self.state.is_generating = true
-    self.state.thinking = true
-    self.state.thinking_frame = 0
-    self._stream_partial_count = 0
-    self._last_stream_paint = nil
-    self:_start_thinking_pulse()
-    self:_book_generation(true)
-    self:refresh(true)
-
-    local Client = require("kt/providers/client")
-    local client = Client:new()
-    local conn = self.state.current_connection
     local self_ref = self
-    local token = (self._gen_token or 0) + 1
-    self._gen_token = token
-
-    UIManager:scheduleIn(0.1, function()
-        if self_ref._gen_token ~= token then return end
-        local backend = (self_ref.state.settings and self_ref.state.settings.api_backend) or "curl_bg"
-        client:chat_completion(api_messages, conn, preset, function(content, err)
-            if self_ref._gen_token ~= token then return end
-            self_ref:_stop_thinking_pulse()
-            self_ref.state.is_generating = false
-            self_ref:_book_generation(false)
-            if content then
-                content = self_ref:_postprocess_ai(content)
-                    Modals.input(_("Write as ") .. user_name, content,
-                        _("Edit your message, then Send"), _("Send"), function(text)
-                        text = Util.trim(tostring(text or ""))
-                        if text ~= "" then
-                            self_ref:_do_send_message(text)
-                        end
-                    -- (6th arg was `true`: a truthy clear_callback paints a
-                    -- Clear button that would call true() on tap. Impersonate
-                    -- needs no Clear: nil keeps the two-button layout.)
-                    end, nil, true)
-            else
-                UIManager:show(InfoMessage:new{
-                    text = _("API Error: ") .. (err or _("Unknown error")),
-                    timeout = 5,
-                })
+    self:_run_generation(api_messages, { impersonate = { on_text = function(text)
+        Modals.input(_("Write as ") .. user_name, text,
+            _("Edit your message, then Send"), _("Send"), function(typed)
+            typed = Util.trim(tostring(typed or ""))
+            if typed ~= "" then
+                self_ref:_do_send_message(typed)
             end
-            self_ref:refresh(true)
-        end, backend)
-    end)
+        end, nil, true)
+    end } }, false)
 end
 
 -- === Prompt Manager (preset prompts/prompt_order) ===
@@ -5768,11 +5703,7 @@ function App:_do_generate(api_messages, opts)
     end
     -- Guard: a chat can be open with a stale/removed connection (Regenerate).
     if not self.state.current_connection then
-        self.state.is_generating = false
         self.state.loading = nil
-        if opts.regenerate then
-            self:_restore_reused_message(opts.regenerate, opts.msg_index)
-        end
         UIManager:show(InfoMessage:new{
             text = _("No API connection configured.\nOpen Options → Change API Connection to set one."),
             timeout = 4,
@@ -5789,11 +5720,7 @@ function App:_do_generate(api_messages, opts)
         local conn = self.state.current_connection
         local key = conn.api_key
         if (key == nil or key == "") and Client.requires_api_key(conn.base_url) then
-            self.state.is_generating = false
             self.state.loading = nil
-            if opts.regenerate then
-                self:_restore_reused_message(opts.regenerate, opts.msg_index)
-            end
             UIManager:show(InfoMessage:new{
                 text = _("No API key configured for this connection.\nOpen the connection editor and paste your key."),
                 timeout = 4,
@@ -5815,178 +5742,178 @@ function App:_do_generate(api_messages, opts)
         use_streaming = global_streaming ~= false
     end
 
-    -- Extensions: a generation is starting (ST's GENERATION_STARTED).
-    self:notify_extensions("generation_started", {
-        path = self.state.current_chat_path,
-        regenerate = opts.regenerate ~= nil or opts.continue_into ~= nil,
-    })
+    self:_run_generation(api_messages, opts, use_streaming)
+end
 
-    if use_streaming then
-        self:_book_generation(true)
-        self:_do_stream_message(api_messages, opts)
-    else
-        -- Non-streaming: always run curl in the background + poll by timer so
-        -- the UI never freezes (Fase E). A "thinking" bubble is shown instead
-        -- of a static full-screen loader and is repainted regionally.
-        self:_book_generation(true)
-        self.state.is_generating = true
-        self._gen_t0 = os.clock()
-        self.state.loading = nil
+function App:generation()
+    self._generation = self._generation or Generation.new()
+    return self._generation
+end
+
+-- Model output -> the text and reasoning that get stored: ST clean-up and
+-- interceptors, then the native reasoning channel or inline tags.
+function App:_process_reply(text, native_reasoning)
+    text = self:_postprocess_ai(text)
+    local reasoning = type(native_reasoning) == "string" and native_reasoning ~= ""
+        and native_reasoning or nil
+    local s = self.state.settings or {}
+    if s.reasoning_auto_parse ~= false then
+        local Models = require("kt/domain/models")
+        local clean, parsed = Models.extract_reasoning(text, s.reasoning_prefix, s.reasoning_suffix)
+        if parsed then
+            text, reasoning = clean, reasoning or parsed
+        end
+    end
+    return text, reasoning
+end
+
+-- Every request that produces chat text runs through here.
+-- opts: regenerate | continue_into (message), impersonate = { on_text },
+--       auto_continue_n.
+function App:_run_generation(api_messages, opts, streaming)
+    opts = opts or {}
+    local Client = require("kt/providers/client")
+    local client = Client:new()
+    local settings = self.state.settings or {}
+    if streaming then
+        if settings.stream_chunk_interval then
+            client:set_poll_interval(settings.stream_chunk_interval)
+        end
+        client:set_timeouts(settings.api_timeout, settings.stream_timeout)
+        client:set_retries(settings.api_retries)
+    end
+
+    local kind = (opts.impersonate and "impersonate") or (opts.regenerate and "regenerate")
+        or (opts.continue_into and "continue") or "reply"
+    local self_ref = self
+    self:generation():start({
+        kind = kind,
+        session = self:session(),
+        target = opts.regenerate or opts.continue_into,
+        speaker = self.state.current_character,
+        messages = api_messages,
+        client = client,
+        connection = self.state.current_connection,
+        preset = self:active_preset() or {},
+        -- The user-selected backend for non-streaming requests (default
+        -- curl_bg never blocks the UI).
+        backend = settings.api_backend or "curl_bg",
+        streaming = streaming,
+        opts = opts,
+        schedule = function(delay, fn) UIManager:scheduleIn(delay, fn) end,
+        clock = function() return require("socket").gettime() end,
+        process = function(text, reasoning) return self_ref:_process_reply(text, reasoning) end,
+        on_start = function(job) self_ref:_generation_started(job) end,
+        on_progress = function(job, text, reasoning) self_ref:_generation_progress(job, text, reasoning) end,
+        on_finish = function(job, result) self_ref:_generation_finished(job, result) end,
+    })
+end
+
+function App:_generation_started(job)
+    if job.kind ~= "impersonate" then
+        -- Extensions: a generation is starting (ST's GENERATION_STARTED).
+        self:notify_extensions("generation_started", {
+            path = job.session.path,
+            regenerate = job.kind ~= "reply",
+        })
+    end
+    self:_book_generation(true)
+    self.state.is_generating = true
+    self.state.loading = nil
+    self.state.stream_buffer = ""
+    self._stream_partial_count = 0
+    self._last_stream_paint = nil
+    self.state.user_scrolled_up = nil
+    -- A fresh reply renders with the reasoning blocks collapsed (ST parity).
+    self.state.reasoning_open = {}
+    self.state.reasoning_full = {}
+    if not job.streaming then
         self.state.thinking = true
         self.state.thinking_frame = 0
-        self._stream_partial_count = 0
-        self._last_stream_paint = nil
-        self.state.user_scrolled_up = nil
-        -- New generation: collapse reasoning blocks (same rationale as the
-        -- streaming path above).
-        self.state.reasoning_open = {}
-        self.state.reasoning_full = {}
-        -- ST parity: on Regenerate the old reply clears IMMEDIATELY (fresh
-        -- bubble in place); _streaming_base keeps it for restore on failure.
-        if opts.regenerate then
-            opts.regenerate._streaming_reuse = true
-            opts.regenerate._streaming_base = opts.regenerate.content or ""
-            opts.regenerate._streaming_base_reasoning = opts.regenerate.reasoning
-            opts.regenerate._reasoning_backed_up = true
-            opts.regenerate.content = ""
-            opts.regenerate.reasoning = nil
-        end
         self.state.scroll[self:scroll_key()] = 999999
-        self:refresh(true)
-
-        local Client = require("kt/providers/client")
-        local client = Client:new()
-        local conn = self.state.current_connection
-        local path = self.state.current_chat_path
-        local char_name = self.state.current_character
-        local self_ref = self
-
         self:_start_thinking_pulse()
-
-        local token = (self._gen_token or 0) + 1
-        self._gen_token = token
-
-        UIManager:scheduleIn(0.1, function()
-            if self_ref._gen_token ~= token then return end
-            -- Respect the user-selected backend (default curl_bg: never
-            -- blocks the UI). http_sync/curl_sync are legacy choices.
-            local backend = (self.state.settings and self.state.settings.api_backend) or "curl_bg"
-            client:chat_completion(api_messages, conn, self_ref:active_preset() or {}, function(content, err, extra, api_reasoning, usage, finish)
-                if self_ref._gen_token ~= token then return end
-                self_ref:_stop_thinking_pulse()
-                self_ref.state.is_generating = false
-                self_ref.state.loading = nil
-                local same_chat = self_ref.state.current_chat_path == path
-
-                if content then
-                    content = self_ref:_postprocess_ai(content)
-                    -- Reasoning (SillyTavern parity): native channel first,
-                    -- then auto-parse inline reasoning tags from the content.
-                    local reasoning
-                    if type(api_reasoning) == "string" and api_reasoning ~= "" then
-                        reasoning = api_reasoning
-                    end
-                    local s = self_ref.state.settings or {}
-                    if s.reasoning_auto_parse ~= false then
-                        local Models = require("kt/domain/models")
-                        local clean, parsed = Models.extract_reasoning(content, s.reasoning_prefix, s.reasoning_suffix)
-                        if parsed then
-                            content = clean
-                            reasoning = reasoning or parsed
-                        end
-                    end
-                    local completion_tokens
-                    if type(usage) == "table" and tonumber(usage.completion_tokens) then
-                        completion_tokens = tonumber(usage.completion_tokens)
-                    end
-                    local assistant_msg
-                    if opts.regenerate or opts.continue_into then
-                        local target = opts.regenerate or opts.continue_into
-                        assistant_msg = target
-                        local base = target.content or ""
-                        local final_text = opts.continue_into and (base .. content) or content
-                        self_ref:_finish_reused_message(target, final_text, opts, opts.continue_into and base or nil, path, reasoning)
-                        if completion_tokens then target.completion_tokens = completion_tokens end
-                        target.gen_ms = math.floor(
-                            (os.clock() - (self_ref._gen_t0 or os.clock())) * 1000)
-                    else
-                        -- Multi-choice (n>1): every choice becomes a swipe.
-                        local swipes = { content }
-                        if type(extra) == "table" and #extra > 1 then
-                            swipes = {}
-                            for _, c in ipairs(extra) do
-                                table.insert(swipes, self_ref:_postprocess_ai(c))
-                            end
-                        end
-                        assistant_msg = {
-                            role = "assistant",
-                            content = swipes[1],
-                            name = char_name,
-                            send_date = os.time(),
-                            swipes = swipes,
-                            swipe_id = 1,
-                            reasoning = reasoning,
-                            completion_tokens = completion_tokens,
-                            gen_ms = math.floor(
-                                (os.clock() - (self_ref._gen_t0 or os.clock())) * 1000),
-                        }
-                        Storage.append_message(path, "assistant", swipes[1],
-                            { swipes = assistant_msg.swipes, swipe_id = 1,
-                              reasoning = reasoning,
-                              gen_ms = assistant_msg.gen_ms }, char_name)
-                        -- Only touch the in-memory list when the reply still
-                        -- belongs to the open chat; otherwise it is loaded
-                        -- from disk on reopen.
-                        if same_chat then
-                            table.insert(self_ref.state.messages, assistant_msg)
-                            local key = self_ref:scroll_key()
-                            self_ref.state.scroll[key] = 999999
-                        end
-                    end
-                else
-                    if opts.regenerate or opts.continue_into then
-                        self_ref:_restore_reused_message(opts.regenerate or opts.continue_into, opts.msg_index, path)
-                    end
-                    local preset_now = self_ref:active_preset() or {}
-                    local err_msg = self_ref:report_api_error{
-                        prefix = _("API Error: "),
-                        connection = conn,
-                        model = preset_now.model_id or conn.model_id,
-                        backend = backend,
-                        message = err or _("Unknown error"),
-                    }
-                    UIManager:show(InfoMessage:new{
-                        text = err_msg,
-                        timeout = 5,
-                    })
-                end
-                -- Book mode: the reply (or its failure) is settled; the
-                -- generation-end hook hides the HUD and reloads the book.
-                self_ref:_book_generation(false)
-                self_ref:notify_extensions("generation_finished", {
-                    path = path,
-                    ok = content ~= nil,
-                })
-                -- Memory extension: the chat grew - refresh the summary when
-                -- the automatic trigger is due (no-op otherwise).
-                if content then
-                    self_ref:notify_extensions("after_reply", { path = path })
-                end
-                -- Cut-response hint / Auto-Continue on the sync path too (the
-                -- stream path handles its own; parity for sync backends).
-                if content and finish == "length"
-                    and self_ref.state.current_chat_path == path then
-                    if not self_ref:_maybe_auto_continue(assistant_msg, opts, path) then
-                        UIManager:show(InfoMessage:new{
-                            text = _("Response was cut by the token limit - use Continue to finish it."),
-                            timeout = 5,
-                        })
-                    end
-                end
-                self_ref:refresh(true)
-            end, backend)
-        end)
     end
+    self:refresh(true)
+end
+
+function App:_generation_progress(_job, accumulated, reasoning)
+    self.state.stream_buffer = accumulated
+    -- Book mode: the streaming HUD previews the reply at the bottom of the page.
+    self:_book_stream_tick(accumulated, reasoning)
+    -- Follow the stream only while the user has not scrolled up to read.
+    if not self.state.user_scrolled_up then
+        self.state.scroll[self:scroll_key()] = 999999
+    end
+    -- Repaint at the stream_refresh pace; "still" paints only when done.
+    local interval = self:_stream_paint_interval()
+    if interval <= 0 then
+        self:_refresh_streaming()
+    elseif interval < math.huge then
+        local now = require("socket").gettime()
+        if not self._last_stream_paint or (now - self._last_stream_paint) >= interval then
+            self._last_stream_paint = now
+            self:_refresh_streaming()
+        end
+    end
+end
+
+function App:_generation_finished(job, result)
+    local path = job.session.path
+    local status = result.status
+    self:_stop_thinking_pulse()
+    self.state.is_generating = false
+    self.state.loading = nil
+    self.state.stream_buffer = ""
+    -- Book mode: the reply (or its failure) is settled; this hides the HUD and
+    -- reloads the book.
+    self:_book_generation(false)
+
+    if job.kind ~= "impersonate" then
+        self:notify_extensions("generation_finished", {
+            path = path,
+            ok = status == "done",
+            stopped = (status == "stopped" or status == "cancelled") or nil,
+        })
+    end
+    -- A chat is being left: no screen work for it.
+    if status == "cancelled" then return end
+
+    if status == "failed" then
+        local text
+        if result.not_started then
+            text = _("Failed to start streaming.")
+        else
+            local conn = job.connection
+            text = self:report_api_error{
+                prefix = job.streaming and _("Stream error: ") or _("API Error: "),
+                connection = conn,
+                model = (job.preset or {}).model_id or conn.model_id,
+                backend = job.streaming and "curl_bg" or job.backend,
+                message = result.error or _("Unknown error"),
+            }
+        end
+        UIManager:show(InfoMessage:new{ text = text, timeout = 5 })
+    elseif status == "done" and job.kind == "impersonate" then
+        job.opts.impersonate.on_text(result.text)
+    elseif status == "done" then
+        self:notify_extensions("after_reply", { path = path })
+        if job.kind == "reply" then
+            self.state.scroll[self:scroll_key()] = 999999
+        end
+        -- finish_reason "length": max_tokens was hit. Auto-Continue chains up
+        -- to the target length, otherwise tell the user.
+        if result.finish == "length" and self.state.current_chat_path == path then
+            if not self:_maybe_auto_continue(result.message, job.opts, path) then
+                UIManager:show(InfoMessage:new{
+                    text = _("Response was cut by the token limit - use Continue to finish it."),
+                    timeout = 5,
+                })
+            end
+        end
+    else
+        self.state.scroll[self:scroll_key()] = 999999
+    end
+    self:refresh(true)
 end
 
 -- Animates the "thinking" bubble while a non-streaming request is in flight:
@@ -6086,101 +6013,11 @@ function App:_stop_thinking_pulse()
 end
 
 -- Cancel any in-flight generation, settling the target chat on disk first.
--- Used when switching chats, deleting a chat or closing the app: without it
--- callbacks would inject replies into the wrong chat or resurrect deleted
--- files via append_message's fallback header.
+-- Used when switching chats, deleting a chat or closing the app: without it a
+-- reply would land in the wrong chat or bring back a deleted file.
 function App:_cancel_generation()
-    local was_generating = self.state.is_generating
-
-    -- Stop timers/streams so no further callbacks mutate state.
     self:_stop_thinking_pulse()
-    self._gen_token = (self._gen_token or 0) + 1
-    if self._active_stream_id then
-        local Client = require("kt/providers/client")
-        Client:new():abort_stream(self._active_stream_id)
-        self._active_stream_id = nil
-    end
-
-    -- Settle the streaming placeholder for the chat being left.
-    local msgs = self.state.messages
-    if #msgs > 0 and (msgs[#msgs].is_streaming or msgs[#msgs]._streaming_reuse) then
-        local last = msgs[#msgs]
-        local path = self.state.current_chat_path
-        if last._streaming_reuse then
-            -- Regenerate/continue in flight: restore original content; the
-            -- disk copy still holds it untouched.
-            last.content = last._streaming_base or last.content
-            last.is_streaming = nil
-            last._streaming_reuse = nil
-            last._streaming_base = nil
-            if last._reasoning_backed_up then
-                last.reasoning = last._streaming_base_reasoning
-                last._streaming_base_reasoning = nil
-                last._reasoning_backed_up = nil
-            end
-        else
-            local chat_data = path and Storage.load_chat(path) or nil
-            if (last.content or "") == "" then
-                -- Empty placeholder: drop from memory and from disk.
-                table.remove(msgs)
-                if chat_data and #chat_data.messages > 0 then
-                    table.remove(chat_data.messages)
-                    Storage.save_chat(path, chat_data.header, chat_data.messages)
-                end
-            else
-                -- Partial content: commit it so nothing is lost.
-                last.is_streaming = nil
-                last.swipes = { last.content }
-                last.swipe_id = 1
-                if chat_data and #chat_data.messages > 0 then
-                    local persisted = chat_data.messages[#chat_data.messages]
-                    persisted.content = last.content
-                    persisted.name = last.name or self.state.current_character
-                    persisted.swipes = last.swipes
-                    persisted.swipe_id = 1
-                    Storage.save_chat(path, chat_data.header, chat_data.messages)
-                end
-            end
-        end
-    end
-
-    if was_generating then
-        self.state.is_generating = false
-        self.state.stream_buffer = ""
-        self:_book_generation(false)
-    end
-end
-
--- Finalize a regenerated / continued message: append the new text to its swipes
--- and persist. continue_base (if given) means the reply continues the existing
--- swipe instead of starting a new one.
-function App:_finish_reused_message(target, final_text, opts, continue_base, chat_path, reasoning)
-    target.is_streaming = nil
-    target._streaming_reuse = nil
-    target._streaming_base = nil
-    target._streaming_base_reasoning = nil
-    target._reasoning_backed_up = nil
-    -- Persist the reasoning block (native channel or auto-parsed tags) so it
-    -- round-trips to ST's extra.reasoning via save_chat.
-    target.reasoning = (type(reasoning) == "string" and reasoning ~= "") and reasoning or nil
-    -- final_text arrives post-processed: running it again here applied the
-    -- reply interceptors twice (and to the already stored base on Continue).
-    if continue_base ~= nil then
-        if type(target.swipes) ~= "table" or #target.swipes == 0 then
-            target.swipes = { continue_base }
-            target.swipe_id = 1
-        end
-        local idx = (target.swipe_id and target.swipe_id >= 1 and target.swipe_id <= #target.swipes) and target.swipe_id or 1
-        target.swipes[idx] = final_text
-        target.content = final_text
-    else
-        self:_append_swipe(target, final_text)
-    end
-    -- Use the chat the generation was started in, not whatever is open now.
-    local path = chat_path or self.state.current_chat_path
-    if path then
-        Storage.update_message(path, opts.msg_index or #self.state.messages, target)
-    end
+    self:generation():cancel()
 end
 
 -- Post-process finished AI output (ST behavior settings): collapse excess
@@ -6216,392 +6053,17 @@ function App:_postprocess_ai(text)
     return text
 end
 
--- Restore a message that was being regenerated/continued back to its original
--- content (used when generation fails or is aborted).
-function App:_restore_reused_message(target, msg_index, chat_path)
-    target.is_streaming = nil
-    target._streaming_reuse = nil
-    if target._streaming_base then
-        target.content = target._streaming_base
-        target._streaming_base = nil
-    elseif target.swipes and target.swipe_id and target.swipe_id >= 1 and target.swipe_id <= #target.swipes then
-        target.content = target.swipes[target.swipe_id]
-    end
-    -- Regenerate cleared the old reasoning before the request: put it back.
-    if target._reasoning_backed_up then
-        target.reasoning = target._streaming_base_reasoning
-        target._streaming_base_reasoning = nil
-        target._reasoning_backed_up = nil
-    end
-    local path = chat_path or self.state.current_chat_path
-    if path and msg_index then
-        Storage.update_message(path, msg_index, target)
-    end
-end
-
 function App:_do_stream_message(api_messages, opts)
-    -- Streaming via curl background process
-    local _ = require("gettext")
-    opts = opts or {}
-    local path = self.state.current_chat_path
-    local char_name = self.state.current_character
-    local self_ref = self
-
-    local assistant_msg
-    local base_content = ""
-    local is_reuse = false
-    if opts.regenerate or opts.continue_into then
-        -- Regenerate/continue: reuse the existing assistant message
-        assistant_msg = opts.regenerate or opts.continue_into
-        is_reuse = true
-        base_content = assistant_msg.content or ""
-        assistant_msg.is_streaming = true
-        assistant_msg._streaming_reuse = true
-        assistant_msg._streaming_base = base_content
-        assistant_msg._streaming_base_reasoning = assistant_msg.reasoning
-        assistant_msg._reasoning_backed_up = true
-        if opts.regenerate then
-            -- ST parity: the old reply clears IMMEDIATELY on Regenerate - a
-            -- fresh streaming bubble takes its place (old reasoning included;
-            -- the new one streams in). The base is kept only for the
-            -- restore-on-failure path. Continue keeps appending to the text.
-            base_content = ""
-            assistant_msg.content = ""
-            assistant_msg.reasoning = nil
-        end
-    else
-        -- New assistant message that will be filled incrementally
-        assistant_msg = {
-            role = "assistant",
-            content = "",
-            name = char_name,
-            send_date = os.time(),
-            is_streaming = true,
-        }
-        table.insert(self.state.messages, assistant_msg)
-        -- Save the empty assistant message placeholder
-        Storage.append_message(path, "assistant", "")
-    end
-    -- 1-based index of the target message in both memory and disk (load_chat
-    -- excludes the header line, so indices align 1:1).
-    local msg_index = opts.msg_index or #self.state.messages
-
-    self.state.is_generating = true
-    self._gen_t0 = os.clock()
-    self.state.loading = nil
-    self._stream_partial_count = 0
-    self._last_stream_paint = nil
-    self.state.user_scrolled_up = nil
-    -- New generation: start with all reasoning blocks collapsed (ST parity -
-    -- a fresh reply renders clean, no stale expanded section lingering).
-    self.state.reasoning_open = {}
-    self.state.reasoning_full = {}
-    self:refresh(true)
-
-    local Client = require("kt/providers/client")
-    local client = Client:new()
-    local conn = self.state.current_connection
-
-    -- Apply the user-configured chunk poll interval
-    local chunk_interval = self.state.settings and self.state.settings.stream_chunk_interval
-    if chunk_interval then
-        client:set_poll_interval(chunk_interval)
-    end
-
-    -- Configurable network behavior (Settings → Network)
-    local s = self.state.settings or {}
-    client:set_timeouts(s.api_timeout, s.stream_timeout)
-    client:set_retries(s.api_retries)
-
-    local last_saved = require("socket").gettime()
-    local stream_id = client:start_stream(
-        api_messages,
-        conn,
-        self:active_preset() or {},
-        -- on_chunk: update the assistant message incrementally.
-        -- Auto-follow the stream only while already at (or past) the bottom
-        -- of the chat; if the user scrolled up to read, don't yank the view.
-        -- Refresh uses the partial "ui" pass (no full-screen flash on e-ink)
-        -- on every chunk; the full refresh happens once on done/error.
-        function(chunk, accumulated, reasoning_delta, accumulated_reasoning)
-            assistant_msg.content = base_content .. accumulated
-            -- Native reasoning channel (SillyTavern parity): render the
-            -- collapsible reasoning block live while streaming.
-            if type(accumulated_reasoning) == "string" and accumulated_reasoning ~= "" then
-                assistant_msg.reasoning = accumulated_reasoning
-            end
-            self_ref.state.stream_buffer = accumulated
-            local clock = require("socket").gettime()
-            if clock - last_saved >= PARTIAL_SAVE_SECONDS then
-                last_saved = clock
-                self_ref:save_partial()
-            end
-            -- Book mode: the streaming HUD previews the reply at the bottom
-            -- of the reader page.
-            self_ref:_book_stream_tick(accumulated, accumulated_reasoning)
-            -- Auto-follow only while the user has not scrolled up to read;
-            -- a manual scroll sets user_scrolled_up (see AppView). Position
-            -- tracks every chunk even when the repaint below is throttled.
-            if not self_ref.state.user_scrolled_up then
-                local key = self_ref:scroll_key()
-                self_ref.state.scroll[key] = 999999
-            end
-            -- Throttled repaint (e-ink): text accumulates in the background,
-            -- the screen only repaints at the stream_refresh pace (still mode
-            -- never repaints partials - the done/error pass paints once).
-            local interval = self_ref:_stream_paint_interval()
-            if interval <= 0 then
-                self_ref:_refresh_streaming()
-            elseif interval < math.huge then
-                local now = require("socket").gettime()
-                if not self_ref._last_stream_paint
-                    or (now - self_ref._last_stream_paint) >= interval then
-                    self_ref._last_stream_paint = now
-                    self_ref:_refresh_streaming()
-                end
-            end
-        end,
-        -- on_done: finalize the message (text, reasoning, usage, finish_reason)
-        function(full_text, stream_reasoning, stream_usage, stream_finish)
-            self_ref.state.is_generating = false
-            self_ref.state.stream_buffer = ""
-            self_ref._active_stream_id = nil
-
-            full_text = self_ref:_postprocess_ai(full_text)
-            -- Reasoning finalization (SillyTavern parity): prefer the native
-            -- reasoning channel; otherwise auto-parse the <think>...</think> tags out of
-            -- the content (settings.reasoning_auto_parse, like Advanced Formatting).
-            local reasoning
-            if type(stream_reasoning) == "string" and stream_reasoning ~= "" then
-                reasoning = stream_reasoning
-            end
-            local s = self_ref.state.settings or {}
-            if s.reasoning_auto_parse ~= false then
-                local Models = require("kt/domain/models")
-                local clean, parsed = Models.extract_reasoning(full_text, s.reasoning_prefix, s.reasoning_suffix)
-                if parsed then
-                    full_text = clean
-                    reasoning = reasoning or parsed
-                end
-            end
-            if reasoning then
-                assistant_msg.reasoning = reasoning
-            end
-            -- Real token usage (providers that emit usage on the last chunk)
-            if type(stream_usage) == "table" and tonumber(stream_usage.completion_tokens) then
-                assistant_msg.completion_tokens = tonumber(stream_usage.completion_tokens)
-            end
-            -- Generation timer (ST timer_enabled parity): wall-clock duration
-            -- of the reply, shown in the name row when the theme asks.
-            assistant_msg.gen_ms = math.floor(
-                (os.clock() - (self_ref._gen_t0 or os.clock())) * 1000)
-            if is_reuse then
-                local final_text = opts.continue_into and (base_content .. full_text) or full_text
-                self_ref:_finish_reused_message(assistant_msg, final_text, opts, opts.continue_into and base_content or nil, path, reasoning)
-            else
-                assistant_msg.content = full_text
-                assistant_msg.is_streaming = nil
-                local chat_data = Storage.load_chat(path)
-                if chat_data then
-                    -- Locate by captured index (fall back to the last line);
-                    -- never assume blindly that the last line is ours.
-                    local idx = (#chat_data.messages >= msg_index) and msg_index or #chat_data.messages
-                    local persisted = chat_data.messages[idx]
-                    if persisted and not persisted.is_system and persisted.is_user ~= true then
-                        persisted.content = full_text
-                        persisted.name = char_name
-                        persisted.swipes = { full_text }
-                        persisted.swipe_id = 1
-                        if reasoning then
-                            persisted.reasoning = reasoning
-                        end
-                        if assistant_msg.completion_tokens then
-                            persisted.completion_tokens = assistant_msg.completion_tokens
-                        end
-                        if assistant_msg.gen_ms then
-                            persisted.gen_ms = assistant_msg.gen_ms
-                        end
-                        Storage.save_chat(path, chat_data.header, chat_data.messages)
-                    end
-                end
-            end
-            -- Book mode: the reply is persisted; the generation-end hook
-            -- hides the HUD and reloads the book (debounced, so auto-continue
-            -- chains coalesce into one reload).
-            self_ref:_book_generation(false)
-            self_ref:notify_extensions("generation_finished", {
-                path = path,
-                ok = true,
-            })
-            -- Memory extension: automatic summary trigger, same rule as the
-            -- non-streaming path.
-            self_ref:notify_extensions("after_reply", { path = path })
-
-            -- Cut-response hint / Auto-Continue (ST parity: finish_reason ==
-            -- length means max_tokens was hit; Continue finishes it - the
-            -- Auto-Continue setting chains it up to the target length).
-            if stream_finish == "length" then
-                if not self_ref:_maybe_auto_continue(assistant_msg, opts, path) then
-                    UIManager:show(InfoMessage:new{
-                        text = _("Response was cut by the token limit - use Continue to finish it."),
-                        timeout = 5,
-                    })
-                end
-            end
-
-            self_ref:refresh(true)
-        end,
-        -- on_error
-        function(err_msg)
-            self_ref.state.is_generating = false
-            self_ref.state.stream_buffer = ""
-            self_ref._active_stream_id = nil
-
-            if is_reuse then
-                self_ref:_restore_reused_message(assistant_msg, opts.msg_index, path)
-            elseif assistant_msg.content == "" then
-                local msgs = self_ref.state.messages
-                if #msgs > 0 and msgs[#msgs] == assistant_msg then
-                    table.remove(msgs)
-                end
-                local chat_data = Storage.load_chat(path)
-                if chat_data and #chat_data.messages >= msg_index then
-                    local persisted = chat_data.messages[msg_index]
-                    if persisted and (persisted.mes or "") == "" then
-                        table.remove(chat_data.messages, msg_index)
-                        Storage.save_chat(path, chat_data.header, chat_data.messages)
-                    end
-                end
-            else
-                local chat_data = Storage.load_chat(path)
-                if chat_data then
-                    local idx = (#chat_data.messages >= msg_index) and msg_index or #chat_data.messages
-                    local persisted = chat_data.messages[idx]
-                    if persisted and not persisted.is_system and persisted.is_user ~= true then
-                        persisted.content = assistant_msg.content
-                        persisted.name = char_name
-                        Storage.save_chat(path, chat_data.header, chat_data.messages)
-                    end
-                end
-            end
-
-            UIManager:show(InfoMessage:new{
-                text = self_ref:report_api_error{
-                    prefix = _("Stream error: "),
-                    connection = conn,
-                    model = (self_ref:active_preset() or {}).model_id or conn.model_id,
-                    backend = "curl_bg",
-                    message = err_msg or _("Unknown"),
-                },
-                timeout = 4,
-            })
-            self_ref:_book_generation(false)
-            self_ref:notify_extensions("generation_finished", {
-                path = path,
-                ok = false,
-            })
-            self_ref:refresh(true)
-        end
-    )
-    if stream_id then
-        self._active_stream_id = stream_id
-    else
-        -- Stream did not start; clean up placeholder assistant message
-        self.state.is_generating = false
-        self.state.stream_buffer = ""
-        if is_reuse then
-            self:_restore_reused_message(assistant_msg, opts.msg_index, path)
-        elseif #self.state.messages > 0 and self.state.messages[#self.state.messages] == assistant_msg then
-            table.remove(self.state.messages)
-            local chat_data = Storage.load_chat(path)
-            if chat_data and #chat_data.messages >= msg_index then
-                local persisted = chat_data.messages[msg_index]
-                if persisted and (persisted.mes or "") == "" then
-                    table.remove(chat_data.messages, msg_index)
-                    Storage.save_chat(path, chat_data.header, chat_data.messages)
-                end
-            end
-        end
-        UIManager:show(InfoMessage:new{
-            text = _("Failed to start streaming."),
-            timeout = 4,
-        })
-        self_ref:_book_generation(false)
-        self_ref:refresh(true)
-    end
+    self:_run_generation(api_messages, opts, true)
 end
 
 -- Stop current generation (streaming or sync)
 function App:stop_generation()
     if not self.state.is_generating then return end
-
     self:_stop_thinking_pulse()
-
-    -- Invalidate any in-flight non-streaming callback
-    self._gen_token = (self._gen_token or 0) + 1
-
-    -- Abort streaming if active
-    if self._active_stream_id then
-        local Client = require("kt/providers/client")
-        local client = Client:new()
-        client:abort_stream(self._active_stream_id)
-        self._active_stream_id = nil
+    if not self:generation():stop() then
+        self.state.is_generating = false
     end
-
-    self.state.is_generating = false
-    self.state.loading = nil
-
-    local msgs = self.state.messages
-    if #msgs > 0 and (msgs[#msgs].is_streaming or msgs[#msgs]._streaming_reuse) then
-        local last = msgs[#msgs]
-        local stop_index = #msgs
-        local path = self.state.current_chat_path
-        if last._streaming_reuse then
-            -- Regenerate/continue aborted: restore the original content
-            self:_restore_reused_message(last, stop_index, path)
-        elseif self.state.stream_buffer == "" then
-            -- Empty streaming message: remove it
-            table.remove(msgs)
-            if path then
-                local chat_data = Storage.load_chat(path)
-                if chat_data and #chat_data.messages >= stop_index then
-                    local persisted = chat_data.messages[stop_index]
-                    if persisted and (persisted.mes or "") == "" then
-                        table.remove(chat_data.messages, stop_index)
-                        Storage.save_chat(path, chat_data.header, chat_data.messages)
-                    end
-                end
-            end
-        else
-            -- Keep partial content, mark as not streaming
-            last.is_streaming = nil
-            last.swipes = { last.content }
-            last.swipe_id = 1
-            if path then
-                local chat_data = Storage.load_chat(path)
-                if chat_data and #chat_data.messages >= stop_index then
-                    local persisted = chat_data.messages[stop_index]
-                    if persisted and not persisted.is_system and persisted.is_user ~= true then
-                        persisted.content = last.content
-                        persisted.name = self.state.current_character
-                        persisted.swipes = last.swipes
-                        persisted.swipe_id = 1
-                        Storage.save_chat(path, chat_data.header, chat_data.messages)
-                    end
-                end
-            end
-        end
-    end
-
-    self.state.stream_buffer = ""
-    self.state.scroll[self:scroll_key()] = 999999
-    self:_book_generation(false)
-    self:notify_extensions("generation_finished", {
-        path = self.state.current_chat_path,
-        ok = false,
-        stopped = true,
-    })
-    self:refresh(true)
 end
 
 -- === Import ===

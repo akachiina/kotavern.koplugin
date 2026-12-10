@@ -1,0 +1,269 @@
+-- One reply at a time, from request to storage. Every way a job can end goes
+-- through finish(): it settles the message, saves it and reports once. Screens,
+-- toasts, standby and extension notices belong to the caller's callbacks.
+--
+-- job = { kind = "reply"|"regenerate"|"continue"|"impersonate", session,
+--         target (regenerate/continue), speaker, messages (API array),
+--         client, connection, preset, backend, streaming,
+--         schedule(delay, fn), clock(),
+--         process(text, native_reasoning) -> text, reasoning,
+--         on_progress(job, accumulated, reasoning), on_finish(job, result) }
+-- result = { status = "done"|"failed"|"stopped"|"cancelled",
+--            text, error, finish, message }
+
+local Repo = require("kt/files/chat_repo")
+
+local Generation = {}
+Generation.__index = Generation
+
+Generation.PARTIAL_SAVE_SECONDS = 15
+
+function Generation.new()
+    return setmetatable({}, Generation)
+end
+
+function Generation:busy()
+    return self.job ~= nil
+end
+
+-- === The message a regenerate/continue reuses ===
+local function clear_backup(msg)
+    msg.is_streaming = nil
+    msg._streaming_reuse = nil
+    msg._streaming_base = nil
+    msg._streaming_base_reasoning = nil
+    msg._reasoning_backed_up = nil
+end
+
+-- Put a reused message back as it was before the job.
+function Generation.restore(msg)
+    local content, reasoning = msg._streaming_base, msg._streaming_base_reasoning
+    local had_reasoning = msg._reasoning_backed_up
+    clear_backup(msg)
+    if content then
+        msg.content = content
+    elseif msg.swipes and msg.swipes[msg.swipe_id] then
+        msg.content = msg.swipes[msg.swipe_id]
+    end
+    if had_reasoning then msg.reasoning = reasoning end
+end
+
+-- Commit the new text to a reused message: a continue rewrites the active
+-- swipe (`continued` true), a regenerate adds one.
+function Generation.commit(msg, text, continued, reasoning)
+    local base = msg._streaming_base
+    clear_backup(msg)
+    msg.reasoning = (type(reasoning) == "string" and reasoning ~= "") and reasoning or nil
+    msg.swipes = type(msg.swipes) == "table" and msg.swipes or {}
+    if continued then
+        if #msg.swipes == 0 then msg.swipes[1], msg.swipe_id = base or text, 1 end
+        local id = tonumber(msg.swipe_id)
+        if not id or not msg.swipes[id] then id = 1 end
+        msg.swipes[id], msg.swipe_id = text, id
+    else
+        msg.swipes[#msg.swipes + 1] = text
+        msg.swipe_id = #msg.swipes
+    end
+    msg.content = text
+end
+
+local function reuses(job)
+    return job.kind == "regenerate" or job.kind == "continue"
+end
+
+local function prepare(job)
+    if reuses(job) then
+        local msg = job.target
+        msg._streaming_reuse = true
+        msg._streaming_base = msg.content or ""
+        msg._streaming_base_reasoning = msg.reasoning
+        msg._reasoning_backed_up = true
+        msg.is_streaming = job.streaming or nil
+        job.base = msg.content or ""
+        if job.kind == "regenerate" then
+            -- The old reply clears at once; the backup brings it back if the
+            -- job does not finish.
+            job.base, msg.content, msg.reasoning = "", "", nil
+        end
+        job.message = msg
+    elseif job.kind == "reply" and job.streaming then
+        job.message = job.session:add({
+            role = "assistant", content = "", name = job.speaker, is_streaming = true,
+        })
+    end
+end
+
+local function processed(job, text, reasoning)
+    if job.process then return job.process(text, reasoning) end
+    return text, (type(reasoning) == "string" and reasoning ~= "") and reasoning or nil
+end
+
+local function stamp(job, msg, result)
+    local usage = result.usage
+    if type(usage) == "table" and tonumber(usage.completion_tokens) then
+        msg.completion_tokens = tonumber(usage.completion_tokens)
+    end
+    msg.gen_ms = math.floor((os.clock() - job.t0) * 1000)
+end
+
+local function settle_done(job, result)
+    local text, reasoning = processed(job, result.text, result.reasoning)
+    result.text = text
+    if job.kind == "impersonate" then return end
+    local msg = job.message
+    if reuses(job) then
+        local continued = job.kind == "continue"
+        Generation.commit(msg, continued and (job.base .. text) or text, continued, reasoning)
+        stamp(job, msg, result)
+        job.session:save_message(msg)
+    elseif msg then
+        msg.is_streaming = nil
+        msg.content, msg.swipes, msg.swipe_id = text, { text }, 1
+        msg.name, msg.reasoning = job.speaker, reasoning or msg.reasoning
+        stamp(job, msg, result)
+        job.session:save_message(msg)
+    else
+        local swipes = { text }
+        if type(result.choices) == "table" and #result.choices > 1 then
+            swipes = {}
+            for i, choice in ipairs(result.choices) do swipes[i] = (processed(job, choice)) end
+        end
+        msg = { role = "assistant", content = swipes[1], name = job.speaker,
+            swipes = swipes, swipe_id = 1, reasoning = reasoning }
+        stamp(job, msg, result)
+        job.message = job.session:add(msg)
+    end
+    result.message = job.message
+end
+
+local function settle_undone(job, result)
+    local msg = job.message
+    if not msg then return end
+    if reuses(job) then
+        Generation.restore(msg)
+        job.session:save_message(msg)
+    elseif (msg.content or "") == "" then
+        job.session:remove(msg)
+        job.message = nil
+    else
+        msg.is_streaming = nil
+        msg.swipes, msg.swipe_id = { msg.content }, 1
+        job.session:save_message(msg)
+    end
+    result.message = job.message
+end
+
+function Generation:finish(job, result)
+    if self.job ~= job then return end
+    self.job = nil
+    if result.status == "done" then
+        settle_done(job, result)
+    else
+        settle_undone(job, result)
+    end
+    if job.on_finish then job.on_finish(job, result) end
+end
+
+function Generation:_chunk(job, accumulated, reasoning)
+    if self.job ~= job then return end
+    local msg = job.message
+    if msg then
+        msg.content = (job.base or "") .. accumulated
+        if type(reasoning) == "string" and reasoning ~= "" then msg.reasoning = reasoning end
+    end
+    if job.clock then
+        local now = job.clock()
+        if now - job.saved_at >= Generation.PARTIAL_SAVE_SECONDS then
+            job.saved_at = now
+            self:save_partial()
+        end
+    end
+    if job.on_progress then job.on_progress(job, accumulated, reasoning) end
+end
+
+function Generation:start(job)
+    if self.job then return false end
+    self.job = job
+    job.t0 = os.clock()
+    job.saved_at = job.clock and job.clock() or 0
+    prepare(job)
+    if job.on_start then job.on_start(job) end
+
+    if job.streaming then
+        job.stream_id = job.client:start_stream(job.messages, job.connection, job.preset,
+            function(_chunk, accumulated, _delta, reasoning)
+                self:_chunk(job, accumulated, reasoning)
+            end,
+            function(text, reasoning, usage, finish)
+                self:finish(job, { status = "done", text = text, reasoning = reasoning,
+                    usage = usage, finish = finish })
+            end,
+            function(err)
+                self:finish(job, { status = "failed", error = err })
+            end)
+        if not job.stream_id then
+            self:finish(job, { status = "failed", not_started = true })
+        end
+    else
+        local function request()
+            if self.job ~= job then return end
+            job.client:chat_completion(job.messages, job.connection, job.preset,
+                function(content, err, choices, reasoning, usage, finish)
+                    if content then
+                        self:finish(job, { status = "done", text = content, choices = choices,
+                            reasoning = reasoning, usage = usage, finish = finish })
+                    else
+                        self:finish(job, { status = "failed", error = err })
+                    end
+                end, job.backend)
+        end
+        -- A short delay lets the screen show the waiting state first.
+        if job.schedule then job.schedule(0.1, request) else request() end
+    end
+    return true
+end
+
+local function abort(self, status)
+    local job = self.job
+    if not job then return false end
+    if job.stream_id then job.client:abort_stream(job.stream_id) end
+    self:finish(job, { status = status })
+    return true
+end
+
+-- The user pressed Stop.
+function Generation:stop()
+    return abort(self, "stopped")
+end
+
+-- The chat is being left, deleted or the app closed.
+function Generation:cancel()
+    return abort(self, "cancelled")
+end
+
+-- Write the text streamed so far, so suspend, power off or a crash does not
+-- lose it. A half regenerate is not written: the finished reply stays.
+function Generation:save_partial()
+    local job = self.job
+    local msg = job and job.message
+    if not msg or job.kind == "regenerate" or (msg.content or "") == ""
+        or msg.content == job.base then
+        return
+    end
+    Repo.update(job.session.path, function(chat)
+        for i = #chat.messages, 1, -1 do
+            local stored = chat.messages[i]
+            if stored.id == msg.id then
+                local swipes = stored.swipes or {}
+                local id = (stored.swipe_id and stored.swipe_id >= 1) and stored.swipe_id or 1
+                swipes[id] = msg.content
+                stored.swipes, stored.swipe_id, stored.content = swipes, id, msg.content
+                stored.name = msg.name or stored.name
+                return
+            end
+        end
+        return false
+    end)
+end
+
+return Generation
