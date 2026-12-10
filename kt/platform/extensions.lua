@@ -529,6 +529,12 @@ local function quoted(path)
     return "'" .. tostring(path):gsub("'", "'\"'\"'") .. "'"
 end
 
+-- LuaJIT answers 0 for success, or true when built with 5.2 compatibility.
+local function shell_ok(command)
+    local status = os.execute(command)
+    return status == 0 or status == true
+end
+
 local function make_dir(path)
     if not is_dir(path) then pcall(require("libs/libkoreader-lfs").mkdir, path) end
     return is_dir(path)
@@ -551,7 +557,7 @@ function Extensions.install_dir(source, settings, id)
     local stage, target, old = root .. "/.new-" .. id, root .. "/" .. id, root .. "/.old-" .. id
     remove_tree(stage)
     remove_tree(old)
-    if not make_dir(stage) or os.execute("cp -R " .. quoted(source .. "/.") .. " " .. quoted(stage)) ~= 0 then
+    if not make_dir(stage) or not shell_ok("cp -R " .. quoted(source .. "/.") .. " " .. quoted(stage)) then
         remove_tree(stage)
         return nil, "cannot copy the extension"
     end
@@ -620,8 +626,8 @@ function Extensions.install_url(address, settings, cb)
     make_dir(root)
     local tmp = root .. "/.download.zip"
     os.remove(tmp)
-    local ok = os.execute("curl -sfL --max-redirs 5 --max-time 120 --connect-timeout 15 "
-        .. quoted(url) .. " -o " .. quoted(tmp) .. " 2>/dev/null") == 0
+    local ok = shell_ok("curl -sfL --max-redirs 5 --max-time 120 --connect-timeout 15 "
+        .. quoted(url) .. " -o " .. quoted(tmp) .. " 2>/dev/null")
     if not ok or not has_file(tmp) then
         os.remove(tmp)
         cb(nil, "download failed")
