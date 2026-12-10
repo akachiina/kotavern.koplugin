@@ -58,7 +58,7 @@ local chat_surfaces = {
 
 local current_theme = "light"
 local density_factor = 1.0
-local bubble_style = "bubbles" -- ST chat_styles.BUBBLES panels are the app default (v0.5)
+local bubble_style = "script" -- the chat theme sets it (ChatTheme.DEFAULTS)
 local chat_bg = "paper"
 -- Chat theme color overrides (hex strings; nil key = inherit the palette).
 local chat_color_overrides = nil
@@ -141,11 +141,13 @@ end
 
 function Theme.set_bubble_style(value)
     if value == "st" or value == "flat"
-        or value == "square" or value == "none" or value == "bubbles" then
+        or value == "square" or value == "none" or value == "bubbles"
+        or value == "script" then
         bubble_style = value
     else
-        bubble_style = "bubbles"
+        bubble_style = "script"
     end
+    if Theme._apply_chat_colors then Theme._apply_chat_colors() end
 end
 
 function Theme.get_bubble_style()
@@ -178,7 +180,8 @@ end
 -- Recompute chat surface colors from theme + chat_bg setting.
 function Theme._apply_chat_colors()
     local surfaces = chat_surfaces[current_theme] or chat_surfaces.light
-    local s = surfaces[chat_bg] or surfaces.paper
+    -- A script is printed on the paper itself; the other looks tint the room.
+    local s = surfaces[bubble_style == "script" and "none" or chat_bg] or surfaces.paper
     Theme.chat_bg = s.bg
     Theme.chat_panel = s.panel
     Theme.chat_panel_user = s.panel_user

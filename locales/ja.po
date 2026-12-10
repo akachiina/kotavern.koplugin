@@ -115,6 +115,9 @@ msgstr "常に（制限なし）"
 msgid "Always visible"
 msgstr "常に表示"
 
+msgid "Another"
+msgstr "別の返信"
+
 msgid "App"
 msgstr "アプリ"
 
@@ -177,6 +180,9 @@ msgstr "バックグラウンド（curl）"
 
 msgid "Backup complete"
 msgstr "バックアップが完了しました"
+
+msgid "Balloons"
+msgstr "吹き出し"
 
 msgid "Before character"
 msgstr "キャラクターの前"
@@ -2137,6 +2143,9 @@ msgstr "ファイルはプラグインのデータフォルダにコピーされ
 msgid "The look goes back to the default preset."
 msgstr "見た目は既定のプリセットに戻ります。"
 
+msgid "The reply is being written…"
+msgstr "返信を作成中…"
+
 msgid "Theme"
 msgstr "テーマ"
 
@@ -2302,6 +2311,9 @@ msgstr "次のメッセージを書く"
 msgid "Write the demo page into themes/pages/ (tap again to reset)"
 msgstr "デモページをthemes/pages/に書き込みます（もう一度タップでリセット）"
 
+msgid "Write your line…"
+msgstr "セリフを入力…"
+
 msgid "You"
 msgstr "あなた"
 
@@ -2319,6 +2331,9 @@ msgstr "［画像: %s］"
 
 msgid "active"
 msgstr "有効"
+
+msgid "as %s"
+msgstr "%s として"
 
 msgid "assistant"
 msgstr "アシスタント"
@@ -2376,6 +2391,9 @@ msgstr "同梱"
 
 msgid "installed"
 msgstr "インストール済み"
+
+msgid "is writing"
+msgstr "が入力中"
 
 msgid "marker (dynamic content)"
 msgstr "マーカー（動的コンテンツ）"

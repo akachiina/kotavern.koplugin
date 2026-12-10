@@ -115,6 +115,9 @@ msgstr "항상 (제한 없음)"
 msgid "Always visible"
 msgstr "항상 표시"
 
+msgid "Another"
+msgstr "다른 답"
+
 msgid "App"
 msgstr "앱"
 
@@ -177,6 +180,9 @@ msgstr "백그라운드 (curl)"
 
 msgid "Backup complete"
 msgstr "백업 완료"
+
+msgid "Balloons"
+msgstr "말풍선"
 
 msgid "Before character"
 msgstr "캐릭터 앞"
@@ -2137,6 +2143,9 @@ msgstr "파일이 플러그인 데이터 폴더에 복사됩니다"
 msgid "The look goes back to the default preset."
 msgstr "모양이 기본 프리셋으로 돌아갑니다."
 
+msgid "The reply is being written…"
+msgstr "답장을 작성하는 중…"
+
 msgid "Theme"
 msgstr "테마"
 
@@ -2302,6 +2311,9 @@ msgstr "다음 메시지 작성"
 msgid "Write the demo page into themes/pages/ (tap again to reset)"
 msgstr "themes/pages/에 데모 페이지를 작성합니다 (다시 누르면 초기화)"
 
+msgid "Write your line…"
+msgstr "대사를 입력하세요…"
+
 msgid "You"
 msgstr "나"
 
@@ -2319,6 +2331,9 @@ msgstr "[이미지: %s]"
 
 msgid "active"
 msgstr "활성"
+
+msgid "as %s"
+msgstr "%s(으)로"
 
 msgid "assistant"
 msgstr "어시스턴트"
@@ -2376,6 +2391,9 @@ msgstr "기본 포함"
 
 msgid "installed"
 msgstr "설치됨"
+
+msgid "is writing"
+msgstr "작성 중"
 
 msgid "marker (dynamic content)"
 msgstr "마커 (동적 콘텐츠)"

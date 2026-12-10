@@ -40,7 +40,7 @@ ChatTheme.DEFAULTS = {
     format = "kotavern-chat-theme",
     version = 1,
     name = "",
-    style = "bubbles",        -- bubbles | flat (ST chat_display; document retired)
+    style = "script",         -- script | bubbles | flat (ST chat_display)
     chat_width = 100,         -- 25..100 % of the content area (ST chat_width)
     bubble_radius = "normal", -- small | normal | large (KOTavern knob)
     density = "normal",       -- compact | normal | spacious (chrome spacing)
@@ -70,7 +70,7 @@ ChatTheme.DEFAULTS = {
     custom_css = "",          -- appended last to the chat stylesheet
 }
 
-local STYLES = { bubbles = true, flat = true }
+local STYLES = { script = true, bubbles = true, flat = true }
 local RADII = { small = true, normal = true, large = true }
 local DENSITIES = { compact = true, normal = true, spacious = true }
 local SHAPES = { round = true, rounded = true, square = true, rect = true }
@@ -166,7 +166,7 @@ function ChatTheme.normalize(raw)
     -- Retired style: saved "document" themes land on flat (the geometry
     -- document actually painted), not on the enum default bubbles.
     out.style = (raw.style == "document") and "flat"
-        or clamp01_enum(raw.style, STYLES, "bubbles")
+        or clamp01_enum(raw.style, STYLES, ChatTheme.DEFAULTS.style)
     out.chat_width = math.floor(clamp_num(raw.chat_width, 25, 100, 100))
     out.bubble_radius = clamp01_enum(raw.bubble_radius, RADII, "normal")
     out.density = clamp01_enum(raw.density, DENSITIES, "normal")
@@ -465,7 +465,11 @@ local builtins_cache = nil
 function ChatTheme.BUILTINS()
     if builtins_cache then return builtins_cache end
     local JSON = require("json")
-    builtins_cache = {}
+    builtins_cache = { {
+        id = "builtin:balloons",
+        name = require("gettext")("Balloons"),
+        theme = ChatTheme.normalize({ style = "bubbles" }),
+    } }
     local order = { "azure", "cappuccino", "celestial", "dark_lite", "dark_v" }
     for bi = 1, #order do
         local key = order[bi]

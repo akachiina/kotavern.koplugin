@@ -115,6 +115,9 @@ msgstr "Sempre (senza limite)"
 msgid "Always visible"
 msgstr "Sempre visibile"
 
+msgid "Another"
+msgstr "Altra"
+
 msgid "App"
 msgstr "App"
 
@@ -177,6 +180,9 @@ msgstr "In background (curl)"
 
 msgid "Backup complete"
 msgstr "Backup completato"
+
+msgid "Balloons"
+msgstr "Fumetti"
 
 msgid "Before character"
 msgstr "Prima del personaggio"
@@ -2137,6 +2143,9 @@ msgstr "Il file viene copiato nella cartella dati del plugin"
 msgid "The look goes back to the default preset."
 msgstr "L'aspetto torna al preset predefinito."
 
+msgid "The reply is being written…"
+msgstr "La risposta è in scrittura…"
+
 msgid "Theme"
 msgstr "Tema"
 
@@ -2302,6 +2311,9 @@ msgstr "Scrivi il prossimo messaggio"
 msgid "Write the demo page into themes/pages/ (tap again to reset)"
 msgstr "Scrivi la pagina demo in themes/pages/ (tocca di nuovo per reimpostare)"
 
+msgid "Write your line…"
+msgstr "Scrivi la tua battuta…"
+
 msgid "You"
 msgstr "Tu"
 
@@ -2319,6 +2331,9 @@ msgstr "[Immagine: %s]"
 
 msgid "active"
 msgstr "attivo"
+
+msgid "as %s"
+msgstr "come %s"
 
 msgid "assistant"
 msgstr "assistente"
@@ -2376,6 +2391,9 @@ msgstr "inclusa"
 
 msgid "installed"
 msgstr "installata"
+
+msgid "is writing"
+msgstr "sta scrivendo"
 
 msgid "marker (dynamic content)"
 msgstr "Marcatore (contenuto dinamico)"

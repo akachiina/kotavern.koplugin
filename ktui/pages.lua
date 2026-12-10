@@ -510,7 +510,7 @@ function Pages.appearance_look_sheet(app, kind, opts)
     end
     if scope == "chat" and not has_chat then scope = "global" end
 
-    local style_labels = { bubbles = _("Bubbles"), flat = _("Flat") }
+    local style_labels = { script = _("Script"), bubbles = _("Bubbles"), flat = _("Flat") }
     local preset_labels = {
         default = _("Default"), novel = _("Novel"),
         compact = _("Compact"), minimal = _("Minimal"),
@@ -572,7 +572,7 @@ function Pages.appearance_look_sheet(app, kind, opts)
                     or _("Custom")
             else
                 local th = entry.theme or {}
-                sublabel = style_labels[th.style] or _("Bubbles")
+                sublabel = style_labels[th.style] or _("Script")
             end
             actions[#actions + 1] = {
                 label = entry.name or "?",
@@ -648,7 +648,7 @@ function Pages.appearance_chat_edit(view, bb, x, y, w, h, scroll)
         ["85"] = _("Compact"), ["100"] = _("Normal"),
         ["115"] = _("Airy"), ["130"] = _("Relaxed"),
     }
-    local style_labels = { bubbles = _("Bubbles"), flat = _("Flat") }
+    local style_labels = { script = _("Script"), bubbles = _("Bubbles"), flat = _("Flat") }
 
     local function pick(text, current, options, key, display)
         return {
@@ -720,6 +720,7 @@ function Pages.appearance_chat_edit(view, bb, x, y, w, h, scroll)
         },
         { section = true, text = _("Essential") },
         pick(_("Chat style"), theme.style, {
+            { label = _("Script"), value = "script" },
             { label = _("Bubbles"), value = "bubbles" },
             { label = _("Flat"), value = "flat" },
         }, "style", style_labels[theme.style] or theme.style),
@@ -1822,7 +1823,7 @@ function Pages.settings_bubble_themes(view, bb, x, y, w, h, scroll)
     end
 
     local style_labels = {
-        bubbles = _("Bubbles"), flat = _("Flat"),
+        script = _("Script"), bubbles = _("Bubbles"), flat = _("Flat"),
     }
     local shape_labels = {
         round = _("Round"), rounded = _("Rounded"),
@@ -1979,7 +1980,7 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
 
     local look = app:chat_look()
     local style_labels = {
-        bubbles = _("Bubbles"), flat = _("Flat"),
+        script = _("Script"), bubbles = _("Bubbles"), flat = _("Flat"),
     }
     local width_labels = {
         ["100"] = _("Full"), ["85"] = _("Wide"),
@@ -4902,7 +4903,7 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
     if footer_on then
         deck_rows[#deck_rows + 1] = Deck.px("footer", footer_h)
     end
-    deck_rows[#deck_rows + 1] = Deck.px("composer", Theme.scale(54))
+    deck_rows[#deck_rows + 1] = Deck.px("composer", Theme.btn_h() + Theme.scale(34))
     local rects = Deck.layout(view, deck_rows, { x = x, y = y, w = w, h = h })
     local action_bar_h = rects.composer.h
     local content_h = rects.messages.h
@@ -4988,74 +4989,34 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
         max_scroll = math.max(0, total_h - content_h)
     end
 
-    -- Bottom action bar - drawn after the message area so it always paints
-    -- on top, and its hitboxes win over the bubbles' (checked in reverse
-    -- registration order). ST send-form: ☰ Options · ✎ Write · → Continue ·
-    -- 🎭 Impersonate. All four cells are the SAME icon+label style (no
-    -- primary pill: a solid-black pill reads as noise on e-ink and its swap
-    -- to STOP painted misaligned). While generating, Write becomes ⃠ Stop
-    -- and Continue/Impersonate disable.
-    local btn_w = math.floor(w / 4)
-    local btn_h = action_bar_h
-
-    P.box(bb, x, action_y, w, btn_h, { border = false, background = bar_bg })
-    P.rect(bb, x, action_y, w, Theme.scale(1), bar_muted)
-
-    -- Cell helper: icon + label centered, muted when disabled.
-    local function bar_cell(cell_x, icon, label, enabled, on_tap, hit_id)
-        local color = enabled and bar_ink or bar_muted
-        local icon_size = Theme.scale(13)
-        local isz = Icons.text_size(icon, icon_size)
-        local lsz = P.text_size(label, nil, "tiny", { bold = true })
-        local content_w = isz.w + Theme.scale(6) + lsz.w
-        local cx0 = cell_x + math.floor((btn_w - content_w) / 2)
-        local cy0 = action_y + math.floor((btn_h - math.max(isz.h, lsz.h)) / 2)
-        Icons.draw(bb, icon, cx0, cy0, icon_size, { color = color })
-        P.text(bb, label, cx0 + isz.w + Theme.scale(6),
-            action_y + math.floor((btn_h - lsz.h) / 2), lsz.w + 2, "tiny", { bold = true, color = color })
-        if enabled then
-            P.hit(view, cell_x, action_y, btn_w, btn_h, on_tap, hit_id)
-        end
-    end
-
-    -- 1. Options
-    bar_cell(x, "bars", _("Options"), true, function()
-        view.app:show_chat_options()
-    end, "chat_options")
-    P.rect(bb, x + btn_w, action_y, Theme.scale(1), btn_h, bar_muted)
-
-    -- 2. Write / ⃠ Stop while generating - uniform cell, same metrics as
-    --    the other three (the old primary pill + STOP box swap was the
-    --    "torto" the user saw).
+    -- Composer: painted after the messages, so it covers them and its hit
+    -- areas win. A field to write in and one black button (Stop while a reply
+    -- is being generated).
+    local u = Theme.scale
+    P.rect(bb, x, action_y, w, action_bar_h, bar_bg)
+    local rule = math.max(1, u(1))
+    P.rect(bb, x, action_y, w, rule, bar_ink)
+    if not chrome then P.rect(bb, x, action_y + rule * 3, w, rule, bar_ink) end
+    local bh = Theme.btn_h() + u(10)
+    local by = action_y + math.floor((action_bar_h - bh) / 2) + rule
+    local side = u(26)
+    local label = is_generating and ("■ " .. _("Stop")) or "→"
+    local bw = is_generating and (P.text_size(label, nil, "control_bold").w + u(32)) or u(76)
+    local bx = x + w - side - bw
+    P.rect(bb, bx, by, bw, bh, bar_ink)
+    P.center_text_box(bb, label, bx, by, bw, bh, "control_bold", { color = bar_bg })
+    local fw = bx - u(14) - (x + side)
+    P.stroke(bb, x + side, by, fw, bh, rule, bar_ink)
+    local hint = is_generating and _("The reply is being written…") or _("Write your line…")
+    P.vcenter_text(bb, Widgets.fit_text(hint, fw - u(36), "quote"), x + side + u(18), by, fw - u(36), bh,
+        "quote", { color = bar_ink })
     if is_generating then
-        bar_cell(x + btn_w, "ban", _("Stop"), true, function()
-            view.app:stop_generation()
-        end, "stop_gen")
+        P.hit(view, bx, by, bw, bh, function() view.app:stop_generation() end, "stop_gen")
     else
-        bar_cell(x + btn_w, "edit", _("Write"), true, function()
-            view.app:send_message()
-        end, "chat_write")
+        local function write() view.app:send_message() end
+        P.hit(view, x + side, by, fw, bh, write, "chat_write")
+        P.hit(view, bx, by, bw, bh, write, "chat_send")
     end
-    P.rect(bb, x + btn_w * 2, action_y, Theme.scale(1), btn_h, bar_muted)
-
-    -- 3. Continue: nudge the last assistant reply, or - when the last
-    -- message is the user's (interrupted before the reply came) - simply
-    -- trigger the generation (ST resume behavior).
-    local can_continue = not is_generating and #messages > 0
-    bar_cell(x + btn_w * 2, "forward", _("Continue"), can_continue, function()
-        local last = messages[#messages]
-        if last and last.role == "assistant" then
-            view.app:continue_message(#messages)
-        else
-            view.app:generate_reply()
-        end
-    end, "chat_continue")
-    P.rect(bb, x + btn_w * 3, action_y, Theme.scale(1), btn_h, bar_muted)
-
-    -- 4. Impersonate
-    bar_cell(x + btn_w * 3, "user", _("Impersonate"), not is_generating, function()
-        view.app:impersonate()
-    end, "chat_impersonate")
 
     return max_scroll
 end

@@ -115,6 +115,9 @@ msgstr "始终（无限制）"
 msgid "Always visible"
 msgstr "始终可见"
 
+msgid "Another"
+msgstr "换一个"
+
 msgid "App"
 msgstr "应用"
 
@@ -177,6 +180,9 @@ msgstr "后台运行（curl）"
 
 msgid "Backup complete"
 msgstr "备份完成"
+
+msgid "Balloons"
+msgstr "气泡"
 
 msgid "Before character"
 msgstr "角色之前"
@@ -2137,6 +2143,9 @@ msgstr "文件会复制到插件的数据文件夹"
 msgid "The look goes back to the default preset."
 msgstr "外观将恢复为默认预设。"
 
+msgid "The reply is being written…"
+msgstr "正在撰写回复…"
+
 msgid "Theme"
 msgstr "主题"
 
@@ -2302,6 +2311,9 @@ msgstr "撰写下一条消息"
 msgid "Write the demo page into themes/pages/ (tap again to reset)"
 msgstr "将示例页面写入 themes/pages/（再次点击可重置）"
 
+msgid "Write your line…"
+msgstr "写下你的台词…"
+
 msgid "You"
 msgstr "你"
 
@@ -2319,6 +2331,9 @@ msgstr "［图片：%s］"
 
 msgid "active"
 msgstr "已启用"
+
+msgid "as %s"
+msgstr "扮演 %s"
 
 msgid "assistant"
 msgstr "助手"
@@ -2376,6 +2391,9 @@ msgstr "内置"
 
 msgid "installed"
 msgstr "已安装"
+
+msgid "is writing"
+msgstr "正在输入"
 
 msgid "marker (dynamic content)"
 msgstr "标记（动态内容）"

@@ -141,6 +141,27 @@ local function page_title(view)
     return _("KOTavern")
 end
 
+-- The chat's title: who you are talking to, and under it the model (tap to
+-- switch) and the persona you speak as.
+local function draw_chat_title(view, bb, x, y, w, h, name, ink)
+    local app = view.app
+    local conn = app.state.current_connection
+    local label = conn and (conn.name or conn.model_id or conn.model) or _("Connect a model")
+    local line = Widgets.sanitize(label) .. " ▾"
+    local persona = app._active_persona_name and app:_active_persona_name()
+    if persona and persona ~= "" and persona ~= "You" then
+        line = line .. " · " .. _("as %s"):format(Widgets.sanitize(persona))
+    end
+    local name_h, sub_h = Theme.line_h("heading"), Theme.line_h("support")
+    local top = y + math.max(0, math.floor((h - name_h - sub_h) / 2) - Theme.scale(2))
+    P.text(bb, Widgets.fit_text(name, w, "heading"), x, top, w, "heading", { color = ink })
+    line = Widgets.fit_text(line, w, "support")
+    P.text(bb, line, x, top + name_h, w, "support", { color = ink })
+    local lw = P.text_size(line, nil, "support").w
+    P.hit(view, x, top + name_h - Theme.scale(6), math.min(w, lw + Theme.scale(16)), sub_h + Theme.scale(12),
+        function() app:choose_connection() end, "header_model")
+end
+
 -- ---------------------------------------------------------------------------
 -- Global actions kebab (3 drawn dots -> native anchored menu)
 -- ---------------------------------------------------------------------------
@@ -488,11 +509,17 @@ function Header.draw(view, bb, x, y, w)
             title_w = math.max(0, right - title_x)
         end
     end
-    P.vcenter_text(bb, Widgets.fit_text(title_text, title_w, role), title_x, y, title_w, h, role, { color = h_ink })
+    if page ~= "chat" then
+        P.vcenter_text(bb, Widgets.fit_text(title_text, title_w, role), title_x, y, title_w, h, role,
+            { color = h_ink })
+    end
 
     -- Title-zone swallow (see comment above).
     if right > title_x then
         P.hit(view, title_x, y, right - title_x, h, function() end, "header_title")
+    end
+    if page == "chat" then
+        draw_chat_title(view, bb, title_x, y, title_w, h, title_text, h_ink)
     end
 
     -- Stats readout + tap-through for the details modal. Registered after
@@ -509,7 +536,15 @@ function Header.draw(view, bb, x, y, w)
     -- Kebab (3 drawn dots). No background box: it sits directly on the
     -- uniform titlebar (a full-height box here ERASED the hairline - the
     -- white notch the user reported).
-    draw_kebab(view, bb, kebab_x, y + math.floor((h - kebab_s) / 2), kebab_s, h_ink)
+    if page == "chat" then
+        -- The conversation menu takes the kebab's place.
+        local ky = y + math.floor((h - kebab_s) / 2)
+        Icons.center(bb, "bars", kebab_x, ky, kebab_s, kebab_s, Theme.scale(16), { color = h_ink })
+        P.hit(view, kebab_x, ky, kebab_s, kebab_s, function() view.app:show_chat_options() end,
+            "header_chat_menu")
+    else
+        draw_kebab(view, bb, kebab_x, y + math.floor((h - kebab_s) / 2), kebab_s, h_ink)
+    end
 
     -- KOReader menu passthrough zone: the whole title bar.
     view.koreader_menu_zone = { x = x, y = y, w = w, h = h }

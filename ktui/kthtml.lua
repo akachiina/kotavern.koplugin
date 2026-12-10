@@ -253,10 +253,12 @@ function KtHTML.chat_css(resolved)
     local lh = 1.2 * ((tonumber(r.line_spacing) or 100) / 100)
     local lh_css = string.format("line-height: %.2f;", lh)
     local user_css = tostring(r.custom_css or "")
+    -- The script look reads like a page: serif speech.
+    local face = Theme.get_bubble_style() == "script" and "serif" or "sans"
     return string.format([[
-%s@font-face { font-family: 'KTMain'; src: url('sans-x-regular.ttf'); }
-@font-face { font-family: 'KTMain'; font-weight: bold; src: url('sans-x-bold.ttf'); }
-@font-face { font-family: 'KTMain'; font-style: italic; src: url('sans-x-italic.ttf'); }
+%s@font-face { font-family: 'KTMain'; src: url('%s-x-regular.ttf'); }
+@font-face { font-family: 'KTMain'; font-weight: bold; src: url('%s-x-bold.ttf'); }
+@font-face { font-family: 'KTMain'; font-style: italic; src: url('%s-x-italic.ttf'); }
 @page { margin: 0; }
 body { margin: 0; padding: 0; %s %s background: %s; color: %s; font-family: 'KTUser', 'KTMain', sans-serif; }
 p { margin: 0; }
@@ -273,6 +275,7 @@ a { color: %s !important; text-decoration: underline; }
 %s
 ]],
         font_block,
+        face, face, face,
         size_css,
         lh_css,
         c.surface,

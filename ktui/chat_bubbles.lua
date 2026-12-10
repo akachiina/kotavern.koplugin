@@ -15,6 +15,7 @@
 -- with whole-line scrolling (no torn glyphs, no scratch buffer).
 
 local P = require("ktui/primitives")
+local Kit = require("ktui/kit")
 local Theme = require("ktui/theme")
 local Icons = require("ktui/icons")
 local Md = require("ktui/md")
@@ -61,8 +62,8 @@ local function effective_style(style)
     if style == "flat" or style == "none" then
         return (style == "none") and "flat" or style
     end
-    if style == "bubbles" then
-        return "bubbles"
+    if style == "bubbles" or style == "script" then
+        return style
     end
     return "st" -- st / rounded / square / unknown
 end
@@ -2119,6 +2120,83 @@ local function message_reasoning(msg)
     return nil
 end
 
+-- Speaker line of the script look: spaced capitals, details on the right.
+local function draw_script_head(view, bb, l, top, o)
+    l.fold_x = nil
+    if top + o.name_row_h < o.y or top + o.name_row_h > o.y + o.h or top < o.y then return end
+    local right = o.panel_right
+    local line = Theme.line_h("label")
+    local function trailing(text, color)
+        local width = P.text_size(text, nil, "support").w
+        right = right - width
+        P.text(bb, text, right, top + math.floor((line - Theme.line_h("support")) / 2), width + 2,
+            "support", { color = color or Theme.chat_muted })
+        local left = right
+        right = right - Theme.scale(14)
+        return left
+    end
+    if l.reasoning and not l.is_thinking then
+        local mark = o.reasoning_open[l.msg_key] and "▾ " or "▸ "
+        l.fold_x = trailing(mark .. _("Reasoning"), Theme.chat_ink)
+    end
+    if l.gen_ms and view.app.state.chat_theme_applied
+            and view.app.state.chat_theme_applied.show_gen_timer then
+        trailing(tostring(math.floor(l.gen_ms / 100 + 0.5) / 10) .. "s")
+    end
+    if o.timestamp then trailing(o.timestamp) end
+    if o.show_tokens and l.tokens and l.tokens > 0 then
+        trailing((l.tokens_real and "" or "~") .. l.tokens .. " " .. _("tok"))
+    end
+    local name = l.display_name or ""
+    if o.msg_id then name = "#" .. o.msg_id .. " " .. name end
+    Kit.caps(bb, Widgets.sanitize(name), l.cx, top, math.max(1, right - l.cx), Theme.chat_ink)
+end
+
+-- Under the last message: the other versions of the reply, a new one, and
+-- Continue.
+local function draw_reply_row(view, bb, l, x, y, w)
+    local bh = Theme.btn_h()
+    local by = y + Theme.scale(8)
+    local ink = Theme.chat_ink
+    local function box(bx, bw, label, id, on_tap)
+        P.stroke(bb, bx, by, bw, bh, math.max(1, Theme.scale(1)), ink)
+        P.center_text_box(bb, label, bx, by, bw, bh, "control", { color = ink })
+        P.hit(view, bx, by, bw, bh, on_tap, id)
+    end
+    local left = x
+    if l.swipes_n > 1 then
+        local side = bh
+        box(x, side, "‹", "swipe_prev_" .. l.idx, function() view.app:cycle_swipe(l.idx, -1) end)
+        local counter = l.swipes_id .. " / " .. l.swipes_n
+        local cw = P.text_size(counter, nil, "control").w + Theme.scale(24)
+        P.center_text_box(bb, counter, x + side, by, cw, bh, "control", { color = ink })
+        box(x + side + cw, side, "›", "swipe_next_" .. l.idx, function() view.app:cycle_swipe(l.idx, 1) end)
+        left = x + side * 2 + cw
+    end
+
+    local gap = Theme.scale(10)
+    local other, continue = "↻ " .. _("Another"), "→ " .. _("Continue")
+    local function width(label)
+        return math.max(bh, P.text_size(label, nil, "control").w + Theme.scale(28))
+    end
+    local need = width(continue) + (l.swipes_n > 0 and width(other) + gap or 0)
+    if left + gap + need > x + w then other, continue = "↻", "→" end
+    local right = x + w
+    if l.swipes_n > 0 then
+        right = right - width(other)
+        box(right, width(other), other, "swipe_new_" .. l.idx, function() view.app:regenerate_last() end)
+        right = right - gap
+    end
+    local cw = width(continue)
+    box(right - cw, cw, continue, "chat_continue", function()
+        if l.is_user then
+            view.app:generate_reply()
+        else
+            view.app:continue_message(l.idx)
+        end
+    end)
+end
+
 function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_generating, user_name, char_image, thinking_frame)
     -- Paint epoch: html docs built during THIS paint must survive its own
     -- prune pass (their layouts were just measured above and pass 2 below
@@ -2144,6 +2222,9 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local show_msg_ids = (theme_live and theme_live.show_msg_ids == true) or false
     local show_gen_timer = (theme_live and theme_live.show_gen_timer == true) or false
     local style = effective_style(Theme.get_bubble_style())
+    local script = (style == "script")
+    -- A script page has no portraits: the speaker label carries the turn.
+    if script then show_avatars = false end
     local boxed = (style == "st")
     local panel_mode = (style == "bubbles")
     local radius = boxed and Theme.scale(STYLE_RADIUS[Theme.get_bubble_style()] or 12) or 0
@@ -2180,6 +2261,9 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     if is_generating and thinking_frame then
         local n = (thinking_frame % 3) + 1
         thinking_text = string.rep("▌", n)
+        if Theme.get_bubble_style() == "script" then
+            thinking_text = _("is writing") .. string.rep(".", n)
+        end
     end
 
     -- Right gutter keeps everything clear of the scrollbar thumb.
@@ -2190,6 +2274,14 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local pn_pad = panel_mode and Theme.scale(10) or 0
     local panel_x = x + pad
     local panel_right = content_right - pad
+    -- The user's turn is indented behind a bar.
+    local indent = 0
+    if script then
+        panel_x = x + Theme.scale(26)
+        panel_right = x + w - Theme.scale(26)
+        indent = Theme.scale(43)
+        gap = Theme.scale(22 * dens)
+    end
     -- ST chat_width (25..100%): narrows the whole message column - panels
     -- included (ST narrows #chat itself via --sheldWidth), centered. 100 and
     -- anything above keep the old full-width geometry. Flat has no panels,
@@ -2228,7 +2320,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         col_text_w = math.max(8, inner_right - col_text_x)
     end
     local text_w = boxed and math.max(1, math.min(area, max_bubble_w) - pad * 2)
-        or (panel_mode and math.max(1, col_text_w) or math.max(1, col_text_w - pad * 2))
+        or ((panel_mode or script) and math.max(1, col_text_w) or math.max(1, col_text_w - pad * 2))
     local bubble_w = text_w + pad * 2
 
     -- === Incremental measure cache (perf P1) ===
@@ -2284,6 +2376,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local name_row_h = (flat and show_avatars) and math.max(name_h, avatar_size)
         or (show_avatars and math.max(name_h, avatar_size) or name_h)
     local av_dy = math.max(0, math.floor((name_row_h - avatar_size) / 2))
+    if script then name_row_h = Theme.line_h("label") + Theme.scale(10) end
+    local swipe_row_h = Theme.btn_h() + Theme.scale(14)
     local reasoning_open = (view.app and view.app.state and view.app.state.reasoning_open) or {}
     -- "Show more" state for clamped reasoning blocks (see the measure pass).
     local reasoning_full = (view.app and view.app.state and view.app.state.reasoning_full) or {}
@@ -2530,7 +2624,9 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     revealed = ChatBubbles.spoiler_state(view.app, msg_key),
                     det_revealed = ChatBubbles.details_state(view.app, msg_key) } }
             end
-            local entries, content_h, block_gap = block_entries(blocks, text_w, view.app, show_inline, view, body_face)
+            local msg_w = text_w
+            if script and is_user then msg_w = math.max(8, text_w - indent) end
+            local entries, content_h, block_gap = block_entries(blocks, msg_w, view.app, show_inline, view, body_face)
             layout.kind = boxed and "boxed" or style
             layout.entries = entries
             layout.content_h = content_h
@@ -2545,7 +2641,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 -- panel and glued to its edges). Text is measured at the SAME
                 -- width it is drawn at (text column minus the rule gutter).
                 if reasoning_open[layout.msg_key] then
-                    local rtw = math.max(8, text_w - Theme.scale(8))
+                    local rtw = math.max(8, msg_w - Theme.scale(8))
                     local rentries, rh = measure_reasoning(reasoning, rtw, show_inline, msg_key)
                     layout.reasoning_entries = rentries
                     layout.reasoning_tw = rtw
@@ -2563,20 +2659,37 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                         layout.reasoning_clamped = true
                         layout.reasoning_h = math.max(head_pad + hint_h, cap)
                     end
-                else
+                elseif not script then
+                    -- A script shows the fold on the speaker's line instead.
                     layout.reasoning_h = Theme.line_h("tiny") + Theme.scale(6)
                 end
             end
 
-            -- Inline swipe indicator (ST): last assistant message, idle only.
+            -- Reply controls under the last message while idle: alternatives and
+            -- Continue (an unanswered user line only offers Continue).
             layout.swipes_h = 0
-            if msg.role == "assistant" and i == #(messages or {}) and not is_generating and not is_streaming then
-                layout.swipes_n = math.max(1, #(msg.swipes or { content_text }))
-                layout.swipes_id = tonumber(msg.swipe_id) or 1
-                layout.swipes_h = Theme.line_h("tiny") + Theme.scale(6)
+            if (msg.role == "assistant" or msg.role == "user") and i == #(messages or {})
+                    and not is_generating and not is_streaming then
+                if msg.role == "assistant" then
+                    layout.swipes_n = math.max(1, #(msg.swipes or { content_text }))
+                    layout.swipes_id = tonumber(msg.swipe_id) or 1
+                else
+                    layout.swipes_n = 0
+                end
+                layout.swipes_h = swipe_row_h
             end
 
-            if panel_mode then
+            if script then
+                layout.bubble_y = cy + name_row_h + layout.reasoning_h
+                layout.bubble_h = content_h
+                layout.bubble_w = msg_w
+                layout.text_w = msg_w
+                layout.bx = panel_x
+                layout.cx = panel_x + (is_user and indent or 0)
+                layout.row_h = name_row_h + layout.reasoning_h + content_h + layout.swipes_h + gap
+                cy = cy + layout.row_h
+                total_h = total_h + layout.row_h
+            elseif panel_mode then
                 -- Bubbles: the panel wraps name row + reasoning + content +
                 -- swipes (ST bubblechat wraps the whole .mes). Panel width =
                 -- panel_x..panel_right; content is inset by pn_pad (the
@@ -2636,7 +2749,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         }, #layouts + 1)
         if tl then
             tl.is_thinking = true
-            tl.display_name = nil
+            if not script then tl.display_name = nil end
         end
     end
 
@@ -2737,7 +2850,14 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 -- the initial fallback stays untappable). Emitted after the
                 -- hold zone + kebab so the disc wins taps.
                 local av_hit = nil
-                if srow_y >= y - name_row_h - name_off and srow_y < y + h then
+                if script then
+                    draw_script_head(view, bb, l, srow_y, {
+                        y = y, h = h, name_row_h = name_row_h, panel_right = panel_right,
+                        reasoning_open = reasoning_open, show_tokens = show_tokens,
+                        timestamp = show_timestamps and format_time(l.send_date) or nil,
+                        msg_id = show_msg_ids and l.idx or nil,
+                    })
+                elseif srow_y >= y - name_row_h - name_off and srow_y < y + h then
                     local sender_str = l.display_name or ""
                     local timestamp = show_timestamps and format_time(l.send_date) or nil
                     if flat and show_avatars and not l.is_thinking then
@@ -2886,6 +3006,24 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     end, "kebab_" .. l.idx)
                 end
 
+                -- Script: tapping the speaker's line opens the actions; the
+                -- reasoning fold sits on the same line and wins its own zone.
+                if script and not l.is_thinking and srow_y >= y and srow_y + name_row_h <= y + h then
+                    P.hit(view, l.cx, srow_y, math.max(1, panel_right - l.cx), name_row_h, function()
+                        if view.app.show_message_actions then
+                            view.app:show_message_actions(l.idx)
+                        end
+                    end, "kebab_" .. l.idx)
+                    if l.reasoning and l.fold_x then
+                        P.hit(view, l.fold_x - Theme.scale(10), srow_y, panel_right - l.fold_x + Theme.scale(10),
+                            name_row_h, function()
+                                reasoning_open[l.msg_key] = not reasoning_open[l.msg_key] or nil
+                                reasoning_full[l.msg_key] = nil
+                                view:refresh()
+                            end, "reasoning_" .. l.msg_key)
+                    end
+                end
+
                 -- Avatar tap: fullscreen photo (lists parity). Registered
                 -- after hold + kebab (reverse order wins the disc); hold and
                 -- kebab keep working everywhere else.
@@ -2898,7 +3036,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
 
                 -- Reasoning (collapsible): muted section with a left rule
                 -- (quote-style indent), chevron fold marker, no nested box.
-                if l.reasoning and reasoning_y + l.reasoning_h >= y and reasoning_y <= y + h then
+                if l.reasoning and l.reasoning_h > 0
+                        and reasoning_y + l.reasoning_h >= y and reasoning_y <= y + h then
                     local icon_size = Theme.scale(10)
                     local isz = Icons.text_size("chev-right", icon_size)
                     local label = _("Reasoning")
@@ -2908,7 +3047,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     -- Rule at cx-8: the reasoning TEXT (cx+8) aligns with
                     -- the reply text (cx) - the old cx/cx+8 stagger read as
                     -- a misaligned block in the print reports.
-                    local rul_x = l.cx - Theme.scale(8)
+                    local rul_x = script and l.cx or (l.cx - Theme.scale(8))
                     local rul_y0 = head_y
                     local rul_y1 = reasoning_y + l.reasoning_h - Theme.scale(2)
                     if reasoning_open[l.msg_key] then
@@ -3018,13 +3157,23 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 local content_y
                 if panel_mode and not l.is_thinking then
                     content_y = bubble_y + pn_pad + name_row_h + (l.reasoning_h or 0)
+                elseif script then
+                    content_y = bubble_y
                 else
                     content_y = bubble_y + pad
                 end
                 -- Thinking has no panel behind it - its text bg must be the
                 -- chat surface, not the panel color (white box on paper).
                 local content_bg = (panel_mode and not l.is_thinking) and panel_color
-                    or (l.is_user and Theme.chat_panel_user or Theme.chat_bg)
+                    or ((l.is_user and not script) and Theme.chat_panel_user or Theme.chat_bg)
+                if script and l.is_user then
+                    local bar_top = math.max(srow_y, y)
+                    local bar_bottom = math.min(content_y + l.content_h, y + h)
+                    if bar_bottom > bar_top then
+                        P.rect(bb, l.cx - Theme.scale(22), bar_top, Theme.scale(4), bar_bottom - bar_top,
+                            Theme.chat_ink)
+                    end
+                end
                 if boxed then
                     draw_blocks(view, bb, l.entries, l.cx, content_y,
                         l.text_w, text_color, bg, vis_top, vis_bottom,
@@ -3036,45 +3185,15 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                         { msg_key = l.msg_key })
                 end
 
-                -- Inline swipe indicator (ST): ‹ n/N › + under the bubble.
                 if l.swipes_h and l.swipes_h > 0 and l.swipes_n then
-                    -- Bubbles keep the swipe row INSIDE the panel (above the
-                    -- bottom pad); flat puts it right under the text band.
+                    -- Bubbles keep the row inside the panel; the others put it
+                    -- right under the text.
                     local sy = panel_mode
                         and (bubble_y + l.bubble_h - pn_pad - l.swipes_h)
                         or (bubble_y + l.bubble_h)
                     if sy + l.swipes_h <= y + h and sy >= y - Theme.scale(20) then
-                        local icon_size = Theme.scale(14)
-                        local isz = Icons.text_size("chev-left", icon_size)
-                        local row_cy = sy + math.floor((l.swipes_h - isz.h) / 2)
-                        local sx = l.cx
-                        local counter = ""
-                        if l.swipes_n > 1 then
-                            counter = tostring(l.swipes_id) .. "/" .. tostring(l.swipes_n)
-                            -- ‹ previous
-                            Icons.draw(bb, "chev-left", sx, row_cy, icon_size, { color = Theme.chat_muted })
-                            P.hit(view, sx - Theme.scale(10), sy, isz.w + Theme.scale(20), l.swipes_h, function()
-                                view.app:cycle_swipe(l.idx, -1)
-                            end, "swipe_prev_" .. l.idx)
-                            sx = sx + isz.w + Theme.scale(10)
-                            local csize = P.text_size(counter, nil, "tiny")
-                            P.text(bb, counter, sx, sy + math.floor((l.swipes_h - csize.h) / 2),
-                                csize.w + 2, "tiny", { color = Theme.chat_muted })
-                            sx = sx + csize.w + Theme.scale(10)
-                            -- › next
-                            Icons.draw(bb, "chev-right", sx, row_cy, icon_size, { color = Theme.chat_muted })
-                            P.hit(view, sx - Theme.scale(10), sy, isz.w + Theme.scale(20), l.swipes_h, function()
-                                view.app:cycle_swipe(l.idx, 1)
-                            end, "swipe_next_" .. l.idx)
-                            sx = sx + isz.w + Theme.scale(14)
-                        end
-                        -- + new swipe. Hit cushions stay INSIDE the row's
-                        -- own span: the widened boxes used to overlap the
-                        -- › chevron by 6px and taps there fired regenerate.
-                        Icons.draw(bb, "plus", sx, row_cy, icon_size, { color = Theme.chat_muted })
-                        P.hit(view, sx - Theme.scale(2), sy, isz.w + Theme.scale(8), l.swipes_h, function()
-                            view.app:regenerate_last()
-                        end, "swipe_new_" .. l.idx)
+                        local right = script and panel_right or (l.cx + l.text_w)
+                        draw_reply_row(view, bb, l, l.cx, sy, math.max(1, right - l.cx))
                     end
                 end
             end
