@@ -165,6 +165,8 @@ end
 
 -- With a PNG `source_path` the export keeps that image and only swaps the card
 -- chunk; without one (JSON cards) it writes a 1x1 placeholder.
+Export.base64 = b64enc
+
 function Export.character_to_png(char, filepath, source_path)
     local source = source_path and io.open(source_path, "rb")
     if source then

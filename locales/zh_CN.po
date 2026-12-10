@@ -178,6 +178,9 @@ msgstr "图片宽度"
 msgid "Assistant"
 msgstr "助手"
 
+msgid "Attach a picture"
+msgstr "附加图片"
+
 msgid "Author's Note"
 msgstr "作者注"
 
@@ -546,6 +549,9 @@ msgstr "无法读取图片。"
 
 msgid "Could not read this character card."
 msgstr "无法读取此角色卡。"
+
+msgid "Could not read this picture."
+msgstr "无法读取此图片。"
 
 msgid "Could not save the image."
 msgstr "无法保存图片。"
@@ -1116,6 +1122,9 @@ msgstr "由我选择"
 
 msgid "Image"
 msgstr "图片"
+
+msgid "Image attached"
+msgstr "已附图片"
 
 msgid "Impersonate"
 msgstr "代替用户生成"
@@ -1939,6 +1948,9 @@ msgstr "取消全局默认"
 msgid "Remove Image"
 msgstr "移除图片"
 
+msgid "Remove the attached picture"
+msgstr "移除已附图片"
+
 msgid "Rename"
 msgstr "重命名"
 
@@ -2034,6 +2046,9 @@ msgstr "保存"
 
 msgid "Save as Profile"
 msgstr "另存为配置文件"
+
+msgid "Say something about the picture…"
+msgstr "说说这张图片…"
 
 msgid "Scenario"
 msgstr "场景"
@@ -2358,6 +2373,9 @@ msgstr "文件会复制到插件的数据文件夹"
 
 msgid "The look goes back to the default preset."
 msgstr "外观将恢复为默认预设。"
+
+msgid "The picture goes with your next message."
+msgstr "图片将随下一条消息发送。"
 
 msgid "The rain has not let up all evening. Sit by the fire."
 msgstr "雨下了一整晚。到火边坐吧。"

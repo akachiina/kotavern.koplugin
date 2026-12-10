@@ -1511,6 +1511,8 @@ function BookUI.global_actions(app)
         rows[#rows + 1] = { text = _("Find in this chat"), icon = "search",
             callback = function() app:search_chat() end }
     end
+    rows[#rows + 1] = { icon = "image", callback = function() app:toggle_attachment() end,
+        text = st.pending_image and _("Remove the attached picture") or _("Attach a picture") }
     if st.current_group then
         rows[#rows + 1] = { text = _("Who speaks now"), icon = "user",
             callback = function() require("kt/app/groups").choose_speaker(app) end }

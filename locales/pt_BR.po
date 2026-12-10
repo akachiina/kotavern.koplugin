@@ -193,6 +193,9 @@ msgstr "Largura da arte"
 msgid "Assistant"
 msgstr "Assistente"
 
+msgid "Attach a picture"
+msgstr "Anexar uma imagem"
+
 msgid "Author's Note"
 msgstr "Nota do autor"
 
@@ -570,6 +573,9 @@ msgstr "Não foi possível ler a imagem."
 
 msgid "Could not read this character card."
 msgstr "Não foi possível ler este card de personagem."
+
+msgid "Could not read this picture."
+msgstr "Não foi possível ler esta imagem."
 
 msgid "Could not save the image."
 msgstr "Não foi possível salvar a imagem."
@@ -1152,6 +1158,9 @@ msgstr "Eu escolho"
 
 msgid "Image"
 msgstr "Imagem"
+
+msgid "Image attached"
+msgstr "Imagem anexada"
 
 msgid "Impersonate"
 msgstr "Personificar"
@@ -1996,6 +2005,9 @@ msgstr "Remover padrão global"
 msgid "Remove Image"
 msgstr "Remover imagem"
 
+msgid "Remove the attached picture"
+msgstr "Remover a imagem anexada"
+
 msgid "Rename"
 msgstr "Renomear"
 
@@ -2091,6 +2103,9 @@ msgstr "Salvar"
 
 msgid "Save as Profile"
 msgstr "Salvar como perfil"
+
+msgid "Say something about the picture…"
+msgstr "Diga algo sobre a imagem…"
 
 msgid "Scenario"
 msgstr "Cenário"
@@ -2415,6 +2430,9 @@ msgstr "O arquivo é copiado para a pasta de dados do plugin"
 
 msgid "The look goes back to the default preset."
 msgstr "O visual volta ao padrão."
+
+msgid "The picture goes with your next message."
+msgstr "A imagem vai com a sua próxima mensagem."
 
 msgid "The rain has not let up all evening. Sit by the fire."
 msgstr "A chuva não deu trégua a noite toda. Sente-se junto ao fogo."

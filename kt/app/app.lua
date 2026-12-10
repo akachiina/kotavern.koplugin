@@ -2867,6 +2867,7 @@ function App:_load_chat_state(char_name, chat_path, connection)
     self:refresh_book_theme()
     self.state.current_connection = active_connection
     self.state.messages = chat_data.messages or {}
+    self.state.pending_image = nil
     Groups.load(self, metadata, self.state.messages)
     self.state.chat_first_mes = ""
     self.state.user_scrolled_up = nil
@@ -3502,7 +3503,7 @@ function App:regex_scripts()
 end
 
 -- A message body after the display-side regex scripts.
-function App:display_regex(msg, text)
+local function regex_display(self, msg, text)
     if msg.role ~= "user" and msg.role ~= "assistant" then return text end
     local scripts = self:regex_scripts()
     if #scripts == 0 then return text end
@@ -3532,6 +3533,40 @@ function App:display_regex(msg, text)
         memo.results[key], memo.count = result, memo.count + 1
     end
     return result
+end
+
+-- The picture itself is not drawn: its message says one went with it.
+function App:display_regex(msg, text)
+    local shown = regex_display(self, msg, text)
+    if msg.image then
+        shown = "🖼 " .. require("gettext")("Image attached") .. "\n\n" .. shown
+    end
+    return shown
+end
+
+-- Goes with the next message sent.
+function App:attach_image(path)
+    local _ = require("gettext")
+    local function done(file)
+        local name = require("kt/files/images").attach(file)
+        if not name then
+            UIManager:show(InfoMessage:new{ text = _("Could not read this picture."), timeout = 3 })
+            return
+        end
+        self.state.pending_image = name
+        UIManager:show(InfoMessage:new{ text = _("The picture goes with your next message."), timeout = 3 })
+        self:refresh(true)
+    end
+    if path then done(path) else self:choose_file_path(done) end
+end
+
+function App:toggle_attachment()
+    if self.state.pending_image then
+        self.state.pending_image = nil
+        self:refresh(true)
+    else
+        self:attach_image()
+    end
 end
 
 -- A message body as the reader shows it: extension hooks, then regex.
@@ -4180,6 +4215,9 @@ function App:show_chat_options()
         actions[#actions + 1] = { label = _("Find in this chat"), chevron = true,
             on_tap = function() self:search_chat() end }
     end
+    actions[#actions + 1] = { chevron = true,
+        label = self.state.pending_image and _("Remove the attached picture") or _("Attach a picture"),
+        on_tap = function() self:toggle_attachment() end }
     local group = self.state.current_group
     if group then
         actions[#actions + 1] = { label = _("Who speaks now"), chevron = true,
@@ -6134,6 +6172,7 @@ function App:_build_api_messages(history, instruction)
         instruction = instruction,
     })
     self:_save_variables(context.variables)
+    require("kt/files/images").resolve(messages)
     if trimmed and not self.state.context_trim_warned then
         self.state.context_trim_warned = true
         UIManager:show(InfoMessage:new{
@@ -6185,16 +6224,20 @@ function App:_do_send_message(text)
     if cancelled or type(text) ~= "string" or Util.trim(text) == "" then return end
 
     -- Add user message
+    local image = self.state.pending_image
+    self.state.pending_image = nil
     local user_msg = {
         role = "user",
         content = text,
         name = "User",
         send_date = os.time(),
+        image = image,
     }
     table.insert(self.state.messages, user_msg)
 
     -- Save user message to JSONL
-    Storage.append_message(self.state.current_chat_path, "user", text, nil, "User")
+    Storage.append_message(self.state.current_chat_path, "user", text,
+        image and { image = image } or nil, "User")
     -- Book mode: show the user's message immediately; the reply streams into
     -- the HUD and lands as a reload. The anchor is the message just appended
     -- (1-based index), so the reader lands on it instead of the cover.
@@ -6671,13 +6714,17 @@ end
 -- === Import ===
 
 -- Generic file picker (PathChooser) for the plugin.
-function App:choose_file_path(callback, start_dir)
-    local start_path = start_dir or "/home"
-    if pcall(function() return os.execute("test -d /mnt/onboard") end) then
-        start_path = "/mnt/onboard"
-    elseif pcall(function() return os.execute("test -d /mnt/us") end) then
-        start_path = "/mnt/us"
+-- Where the device keeps its books: Kobo, Kindle, then anything else.
+function App:books_dir()
+    local lfs = require("libs/libkoreader-lfs")
+    for _i, dir in ipairs({ "/mnt/onboard", "/mnt/us", "/home" }) do
+        if lfs.attributes(dir, "mode") == "directory" then return dir end
     end
+    return "/"
+end
+
+function App:choose_file_path(callback, start_dir)
+    local start_path = start_dir or self:books_dir()
     local file_chooser = new_path_chooser{
         select_directory = false,
         select_file = true,

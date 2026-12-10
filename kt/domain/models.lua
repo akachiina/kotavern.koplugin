@@ -460,6 +460,7 @@ local function prompt_history(character, persona_desc, chat_messages, ctx)
                 role = msg.role or "user",
                 content = msg.content or "",
                 name = type(msg.name) == "string" and msg.name ~= "" and msg.name or nil,
+                image = msg.image,
             }
         end
     end
@@ -723,14 +724,22 @@ end
 -- Returns a NEW table; the input is never mutated.
 function Models.post_process_messages(messages, mode)
     messages = messages or {}
+    -- Pictures follow their text when messages are joined.
+    local function pictures(into, from)
+        if not from.images then return into end
+        into = into or {}
+        for _i, image in ipairs(from.images) do into[#into + 1] = image end
+        return into
+    end
     if mode == "single_user" then
-        local parts = {}
+        local parts, images = {}, nil
         for _, m in ipairs(messages) do
+            images = pictures(images, m)
             if type(m.content) == "string" and m.content ~= "" then
                 table.insert(parts, m.content)
             end
         end
-        return { { role = "user", content = table.concat(parts, "\n\n") } }
+        return { { role = "user", content = table.concat(parts, "\n\n"), images = images } }
     end
     if mode ~= "merge" and mode ~= "semi_strict" and mode ~= "strict" then
         return messages
@@ -744,8 +753,9 @@ function Models.post_process_messages(messages, mode)
         if last and last.role == role and type(last.content) == "string"
             and type(m.content) == "string" and last.content ~= "" then
             last.content = last.content .. "\n\n" .. m.content
+            last.images = pictures(last.images, m)
         else
-            table.insert(merged, { role = role, content = m.content })
+            table.insert(merged, { role = role, content = m.content, images = pictures(nil, m) })
         end
     end
 
@@ -864,6 +874,7 @@ function Models.to_st_message(msg)
     extra.reasoning = (type(msg.reasoning) == "string" and msg.reasoning ~= "") and msg.reasoning or nil
     msg.id = msg.id or require("kt/files/chat_repo").new_id()
     extra.kt_id = msg.id
+    extra.image = msg.image
     st.extra = extra
     -- Who spoke, in the fields SillyTavern uses for group chats.
     if msg.speaker_id then
@@ -1018,6 +1029,9 @@ function Models.from_st_message(st)
     if snap_extra then
         if type(snap_extra.reasoning) == "string" and snap_extra.reasoning ~= "" then
             msg.reasoning = snap_extra.reasoning
+        end
+        if type(snap_extra.image) == "string" then
+            msg.image = snap_extra.image
         end
         if type(snap_extra.kt_id) == "string" then
             msg.id = snap_extra.kt_id

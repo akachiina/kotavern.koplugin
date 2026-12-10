@@ -45,7 +45,13 @@ return function(api)
                     if last and last.role == role then
                         last.content = last.content .. "\n\n" .. text
                     else
-                        out[#out + 1] = { role = role, content = text }
+                        last = { role = role, content = text }
+                        out[#out + 1] = last
+                    end
+                    for _j, image in ipairs(message.images or {}) do
+                        last.images = last.images or {}
+                        last.images[#last.images + 1] = { type = "image",
+                            source = { type = "base64", media_type = image.mime, data = image.data } }
                     end
                 end
             end
@@ -55,6 +61,14 @@ return function(api)
         end
         if out[#out].role == "assistant" then
             out[#out + 1] = { role = "user", content = "[Continue]" }
+        end
+        -- A turn with pictures is a list of blocks, the pictures first.
+        for _i, turn in ipairs(out) do
+            if turn.images then
+                local blocks = turn.images
+                blocks[#blocks + 1] = { type = "text", text = turn.content }
+                turn.content, turn.images = blocks, nil
+            end
         end
         return table.concat(system, "\n\n"), out
     end

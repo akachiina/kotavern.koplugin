@@ -21,7 +21,11 @@ return function(api)
                     if last and last.role == role then
                         last.parts[1].text = last.parts[1].text .. "\n\n" .. text
                     else
-                        out[#out + 1] = { role = role, parts = { { text = text } } }
+                        last = { role = role, parts = { { text = text } } }
+                        out[#out + 1] = last
+                    end
+                    for _j, image in ipairs(message.images or {}) do
+                        last.parts[#last.parts + 1] = { inlineData = { mimeType = image.mime, data = image.data } }
                     end
                 end
             end

@@ -178,6 +178,9 @@ msgstr "이미지 너비"
 msgid "Assistant"
 msgstr "어시스턴트"
 
+msgid "Attach a picture"
+msgstr "이미지 첨부"
+
 msgid "Author's Note"
 msgstr "작가 메모"
 
@@ -546,6 +549,9 @@ msgstr "이미지를 읽지 못했습니다."
 
 msgid "Could not read this character card."
 msgstr "이 캐릭터 카드를 읽지 못했습니다."
+
+msgid "Could not read this picture."
+msgstr "이 이미지를 읽을 수 없습니다."
 
 msgid "Could not save the image."
 msgstr "이미지를 저장하지 못했습니다."
@@ -1116,6 +1122,9 @@ msgstr "직접 선택"
 
 msgid "Image"
 msgstr "이미지"
+
+msgid "Image attached"
+msgstr "이미지 첨부됨"
 
 msgid "Impersonate"
 msgstr "사용자 대신 생성"
@@ -1939,6 +1948,9 @@ msgstr "전체 기본값 해제"
 msgid "Remove Image"
 msgstr "이미지 제거"
 
+msgid "Remove the attached picture"
+msgstr "첨부한 이미지 제거"
+
 msgid "Rename"
 msgstr "이름 변경"
 
@@ -2034,6 +2046,9 @@ msgstr "저장"
 
 msgid "Save as Profile"
 msgstr "프로필로 저장"
+
+msgid "Say something about the picture…"
+msgstr "이미지에 대해 말해 보세요…"
 
 msgid "Scenario"
 msgstr "시나리오"
@@ -2358,6 +2373,9 @@ msgstr "파일이 플러그인 데이터 폴더에 복사됩니다"
 
 msgid "The look goes back to the default preset."
 msgstr "모양이 기본 프리셋으로 돌아갑니다."
+
+msgid "The picture goes with your next message."
+msgstr "이미지는 다음 메시지와 함께 전송됩니다."
 
 msgid "The rain has not let up all evening. Sit by the fire."
 msgstr "밤새 비가 그치지 않네요. 불가에 앉으세요."

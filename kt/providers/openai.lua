@@ -79,12 +79,29 @@ local function reasoning_option(value, imported, model)
     return value ~= "" and value or nil
 end
 
+-- A message with pictures becomes a list of content parts.
+local function content_parts(messages)
+    local out = {}
+    for i, message in ipairs(messages) do
+        out[i] = message
+        if message.images then
+            local parts = { { type = "text", text = message.content } }
+            for _i, image in ipairs(message.images) do
+                parts[#parts + 1] = { type = "image_url",
+                    image_url = { url = "data:" .. image.mime .. ";base64," .. image.data } }
+            end
+            out[i] = { role = message.role, content = parts, name = message.name }
+        end
+    end
+    return out
+end
+
 function OpenAI.payload(messages, connection, preset, stream)
     preset = preset or {}
     local model = preset.model_id or connection.model_id or connection.model or "gpt-4o-mini"
     local payload = {
         model = model,
-        messages = messages,
+        messages = content_parts(messages),
         stream = not not stream,
     }
 

@@ -4910,7 +4910,9 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
     P.center_text_box(bb, label, bx, by, bw, bh, "control_bold", { color = bar_bg })
     local fw = bx - u(14) - (x + side)
     P.stroke(bb, x + side, by, fw, bh, rule, bar_ink)
-    local hint = is_generating and _("The reply is being written…") or _("Write your line…")
+    local hint = is_generating and _("The reply is being written…")
+        or view.app.state.pending_image and _("Say something about the picture…")
+        or _("Write your line…")
     P.vcenter_text(bb, Widgets.fit_text(hint, fw - u(36), "quote"), x + side + u(18), by, fw - u(36), bh,
         "quote", { color = bar_ink })
     if is_generating then

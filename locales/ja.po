@@ -178,6 +178,9 @@ msgstr "画像の幅"
 msgid "Assistant"
 msgstr "アシスタント"
 
+msgid "Attach a picture"
+msgstr "画像を添付する"
+
 msgid "Author's Note"
 msgstr "作者のメモ"
 
@@ -546,6 +549,9 @@ msgstr "画像を読み取れませんでした。"
 
 msgid "Could not read this character card."
 msgstr "このキャラクターカードを読み取れませんでした。"
+
+msgid "Could not read this picture."
+msgstr "この画像を読み込めませんでした。"
 
 msgid "Could not save the image."
 msgstr "画像を保存できませんでした。"
@@ -1116,6 +1122,9 @@ msgstr "自分で選ぶ"
 
 msgid "Image"
 msgstr "画像"
+
+msgid "Image attached"
+msgstr "画像を添付"
 
 msgid "Impersonate"
 msgstr "ユーザーとして生成"
@@ -1939,6 +1948,9 @@ msgstr "全体のデフォルトを解除"
 msgid "Remove Image"
 msgstr "画像を削除"
 
+msgid "Remove the attached picture"
+msgstr "添付した画像を外す"
+
 msgid "Rename"
 msgstr "名前を変更"
 
@@ -2034,6 +2046,9 @@ msgstr "保存"
 
 msgid "Save as Profile"
 msgstr "プロフィールとして保存"
+
+msgid "Say something about the picture…"
+msgstr "画像について入力…"
 
 msgid "Scenario"
 msgstr "シナリオ"
@@ -2358,6 +2373,9 @@ msgstr "ファイルはプラグインのデータフォルダにコピーされ
 
 msgid "The look goes back to the default preset."
 msgstr "見た目は既定のプリセットに戻ります。"
+
+msgid "The picture goes with your next message."
+msgstr "画像は次のメッセージと一緒に送られます。"
 
 msgid "The rain has not let up all evening. Sit by the fire."
 msgstr "一晩中、雨がやまない。火のそばへどうぞ。"
