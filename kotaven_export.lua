@@ -9,6 +9,8 @@ local JSON = require("json")
 local bit = require("bit")
 local lfs = require("libs/libkoreader-lfs")
 
+local Util = require("kotaven_util")
+
 local Export = {}
 
 -- Base64
@@ -159,10 +161,9 @@ function Export.character_to_png(char, filepath, source_path)
         local content = source:read("*a")
         source:close()
         if content:sub(1, 8) == PNG_SIG then
-            local copy = io.open(filepath, "wb")
-            if not copy then return false, "Cannot write " .. filepath end
-            copy:write(content)
-            copy:close()
+            if not Util.write_file(filepath, content) then
+                return false, "Cannot write " .. filepath
+            end
             return Export.rewrite_png_card(filepath, char)
         end
     end
@@ -178,19 +179,15 @@ function Export.character_to_png(char, filepath, source_path)
         .. png_chunk("IDAT", ZLIB_1x1)
         .. png_chunk("IEND", "")
 
-    local f = io.open(filepath, "wb")
-    if not f then return false, "Cannot write " .. filepath end
-    f:write(png)
-    f:close()
+    if not Util.write_file(filepath, png) then return false, "Cannot write " .. filepath end
     return true, filepath
 end
 
 function Export.character_to_json(char, filepath)
     local card = build_card(char)
-    local f = io.open(filepath, "wb")
-    if not f then return false, "Cannot write " .. filepath end
-    f:write(JSON.encode(card))
-    f:close()
+    if not Util.write_file(filepath, JSON.encode(card)) then
+        return false, "Cannot write " .. filepath
+    end
     return true, filepath
 end
 
@@ -245,12 +242,7 @@ function Export.rewrite_png_card(filepath, char)
         return false, "No image data (IDAT) found in PNG"
     end
 
-    local tmp = filepath .. ".tmp"
-    local out_f = io.open(tmp, "wb")
-    if not out_f then return false, "Cannot write " .. filepath end
-    out_f:write(out)
-    out_f:close()
-    os.rename(tmp, filepath)
+    if not Util.write_file(filepath, out) then return false, "Cannot write " .. filepath end
     return true, filepath
 end
 
@@ -260,10 +252,7 @@ function Export.copy_file(src, dst)
     if not f then return false, "Cannot open " .. src end
     local content = f:read("*a")
     f:close()
-    local out = io.open(dst, "wb")
-    if not out then return false, "Cannot write " .. dst end
-    out:write(content)
-    out:close()
+    if not Util.write_file(dst, content) then return false, "Cannot write " .. dst end
     return true, dst
 end
 
@@ -346,12 +335,9 @@ end
 -- Write a KOTavern preset as an ST flat JSON preset (name = filename).
 function Export.preset_to_json(preset, filepath)
     local st = Export.preset_to_st(preset)
-    local tmp = filepath .. ".tmp"
-    local out, err = io.open(tmp, "w")
-    if not out then return false, "Cannot write " .. filepath end
-    out:write(JSON.encode(st))
-    out:close()
-    os.rename(tmp, filepath)
+    if not Util.write_file(filepath, JSON.encode(st)) then
+        return false, "Cannot write " .. filepath
+    end
     return true, filepath
 end
 
@@ -366,7 +352,6 @@ function Export.read_preset_json(filepath)
         return nil, "Invalid preset JSON file"
     end
     -- LuaJSON null sentinels would poison st_fields and break later encodes.
-    local Util = require("kotaven_util")
     return Export.preset_from_st(Util.clean_json(data))
 end
 

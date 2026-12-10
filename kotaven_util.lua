@@ -52,6 +52,25 @@ function Util.escape_path_segment(segment)
     return tostring(segment or ""):gsub("[\\/:*?\"<>|]", "_")
 end
 
+-- Replace `path` with `content` through a temp file: either the whole new file
+-- lands or the old one stays. Returns true, or false + error.
+function Util.write_file(path, content)
+    local tmp = path .. ".tmp"
+    local f, err = io.open(tmp, "wb")
+    if not f then
+        return false, err
+    end
+    local ok, write_err = f:write(content)
+    -- A full disk usually only shows up when the buffer is flushed on close.
+    local closed, close_err = f:close()
+    if ok and closed then
+        ok, write_err = os.rename(tmp, path)
+        if ok then return true end
+    end
+    os.remove(tmp)
+    return false, write_err or close_err
+end
+
 -- Deep-clean a table decoded by KOReader's LuaJSON: JSON `null`/`undefined`
 -- decode into sentinel functions, so `t.field or default` picks the sentinel
 -- (a function) instead of the default. Replace those sentinels with nil.

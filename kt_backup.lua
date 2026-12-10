@@ -66,14 +66,18 @@ end
 local CHUNK = 64 * 1024
 
 function Backup.zip_write(zip_path, entries)
-    local out, err = io.open(zip_path, "wb")
+    -- Written aside and renamed: a failed backup never leaves a truncated zip.
+    local tmp = zip_path .. ".tmp"
+    local out, err = io.open(tmp, "wb")
     if not out then
         return false, tostring(err)
     end
     local central = {}
     local offset = 0
+    local write_failed
     local function write(s)
-        out:write(s)
+        local ok, werr = out:write(s)
+        if not ok then write_failed = werr end
         offset = offset + #s
     end
     for _, e in ipairs(entries or {}) do
@@ -103,7 +107,7 @@ function Backup.zip_write(zip_path, entries)
                     local f = io.open(e.path, "rb")
                     if not f then
                         out:close()
-                        os.remove(zip_path)
+                        os.remove(tmp)
                         return false, "Could not read " .. tostring(e.path)
                     end
                     while true do
@@ -146,7 +150,16 @@ function Backup.zip_write(zip_path, entries)
     local cd_size = offset - cd_start
     write("PK\005\006" .. u16(0) .. u16(0) .. u16(#central) .. u16(#central)
         .. u32(cd_size) .. u32(cd_start) .. u16(0))
-    out:close()
+    local closed, close_err = out:close()
+    if write_failed or not closed then
+        os.remove(tmp)
+        return false, tostring(write_failed or close_err)
+    end
+    local renamed, rename_err = os.rename(tmp, zip_path)
+    if not renamed then
+        os.remove(tmp)
+        return false, tostring(rename_err)
+    end
     return true
 end
 

@@ -2658,3 +2658,9 @@ msgstr "ninguna"
 
 msgid "A lorebook with that name already exists."
 msgstr "Ya existe un lorebook con ese nombre."
+
+msgid "Could not save: "
+msgstr "No se pudo guardar: "
+
+msgid "Some files could not be read. A copy was kept:"
+msgstr "No se pudieron leer algunos archivos. Se guardó una copia:"

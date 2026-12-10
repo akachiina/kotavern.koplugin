@@ -2583,3 +2583,9 @@ msgstr "없음"
 
 msgid "A lorebook with that name already exists."
 msgstr "같은 이름의 로어북이 이미 있습니다."
+
+msgid "Could not save: "
+msgstr "저장할 수 없습니다: "
+
+msgid "Some files could not be read. A copy was kept:"
+msgstr "일부 파일을 읽을 수 없어 사본을 보관했습니다:"

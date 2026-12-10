@@ -921,6 +921,23 @@ function App:refresh_chats_index()
     self.state.chats_index = items
 end
 
+-- A failed write or an unreadable file must reach the user: the plugin used to
+-- carry on as if the data were safe.
+function App:_watch_storage()
+    Storage.on_write_error = function(path, err)
+        UIManager:show(InfoMessage:new{
+            text = _("Could not save: ") .. tostring(path) .. "\n" .. tostring(err),
+        })
+    end
+    local corrupted = Storage.take_corrupted()
+    if #corrupted > 0 then
+        UIManager:show(InfoMessage:new{
+            text = _("Some files could not be read. A copy was kept:") .. "\n"
+                .. table.concat(corrupted, "\n"),
+        })
+    end
+end
+
 function App:show()
     -- Re-install every open: closing the view uninstalls i18n (so our
     -- strings don't leak into KOReader core), but the Launcher reuses this
@@ -937,6 +954,7 @@ function App:show()
     self:refresh_characters()
     self:refresh_chats_index()
     UIManager:show(self.view)
+    self:_watch_storage()
     -- Same flash policy as every other refresh: rides a no-flash "partial"
     -- (the core promotes it to a real flash every FULL_REFRESH_COUNT), so
     -- re-opening the plugin no longer pays a full-screen flash every time.

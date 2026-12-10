@@ -131,6 +131,39 @@ function Storage.append_debug(entry)
     return ok
 end
 
+-- Files that failed to parse are copied aside before anything can replace them.
+local _corrupted = {}
+local function keep_corrupt(path, content)
+    local copy = path .. ".corrupt"
+    local existing = io.open(copy, "rb")
+    if existing then
+        local same = existing:read("*a") == content
+        existing:close()
+        if same then return end
+        copy = path .. "." .. os.time() .. ".corrupt"
+    end
+    if Util.write_file(copy, content) then
+        _corrupted[#_corrupted + 1] = copy
+    end
+end
+
+-- The copies made since the last call (the app tells the user about them).
+function Storage.take_corrupted()
+    local out = _corrupted
+    _corrupted = {}
+    return out
+end
+
+-- Write through the atomic helper; `Storage.on_write_error(path, err)` hears
+-- about failures, so a full disk is never silent.
+local function write_file(path, content)
+    local ok, err = Util.write_file(path, content)
+    if not ok and Storage.on_write_error then
+        Storage.on_write_error(path, err)
+    end
+    return ok, err
+end
+
 -- JSON file helpers
 local function read_json_file(path)
     local f = io.open(path, "r")
@@ -146,6 +179,7 @@ local function read_json_file(path)
     if ok then
         return Util.clean_json(data)
     end
+    keep_corrupt(path, content)
     return nil
 end
 
@@ -162,15 +196,10 @@ local function write_json_file(path, data)
     if not ok then
         return false, encoded
     end
-    -- Atomic write: write to temp, then rename
-    local tmp = path .. ".tmp"
-    local f, err = io.open(tmp, "w")
-    if not f then
+    local written, err = write_file(path, encoded)
+    if not written then
         return false, err
     end
-    f:write(encoded)
-    f:close()
-    os.rename(tmp, path)
     -- The read cache is keyed by the mtime, whose resolution is ONE SECOND:
     -- a write inside the same second as the last read would stay invisible
     -- (the theme manager writes and reads back immediately). Drop the entry.
@@ -187,15 +216,25 @@ local function read_jsonl(path)
         return {}
     end
     local lines = {}
+    local broken = false
     for line in f:lines() do
         if line ~= "" then
             local ok, data = pcall(require("json").decode, line)
             if ok then
                 table.insert(lines, Util.clean_json(data))
+            else
+                broken = true
             end
         end
     end
     f:close()
+    if broken then
+        local raw = io.open(path, "rb")
+        if raw then
+            keep_corrupt(path, raw:read("*a"))
+            raw:close()
+        end
+    end
     return lines
 end
 
@@ -209,18 +248,17 @@ local function write_jsonl(path, items)
     for _, item in ipairs(items or {}) do
         item = Util.clean_json(item)
         local ok, encoded = pcall(json.encode, item)
-        if ok then
-            table.insert(lines, encoded)
+        if not ok then
+            -- Dropping the line would silently delete a message.
+            if Storage.on_write_error then Storage.on_write_error(path, encoded) end
+            return false, encoded
         end
+        table.insert(lines, encoded)
     end
-    local tmp = path .. ".tmp"
-    local f, err = io.open(tmp, "w")
-    if not f then
+    local written, err = write_file(path, table.concat(lines, "\n") .. "\n")
+    if not written then
         return false, err
     end
-    f:write(table.concat(lines, "\n"), "\n")
-    f:close()
-    os.rename(tmp, path)
     -- mtime has one-second granularity on some targets: a rewrite in the same
     -- second must still invalidate the header cache used by book rebuilds.
     _read_cache[tostring(path) .. "#header"] = nil
@@ -1127,8 +1165,7 @@ function Storage.append_message(chat_path, role, content, extra, extra_name)
         if extra then
             for k, v in pairs(extra) do msg[k] = v end
         end
-        Storage.save_chat(chat_path, header, { msg })
-        return true
+        return (Storage.save_chat(chat_path, header, { msg }))
     end
 
     local msg = {
@@ -1144,8 +1181,7 @@ function Storage.append_message(chat_path, role, content, extra, extra_name)
     if chat.header and chat.header.chat_metadata then
         chat.header.chat_metadata.updated_at = os.time()
     end
-    Storage.save_chat(chat_path, chat.header, chat.messages)
-    return true
+    return (Storage.save_chat(chat_path, chat.header, chat.messages))
 end
 
 return Storage

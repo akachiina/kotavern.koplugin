@@ -2583,3 +2583,9 @@ msgstr "无"
 
 msgid "A lorebook with that name already exists."
 msgstr "已存在同名的世界书。"
+
+msgid "Could not save: "
+msgstr "无法保存："
+
+msgid "Some files could not be read. A copy was kept:"
+msgstr "部分文件无法读取，已保留副本："

@@ -2583,3 +2583,9 @@ msgstr "なし"
 
 msgid "A lorebook with that name already exists."
 msgstr "同じ名前のロアブックが既にあります。"
+
+msgid "Could not save: "
+msgstr "保存できませんでした: "
+
+msgid "Some files could not be read. A copy was kept:"
+msgstr "一部のファイルを読み込めませんでした。コピーを保存しました:"
