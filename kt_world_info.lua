@@ -73,6 +73,8 @@ function WI.parse_entry(raw)
         cooldown = num(raw.cooldown, 0),
         delay = num(raw.delay, 0),
     }
+    -- Fields this engine does not know are written back on save.
+    entry._raw = raw
     if entry.uid == nil then
         entry.uid = tostring(math.random(100000, 999999))
     end
@@ -108,22 +110,36 @@ function WI.from_character_book(book)
             if type(raw) == "table" then
                 -- ccv3 spec: keys[], secondary_keys[], insertion_order,
                 -- position: 'before_char'|'after_char', enabled
+                local ext = type(raw.extensions) == "table" and raw.extensions or {}
                 local position = POSITION.BEFORE
                 if raw.position == "after_char" then position = POSITION.AFTER end
+                position = tonumber(ext.position) or position
                 table.insert(out, WI.parse_entry({
                     uid = raw.id or tostring(i),
                     key = raw.keys or raw.key,
                     keysecondary = raw.secondary_keys or raw.keysecondary,
                     selective = raw.selective or (raw.secondary_keys and #raw.secondary_keys > 0),
-                    selectiveLogic = raw.selective_logic,
+                    selectiveLogic = ext.selectiveLogic or raw.selective_logic,
                     content = raw.content,
                     comment = raw.comment or raw.name,
                     order = raw.insertion_order or raw.order,
                     position = position,
-                    depth = raw.extensions and raw.extensions.depth,
+                    depth = ext.depth,
+                    role = ext.role,
                     constant = raw.constant,
                     disable = raw.enabled == false,
-                    probability = raw.probability,
+                    probability = ext.probability or raw.probability,
+                    useProbability = ext.useProbability,
+                    excludeRecursion = ext.exclude_recursion,
+                    preventRecursion = ext.prevent_recursion,
+                    delayUntilRecursion = ext.delay_until_recursion == true
+                        or (tonumber(ext.delay_until_recursion) or 0) > 0,
+                    scanDepth = ext.scan_depth,
+                    caseSensitive = ext.case_sensitive or raw.case_sensitive,
+                    matchWholeWords = ext.match_whole_words,
+                    sticky = ext.sticky,
+                    cooldown = ext.cooldown,
+                    delay = ext.delay,
                 }))
             end
         end
@@ -136,8 +152,10 @@ function WI.to_world_file(entries)
     local out = { entries = {} }
     for i, e in ipairs(entries or {}) do
         local uid = tostring(e.uid or i)
-        out.entries[uid] = {
-            uid = uid,
+        local body = {}
+        for k, v in pairs(e._raw or {}) do body[k] = v end
+        for k, v in pairs({
+            uid = tonumber(uid) or uid,
             key = e.key,
             keysecondary = e.keysecondary,
             selective = e.selective,
@@ -161,7 +179,10 @@ function WI.to_world_file(entries)
             sticky = e.sticky,
             cooldown = e.cooldown,
             delay = e.delay,
-        }
+        }) do
+            body[k] = v
+        end
+        out.entries[uid] = body
     end
     return out
 end
@@ -328,11 +349,11 @@ function WI.scan(entries, opts)
         end
     end
 
-    -- Sort by order (higher order first, like ST's b.order - a.order),
-    -- stable by uid for determinism.
+    -- Priority for the budget: higher order first (ST's b.order - a.order),
+    -- by uid for determinism. The text is emitted in the reverse direction.
     table.sort(activated_order, function(a, b)
         if a.order ~= b.order then return a.order > b.order end
-        return tostring(a.uid) < tostring(b.uid)
+        return tostring(a.uid) > tostring(b.uid)
     end)
 
     -- Prune bookkeeping for uids that no longer exist in this lorebook:
@@ -360,26 +381,32 @@ function WI.scan(entries, opts)
     local used = 0
     local emitted = {}
 
-    local before_parts, after_parts, injections = {}, {}, {}
     for _, e in ipairs(activated_order) do
         if e.content ~= "" then
             local size = math.ceil(#e.content / 4)
             if budget <= 0 or e.constant or used + size <= budget then
                 used = used + size
                 table.insert(emitted, e)
-                local pos = tonumber(e.position) or POSITION.BEFORE
-                if pos == POSITION.AT_DEPTH then
-                    table.insert(injections, {
-                        content = e.content,
-                        depth = e.depth,
-                        role = (e.role == 1 and "user") or (e.role == 2 and "assistant") or "system",
-                    })
-                elseif pos == POSITION.AFTER or pos == POSITION.AN_BOTTOM or pos == POSITION.EM_BOTTOM or pos == POSITION.OUTLET then
-                    table.insert(after_parts, e.content)
-                else
-                    table.insert(before_parts, e.content)
-                end
             end
+        end
+    end
+
+    -- ST inserts in priority order at the front, so the highest order ends up
+    -- last, closest to the chat.
+    local before_parts, after_parts, injections = {}, {}, {}
+    for i = #emitted, 1, -1 do
+        local e = emitted[i]
+        local pos = tonumber(e.position) or POSITION.BEFORE
+        if pos == POSITION.AT_DEPTH then
+            table.insert(injections, {
+                content = e.content,
+                depth = e.depth,
+                role = (e.role == 1 and "user") or (e.role == 2 and "assistant") or "system",
+            })
+        elseif pos == POSITION.AFTER or pos == POSITION.AN_BOTTOM or pos == POSITION.EM_BOTTOM or pos == POSITION.OUTLET then
+            table.insert(after_parts, e.content)
+        else
+            table.insert(before_parts, e.content)
         end
     end
 

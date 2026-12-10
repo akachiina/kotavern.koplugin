@@ -2580,3 +2580,6 @@ msgstr "권한"
 
 msgid "none"
 msgstr "없음"
+
+msgid "A lorebook with that name already exists."
+msgstr "같은 이름의 로어북이 이미 있습니다."

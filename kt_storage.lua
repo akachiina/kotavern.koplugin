@@ -625,8 +625,27 @@ function Storage.list_worlds()
     return out
 end
 
+-- Lorebook names become file names: no path separators.
+function Storage.world_name(name)
+    return (tostring(name):gsub("[/\\]", "_"))
+end
+
+local function world_path(name)
+    return Storage.worlds_dir() .. "/" .. Storage.world_name(name) .. ".json"
+end
+
+function Storage.unique_world_name(name)
+    local base = Storage.world_name(name)
+    local out, n = base, 1
+    while lfs.attributes(world_path(out), "mode") do
+        n = n + 1
+        out = base .. " (" .. n .. ")"
+    end
+    return out
+end
+
 function Storage.load_world(name)
-    local path = Storage.worlds_dir() .. "/" .. tostring(name) .. ".json"
+    local path = world_path(name)
     return cached_table(path, function()
         local data = read_json_file(path)
         return type(data) == "table" and data or nil
@@ -634,12 +653,11 @@ function Storage.load_world(name)
 end
 
 function Storage.save_world(name, data)
-    local path = Storage.worlds_dir() .. "/" .. tostring(name) .. ".json"
-    return write_json_file(path, data)
+    return write_json_file(world_path(name), data)
 end
 
 function Storage.delete_world(name)
-    local path = Storage.worlds_dir() .. "/" .. tostring(name) .. ".json"
+    local path = world_path(name)
     os.remove(path)
     return true
 end
@@ -706,22 +724,30 @@ end
 -- Remove every chat file belonging to a character (used when deleting the card).
 -- The chat dir is keyed on a normalized filename, so distinct names can share
 -- one directory ("Anna" vs "anna"); each file's header is the source of truth.
-function Storage.delete_chats_for(character_name)
-    local dir = Storage.chat_dir(character_name)
+-- With `card_path`, only the chats started from that card go (another card
+-- with the same name still exists).
+function Storage.delete_chats_for(character_name, card_path)
     local want = (tostring(character_name or ""):lower())
-    for f in lfs.dir(dir) do
-        if f:match("%.jsonl$") then
-            local path = dir .. "/" .. f
-            local header = read_jsonl_header(path)
-            local owner = header
-                and header.chat_metadata
-                and header.chat_metadata.character_name
-            -- Keep files whose header names a different character.
-            if type(owner) ~= "string" or owner:lower() == want then
-                os.remove(path)
-            end
+    for _, chat in ipairs(Storage.list_chats(character_name)) do
+        local header = read_jsonl_header(chat.path)
+        local meta = header and header.chat_metadata
+        local owner = meta and meta.character_name
+        -- Keep files whose header names a different character.
+        if (type(owner) ~= "string" or owner:lower() == want)
+            and (not card_path or (meta and meta.character_path) == card_path) then
+            os.remove(chat.path)
         end
     end
+end
+
+-- A path in `dir` that does not exist yet: stem.ext, stem_2.ext, ...
+function Storage.unique_path(dir, stem, ext)
+    local path, n = dir .. "/" .. stem .. "." .. ext, 1
+    while lfs.attributes(path, "mode") do
+        n = n + 1
+        path = dir .. "/" .. stem .. "_" .. n .. "." .. ext
+    end
+    return path
 end
 
 -- Preview text of a chat's last message (used by the Chats page).
@@ -1038,6 +1064,21 @@ function Storage.list_chats(character_name)
                     character_name = character_name,
                     modified = attr and attr.modification or 0,
                 })
+            end
+        end
+    end
+    -- Folders written before safe_filename kept non-ASCII names: shared by
+    -- several characters, so the header decides which chats are ours.
+    local legacy = data_dir() .. "/chats/" .. Util.legacy_filename(character_name)
+    if legacy ~= dir and lfs.attributes(legacy, "mode") == "directory" then
+        for f in lfs.dir(legacy) do
+            if f:match("%.jsonl$") then
+                local path = legacy .. "/" .. f
+                local chat = chat_from_header(path)
+                if chat and chat.character_name == character_name then
+                    chat.modified = lfs.attributes(path, "modification") or 0
+                    table.insert(chats, chat)
+                end
             end
         end
     end

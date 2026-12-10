@@ -29,13 +29,23 @@ function Util.uuid()
     end)
 end
 
-function Util.safe_filename(name)
+local function filename_from(name, unsafe)
     if not name then return "unknown" end
-    -- Replace non-alphanumeric chars with underscores
-    local safe = tostring(name):lower():gsub("[^%w_%-]", "_")
+    local safe = tostring(name):lower():gsub(unsafe, "_")
     safe = safe:gsub("_+", "_"):gsub("^_", ""):gsub("_$", "")
     if safe == "" then safe = "unknown" end
     return safe
+end
+
+-- Non-ASCII bytes stay: replacing them turned every CJK name into "unknown",
+-- so unrelated characters shared one chat folder.
+function Util.safe_filename(name)
+    return filename_from(name, "[^%w_%-\128-\255]")
+end
+
+-- What safe_filename returned up to 0.2.1; only used to find existing folders.
+function Util.legacy_filename(name)
+    return filename_from(name, "[^%w_%-]")
 end
 
 function Util.escape_path_segment(segment)

@@ -2580,3 +2580,6 @@ msgstr "Autorisations"
 
 msgid "none"
 msgstr "aucune"
+
+msgid "A lorebook with that name already exists."
+msgstr "Un lorebook portant ce nom existe déjà."

@@ -2580,3 +2580,6 @@ msgstr "权限"
 
 msgid "none"
 msgstr "无"
+
+msgid "A lorebook with that name already exists."
+msgstr "已存在同名的世界书。"

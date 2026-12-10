@@ -2580,3 +2580,6 @@ msgstr "権限"
 
 msgid "none"
 msgstr "なし"
+
+msgid "A lorebook with that name already exists."
+msgstr "同じ名前のロアブックが既にあります。"

@@ -2655,3 +2655,6 @@ msgstr "Permissões"
 
 msgid "none"
 msgstr "nenhuma"
+
+msgid "A lorebook with that name already exists."
+msgstr "Já existe um lorebook com esse nome."

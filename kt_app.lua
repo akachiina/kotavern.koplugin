@@ -1966,7 +1966,7 @@ function App:duplicate_character(item)
     local path = item.path
     local base = (item.display_name or Storage.character_name_from_path(path)) .. " (copy)"
     local ext = (path:lower():match("%.([^%.]+)$") or "png")
-    local dest = Storage.characters_dir() .. "/" .. Util.safe_filename(base) .. "." .. ext
+    local dest = Storage.unique_path(Storage.characters_dir(), Util.safe_filename(base), ext)
     local ok, err = pcall(require("kotaven_export").copy_file, path, dest)
     if not ok or not err then
         UIManager:show(InfoMessage:new{ text = _("Failed to duplicate: ") .. tostring(err or "error"), timeout = 4 })
@@ -1986,8 +1986,21 @@ function App:delete_character(item)
     if Storage.is_favorite(path) then
         Storage.toggle_favorite(path)
     end
-    -- remove chats
-    Storage.delete_chats_for(name)
+    -- remove chats; a card sharing the name keeps the chats that are not ours
+    local shared = false
+    for _i, other in ipairs(Storage.list_character_files()) do
+        if other ~= path then
+            local other_name = self:card_meta(other).card_name
+            if type(other_name) ~= "string" or other_name == "" then
+                other_name = Storage.character_name_from_path(other)
+            end
+            if other_name:lower() == name:lower() then
+                shared = true
+                break
+            end
+        end
+    end
+    Storage.delete_chats_for(name, shared and path or nil)
     -- Every generated book belongs to a chat that just went away: drop the
     -- whole cache (it is regenerated on demand).
     self:_book_forget(nil)
@@ -4335,7 +4348,7 @@ function App:show_lorebook_actions(item)
                 UIManager:show(InfoMessage:new{ text = _("No entries in this card's lorebook."), timeout = 3 })
                 return
             end
-            local name = character.name or "card"
+            local name = Storage.unique_world_name(character.name or "card")
             Storage.save_world(name, WI.to_world_file(entries))
             self_ref:activate_lorebook(name)
         end })
@@ -4405,7 +4418,7 @@ function App:new_lorebook()
     local self_ref = self
     Modals.input(_("New Lorebook"), "", _("Lorebook name"), _("Create"), function(name)
         if name and name ~= "" then
-            self_ref.state.editing_world = { name = name, entries = {} }
+            self_ref.state.editing_world = { name = Storage.world_name(name), entries = {} }
             self_ref:navigate("lorebook_editor")
         end
     end)
@@ -4419,10 +4432,8 @@ function App:rename_lorebook()
     if not editing then return end
     Modals.input(_("Rename lorebook"), editing.name or "", _("Name"), _("Save"), function(name)
         if name and name ~= "" then
-            if editing.old_name and editing.old_name ~= name then
-                Storage.delete_world(editing.old_name)
-            end
-            editing.name = name
+            -- The file moves on Save; deleting here lost the book on Back.
+            editing.name = Storage.world_name(name)
             self_ref:refresh(true)
         end
     end)
@@ -4432,7 +4443,8 @@ function App:edit_lorebook(name)
     local WI = require("kt_world_info")
     local world = Storage.load_world(name)
     local entries = WI.parse_world(world)
-    self.state.editing_world = { name = name, old_name = name, entries = entries }
+    local extra = world and type(world.entries) == "table" and world or nil
+    self.state.editing_world = { name = name, old_name = name, entries = entries, extra = extra }
     self:navigate("lorebook_editor")
 end
 
@@ -4445,7 +4457,18 @@ function App:save_lorebook()
         UIManager:show(InfoMessage:new{ text = _("Give the lorebook a name first."), timeout = 3 })
         return
     end
-    Storage.save_world(editing.name, WI.to_world_file(editing.entries))
+    if editing.name ~= editing.old_name and Storage.load_world(editing.name) then
+        UIManager:show(InfoMessage:new{ text = _("A lorebook with that name already exists."), timeout = 3 })
+        return
+    end
+    local body = WI.to_world_file(editing.entries)
+    for key, value in pairs(editing.extra or {}) do
+        if key ~= "entries" then body[key] = value end
+    end
+    if not Storage.save_world(editing.name, body) then
+        UIManager:show(InfoMessage:new{ text = _("Could not save the lorebook."), timeout = 3 })
+        return
+    end
     if editing.old_name and editing.old_name ~= editing.name then
         Storage.delete_world(editing.old_name)
     end
@@ -4494,7 +4517,7 @@ function App:import_lorebook()
             return
         end
         data = Util.clean_json(data)
-        local name = file_path:match("([^/\\]+)%.json$") or _("Lorebook")
+        local name = Storage.unique_world_name(file_path:match("([^/\\]+)%.json$") or _("Lorebook"))
         local saved = Storage.save_world(name, data)
         if not saved then
             UIManager:show(InfoMessage:new{ text = _("Could not save the lorebook."), timeout = 3 })
@@ -6543,12 +6566,24 @@ function App:show_import()
             local Storage = require("kt_storage")
             local dest_dir = Storage.characters_dir()
             local filename = file_path:match("([^/]+)$")
+            local stem, suffix = filename:match("^(.*)%.([^%.]+)$")
             local dest = dest_dir .. "/" .. filename
 
             local f = io.open(file_path, "rb")
             if f then
                 local content = f:read("*a")
                 f:close()
+                -- Same name, different card: keep both. Same bytes: no-op.
+                local n = 1
+                while true do
+                    local current = io.open(dest, "rb")
+                    if not current then break end
+                    local same = current:read("*a") == content
+                    current:close()
+                    if same then break end
+                    n = n + 1
+                    dest = dest_dir .. "/" .. stem .. "_" .. n .. "." .. suffix
+                end
                 local out = io.open(dest, "wb")
                 if out then
                     out:write(content)
