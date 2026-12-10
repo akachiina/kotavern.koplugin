@@ -2239,7 +2239,8 @@ function App:export_character(item)
         { label = _("Export PNG"), icon = "image", on_tap = function()
                 self_ref:choose_export_dir(function(dir)
                     local Export = require("kotaven_export")
-                    local ok, res = Export.character_to_png(character, dir .. "/" .. fname_base .. ".png")
+                    local ok, res = Export.character_to_png(character,
+                        dir .. "/" .. fname_base .. ".png", item.path)
                     if ok then
                         UIManager:show(InfoMessage:new{ text = _("Card exported to ") .. res, timeout = 3 })
                     else

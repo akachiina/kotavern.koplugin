@@ -151,7 +151,21 @@ local function build_card(char)
     }
 end
 
-function Export.character_to_png(char, filepath)
+-- With a PNG `source_path` the export keeps that image and only swaps the card
+-- chunk; without one (JSON cards) it writes a 1x1 placeholder.
+function Export.character_to_png(char, filepath, source_path)
+    local source = source_path and io.open(source_path, "rb")
+    if source then
+        local content = source:read("*a")
+        source:close()
+        if content:sub(1, 8) == PNG_SIG then
+            local copy = io.open(filepath, "wb")
+            if not copy then return false, "Cannot write " .. filepath end
+            copy:write(content)
+            copy:close()
+            return Export.rewrite_png_card(filepath, char)
+        end
+    end
     local card = build_card(char)
     local json_str = JSON.encode(card)
     local b64_data = b64enc(json_str)
