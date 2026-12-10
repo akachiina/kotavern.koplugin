@@ -406,6 +406,9 @@ msgstr "选择图片…"
 msgid "Choose provider"
 msgstr "选择服务提供商"
 
+msgid "Claude declined to answer this request."
+msgstr "Claude 拒绝回答此请求。"
+
 msgid "Clear"
 msgstr "清除"
 
@@ -981,6 +984,9 @@ msgstr "完整"
 
 msgid "Full settings"
 msgstr "完整设置"
+
+msgid "Gemini blocked this request: %s"
+msgstr "Gemini 阻止了此请求：%s"
 
 msgid "Generating…"
 msgstr "正在生成…"

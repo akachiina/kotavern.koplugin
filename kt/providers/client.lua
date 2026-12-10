@@ -180,7 +180,7 @@ end
 -- Names of the headers a request would carry (values never leave here).
 function Client.header_names(connection)
     local names = {}
-    for k in pairs(OpenAI.headers(connection or {})) do
+    for k in pairs(Providers.for_connection(connection or {}).headers(connection or {})) do
         names[#names + 1] = k
     end
     table.sort(names)
@@ -222,6 +222,12 @@ end
 --   localhost / LAN → top_k/min_p/repetition_penalty (llama.cpp, koboldcpp,
 --                     LM Studio and friends accept them; top_a is rare)
 --   everything else → base set only (ST CUSTOM parity)
+-- A connection made for an extension's API cannot be sent while it is off.
+local MISSING_PROVIDER = "This connection needs an API type that is not available. Turn its extension on."
+local function missing_provider(connection)
+    return connection.provider ~= nil and Providers.get(connection.provider) == nil
+end
+
 -- Whether the endpoint family normally requires an API key (pre-flight guard
 -- support: a missing key fails fast with an actionable message instead of a
 -- cryptic provider 401). Local/LAN servers and Pollinations accept keyless
@@ -265,6 +271,10 @@ function Client:chat_completion(messages, connection, preset, callback, backend)
         local err = "No API URL configured"
         if callback then callback(nil, err) end
         return nil, err
+    end
+    if missing_provider(connection) then
+        if callback then callback(nil, MISSING_PROVIDER) end
+        return nil, MISSING_PROVIDER
     end
     -- Fresh diagnostics per request (stale details must never attach to a
     -- later, unrelated failure).
@@ -531,6 +541,10 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     Client.last_http = nil
     if not connection or not connection.base_url then
         if on_error then on_error("No API URL configured") end
+        return nil
+    end
+    if missing_provider(connection) then
+        if on_error then on_error(MISSING_PROVIDER) end
         return nil
     end
 
@@ -838,7 +852,9 @@ function Client:parse_models_response(body)
         if type(m) == "string" then
             push(m)
         elseif type(m) == "table" then
-            push(m.id or m.name or m.model)
+            -- Gemini names its models "models/<id>".
+            local id = m.id or m.name or m.model
+            push(type(id) == "string" and (id:gsub("^models/", "")) or id)
         end
     end
     if #ids == 0 then

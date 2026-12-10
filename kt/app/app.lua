@@ -6475,14 +6475,28 @@ function App:pick_provider()
     local self_ref = self
     local Client = require("kt/providers/client")
     local items = {}
+    -- Providers with an API of their own come with their address.
+    for _i, spec in ipairs(require("kt/providers/registry").list()) do
+        if spec.id ~= "openai" and spec.base_url then
+            items[#items + 1] = {
+                label = (spec.title or spec.id) .. "  -  " .. spec.base_url,
+                checked = draft.provider == spec.id,
+                on_tap = function()
+                    draft.base_url, draft.provider = spec.base_url, spec.id
+                    if not draft.name or draft.name == "" then draft.name = spec.title or spec.id end
+                    self_ref:refresh(true)
+                end,
+            }
+        end
+    end
     for _, p in ipairs(App.PROVIDER_PRESETS) do
         table.insert(items, {
             label = p.name .. "  -  " .. p.url,
             -- Normalized so a hand-typed URL (trailing slash, pasted
             -- /chat/completions) still shows its preset as checked.
-            checked = Client.provider_name(draft.base_url) == p.name,
+            checked = not draft.provider and Client.provider_name(draft.base_url) == p.name,
             on_tap = function()
-                draft.base_url = p.url
+                draft.base_url, draft.provider = p.url, nil
                 if not draft.name or draft.name == "" then
                     draft.name = p.name
                 end

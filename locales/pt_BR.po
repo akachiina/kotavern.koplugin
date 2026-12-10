@@ -424,6 +424,9 @@ msgstr "Escolher imagem…"
 msgid "Choose provider"
 msgstr "Escolher provedor"
 
+msgid "Claude declined to answer this request."
+msgstr "O Claude se recusou a responder a este pedido."
+
 msgid "Clear"
 msgstr "Limpar"
 
@@ -1014,6 +1017,9 @@ msgstr "Total"
 
 msgid "Full settings"
 msgstr "Abrir as configurações"
+
+msgid "Gemini blocked this request: %s"
+msgstr "O Gemini bloqueou este pedido: %s"
 
 msgid "Generating…"
 msgstr "Gerando…"

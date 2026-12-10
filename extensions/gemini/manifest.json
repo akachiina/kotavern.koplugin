@@ -1,0 +1,10 @@
+{
+    "name": "Gemini",
+    "version": "1.0.0",
+    "author": "KOTavern",
+    "description": "Talk to Gemini through Google's own API, with reasoning.",
+    "entry": "init.lua",
+    "loading_order": 21,
+    "default_enabled": true,
+    "api": 3
+}

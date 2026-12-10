@@ -1,0 +1,10 @@
+{
+    "name": "Claude",
+    "version": "1.0.0",
+    "author": "KOTavern",
+    "description": "Talk to Claude through Anthropic's own API (Messages), with reasoning.",
+    "entry": "init.lua",
+    "loading_order": 20,
+    "default_enabled": true,
+    "api": 3
+}

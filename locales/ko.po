@@ -406,6 +406,9 @@ msgstr "이미지 선택…"
 msgid "Choose provider"
 msgstr "제공업체 선택"
 
+msgid "Claude declined to answer this request."
+msgstr "Claude가 이 요청에 대한 답변을 거절했습니다."
+
 msgid "Clear"
 msgstr "지우기"
 
@@ -981,6 +984,9 @@ msgstr "전체"
 
 msgid "Full settings"
 msgstr "전체 설정"
+
+msgid "Gemini blocked this request: %s"
+msgstr "Gemini가 이 요청을 차단했습니다: %s"
 
 msgid "Generating…"
 msgstr "생성 중…"

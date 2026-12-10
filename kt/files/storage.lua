@@ -819,9 +819,15 @@ function Storage.chat_preview(path)
         end
         msg = Util.clean_json(msg)
         local text = tostring(msg.mes or msg.content or "")
-        text = text:gsub("\n", " "):gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
+        text = text:gsub("<!%-%-.-%-%->", " "):gsub("</?%a[^<>]->", " ")
+        text = text:gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
         if #text > 110 then
-            text = text:sub(1, 110) .. "…"
+            -- Cut between characters, not inside one.
+            local cut = 110
+            while cut > 0 and (text:byte(cut + 1) or 0) >= 128 and text:byte(cut + 1) < 192 do
+                cut = cut - 1
+            end
+            text = text:sub(1, cut) .. "…"
         end
         return text
     end)
