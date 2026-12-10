@@ -103,6 +103,9 @@ msgstr "Ausrichtung"
 msgid "All"
 msgstr "Alle"
 
+msgid "All chats"
+msgstr "Alle Chats"
+
 msgid "All settings…"
 msgstr "Alle Einstellungen…"
 

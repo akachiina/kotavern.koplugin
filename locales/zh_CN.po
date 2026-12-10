@@ -103,6 +103,9 @@ msgstr "对齐"
 msgid "All"
 msgstr "全部"
 
+msgid "All chats"
+msgstr "全部对话"
+
 msgid "All settings…"
 msgstr "所有设置…"
 

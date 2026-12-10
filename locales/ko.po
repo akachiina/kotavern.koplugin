@@ -103,6 +103,9 @@ msgstr "정렬"
 msgid "All"
 msgstr "모두"
 
+msgid "All chats"
+msgstr "모든 대화"
+
 msgid "All settings…"
 msgstr "모든 설정…"
 

@@ -54,6 +54,19 @@ function Nav.labels()
     return out
 end
 
+local function open(view, item)
+    view.app[item.open](view.app)
+    if view.app.reset_history then view.app:reset_history() end
+end
+
+function Nav.rail_w()
+    local widest = 0
+    for _i, item in ipairs(NAV_ITEMS) do
+        widest = math.max(widest, P.text_size(_(item.msgid), nil, "control_bold").w)
+    end
+    return widest + Theme.scale(56)
+end
+
 local function draw_badge(bb, count, x, y)
     local size = Theme.scale(24)
     P.box(bb, x, y, size, size, { border = false, background = Theme.ink, radius = math.floor(size / 2) })
@@ -83,10 +96,7 @@ function Nav.draw(view, bb, x, y, w, h)
         if active then
             P.rect(bb, lx, ly + lh + Theme.scale(2), lw, Theme.scale(3), Theme.ink)
         end
-        P.hit(view, ix, y, iw, h, function()
-            view.app[item.open](view.app)
-            if view.app.reset_history then view.app:reset_history() end
-        end, "nav:" .. item.id)
+        P.hit(view, ix, y, iw, h, function() open(view, item) end, "nav:" .. item.id)
 
         -- Chats badge: chats modified since the list was last opened.
         if item.id == "chats" and view.app.chats_unseen_count then
@@ -97,6 +107,38 @@ function Nav.draw(view, bb, x, y, w, h)
             end
         end
         ix = ix + iw
+    end
+end
+
+-- The same four sections stacked on the left, for landscape screens.
+function Nav.draw_rail(view, bb, x, y, w, h)
+    P.box(bb, x, y, w, h, { border = false, background = Theme.bg })
+    local line = math.max(1, Theme.scale(1))
+    P.rect(bb, x + w - line * 4, y, line, h, Theme.ink)
+    P.rect(bb, x + w - line, y, line, h, Theme.ink)
+    local section = Nav.section(view.app.state.page, view.app.state.history)
+    local item_h = math.min(math.floor(h / #NAV_ITEMS), Theme.scale(64))
+    local pad = Theme.scale(20)
+    local iy = y + Theme.scale(8)
+    for _i, item in ipairs(NAV_ITEMS) do
+        local active = section == item.id
+        local role = active and "control_bold" or "control"
+        local label = _(item.msgid)
+        local lw = math.min(P.text_size(label, nil, role).w, w - pad * 2)
+        local lh = Theme.line_h(role)
+        local ly = iy + math.floor((item_h - lh) / 2)
+        P.text(bb, label, x + pad, ly, lw, role)
+        if active then
+            P.rect(bb, x + pad, ly + lh + Theme.scale(2), lw, Theme.scale(3), Theme.ink)
+        end
+        P.hit(view, x, iy, w - line * 4, item_h, function() open(view, item) end, "nav:" .. item.id)
+        if item.id == "chats" and view.app.chats_unseen_count then
+            local unseen = view.app:chats_unseen_count()
+            if unseen > 0 then
+                draw_badge(bb, unseen, x + w - Theme.scale(34), iy + math.floor((item_h - Theme.scale(24)) / 2))
+            end
+        end
+        iy = iy + item_h
     end
 end
 

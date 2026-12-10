@@ -11,6 +11,8 @@ local UIManager = require("ui/uimanager")
 
 local Header = require("ktui/header")
 local Nav = require("ktui/nav")
+local Layout = require("ktui/layout")
+local ChatPane = require("ktui/screens/chat_pane")
 local P = require("ktui/primitives")
 local Pages = require("ktui/pages")
 local Scroll = require("ktui/scroll")
@@ -68,9 +70,19 @@ function AppView:init()
     end
 end
 
+-- The gesture ranges hold self.dimen itself: keep the table, update it.
 function AppView:getSize()
-    self.dimen = Geom:new{ x = 0, y = 0, w = Screen:getWidth(), h = Screen:getHeight() }
+    self.dimen.w, self.dimen.h = Screen:getWidth(), Screen:getHeight()
     return self.dimen
+end
+
+function AppView:onScreenResize()
+    self:getSize()
+    self:refresh(true)
+end
+
+function AppView:onSetRotationMode()
+    UIManager:nextTick(function() self:onScreenResize() end)
 end
 
 -- === Gesture handlers ===
@@ -591,7 +603,7 @@ function AppView:paintTo(bb, x, y)
     self.chrome_region = nil
 
     local m = Theme.metrics()
-    self.dimen = Geom:new{ x = x, y = y, w = m.screen_w, h = m.screen_h }
+    self.dimen.x, self.dimen.y, self.dimen.w, self.dimen.h = x, y, m.screen_w, m.screen_h
 
     -- Background
     P.rect(bb, x, y, m.screen_w, m.screen_h, Theme.bg)
@@ -612,27 +624,31 @@ function AppView:paintTo(bb, x, y)
     }
 
     local is_chat = self.app.state.page == "chat"
-
+    local wide = m.screen_w > m.screen_h
+    local layout = Layout.compute(m.screen_w, m.screen_h, {
+        header_h = content_top - y, nav_h = m.nav_h, page = self.app.state.page,
+        rail_w = wide and Nav.rail_w() or 0, pane_min = Theme.scale(200),
+    })
+    local c = layout.content
+    -- Content-only region for async content repaints (thumbnails, image
+    -- loads) and, in the chat, the streaming/pulse partial repaints: chrome
+    -- never changes from those, so it stays out of the e-ink waveform.
+    self.content_region = Geom:new{ x = x + c.x, y = y + c.y, w = c.w, h = c.h }
     if is_chat then
-        -- Chat is fullscreen (no nav bar). Chat page handles its own bottom bar
-        local content_h = m.screen_h - (content_top - y)
-        -- Region for streaming/pulse partial repaints: everything below the
-        -- header. Repainting only this avoids per-chunk shimmer over the
-        -- status/header chrome on e-ink.
-        self.chat_region = Geom:new{ x = x, y = content_top, w = m.screen_w, h = content_h }
-        self.content_region = self.chat_region
-        self:draw_content(bb, x, content_top, m.screen_w, content_h)
-    else
-        -- Normal pages: nav bar at bottom
-        local nav_h = m.nav_h
-        local nav_top = y + m.screen_h - nav_h
-        local content_h = nav_top - content_top
-        -- Content-only region for async content repaints (thumbnails, image
-        -- loads): chrome (header/nav) never changes from those, so it stays
-        -- out of the e-ink waveform.
-        self.content_region = Geom:new{ x = x, y = content_top, w = m.screen_w, h = content_h }
-        self:draw_content(bb, x, content_top, m.screen_w, content_h)
-        Nav.draw(self, bb, x, nav_top, m.screen_w, nav_h)
+        self.chat_region = self.content_region
+    end
+    self:draw_content(bb, x + c.x, y + c.y, c.w, c.h)
+    if layout.list then
+        local r = layout.list
+        ChatPane.draw(self, bb, x + r.x, y + r.y, r.w, r.h)
+    end
+    if layout.rail then
+        local r = layout.rail
+        Nav.draw_rail(self, bb, x + r.x, y + r.y, r.w, r.h)
+    end
+    if layout.bar then
+        local r = layout.bar
+        Nav.draw(self, bb, x + r.x, y + r.y, r.w, r.h)
     end
 
     -- Header on top

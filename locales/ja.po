@@ -103,6 +103,9 @@ msgstr "配置"
 msgid "All"
 msgstr "すべて"
 
+msgid "All chats"
+msgstr "すべての会話"
+
 msgid "All settings…"
 msgstr "すべての設定…"
 

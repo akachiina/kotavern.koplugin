@@ -106,6 +106,9 @@ msgstr "Alinhamento"
 msgid "All"
 msgstr "Tudo"
 
+msgid "All chats"
+msgstr "Ver todas"
+
 msgid "All settings…"
 msgstr "Todos os ajustes…"
 
