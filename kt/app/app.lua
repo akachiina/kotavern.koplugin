@@ -2910,9 +2910,6 @@ function App:regenerate_message(msg_index)
         table.insert(history, msgs[i])
     end
 
-    local Models = require("kt/domain/models")
-    local persona_desc = self:_active_persona_description()
-    local character = self:_resolve_character_data()
     local api_messages = self:_build_api_messages(history)
     self:_do_generate(api_messages, { regenerate = msg, msg_index = msg_index })
 end
@@ -2970,21 +2967,11 @@ function App:continue_message(msg_index, auto_continue_n)
     end
     table.insert(history, hist_msg)
 
-    local Models = require("kt/domain/models")
-    local api_messages = self:_build_api_messages(history)
-
-    local ok_name, user_name = pcall(function() return self:_active_persona_name() end)
-    local nudge_tpl = preset.continue_nudge_prompt
-    if type(nudge_tpl) ~= "string" or nudge_tpl == "" then
-        nudge_tpl = DEFAULT_CONTINUE_NUDGE
+    local nudge = preset.continue_nudge_prompt
+    if type(nudge) ~= "string" or nudge == "" then
+        nudge = DEFAULT_CONTINUE_NUDGE
     end
-    local nudge = Models.expand_macros(nudge_tpl, {
-        char = self.state.current_character or "",
-        user = (ok_name and user_name) or self.state.current_character or "You",
-        model = preset.model_id or "",
-        pick_seed = self.state.current_chat_id,
-    })
-    table.insert(api_messages, { role = "system", content = nudge })
+    local api_messages = self:_build_api_messages(history, nudge)
 
     self:_do_generate(api_messages, { continue_into = msg, msg_index = msg_index,
         auto_continue_n = tonumber(auto_continue_n) or 0 })
@@ -3093,9 +3080,6 @@ function App:edit_and_resend(msg_index)
         session:truncate_after(msg_index)
         local msgs = self_ref.state.messages
 
-        local Models = require("kt/domain/models")
-        local persona_desc = self_ref:_active_persona_description()
-        local character = self_ref:_resolve_character_data()
         local api_messages = self_ref:_build_api_messages(msgs)
         self_ref:_book_mutated({ kind = "mutation", tail = true })
         self_ref:_do_generate(api_messages)
@@ -3964,17 +3948,7 @@ function App:impersonate()
 
     local ok_name, user_name = pcall(function() return self:_active_persona_name() end)
     user_name = (ok_name and user_name) or self.state.current_character or "You"
-    local Models = require("kt/domain/models")
-    local prompt = Models.expand_macros(tpl, {
-        char = self.state.current_character or "",
-        user = user_name,
-        model = preset.model_id or "",
-        pick_seed = self.state.current_chat_id,
-    })
-
-    -- History WITHOUT the impersonation instruction (it goes last, as system)
-    local api_messages = self:_build_api_messages(self.state.messages)
-    table.insert(api_messages, { role = "system", content = prompt })
+    local api_messages = self:_build_api_messages(self.state.messages, tpl)
 
     local self_ref = self
     self:_run_generation(api_messages, { impersonate = { on_text = function(text)
@@ -5533,52 +5507,38 @@ function App:_gen_context()
 end
 
 -- Build the API message array and surface context trimming once per send.
-function App:_build_api_messages(history)
-    local Models = require("kt/domain/models")
+-- `instruction` is a final system line (continue nudge, impersonation).
+function App:_build_api_messages(history, instruction)
+    local PromptBuilder = require("kt/domain/prompt_builder")
+    local Extensions = require("kt/platform/extensions")
     local character = self:_resolve_character_data()
-    local persona_desc = self:_active_persona_description()
-    local messages, trimmed = Models.build_messages(character, persona_desc, history, self:_gen_context())
+    local conn = self.state.current_connection
+    local transform
+    if #Extensions.loaded() > 0 then
+        transform = function(messages)
+            return Extensions.transform("intercept_prompt", messages, {
+                path = self.state.current_chat_path,
+                character = character,
+            })
+        end
+    end
+    local preset = self:active_preset()
+    local messages, trimmed = PromptBuilder.build({
+        character = character,
+        persona = self:_active_persona_description(),
+        history = history,
+        context = self:_gen_context(),
+        model = preset and preset.model_id,
+        transform = transform,
+        start_reply_with = conn and conn.start_reply_with,
+        instruction = instruction,
+    })
     if trimmed and not self.state.context_trim_warned then
         self.state.context_trim_warned = true
         UIManager:show(InfoMessage:new{
             text = _("History trimmed to fit the model's context window."),
             timeout = 3,
         })
-    end
-    -- start_reply_with (SillyTavern parity, experimental): append a partial
-    -- assistant message so the model continues from it (works on local
-    -- OpenAI-compatible endpoints like vLLM/llama.cpp/TabbyAPI; the official
-    -- OpenAI API ignores trailing assistant messages). Configured via the
-    -- connection editor field with the same name.
-    -- Interceptor: the final API array as the model will see it. An
-    -- extension may add, drop or rewrite entries (ST's generate interceptor).
-    local Extensions = require("kt/platform/extensions")
-    if #Extensions.loaded() > 0 then
-        local replaced = Extensions.transform("intercept_prompt", messages, {
-            path = self.state.current_chat_path,
-            character = character,
-        })
-        if type(replaced) == "table" and #replaced > 0 then
-            messages = replaced
-        end
-    end
-    -- start_reply_with (SillyTavern parity, experimental): append a partial
-    -- assistant message so the model continues from it (works on local
-    -- OpenAI-compatible endpoints like vLLM/llama.cpp/TabbyAPI; the official
-    -- OpenAI API ignores trailing assistant messages). Configured via the
-    -- connection editor field with the same name.
-    local conn = self.state.current_connection
-    local srw = conn and conn.start_reply_with
-    if type(srw) == "string" and srw ~= "" and #messages > 0 then
-        local last = messages[#messages]
-        if last.role == "assistant" and type(last.content) == "string"
-            and last.content:sub(-#srw) == srw then
-            -- already prefilled - don't stack it again
-        elseif last.role == "assistant" and type(last.content) == "string" then
-            last.content = last.content .. srw
-        else
-            table.insert(messages, { role = "assistant", content = srw })
-        end
     end
     return messages
 end
@@ -5650,9 +5610,6 @@ function App:_do_send_message(text)
     self:refresh(true)
 
     -- Build messages array for API
-    local Models = require("kt/domain/models")
-    local character = self:_resolve_character_data()
-    local persona_desc = self:_active_persona_description()
     local api_messages = self:_build_api_messages(self.state.messages)
 
     self:_do_generate(api_messages)

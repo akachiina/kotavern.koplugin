@@ -139,7 +139,7 @@ function Models.expand_macros(text, mctx)
     end
     text = text:gsub("{{%s*char%s*}}", lit(char))
         :gsub("{{%s*charIfNotGroup%s*}}", lit(char))
-        :gsub("{{%s*group%s*}}", lit(char))
+        :gsub("{{%s*group%s*}}", lit(mctx.group or char))
         :gsub("{{%s*user%s*}}", lit(user))
         :gsub("{{%s*persona%s*}}", lit(mctx.persona))
         :gsub("<BOT>", lit(char))
@@ -271,6 +271,7 @@ local function macro_context(character, persona_desc, ctx)
         char = (type(character) == "table" and character.name) or "",
         user = ctx.user_name or "",
         persona = persona_desc or "",
+        group = ctx.group,
         description = type(character) == "table" and character.description or "",
         personality = type(character) == "table" and character.personality or "",
         scenario = type(character) == "table" and character.scenario or "",
