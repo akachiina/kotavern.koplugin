@@ -5,11 +5,21 @@ local socket = require("socket")
 local http = require("socket.http")
 local ltn12 = require("ltn12")
 local json = require("json")
+local OpenAI = require("kt/providers/openai")
+local Providers = require("kt/providers/registry")
 
 local ok_https, https = pcall(require, "ssl.https")
 local ok_socketutil, socketutil = pcall(require, "socketutil")
 
 local Client = {}
+
+Client.extended_sampler_caps = OpenAI.extended_sampler_caps
+Client.parse_reasoning_delta = OpenAI.parse_reasoning_delta
+Client.content_text = OpenAI.content_text
+
+function Client:build_payload(messages, connection, preset, stream)
+    return Providers.for_connection(connection).payload(messages, connection, preset, stream)
+end
 
 -- Default timeout values
 local DEFAULT_TIMEOUT = 30
@@ -27,44 +37,9 @@ local RETRY_BASE_DELAY = 2
 -- caller re-creates a Client (Stop button).
 local active_streams = {}
 
-local function chat_url(base)
-    base = tostring(base or ""):gsub("/+$", "")
-    if base:match("/chat/completions$") then
-        return base
-    end
-    return base .. "/chat/completions"
-end
-
 local function shell_escape(value)
     value = tostring(value or "")
     return "'" .. value:gsub("'", "'\"'\"'") .. "'"
-end
-
-local function build_headers(connection)
-    local headers = { ["Content-Type"] = "application/json" }
-    if connection.api_key and connection.api_key ~= "" then
-        headers["Authorization"] = "Bearer " .. connection.api_key
-    end
-    -- Per-connection custom headers (SillyTavern custom-endpoint parity):
-    -- connection.extra_headers is a JSON map string, e.g.
-    --   {"HTTP-Referer": "https://mysite", "X-Title": "KOTavern"}
-    -- Content-Type/Authorization set above are never overridden.
-    local raw = connection.extra_headers
-    local map = raw
-    if type(raw) == "string" and raw ~= "" then
-        local ok_dec, decoded = pcall(json.decode, raw)
-        map = (ok_dec and type(decoded) == "table") and decoded or nil
-    end
-    if type(map) == "table" then
-        for k, v in pairs(map) do
-            local lk = type(k) == "string" and k:lower() or nil
-            if lk and lk ~= "content-type" and lk ~= "authorization"
-                and type(v) == "string" and v ~= "" then
-                headers[k] = v
-            end
-        end
-    end
-    return headers
 end
 
 -- Headers carry the API key, so curl reads them from a private -K file instead
@@ -128,23 +103,6 @@ function Client.should_retry(status, attempt)
 end
 
 -- Build the standard OpenAI chat completion payload
-local function to_number(value, default)
-    local n = tonumber(value)
-    return (n ~= nil) and n or default
-end
-
--- Detect reasoning models whose API rejects legacy sampling fields
--- (SillyTavern parity): o1/o3/o4* and gpt-5* use max_completion_tokens
--- instead of max_tokens and reject temperature/top_p/top_k overrides.
-local function is_reasoning_model(model)
-    local m = tostring(model or ""):lower()
-    -- Match anywhere so vendor prefixes work ("openrouter/o3-mini"), and a
-    -- bare "o1"/"o3"/"o4" too. "gpt-4o" does NOT match ("o" has no digit).
-    if m:match("o[134][%-.:]") or m:match("o[134]$") then return true end
-    if m:find("gpt%-5", 1, false) then return true end
-    return false
-end
-
 -- Human name of a well-known provider preset matching base_url (nil when
 -- custom/empty). Used so the connection editor shows WHICH provider is
 -- configured instead of a permanent "(empty)". Comparison ignores a trailing
@@ -225,7 +183,7 @@ end
 -- Names of the headers a request would carry (values never leave here).
 function Client.header_names(connection)
     local names = {}
-    for k in pairs(build_headers(connection or {})) do
+    for k in pairs(OpenAI.headers(connection or {})) do
         names[#names + 1] = k
     end
     table.sort(names)
@@ -296,140 +254,6 @@ local function with_auth_hint(msg, code)
     return msg
 end
 
-function Client.extended_sampler_caps(base_url)
-    local url = tostring(base_url or ""):lower()
-    if url:find("openrouter", 1, true) then
-        return true, true
-    end
-    if url:find("//localhost", 1, true) or url:find("127%.0%.0%.1")
-        or url:find("0%.0%.0%.0")
-        or url:find("192%.168%.") or url:find("//10%.")
-        or url:find("//172%.1[6-9]%.") or url:find("//172%.2%d%.") or url:find("//172%.3[01]%.") then
-        return true, false
-    end
-    return false, false
-end
-
--- reasoning_effort / verbosity worth sending: "auto" means "provider default",
--- and an untouched imported value only applies to reasoning models.
-local EFFORT_ALIASES = { auto = "", min = "minimal", max = "high" }
-local function reasoning_option(value, imported, model)
-    if type(value) ~= "string" then return nil end
-    if value == imported and not is_reasoning_model(model) then return nil end
-    value = EFFORT_ALIASES[value] or value
-    return value ~= "" and value or nil
-end
-
-function Client:build_payload(messages, connection, preset, stream)
-    preset = preset or {}
-    local model = preset.model_id or connection.model_id or connection.model or "gpt-4o-mini"
-    local payload = {
-        model = model,
-        messages = messages,
-        stream = not not stream,
-    }
-
-    -- Optional sampling parameters (only sent when set) - shared helper for
-    -- both branches below (seed/n apply to reasoning models too).
-    local function maybe(key, preset_v, conn_v)
-        local v = to_number(preset_v, conn_v)
-        if v ~= nil then
-            payload[key] = v
-        end
-    end
-
-    local effort = reasoning_option(preset.reasoning_effort, preset.imported_effort, model)
-    local verbosity = reasoning_option(preset.verbosity, preset.imported_verbosity, model)
-
-    -- A chosen effort marks models this list does not know about.
-    if effort or is_reasoning_model(model) then
-        -- Reasoning models: max_completion_tokens only, no sampling overrides.
-        local mt = to_number(preset.max_tokens or connection.max_tokens, 1024)
-        if mt then payload.max_completion_tokens = mt end
-        payload.reasoning_effort = effort
-        payload.verbosity = verbosity
-    else
-        payload.temperature = to_number(preset.temperature or connection.temperature, 0.8)
-        payload.max_tokens = to_number(preset.max_tokens or connection.max_tokens, 1024)
-        payload.top_p = to_number(preset.top_p or connection.top_p, 1.0)
-        -- Extended samplers are source-gated (SillyTavern parity): top_k/
-        -- top_a/min_p/repetition_penalty only go where they are supported.
-        local allow_ext, allow_top_a = Client.extended_sampler_caps(connection.base_url)
-        local mode = tostring(connection.extended_samplers or "auto"):lower()
-        if mode == "on" then
-            allow_ext, allow_top_a = true, true
-        elseif mode == "off" then
-            allow_ext, allow_top_a = false, false
-        end
-        -- Neutral values are no-ops on every backend, and some strict ones
-        -- validate the bare KEY, so imported ST defaults (top_k: 0,
-        -- min_p: 0, top_a: 0, repetition_penalty: 1) never go out.
-        local function ext(key, preset_v, conn_v, neutral)
-            if not allow_ext then return end
-            local v = to_number(preset_v, conn_v)
-            if v == nil or math.abs(v - neutral) < 1e-9 then return end
-            payload[key] = v
-        end
-        ext("top_k", preset.top_k, connection.top_k, 0)
-        ext("min_p", preset.min_p, connection.min_p, 0)
-        ext("repetition_penalty", preset.repetition_penalty, connection.repetition_penalty, 1)
-        if allow_top_a then
-            local ta = to_number(preset.top_a, connection.top_a)
-            if ta and ta > 0 then payload.top_a = ta end
-        end
-        maybe("frequency_penalty", preset.frequency_penalty, connection.frequency_penalty)
-        maybe("presence_penalty", preset.presence_penalty, connection.presence_penalty)
-        payload.verbosity = verbosity
-    end
-
-    -- Shared controls (both model families)
-    -- ST's defaults (seed -1, n 1) mean "unset"; some endpoints reject them.
-    local seed = to_number(preset.seed, connection.seed)
-    if seed and seed >= 0 then payload.seed = seed end
-    local n = to_number(preset.n or connection.n, nil)
-    if n and n > 1 then payload.n = n end
-
-    -- Stop strings (SillyTavern "Custom Stopping Strings" parity): stored
-    -- comma-separated in the editors, sent as an array. Max 32 (ST cap).
-    local stop_src = preset.stop or connection.stop
-    local stop_arr = {}
-    if type(stop_src) == "string" and stop_src ~= "" then
-        for raw_part in stop_src:gmatch("[^,]+") do
-            local part = raw_part:match("^%s*(.-)%s*$")
-            if part ~= "" then table.insert(stop_arr, part) end
-        end
-    elseif type(stop_src) == "table" then
-        for _, s in ipairs(stop_src) do
-            if type(s) == "string" and s ~= "" then table.insert(stop_arr, s) end
-        end
-    end
-    if #stop_arr > 0 then
-        while #stop_arr > 32 do table.remove(stop_arr) end
-        payload.stop = stop_arr
-    end
-
-    return payload
-end
-
--- Extract the native reasoning channel from a delta/message object
--- (SillyTavern "Request model reasoning" parity):
---   DeepSeek / OpenAI-compatible: reasoning_content
---   OpenRouter / xAI / others:   reasoning
--- LuaJSON null decodes as a sentinel FUNCTION, so only real strings count.
--- Returns the reasoning text or nil.
-function Client.parse_reasoning_delta(obj)
-    if type(obj) ~= "table" then
-        return nil
-    end
-    if type(obj.reasoning_content) == "string" and obj.reasoning_content ~= "" then
-        return obj.reasoning_content
-    end
-    if type(obj.reasoning) == "string" and obj.reasoning ~= "" then
-        return obj.reasoning
-    end
-    return nil
-end
-
 -- Forward declarations (defined below chat_completion)
 local handle_http_response
 local curl_completion
@@ -456,8 +280,9 @@ function Client:chat_completion(messages, connection, preset, callback, backend)
         messages = require("kt/domain/models").post_process_messages(messages, post)
     end
 
-    local url = chat_url(connection.base_url)
-    local payload = self:build_payload(messages, connection, preset, false)
+    local provider = Providers.for_connection(connection)
+    local url = provider.chat_url(connection, preset, false)
+    local payload = provider.payload(messages, connection, preset, false)
 
     local ok, encoded = pcall(json.encode, payload)
     if not ok then
@@ -466,11 +291,11 @@ function Client:chat_completion(messages, connection, preset, callback, backend)
         return nil, err
     end
 
-    local headers = build_headers(connection)
+    local headers = provider.headers(connection)
     backend = backend or "curl_bg"
 
     if backend ~= "http_sync" then
-        return curl_completion(url, headers, encoded, callback, backend)
+        return curl_completion(url, headers, encoded, callback, backend, provider)
     end
 
     headers["Content-Length"] = tostring(#encoded)
@@ -519,39 +344,15 @@ function Client:chat_completion(messages, connection, preset, callback, backend)
             attempt = attempt + 1
             socket.sleep(RETRY_BASE_DELAY * attempt)
         else
-            return handle_http_response(body, code, callback)
+            return handle_http_response(body, code, callback, provider)
         end
     end
 end
-
--- A completion's text: a plain string on most providers, or an ARRAY of
--- content parts on multimodal endpoints (NVIDIA NIM's vision models, OpenAI
--- responses: { type = "text", text = "..." }). A non-streaming request (the
--- memory summary) used to fail with "Unexpected API response format" on those
--- even though the connection streamed normal replies fine.
-local function content_text(content)
-    if type(content) == "string" then return content end
-    if type(content) ~= "table" then return nil end
-    local parts = {}
-    for part_index, part in ipairs(content) do
-        if type(part) == "table" then
-            local text = part.text
-            if type(text) ~= "string" then text = part.content end
-            if type(text) == "string" and text ~= "" then
-                parts[#parts + 1] = text
-            end
-        elseif type(part) == "string" then
-            parts[#parts + 1] = part
-        end
-    end
-    if #parts == 0 then return nil end
-    return table.concat(parts, "")
-end
-Client.content_text = content_text
 
 -- Parse a (status_code, body) pair into the callback contract.
 -- (Exposed on Client for the headless harness: exact-shape error bodies.)
-handle_http_response = function(body, code, callback)
+handle_http_response = function(body, code, callback, provider)
+    provider = provider or OpenAI
     if code and (code < 200 or code >= 300) then
         note_http(code, body)
         local ok_err, decoded_err = pcall(json.decode, body)
@@ -583,89 +384,45 @@ handle_http_response = function(body, code, callback)
         data = Util.clean_json(data)
     end
 
-    if data.error then
-        local err_msg = data.error.message or json.encode(data.error)
-        if callback then callback(nil, "API error: " .. err_msg) end
-        return nil, "API error: " .. err_msg
+    local out = provider.parse_response(data)
+    if out.error then
+        local err = "API error: " .. tostring(out.error)
+        if callback then callback(nil, err) end
+        return nil, err
     end
 
-    -- Extract content from OpenAI response format (string or content parts)
-    local content = data.choices
-        and data.choices[1]
-        and data.choices[1].message
-        and content_text(data.choices[1].message.content)
-    if not content and data.choices and data.choices[1]
-        and type(data.choices[1].text) == "string" then
-        -- Legacy completions shape (choices[].text), still served by some
-        -- OpenAI-compatible endpoints.
-        content = data.choices[1].text
-    end
-
-    if not content or type(content) ~= "string" then
+    local content = out.content
+    if type(content) ~= "string" then
         -- No text on a 2xx: keep the raw body for the debug bundle (the toast
-        -- alone hid WHY - an empty parts list, a null content with only a
-        -- reasoning channel, a non-chat shape) and name the finish_reason
-        -- when the provider sent one: "length" means the model was cut
-        -- before it wrote anything, which is a budget problem, not a format
-        -- the parser is missing.
+        -- alone hid WHY) and name the finish_reason when the provider sent
+        -- one: "length" means the model was cut before it wrote anything,
+        -- which is a budget problem, not a format the parser is missing.
         note_http(code, body)
-        local choice = data.choices and data.choices[1]
         local err = "Unexpected API response format"
-        local finish = type(choice) == "table" and choice.finish_reason
-        if type(finish) == "string" and finish ~= "" then
-            err = err .. " (finish_reason: " .. finish .. ")"
-        elseif type(choice) == "table" and choice.message
-            and Client.parse_reasoning_delta(choice.message) then
+        if out.finish then
+            err = err .. " (finish_reason: " .. out.finish .. ")"
+        elseif out.reasoning then
             err = err .. " (the model sent reasoning only, no text)"
         end
         if callback then callback(nil, err) end
         return nil, err
     end
 
-    -- Multi-choice (preset `n > 1`): collect every choice's text so callers
-    -- can turn them into swipes.
-    local choices
-    if type(data.choices) == "table" and #data.choices > 1 then
-        choices = {}
-        for _ci, ch in ipairs(data.choices) do
-            local c = type(ch) == "table" and ch.message
-                and content_text(ch.message.content) or nil
-            if type(c) == "string" then
-                table.insert(choices, c)
-            end
-        end
-    end
-
-    -- Native reasoning channel, usage and finish_reason on the sync path
-    -- (SillyTavern parity: collapsible reasoning block, token counters,
-    -- cut-response hint).
-    local reasoning, usage, finish
-    local first_choice = data.choices and data.choices[1]
-    if type(first_choice) == "table" then
-        reasoning = Client.parse_reasoning_delta(first_choice.message)
-        if type(first_choice.finish_reason) == "string" then
-            finish = first_choice.finish_reason
-        end
-    end
-    if type(data.usage) == "table" then
-        usage = data.usage
-    end
-
-    if callback then callback(content, nil, choices, reasoning, usage, finish) end
-    return content, nil, reasoning, usage, finish
+    if callback then callback(content, nil, out.choices, out.reasoning, out.usage, out.finish) end
+    return content, nil, out.reasoning, out.usage, out.finish
 end
 
 -- Exposed for the headless harness: exact response shapes can be exercised
 -- without a provider (see the content-parts checks in tools/ui_smoke.lua).
-Client.handle_http_response = function(body, code, callback)
-    return handle_http_response(body, code, callback)
+Client.handle_http_response = function(body, code, callback, provider)
+    return handle_http_response(body, code, callback, provider)
 end
 
 -- Non-streaming completion via curl.
 -- curl_sync: blocks until curl finishes (io.popen).
 -- curl_bg:   spawns curl in background, polls for the HTTP code, fires the
 --            callback asynchronously so the UI never freezes.
-curl_completion = function(url, headers, encoded, callback, backend)
+curl_completion = function(url, headers, encoded, callback, backend, provider)
     local req_file = os.tmpname()
     local resp_file = os.tmpname()
     local status_file = os.tmpname()
@@ -712,7 +469,7 @@ curl_completion = function(url, headers, encoded, callback, backend)
         local resp = fr and fr:read("*a") or ""
         if fr then fr:close() end
         cleanup()
-        return handle_http_response(resp, http_code, callback)
+        return handle_http_response(resp, http_code, callback, provider)
     end
 
     if backend == "curl_sync" then
@@ -786,8 +543,9 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         messages = require("kt/domain/models").post_process_messages(messages, post)
     end
 
-    local url = chat_url(connection.base_url)
-    local payload = self:build_payload(messages, connection, preset, true)
+    local provider = Providers.for_connection(connection)
+    local url = provider.chat_url(connection, preset, true)
+    local payload = provider.payload(messages, connection, preset, true)
 
     local ok, encoded = pcall(json.encode, payload)
     if not ok then
@@ -811,7 +569,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     -- Build curl command (auth header only if an API key is present).
     -- The HTTP status is captured to status_file when curl exits so that
     -- 4xx/5xx bodies can be reported instead of a generic stream error.
-    local headers = build_headers(connection)
+    local headers = provider.headers(connection)
     local cmd = "curl -s -N -X POST"
     local headers_file = header_config(headers)
     if not headers_file then
@@ -901,66 +659,43 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         end
 
         local ok_data, data = pcall(json.decode, data_str)
-        if ok_data and type(data) == "table" then
-            -- Mid-stream error event (OpenAI/OpenRouter emit these on overload;
-            -- some providers use flat {"message", "code"} shapes)
-            if (type(data.error) == "table" or (type(data.message) == "string"
-                    and type(data.code) == "number")) and not data.choices then
-                local msg = (type(data.error) == "table" and data.error.message)
-                    or data.message or "API error"
-                local scode = (type(data.code) == "number") and data.code or nil
-                msg = with_auth_hint(msg, scode)
-                -- Mid-stream: HTTP 200 was already committed, so there is no
-                -- status - but the raw event line is the evidence. Keep it.
-                note_http(nil, data_str)
-                cleanup()
-                if on_error then on_error(msg) end
-                return true
+        if not ok_data or type(data) ~= "table" then return false end
+        local event = provider.parse_event(data)
+        if event.error then
+            -- HTTP 200 was already committed, so there is no status: the raw
+            -- event line is the evidence.
+            note_http(nil, data_str)
+            cleanup()
+            if on_error then on_error(with_auth_hint(event.error, event.code)) end
+            return true
+        end
+        -- OpenAI-compatible services put usage on the last chunk: keep it.
+        if event.usage then
+            accumulated_usage = event.usage
+        end
+        if event.text then
+            accumulated = accumulated .. event.text
+            if on_chunk then
+                on_chunk(event.text, accumulated, nil,
+                    accumulated_reasoning ~= "" and accumulated_reasoning or nil)
             end
-            -- Usage chunk (OpenRouter/OpenAI-compat emit usage on the last
-            -- chunk even without stream_options): keep the latest one.
-            if type(data.usage) == "table" then
-                accumulated_usage = data.usage
+        end
+        -- Reasoning travels as its own callback arguments, so the caller can
+        -- show it while it streams.
+        if event.reasoning then
+            accumulated_reasoning = accumulated_reasoning .. event.reasoning
+            if on_chunk then
+                on_chunk("", accumulated, event.reasoning, accumulated_reasoning)
             end
-
-            if data.choices and data.choices[1] then
-                local choice = data.choices[1]
-                local delta = choice.delta
-                local finish = choice.finish_reason
-
-                -- delta.content may decode as JSON.null (lightuserdata), not
-                -- nil, and multimodal endpoints send content parts there too.
-                local piece = type(delta) == "table" and content_text(delta.content) or nil
-                if type(piece) == "string" and piece ~= "" then
-                    accumulated = accumulated .. piece
-                    if on_chunk then
-                        on_chunk(piece, accumulated, nil, accumulated_reasoning ~= "" and accumulated_reasoning or nil)
-                    end
-                end
-
-                -- Native reasoning channel (SillyTavern "Request model reasoning"
-                -- parity): DeepSeek sends reasoning_content, OpenRouter/xAI send
-                -- reasoning. Forwarded as separate callback args so the caller
-                -- can render a collapsible reasoning block live.
-                local rdelta = Client.parse_reasoning_delta(delta)
-                if rdelta then
-                    accumulated_reasoning = accumulated_reasoning .. rdelta
-                    if on_chunk then
-                        on_chunk("", accumulated, rdelta, accumulated_reasoning)
-                    end
-                end
-
-                -- finish_reason: null decodes as JSON.null; only a string means done
-                if type(finish) == "string" and finish ~= "" then
-                    cleanup()
-                    if on_done then
-                        on_done(accumulated,
-                            accumulated_reasoning ~= "" and accumulated_reasoning or nil,
-                            accumulated_usage, finish)
-                    end
-                    return true
-                end
+        end
+        if event.finish then
+            cleanup()
+            if on_done then
+                on_done(accumulated,
+                    accumulated_reasoning ~= "" and accumulated_reasoning or nil,
+                    accumulated_usage, event.finish)
             end
+            return true
         end
         return false
     end
@@ -1131,7 +866,7 @@ function Client:list_models(connection, callback)
         base = base:gsub("/chat/completions$", "")
     end
     local url = base .. "/models"
-    local headers = build_headers(connection)
+    local headers = Providers.for_connection(connection).headers(connection)
 
     local resp_file = os.tmpname()
     -- Hard caps so a hanging endpoint can never freeze the UI (sync call).
