@@ -2279,6 +2279,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             regex_sig = table.concat(parts, "\2")
         end
     end
+    regex_sig = regex_sig .. ":" .. tostring(view.app.state.display_epoch or 0)
 
     local name_row_h = (flat and show_avatars) and math.max(name_h, avatar_size)
         or (show_avatars and math.max(name_h, avatar_size) or name_h)
@@ -2408,6 +2409,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         local is_streaming = msg.is_streaming
         local display_name = is_user and user or (msg.name or char_name or "?")
         local content_text = msg.content or ""
+        if view.app.display_text then content_text = view.app:display_text(msg, content_text) end
         -- UI-state identity (reasoning_open/full maps, hitbox labels): the
         -- original msg_key format. The layout CACHE key extends it with
         -- samples of BOTH ends of the content: same-second messages with

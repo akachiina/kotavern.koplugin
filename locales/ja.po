@@ -52,6 +52,9 @@ msgstr "APIエラー: "
 msgid "API connection"
 msgstr "API接続"
 
+msgid "API type"
+msgstr "API の種類"
+
 msgid "About / version"
 msgstr "このアプリについて／バージョン"
 
@@ -835,6 +838,9 @@ msgstr "テーマをエクスポート"
 msgid "Exporting backup…"
 msgstr "バックアップをエクスポート中…"
 
+msgid "Extensions run code on your device and can read your data. Install only from people you trust."
+msgstr "拡張機能は端末上でコードを実行し、データを読み取れます。信頼できる提供元のものだけをインストールしてください。"
+
 msgid "Failed to duplicate: "
 msgstr "複製に失敗しました: "
 
@@ -912,6 +918,15 @@ msgstr "すべてのチャットに適用"
 
 msgid "French"
 msgstr "フランス語"
+
+msgid "From GitHub or a web address"
+msgstr "GitHub または Web アドレスから"
+
+msgid "From a ZIP file"
+msgstr "ZIP ファイルから"
+
+msgid "From a folder (its manifest.json)"
+msgstr "フォルダーから（その manifest.json）"
 
 msgid "From this character card"
 msgstr "このキャラクターカードから"
@@ -1501,6 +1516,9 @@ msgstr "リスト表示で開く"
 msgid "Open the generated book"
 msgstr "生成された本を開く"
 
+msgid "OpenAI-compatible"
+msgstr "OpenAI 互換"
+
 msgid "Operation failed: "
 msgstr "操作に失敗しました: "
 
@@ -1681,6 +1699,9 @@ msgstr "最近のものから"
 msgid "Recent history"
 msgstr "最近の履歴"
 
+msgid "Recovery"
+msgstr "復旧"
+
 msgid "Rectangular"
 msgstr "長方形"
 
@@ -1794,6 +1815,12 @@ msgstr "円形"
 
 msgid "Rounded"
 msgstr "角丸"
+
+msgid "Safe mode"
+msgstr "セーフモード"
+
+msgid "Safe mode: installed extensions are not loaded."
+msgstr "セーフモード：インストールした拡張機能は読み込まれません。"
 
 msgid "Sandbox page painted by MuPDF from HTML"
 msgstr "MuPDFがHTMLから描画するサンドボックスページ"
@@ -2101,6 +2128,9 @@ msgstr "ブックの外観をデフォルトのプリセットに戻します。
 msgid "The exact changes for this update are unavailable."
 msgstr "この更新の正確な変更内容は取得できません。"
 
+msgid "The extension failed to draw this screen."
+msgstr "拡張機能がこの画面を描画できませんでした。"
+
 msgid "The file is copied into the plugin's data folder"
 msgstr "ファイルはプラグインのデータフォルダにコピーされます"
 
@@ -2140,6 +2170,9 @@ msgstr "考え中…"
 msgid "This chat"
 msgstr "このチャット"
 
+msgid "This extension screen is not available."
+msgstr "この拡張機能の画面は利用できません。"
+
 msgid "This profile's connection no longer exists."
 msgstr "このプロフィールの接続は存在しません。"
 
@@ -2157,6 +2190,18 @@ msgstr "未完了の文を削除"
 
 msgid "True"
 msgstr "真"
+
+msgid "Try again"
+msgstr "再試行"
+
+msgid "Turn it on to use it."
+msgstr "使うにはオンにしてください。"
+
+msgid "Turn off"
+msgstr "オフにする"
+
+msgid "Turn on"
+msgstr "オンにする"
 
 msgid "Turning it off hides this category and the CSS overlay."
 msgstr "オフにすると、このカテゴリーとCSSオーバーレイが非表示になります。"
@@ -2191,6 +2236,9 @@ msgstr "無題"
 msgid "Up to date"
 msgstr "最新です"
 
+msgid "Update"
+msgstr "更新"
+
 msgid "Update available"
 msgstr "更新があります"
 
@@ -2223,6 +2271,9 @@ msgstr "全体を表示"
 
 msgid "View Reasoning"
 msgstr "推論を表示"
+
+msgid "View details"
+msgstr "詳細を表示"
 
 msgid "Visible in the chat, hidden from the AI"
 msgstr "チャットに表示し、AIには送信しない"
@@ -2299,6 +2350,9 @@ msgstr "例: p { margin: 0 0 4px 0; }"
 msgid "entries"
 msgstr "件"
 
+msgid "error"
+msgstr "エラー"
+
 msgid "files"
 msgstr "ファイル"
 
@@ -2317,8 +2371,26 @@ msgstr "themes/pages/にhtml_sandbox.htmlを作成しました"
 msgid "html_sandbox.html reset (backup kept)"
 msgstr "html_sandbox.htmlをリセットしました（バックアップを保持）"
 
+msgid "included"
+msgstr "同梱"
+
+msgid "installed"
+msgstr "インストール済み"
+
 msgid "marker (dynamic content)"
 msgstr "マーカー（動的コンテンツ）"
+
+msgid "no"
+msgstr "いいえ"
+
+msgid "off"
+msgstr "オフ"
+
+msgid "on"
+msgstr "オン"
+
+msgid "owner/name or https://…/extension.zip"
+msgstr "owner/name または https://…/extension.zip"
 
 msgid "prompt"
 msgstr "プロンプト"
@@ -2340,6 +2412,9 @@ msgstr "トークン"
 
 msgid "user"
 msgstr "ユーザー"
+
+msgid "yes"
+msgstr "はい"
 
 msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
 msgstr "「新しいことに挑戦し続ければ、いつかは『どこか』にたどり着くのだから、『どこにも行けない』なんて恐れなくていい！」"

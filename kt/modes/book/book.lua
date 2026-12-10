@@ -728,7 +728,8 @@ local function message_html(msg, index, data, theme, labels, prev)
         end
     end
 
-    local body = render_body(msg.content, data, tostring(index) .. ":")
+    local content = data.display and data.display(msg, msg.content) or msg.content
+    local body = render_body(content, data, tostring(index) .. ":")
     if role == "user" then
         if theme.user_style ~= "hidden" then
             out[#out + 1] = "<blockquote>" .. body .. "</blockquote>"

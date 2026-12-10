@@ -8,6 +8,8 @@ local Scroll = require("ktui/scroll")
 local Cards = require("ktui/cards")
 local Home = require("ktui/screens/home")
 local Library = require("ktui/screens/library")
+local ExtensionScreen = require("ktui/screens/extension")
+local ExtensionManager = require("ktui/screens/extensions")
 local Icons = require("ktui/icons")
 local Geom = require("ktui/geom")
 local Widgets = require("ktui/widgets")
@@ -113,6 +115,19 @@ end
 -- === Library ===
 function Pages.library(view, bb, x, y, w, h, scroll)
     return Library.draw(view, bb, x, y, w, h, scroll)
+end
+
+-- Registered chat modes with their display names (extensions add their own).
+function Pages.chat_mode_choices()
+    local Modes = require("kt/modes/registry")
+    local names = { list = _("List"), book = _("Book") }
+    local icons = { list = "list", book = "book" }
+    local out = {}
+    for _i, mode in ipairs(Modes.list()) do
+        out[#out + 1] = { id = mode.id, title = names[mode.id] or mode.title or mode.id,
+            icon = icons[mode.id] or "comments" }
+    end
+    return out
 end
 
 -- === Settings ===
@@ -432,22 +447,22 @@ function Pages.settings_appearance(view, bb, x, y, w, h, scroll)
             icon = "comments",
             subtext = _("List (SillyTavern) or Book (native reader)"),
             value = function()
-                return s.chat_mode == "book" and _("Book") or _("List")
+                for _i, mode in ipairs(Pages.chat_mode_choices()) do
+                    if mode.id == s.chat_mode then return mode.title end
+                end
+                return _("List")
             end,
             callback = function()
                 local Sheets = require("ktui/sheets")
-                local current = s.chat_mode
-                Sheets.show(app, {
-                    title = _("Chat mode"),
-                    actions = {
-                        { label = _("List"), icon = "list",
-                          checked = (current ~= "book"),
-                          on_tap = function() app:set_chat_mode("list") end },
-                        { label = _("Book"), icon = "book",
-                          checked = (current == "book"),
-                          on_tap = function() app:set_chat_mode("book") end },
-                    },
-                })
+                local actions = {}
+                for _i, mode in ipairs(Pages.chat_mode_choices()) do
+                    actions[#actions + 1] = {
+                        label = mode.title, icon = mode.icon,
+                        checked = (s.chat_mode == mode.id),
+                        on_tap = function() app:set_chat_mode(mode.id) end,
+                    }
+                end
+                Sheets.show(app, { title = _("Chat mode"), actions = actions })
             end,
         },
         { section = true, text = _("Chat (List)") },
@@ -987,192 +1002,13 @@ function Pages.appearance_book_edit(view, bb, x, y, w, h, scroll)
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 end
 
--- === Extension pages (generic) ============================================
--- An extension declares its settings through the `page` hook (a spec) and
--- the host paints them with the same row list every settings screen uses.
--- Bundled Memory is the reference consumer; a third-party extension gets the
--- same surface without touching the canvas code.
-function Pages.extension_page(view, bb, x, y, w, h, scroll, ext_id, opts)
-    local app = view.app
-    local Extensions = require("kt/platform/extensions")
-    ext_id = ext_id or app.state.extension_id
-    local rows
-    if ext_id then
-        -- The Settings entry shows the extension's own knobs only; the chat
-        -- panel (chat_memory) passes has_chat so the page can add the rows
-        -- that act on the open chat.
-        local page_opts = { has_chat = false }
-        for key, value in pairs(opts or {}) do page_opts[key] = value end
-        -- Declarative spec first (the extension describes the page, the host
-        -- lays it out); page_rows stays as the raw fallback.
-        rows = Extensions.page(ext_id, page_opts)
-            or Extensions.page_rows(ext_id, page_opts)
-    end
-    if not rows then
-        rows = {
-            { text = _("This extension has no settings.") },
-            {
-                text = _("Extensions"),
-                icon = "sliders",
-                callback = function() app:navigate("settings_extensions") end,
-            },
-        }
-    end
-    -- Host-owned action for installed extensions: removal lives HERE, not as
-    -- a second card in the Extensions list (one card per extension there).
-    local entry
-    for _i, item in ipairs(app.state.extensions or {}) do
-        if item.id == ext_id then entry = item break end
-    end
-    if entry and not entry.bundled then
-        rows[#rows + 1] = { section = true, text = _("Extension") }
-        rows[#rows + 1] = {
-            text = _("Remove"),
-            icon = "trash",
-            subtext = _("Deletes the extension folder"),
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                Sheets.confirm(app, {
-                    title = _("Remove extension"),
-                    text = _("The extension and its settings are removed."),
-                    ok_label = _("Remove"),
-                    on_ok = function()
-                        -- Leave the page first: it belongs to the folder that
-                        -- is about to disappear.
-                        app:navigate("settings_extensions")
-                        app:remove_extension(ext_id)
-                    end,
-                })
-            end,
-        }
-    end
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
-end
-
--- The chat's Memory panel and its Settings entry both route to the bundled
--- extension. Only the chat panel gets the rows that act on the open chat.
-function Pages.chat_memory(view, bb, x, y, w, h, scroll)
-    local app = view.app
-    return Pages.extension_page(view, bb, x, y, w, h, scroll, "memory",
-        { has_chat = app.state.current_chat_path ~= nil })
-end
-
-function Pages.settings_memory(view, bb, x, y, w, h, scroll)
-    return Pages.extension_page(view, bb, x, y, w, h, scroll, "memory")
-end
-
--- Settings > Extensions: every discovered extension with its enable switch,
--- plus (Debug Mode only) installing third-party ones. Toggling reloads the
--- host in place - no restart.
+-- === Extensions ===
 function Pages.settings_extensions(view, bb, x, y, w, h, scroll)
-    local app = view.app
-    local Extensions = require("kt/platform/extensions")
-    local entries = app.state.extensions or Extensions.list(app.state.settings)
-    local debug = app.state.settings.debug_mode == true
-    local experimental = Extensions.experimental_allowed(app.state.settings)
-    local problems = Extensions.problems(app.state.settings)
+    return ExtensionManager.draw(view, bb, x, y, w, h, scroll)
+end
 
-    local rows = { { section = true, text = _("Installed") } }
-    if #entries == 0 then
-        rows[#rows + 1] = { text = _("No extensions found.") }
-    end
-    for _i, entry in ipairs(entries) do
-        local ext = entry
-        local title = tostring(ext.name or ext.id)
-        if not ext.bundled then title = title .. " · " .. _("third-party") end
-        local subtext = tostring(ext.description or "")
-        if ext.error then
-            subtext = tostring(ext.error)
-        elseif ext.version ~= "" then
-            subtext = (subtext ~= "" and (subtext .. " · ") or "") .. "v" .. ext.version
-        end
-        -- A manifest that declares its capabilities shows them here: the
-        -- switch above grants exactly those APIs, nothing more.
-        if ext.permissions_declared then
-            local allowed = {}
-            for _pi, name in ipairs(Extensions.PERMISSIONS) do
-                if Extensions.allows(ext, name) then allowed[#allowed + 1] = name end
-            end
-            local tag = #allowed > 0 and table.concat(allowed, ", ")
-                or _("none")
-            subtext = (subtext ~= "" and (subtext .. " · ") or "")
-                .. _("Permissions") .. ": " .. tag
-        end
-        if subtext == "" then subtext = nil end
-        -- ONE row per extension: the switch flips it, the rest of the row
-        -- opens its page. (The old second "Settings" card per extension
-        -- doubled the list without adding information; Remove moved into
-        -- Pages.extension_page for the same reason.)
-        rows[#rows + 1] = {
-            text = title,
-            subtext = subtext,
-            icon = "sliders",
-            chevron = true,
-            toggle = true,
-            value = function() return ext.enabled end,
-            enabled = ext.error == nil,
-            on_toggle = function()
-                app:set_extension_enabled(ext.id, not ext.enabled)
-            end,
-            callback = function()
-                -- A disabled extension is not loaded, so its page would only
-                -- say "no settings": the row waits until it is switched on.
-                if not ext.enabled or ext.error then return end
-                app.state.extension_id = ext.id
-                app.state.extension_name = title
-                app:navigate("extension_page")
-            end,
-        }
-    end
-
-    -- A refused manifest or a hook that threw is not a log line: it is the
-    -- reason an extension is off, and it belongs on this page.
-    if #problems > 0 then
-        rows[#rows + 1] = { section = true, text = _("Problems") }
-        for _pi, problem in ipairs(problems) do
-            rows[#rows + 1] = {
-                text = tostring(problem.name or problem.id or ""),
-                subtext = tostring(problem.text or ""),
-            }
-        end
-    end
-
-    rows[#rows + 1] = { section = true, text = _("Experimental") }
-    if debug then
-        rows[#rows + 1] = {
-            text = _("Allow third-party extensions"),
-            subtext = _("Loads code from outside the plugin"),
-            toggle = true,
-            value = function()
-                return app.state.settings.extensions_experimental == true
-            end,
-            callback = function()
-                app:save_setting("extensions_experimental",
-                    not (app.state.settings.extensions_experimental == true))
-                app:load_extensions()
-                app:refresh(true)
-            end,
-        }
-        if experimental then
-            rows[#rows + 1] = {
-                text = _("Install from URL…"),
-                icon = "download",
-                subtext = _("Link to a .zip of an extension repository"),
-                callback = function() app:install_extension_url() end,
-            }
-            rows[#rows + 1] = {
-                text = _("Install from file…"),
-                icon = "file",
-                callback = function() app:install_extension_file() end,
-            }
-        end
-    else
-        rows[#rows + 1] = {
-            text = _("Third-party extensions"),
-            subtext = _("Enable Debug Mode to install them"),
-        }
-    end
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+function Pages.extension_screen(view, bb, x, y, w, h, scroll)
+    return ExtensionScreen.draw(view, bb, x, y, w, h, scroll)
 end
 
 -- Settings > Appearance > Chat themes: the theme launcher. The display
@@ -4854,6 +4690,17 @@ function Pages.connection_editor(view, bb, x, y, w, h, scroll)
         preview = (draft.model_id and draft.model_id ~= "") and draft.model_id or "",
         on_tap = function() view.app:search_connection_model() end,
     })
+    do
+        local Providers = require("kt/providers/registry")
+        if #Providers.list() > 1 then
+            local spec = Providers.for_connection(draft)
+            table.insert(rows, {
+                title = _("API type"),
+                preview = spec.title or _("OpenAI-compatible"),
+                on_tap = function() view.app:pick_api_type() end,
+            })
+        end
+    end
     local fields = view.app.CONNECTION_FIELDS
     if not fields then
         -- The App class owns the field list; fall back for callers without it

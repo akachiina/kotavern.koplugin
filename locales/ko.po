@@ -52,6 +52,9 @@ msgstr "API 오류: "
 msgid "API connection"
 msgstr "API 연결"
 
+msgid "API type"
+msgstr "API 유형"
+
 msgid "About / version"
 msgstr "정보 / 버전"
 
@@ -835,6 +838,9 @@ msgstr "테마 내보내기"
 msgid "Exporting backup…"
 msgstr "백업 내보내는 중…"
 
+msgid "Extensions run code on your device and can read your data. Install only from people you trust."
+msgstr "확장 기능은 기기에서 코드를 실행하며 데이터를 읽을 수 있습니다. 신뢰할 수 있는 사람의 것만 설치하세요."
+
 msgid "Failed to duplicate: "
 msgstr "복제 실패: "
 
@@ -912,6 +918,15 @@ msgstr "모든 채팅에 적용"
 
 msgid "French"
 msgstr "프랑스어"
+
+msgid "From GitHub or a web address"
+msgstr "GitHub 또는 웹 주소에서"
+
+msgid "From a ZIP file"
+msgstr "ZIP 파일에서"
+
+msgid "From a folder (its manifest.json)"
+msgstr "폴더에서(해당 manifest.json)"
 
 msgid "From this character card"
 msgstr "이 캐릭터 카드에서"
@@ -1501,6 +1516,9 @@ msgstr "목록 보기로 열기"
 msgid "Open the generated book"
 msgstr "생성된 책 열기"
 
+msgid "OpenAI-compatible"
+msgstr "OpenAI 호환"
+
 msgid "Operation failed: "
 msgstr "작업 실패: "
 
@@ -1681,6 +1699,9 @@ msgstr "최근순"
 msgid "Recent history"
 msgstr "최근 기록"
 
+msgid "Recovery"
+msgstr "복구"
+
 msgid "Rectangular"
 msgstr "직사각형"
 
@@ -1794,6 +1815,12 @@ msgstr "원형"
 
 msgid "Rounded"
 msgstr "둥근 모서리"
+
+msgid "Safe mode"
+msgstr "안전 모드"
+
+msgid "Safe mode: installed extensions are not loaded."
+msgstr "안전 모드: 설치한 확장 기능은 불러오지 않습니다."
 
 msgid "Sandbox page painted by MuPDF from HTML"
 msgstr "HTML을 MuPDF로 렌더링한 샌드박스 페이지"
@@ -2101,6 +2128,9 @@ msgstr "책 스타일이 기본 프리셋으로 돌아갑니다. 라벨은 유�
 msgid "The exact changes for this update are unavailable."
 msgstr "이번 업데이트의 정확한 변경 내용을 확인할 수 없습니다."
 
+msgid "The extension failed to draw this screen."
+msgstr "확장 기능이 이 화면을 그리지 못했습니다."
+
 msgid "The file is copied into the plugin's data folder"
 msgstr "파일이 플러그인 데이터 폴더에 복사됩니다"
 
@@ -2140,6 +2170,9 @@ msgstr "생각 중…"
 msgid "This chat"
 msgstr "이 채팅"
 
+msgid "This extension screen is not available."
+msgstr "이 확장 기능 화면은 사용할 수 없습니다."
+
 msgid "This profile's connection no longer exists."
 msgstr "이 프로필의 연결이 더 이상 존재하지 않습니다."
 
@@ -2157,6 +2190,18 @@ msgstr "미완성 문장 자르기"
 
 msgid "True"
 msgstr "참"
+
+msgid "Try again"
+msgstr "다시 시도"
+
+msgid "Turn it on to use it."
+msgstr "사용하려면 켜세요."
+
+msgid "Turn off"
+msgstr "끄기"
+
+msgid "Turn on"
+msgstr "켜기"
 
 msgid "Turning it off hides this category and the CSS overlay."
 msgstr "끄면 이 카테고리와 CSS 오버레이가 숨겨집니다."
@@ -2191,6 +2236,9 @@ msgstr "제목 없음"
 msgid "Up to date"
 msgstr "최신 상태"
 
+msgid "Update"
+msgstr "업데이트"
+
 msgid "Update available"
 msgstr "업데이트 사용 가능"
 
@@ -2223,6 +2271,9 @@ msgstr "전체 보기"
 
 msgid "View Reasoning"
 msgstr "추론 보기"
+
+msgid "View details"
+msgstr "자세히 보기"
 
 msgid "Visible in the chat, hidden from the AI"
 msgstr "채팅에는 표시하고 AI에는 숨김"
@@ -2299,6 +2350,9 @@ msgstr "예: p { margin: 0 0 4px 0; }"
 msgid "entries"
 msgstr "항목"
 
+msgid "error"
+msgstr "오류"
+
 msgid "files"
 msgstr "파일"
 
@@ -2317,8 +2371,26 @@ msgstr "themes/pages/에 html_sandbox.html을 만들었습니다"
 msgid "html_sandbox.html reset (backup kept)"
 msgstr "html_sandbox.html을 초기화했습니다 (백업 유지됨)"
 
+msgid "included"
+msgstr "기본 포함"
+
+msgid "installed"
+msgstr "설치됨"
+
 msgid "marker (dynamic content)"
 msgstr "마커 (동적 콘텐츠)"
+
+msgid "no"
+msgstr "아니요"
+
+msgid "off"
+msgstr "꺼짐"
+
+msgid "on"
+msgstr "켜짐"
+
+msgid "owner/name or https://…/extension.zip"
+msgstr "owner/name 또는 https://…/extension.zip"
 
 msgid "prompt"
 msgstr "프롬프트"
@@ -2340,6 +2412,9 @@ msgstr "토큰"
 
 msgid "user"
 msgstr "사용자"
+
+msgid "yes"
+msgstr "예"
 
 msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
 msgstr "“계속 새로운 것에 도전하다 보면 언젠가는 ‘어딘가’에 도달할 테니, 결국 ‘아무 데도 가지 못할까’ 봐 두려워하지 않아도 돼!”"

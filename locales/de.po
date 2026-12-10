@@ -52,6 +52,9 @@ msgstr "API-Fehler: "
 msgid "API connection"
 msgstr "API-Verbindung"
 
+msgid "API type"
+msgstr "API-Typ"
+
 msgid "About / version"
 msgstr "Über / Version"
 
@@ -835,6 +838,9 @@ msgstr "Design exportieren"
 msgid "Exporting backup…"
 msgstr "Sicherung wird exportiert…"
 
+msgid "Extensions run code on your device and can read your data. Install only from people you trust."
+msgstr "Erweiterungen führen Code auf deinem Gerät aus und können deine Daten lesen. Installiere nur solche von Leuten, denen du vertraust."
+
 msgid "Failed to duplicate: "
 msgstr "Duplizieren fehlgeschlagen: "
 
@@ -912,6 +918,15 @@ msgstr "Für alle Chats"
 
 msgid "French"
 msgstr "Französisch"
+
+msgid "From GitHub or a web address"
+msgstr "Von GitHub oder einer Webadresse"
+
+msgid "From a ZIP file"
+msgstr "Aus einer ZIP-Datei"
+
+msgid "From a folder (its manifest.json)"
+msgstr "Aus einem Ordner (dessen manifest.json)"
 
 msgid "From this character card"
 msgstr "Aus dieser Charakterkarte"
@@ -1501,6 +1516,9 @@ msgstr "In Listenansicht öffnen"
 msgid "Open the generated book"
 msgstr "Das erzeugte Buch öffnen"
 
+msgid "OpenAI-compatible"
+msgstr "OpenAI-kompatibel"
+
 msgid "Operation failed: "
 msgstr "Vorgang fehlgeschlagen: "
 
@@ -1681,6 +1699,9 @@ msgstr "Neueste zuerst"
 msgid "Recent history"
 msgstr "Letzter Verlauf"
 
+msgid "Recovery"
+msgstr "Wiederherstellung"
+
 msgid "Rectangular"
 msgstr "Rechteckig"
 
@@ -1794,6 +1815,12 @@ msgstr "Rund"
 
 msgid "Rounded"
 msgstr "Abgerundet"
+
+msgid "Safe mode"
+msgstr "Abgesicherter Modus"
+
+msgid "Safe mode: installed extensions are not loaded."
+msgstr "Abgesicherter Modus: Installierte Erweiterungen werden nicht geladen."
 
 msgid "Sandbox page painted by MuPDF from HTML"
 msgstr "Von MuPDF aus HTML gerenderte Sandbox-Seite"
@@ -2101,6 +2128,9 @@ msgstr "Das Buchdesign wird auf die Standardvorlage zurückgesetzt. Beschriftung
 msgid "The exact changes for this update are unavailable."
 msgstr "Die genauen Änderungen dieses Updates sind nicht verfügbar."
 
+msgid "The extension failed to draw this screen."
+msgstr "Die Erweiterung konnte diesen Bildschirm nicht zeichnen."
+
 msgid "The file is copied into the plugin's data folder"
 msgstr "Die Datei wird in den Datenordner des Plugins kopiert"
 
@@ -2140,6 +2170,9 @@ msgstr "Denkt nach…"
 msgid "This chat"
 msgstr "Dieser Chat"
 
+msgid "This extension screen is not available."
+msgstr "Dieser Erweiterungsbildschirm ist nicht verfügbar."
+
 msgid "This profile's connection no longer exists."
 msgstr "Die Verbindung dieses Profils existiert nicht mehr."
 
@@ -2157,6 +2190,18 @@ msgstr "Unvollständige Sätze abschneiden"
 
 msgid "True"
 msgstr "Wahr"
+
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgid "Turn it on to use it."
+msgstr "Zum Verwenden einschalten."
+
+msgid "Turn off"
+msgstr "Ausschalten"
+
+msgid "Turn on"
+msgstr "Einschalten"
 
 msgid "Turning it off hides this category and the CSS overlay."
 msgstr "Beim Ausschalten werden diese Kategorie und das CSS-Overlay ausgeblendet."
@@ -2191,6 +2236,9 @@ msgstr "Unbenannt"
 msgid "Up to date"
 msgstr "Aktuell"
 
+msgid "Update"
+msgstr "Aktualisieren"
+
 msgid "Update available"
 msgstr "Update verfügbar"
 
@@ -2223,6 +2271,9 @@ msgstr "Vollständig anzeigen"
 
 msgid "View Reasoning"
 msgstr "Begründung anzeigen"
+
+msgid "View details"
+msgstr "Details anzeigen"
 
 msgid "Visible in the chat, hidden from the AI"
 msgstr "Im Chat sichtbar, vor der KI verborgen"
@@ -2299,6 +2350,9 @@ msgstr "z. B. p { margin: 0 0 4px 0; }"
 msgid "entries"
 msgstr "Einträge"
 
+msgid "error"
+msgstr "Fehler"
+
 msgid "files"
 msgstr "Dateien"
 
@@ -2317,8 +2371,26 @@ msgstr "html_sandbox.html in themes/pages/ erstellt"
 msgid "html_sandbox.html reset (backup kept)"
 msgstr "html_sandbox.html zurückgesetzt (Sicherung behalten)"
 
+msgid "included"
+msgstr "mitgeliefert"
+
+msgid "installed"
+msgstr "installiert"
+
 msgid "marker (dynamic content)"
 msgstr "Markierung (dynamischer Inhalt)"
+
+msgid "no"
+msgstr "nein"
+
+msgid "off"
+msgstr "aus"
+
+msgid "on"
+msgstr "an"
+
+msgid "owner/name or https://…/extension.zip"
+msgstr "owner/name oder https://…/extension.zip"
 
 msgid "prompt"
 msgstr "Prompt"
@@ -2340,6 +2412,9 @@ msgstr "Tok."
 
 msgid "user"
 msgstr "Benutzer"
+
+msgid "yes"
+msgstr "ja"
 
 msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
 msgstr "„Ich sollte keine Angst haben, am Ende ‚nirgendwo‘ anzukommen. Wenn ich immer wieder Neues ausprobiere, komme ich irgendwann ‚irgendwo‘ an!“"

@@ -80,10 +80,8 @@ local function page_title(view)
         return _("Prompt Manager")
     elseif page == "regex_scripts" then
         return _("Regex Scripts") .. " (" .. tostring(#(state.settings.regex_scripts or {})) .. ")"
-    elseif page == "chat_memory" then
-        return _("Memory")
-    elseif page == "extension_page" then
-        return tostring(state.extension_name or _("Extension"))
+    elseif page == "extension_screen" then
+        return require("ktui/screens/extension").title(view.app)
     elseif page == "settings" or page:sub(1, 9) == "settings_"
         or page:sub(1, 11) == "appearance_" then
         local names = {
@@ -100,7 +98,6 @@ local function page_title(view)
             settings_book_labels = _("Text labels"),
             settings_dashboard = _("Dashboard"),
             settings_behavior = _("Behavior"),
-            settings_memory = _("Memory"),
             settings_extensions = _("Extensions"),
             settings_network = _("Network"),
             settings_language = _("Language"),
@@ -455,15 +452,21 @@ function Header.draw(view, bb, x, y, w)
     local role = Header.is_root(page) and "title" or "heading"
     local title_w = math.max(0, right - title_x)
 
-    -- A section root may keep one action in the title bar itself.
+    -- Some pages keep one action in the title bar itself.
+    local action
     if page == "library" then
-        local label = "＋ " .. _("Import")
-        local bw = Kit.button_w(label)
+        action = { label = "＋ " .. _("Import"), id = "header_import",
+            on_tap = function() view.app:show_import() end }
+    elseif page == "settings_extensions" then
+        action = { label = "＋ " .. _("Install"), id = "header_install",
+            on_tap = function() require("ktui/screens/extensions").install_menu(view.app) end }
+    end
+    if action then
+        local bw = Kit.button_w(action.label)
         local bh = Theme.btn_h()
         right = right - bw
         Kit.button(view, bb, { x = right, y = y + math.floor((h - bh) / 2), w = bw, h = bh,
-            label = label, kind = "secondary", id = "header_import",
-            on_tap = function() view.app:show_import() end })
+            label = action.label, kind = "secondary", id = action.id, on_tap = action.on_tap })
         right = right - Theme.scale(10)
         title_w = math.max(0, right - title_x)
     end

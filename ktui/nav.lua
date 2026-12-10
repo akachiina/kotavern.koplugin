@@ -28,11 +28,16 @@ local SECTION_OF = {
     regex_scripts = "library",
     settings = "settings", connections = "settings", connection_editor = "settings",
     model_picker = "settings", release_notes = "settings", data_storage = "settings",
-    theme_edit = "settings", extension_page = "settings", chat_memory = "settings",
+    theme_edit = "settings",
 }
 
-function Nav.section(page)
+function Nav.section(page, history)
     page = tostring(page or "")
+    if page == "extension_screen" then
+        -- An extension screen belongs to wherever it was opened from.
+        local from = history and history[#history]
+        return from and Nav.section(from) or "settings"
+    end
     if SECTION_OF[page] then return SECTION_OF[page] end
     if page:sub(1, 9) == "settings_" or page:sub(1, 11) == "appearance_" then
         return "settings"
@@ -63,7 +68,7 @@ function Nav.draw(view, bb, x, y, w, h)
     P.box(bb, x, y, w, h, { border = false, background = Theme.bg })
     local rule_h = Kit.double_rule(bb, x, y, w)
 
-    local section = Nav.section(view.app.state.page)
+    local section = Nav.section(view.app.state.page, view.app.state.history)
     local ix = x
     for i, item in ipairs(NAV_ITEMS) do
         local iw = widths[i]

@@ -52,6 +52,9 @@ msgstr "API 错误："
 msgid "API connection"
 msgstr "API 连接"
 
+msgid "API type"
+msgstr "API 类型"
+
 msgid "About / version"
 msgstr "关于／版本"
 
@@ -835,6 +838,9 @@ msgstr "导出主题"
 msgid "Exporting backup…"
 msgstr "正在导出备份…"
 
+msgid "Extensions run code on your device and can read your data. Install only from people you trust."
+msgstr "扩展会在你的设备上运行代码，并能读取你的数据。请只安装来自可信来源的扩展。"
+
 msgid "Failed to duplicate: "
 msgstr "复制失败："
 
@@ -912,6 +918,15 @@ msgstr "适用于所有聊天"
 
 msgid "French"
 msgstr "法语"
+
+msgid "From GitHub or a web address"
+msgstr "从 GitHub 或网址"
+
+msgid "From a ZIP file"
+msgstr "从 ZIP 文件"
+
+msgid "From a folder (its manifest.json)"
+msgstr "从文件夹（其 manifest.json）"
 
 msgid "From this character card"
 msgstr "来自此角色卡"
@@ -1501,6 +1516,9 @@ msgstr "在列表视图中打开"
 msgid "Open the generated book"
 msgstr "打开生成的书籍"
 
+msgid "OpenAI-compatible"
+msgstr "兼容 OpenAI"
+
 msgid "Operation failed: "
 msgstr "操作失败："
 
@@ -1681,6 +1699,9 @@ msgstr "最近优先"
 msgid "Recent history"
 msgstr "最近的历史记录"
 
+msgid "Recovery"
+msgstr "恢复"
+
 msgid "Rectangular"
 msgstr "矩形"
 
@@ -1794,6 +1815,12 @@ msgstr "圆形"
 
 msgid "Rounded"
 msgstr "圆角"
+
+msgid "Safe mode"
+msgstr "安全模式"
+
+msgid "Safe mode: installed extensions are not loaded."
+msgstr "安全模式：不加载已安装的扩展。"
 
 msgid "Sandbox page painted by MuPDF from HTML"
 msgstr "由 MuPDF 从 HTML 渲染的沙盒页面"
@@ -2101,6 +2128,9 @@ msgstr "书籍样式将恢复默认预设，标签将保留。"
 msgid "The exact changes for this update are unavailable."
 msgstr "无法获取此更新的确切更改内容。"
 
+msgid "The extension failed to draw this screen."
+msgstr "扩展未能绘制此界面。"
+
 msgid "The file is copied into the plugin's data folder"
 msgstr "文件会复制到插件的数据文件夹"
 
@@ -2140,6 +2170,9 @@ msgstr "思考中…"
 msgid "This chat"
 msgstr "此聊天"
 
+msgid "This extension screen is not available."
+msgstr "此扩展界面不可用。"
+
 msgid "This profile's connection no longer exists."
 msgstr "此配置文件的连接已不存在。"
 
@@ -2157,6 +2190,18 @@ msgstr "删除不完整的句子"
 
 msgid "True"
 msgstr "真"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "Turn it on to use it."
+msgstr "启用后即可使用。"
+
+msgid "Turn off"
+msgstr "停用"
+
+msgid "Turn on"
+msgstr "启用"
 
 msgid "Turning it off hides this category and the CSS overlay."
 msgstr "关闭后将隐藏此分类和 CSS 覆盖层。"
@@ -2191,6 +2236,9 @@ msgstr "未命名"
 msgid "Up to date"
 msgstr "已是最新版本"
 
+msgid "Update"
+msgstr "更新"
+
 msgid "Update available"
 msgstr "有可用更新"
 
@@ -2223,6 +2271,9 @@ msgstr "查看完整内容"
 
 msgid "View Reasoning"
 msgstr "查看推理"
+
+msgid "View details"
+msgstr "查看详情"
 
 msgid "Visible in the chat, hidden from the AI"
 msgstr "在聊天中可见，对 AI 隐藏"
@@ -2299,6 +2350,9 @@ msgstr "例如 p { margin: 0 0 4px 0; }"
 msgid "entries"
 msgstr "条目"
 
+msgid "error"
+msgstr "错误"
+
 msgid "files"
 msgstr "文件"
 
@@ -2317,8 +2371,26 @@ msgstr "html_sandbox.html 已在 themes/pages/ 中创建"
 msgid "html_sandbox.html reset (backup kept)"
 msgstr "html_sandbox.html 已重置（保留了备份）"
 
+msgid "included"
+msgstr "内置"
+
+msgid "installed"
+msgstr "已安装"
+
 msgid "marker (dynamic content)"
 msgstr "标记（动态内容）"
+
+msgid "no"
+msgstr "否"
+
+msgid "off"
+msgstr "已停用"
+
+msgid "on"
+msgstr "已启用"
+
+msgid "owner/name or https://…/extension.zip"
+msgstr "owner/name 或 https://…/extension.zip"
 
 msgid "prompt"
 msgstr "提示词"
@@ -2340,6 +2412,9 @@ msgstr "令牌"
 
 msgid "user"
 msgstr "用户"
+
+msgid "yes"
+msgstr "是"
 
 msgid "“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”"
 msgstr "“我不该害怕最终‘一事无成’，因为只要不断尝试新事物，终有一天会‘有所收获’！”"

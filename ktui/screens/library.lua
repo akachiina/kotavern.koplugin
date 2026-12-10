@@ -27,7 +27,7 @@ local function rows(app)
     for _i, persona in ipairs(personas.list or {}) do
         if persona.id == personas.active then persona_name = persona.name or "?" end
     end
-    return {
+    local out = {
         { icon = "user", id = "characters", title = _("Characters"),
           subtitle = _("%d · %d favorites"):format(#characters, favorites),
           on_tap = function() app:show_dashboard() end },
@@ -44,6 +44,12 @@ local function rows(app)
           subtitle = _("%d scripts"):format(#(app.state.settings.regex_scripts or {})),
           on_tap = function() app:navigate("regex_scripts") end },
     }
+    local Extensions = require("kt/platform/extensions")
+    for _i, screen in ipairs(Extensions.screens("library")) do
+        out[#out + 1] = { icon = "plug", id = screen.id, title = screen.title,
+            on_tap = function() app:show_extension_screen(screen.id) end }
+    end
+    return out
 end
 
 function Library.draw(view, bb, x, y, w, h, scroll)

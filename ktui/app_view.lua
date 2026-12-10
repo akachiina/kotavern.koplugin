@@ -246,6 +246,14 @@ function AppView:onSwipeKotavern(_, ges)
         end
         return true
     end
+    -- An extension canvas gets the swipes made over it.
+    if self.ext_canvas and self.ext_canvas.swipe then
+        local ok, used = pcall(self.ext_canvas.swipe, direction)
+        if ok and used then
+            self:refresh()
+            return true
+        end
+    end
     if direction == "west" or direction == "east" then
         -- Horizontal swipe on the chat page cycles swipes of the last
         -- assistant message (SillyTavern-style). (The UIDSL-era
@@ -562,6 +570,7 @@ function AppView:paintTo(bb, x, y)
     self.swipe_step = nil
     self.scrollbar = nil
     self.paged = nil
+    self.ext_canvas = nil
     -- Reset per-paint: pages that paint bitmaps (cards, avatars, the GIF
     -- banner, MuPDF pages) set this back to true so the next refresh carries
     -- the dither hint (KOReader core honors view.dithered automatically on
@@ -671,15 +680,10 @@ function AppView:draw_content(bb, x, y, w, h)
         max_scroll = Pages.settings_appearance(self, bb, x, y, w, h, scroll)
     elseif page == "settings_appearance_chat" then
         max_scroll = Pages.settings_appearance_chat(self, bb, x, y, w, h, scroll)
-    elseif page == "chat_memory" then
-        max_scroll = Pages.chat_memory(self, bb, x, y, w, h, scroll)
-    elseif page == "settings_memory" then
-        max_scroll = Pages.settings_memory(self, bb, x, y, w, h, scroll)
     elseif page == "settings_extensions" then
         max_scroll = Pages.settings_extensions(self, bb, x, y, w, h, scroll)
-    elseif page == "extension_page" then
-        max_scroll = Pages.extension_page(self, bb, x, y, w, h, scroll,
-            state.extension_id)
+    elseif page == "extension_screen" then
+        max_scroll = Pages.extension_screen(self, bb, x, y, w, h, scroll)
     elseif page == "appearance_chat_edit" then
         max_scroll = Pages.appearance_chat_edit(self, bb, x, y, w, h, scroll)
     elseif page == "appearance_book_edit" then

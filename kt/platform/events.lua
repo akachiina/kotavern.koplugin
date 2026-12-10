@@ -60,6 +60,10 @@ function Events.add_hook(name, fn, opts)
     end)
 end
 
+function Events.has_hook(name)
+    return hooks[name] ~= nil and #hooks[name] > 0
+end
+
 -- Returns the value and, when a hook cancelled, its reason.
 function Events.run_hook(name, value, ctx)
     ctx = ctx or {}
@@ -80,6 +84,13 @@ function Events.remove_owner(owner)
                 if list[i].owner == owner then table.remove(list, i) end
             end
         end
+    end
+end
+
+-- Forget the failures of an extension that was unloaded.
+function Events.forget_problems(owner)
+    for i = #problems, 1, -1 do
+        if problems[i].owner == owner then table.remove(problems, i) end
     end
 end
 

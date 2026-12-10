@@ -11,6 +11,8 @@ local _ = require("gettext")
 local AppView = require("ktui/app_view")
 local Storage = require("kt/files/storage")
 local Repo = require("kt/files/chat_repo")
+local Events = require("kt/platform/events")
+local Extensions = require("kt/platform/extensions")
 local ChatSession = require("kt/domain/chat_session")
 local Generation = require("kt/domain/generation")
 local Modes = require("kt/modes/registry")
@@ -1221,6 +1223,11 @@ function App:navigate(page, extra)
 end
 
 function App:go_back()
+    local canvas = self.view and self.view.ext_canvas
+    if canvas and canvas.back then
+        local ok, used = pcall(canvas.back)
+        if ok and used then return self:refresh(true) end
+    end
     require("ktui/gifanim").stop_all(self)
     local prev = table.remove(self.state.history or {}) or "dashboard"
     self.state.page = prev
@@ -2614,7 +2621,7 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
     self.state.current_connection = connection
     self.state.messages = initial_messages
     self.state.scroll["chat_" .. chat_info.id] = 999999
-    self:notify_extensions("chat_changed", { path = chat_info.path })
+    Events.emit("chat.opened", { path = chat_info.path })
     self:refresh_chats_index()
 
     -- Honor the display mode for freshly created chats too. open_chat() is
@@ -2716,11 +2723,7 @@ function App:open_chat(char_name, chat_path, connection)
         return
     end
 
-    -- Extensions: the open chat changed (ST's CHAT_CHANGED). A hook that keeps
-    -- per-chat state rebinds here instead of polling api.chat.path().
-    self:notify_extensions("chat_changed", {
-        path = self.state.current_chat_path,
-    })
+    Events.emit("chat.opened", { path = self.state.current_chat_path })
 
     -- A reader mode leaves the canvas underneath, back when the reader closes.
     -- force_list is the explicit "open in list view" escape hatch.
@@ -2844,6 +2847,7 @@ end
 
 -- Called on suspend and settings flush.
 function App:save_partial()
+    Events.emit("app.suspend", {})
     self:generation():save_partial()
 end
 
@@ -3199,9 +3203,8 @@ function App:set_authors_note_field(key, value)
 end
 
 -- === Extensions ===========================================================
--- The host lives in kt/platform/extensions.lua: discovery, manifests, hooks and
--- installs. Memory is the first bundled extension and the reference consumer
--- of the API; the app only provides these generic services.
+-- The host lives in kt/platform/extensions.lua. Memory is the bundled
+-- extension; the app only provides these generic services.
 
 function App:load_extensions()
     local Extensions = require("kt/platform/extensions")
@@ -3214,87 +3217,125 @@ function App:load_extensions()
     end
     self.state.extensions_error = nil
     self.state.extensions = Extensions.list(self.state.settings)
+    self:bump_display()
+end
+
+-- Something an extension shows may have changed: rebuild the rendered bodies.
+function App:bump_display()
+    self.state.display_epoch = (self.state.display_epoch or 0) + 1
+end
+
+-- The text of a message as shown (display hooks never touch what is stored).
+function App:display_text(msg, text)
+    if not Events.has_hook("display") then return text end
+    local shown = Events.run_hook("display", text, { message_id = msg.id, role = msg.role })
+    return type(shown) == "string" and shown or text
+end
+
+-- Dialogs behind api.ui.
+function App:extension_dialogs()
+    local app = self
+    return {
+        input = function(title, value, hint, ok_label, on_done, multiline)
+            require("ktui/modals").input(title, value, hint, ok_label or _("Save"), on_done, nil, multiline)
+        end,
+        number = function(spec) require("ktui/modals").number(spec) end,
+        sheet = function(spec) require("ktui/sheets").show(app, spec) end,
+        confirm = function(spec) require("ktui/sheets").confirm(app, spec) end,
+        toast = function(text, timeout)
+            UIManager:show(InfoMessage:new{ text = tostring(text or ""), timeout = tonumber(timeout) or 2 })
+        end,
+        reload = function()
+            app:bump_display()
+            app:refresh(true)
+        end,
+        back = function() app:go_back() end,
+    }
+end
+
+function App:extension_modes()
+    return Modes
+end
+
+function App:show_extension_screen(screen_id, params)
+    self:navigate("extension_screen", { extension_screen = screen_id, extension_params = params or false })
 end
 
 function App:set_extension_enabled(id, on)
     local Extensions = require("kt/platform/extensions")
-    local entry = Extensions.find(id, self.state.settings)
-    if not entry then return end
-    if not entry.bundled
-        and not Extensions.experimental_allowed(self.state.settings) then
-        UIManager:show(InfoMessage:new{
-            text = _("Third-party extensions need Debug Mode."), timeout = 3 })
-        return
-    end
+    if not Extensions.find(id, self.state.settings) then return end
     Extensions.set_enabled(self.state.settings, id, on)
     self:load_extensions()
     self:refresh(true)
 end
 
--- Experimental only (Debug Mode + the switch in Settings → Extensions):
--- install a third-party extension from a .zip, downloaded or picked on disk.
-function App:install_extension_url()
-    local Extensions = require("kt/platform/extensions")
-    if not Extensions.experimental_allowed(self.state.settings) then
-        UIManager:show(InfoMessage:new{
-            text = _("Third-party extensions need Debug Mode."), timeout = 3 })
-        return
-    end
-    local Modals = require("ktui/modals")
-    local self_ref = self
-    Modals.input(_("Install extension"), "", _("https://…/extension.zip"),
-        _("Install"), function(url)
-            url = tostring(url or ""):match("^%s*(.-)%s*$") or ""
-            if url == "" then return end
-            UIManager:show(InfoMessage:new{ text = _("Downloading…"), timeout = 1 })
-            Extensions.install_url(url, self_ref.state.settings,
-                function(id, err)
-                    if not id then
-                        UIManager:show(InfoMessage:new{
-                            text = _("Install failed: ") .. tostring(err),
-                            timeout = 4 })
-                        return
-                    end
-                    Extensions.set_enabled(self_ref.state.settings, id, true)
-                    self_ref:load_extensions()
-                    self_ref:refresh(true)
-                    -- ST's install hook: the fresh copy is loaded by now, so
-                    -- it can seed its own state.
-                    Extensions.call(id, "installed", {
-                        id = id, dir = Extensions.root() .. "/" .. id })
-                    UIManager:show(InfoMessage:new{
-                        text = _("Extension installed: ") .. id, timeout = 3 })
-                end)
-        end)
+function App:set_extension_safe_mode(on)
+    Extensions.enabled_map(self.state.settings)
+    self.state.settings.extensions.safe_mode = on and true or nil
+    Storage.save_settings(self.state.settings)
+    self:load_extensions()
+    self:refresh(true)
 end
 
-function App:install_extension_file()
+local function install_done(app, id, err)
+    app:load_extensions()
+    app:refresh(true)
+    UIManager:show(InfoMessage:new{
+        text = id and (_("Extension installed: ") .. id .. "\n" .. _("Turn it on to use it."))
+            or (_("Install failed: ") .. tostring(err)),
+        timeout = 4 })
+end
+
+local function confirm_install(app, proceed)
+    require("ktui/sheets").confirm(app, {
+        title = _("Install extension"),
+        text = _("Extensions run code on your device and can read your data. Install only from people you trust."),
+        ok_label = _("Install"),
+        on_ok = proceed,
+    })
+end
+
+-- kind: "url" (owner/name or a .zip address), "file" (.zip) or "folder".
+function App:install_extension(kind)
     local Extensions = require("kt/platform/extensions")
-    if not Extensions.experimental_allowed(self.state.settings) then
-        UIManager:show(InfoMessage:new{
-            text = _("Third-party extensions need Debug Mode."), timeout = 3 })
-        return
-    end
-    local self_ref = self
-    self:choose_file_path(function(picked)
-        if not tostring(picked):lower():match("%.zip$") then
-            UIManager:show(InfoMessage:new{
-                text = _("Please select a .zip extension file."), timeout = 2 })
+    local app = self
+    confirm_install(self, function()
+        if kind == "url" then
+            require("ktui/modals").input(_("Install extension"), "", _("owner/name or https://…/extension.zip"),
+                _("Install"), function(address)
+                    if tostring(address or ""):match("^%s*$") then return end
+                    UIManager:show(InfoMessage:new{ text = _("Downloading…"), timeout = 1 })
+                    UIManager:nextTick(function()
+                        Extensions.install_url(address, app.state.settings, function(id, err)
+                            install_done(app, id, err)
+                        end)
+                    end)
+                end)
             return
         end
-        local id, err = Extensions.install_zip(picked, self_ref.state.settings)
-        if not id then
-            UIManager:show(InfoMessage:new{
-                text = _("Install failed: ") .. tostring(err), timeout = 4 })
-            return
-        end
-        Extensions.set_enabled(self_ref.state.settings, id, true)
-        self_ref:load_extensions()
-        self_ref:refresh(true)
-        Extensions.call(id, "installed", {
-            id = id, dir = Extensions.root() .. "/" .. id })
-        UIManager:show(InfoMessage:new{
-            text = _("Extension installed: ") .. id, timeout = 3 })
+        app:choose_file_path(function(picked)
+            local path = tostring(picked)
+            if kind == "file" then
+                install_done(app, Extensions.install_zip(path, app.state.settings))
+            else
+                -- A folder is chosen through its manifest.
+                local folder = path:match("^(.*)/manifest%.json$") or path
+                install_done(app, Extensions.install_dir(folder, app.state.settings))
+            end
+        end)
+    end)
+end
+
+function App:update_extension(id)
+    local Extensions = require("kt/platform/extensions")
+    local entry = Extensions.find(id, self.state.settings)
+    if not entry or not entry.repo then return end
+    local app = self
+    UIManager:show(InfoMessage:new{ text = _("Downloading…"), timeout = 1 })
+    UIManager:nextTick(function()
+        Extensions.install_url(entry.repo, app.state.settings, function(new_id, err)
+            install_done(app, new_id, err)
+        end)
     end)
 end
 
@@ -3349,14 +3390,6 @@ function App:extension_request(messages, opts, cb)
     send(true)
     return true
 end
-
--- Extensions that react to a reply landing (Memory's auto-summary, ...).
-function App:notify_extensions(hook, payload)
-    local Extensions = require("kt/platform/extensions")
-    if #Extensions.loaded() == 0 then return end
-    Extensions.emit(hook, payload)
-end
-
 
 function App:show_authors_note()
     local Sheets = require("ktui/sheets")
@@ -3557,6 +3590,11 @@ function App:show_message_actions(msg_index)
         end,
     })
 
+    for _i, action in ipairs(Extensions.actions("message",
+        { path = self.state.current_chat_path, message_id = msg.id, index = msg_index })) do
+        actions[#actions + 1] = action
+    end
+
     Sheets.show(self, { title = _("Message Actions"), actions = actions })
 end
 
@@ -3698,7 +3736,7 @@ function App:open_past_chat(chat)
         return
     end
     self.state.current_connection = self.state.current_connection or previous_connection
-    self:notify_extensions("chat_changed", { path = chat.path })
+    Events.emit("chat.opened", { path = chat.path })
     self:refresh_chats_index()
     Modes.current(self).open(self, chat.path)
 end
@@ -3789,9 +3827,11 @@ function App:show_chat_options()
 
     -- Extension rows: `section = "top"` stays in the menu, the rest share one
     -- "Extensions" entry.
-    local Extensions = require("kt/platform/extensions")
-    local ext_actions = {}
-    self:_add_extension_actions(ext_actions, Extensions.emit("chat_actions"))
+    local ext_actions = Extensions.actions("chat_menu", { path = self.state.current_chat_path })
+    for _i, screen in ipairs(Extensions.screens("chat_menu")) do
+        ext_actions[#ext_actions + 1] = { label = screen.title, order = screen.order,
+            section = screen.section, on_tap = function() self:show_extension_screen(screen.id) end }
+    end
     local pinned, grouped = {}, {}
     for _i, action in ipairs(ext_actions) do
         local list = action.section == "top" and pinned or grouped
@@ -3876,22 +3916,6 @@ function App:show_chat_options()
         },
         actions = actions,
     })
-end
-
--- Rows an extension adds to Chat Options. A hook returns ONE action or a LIST
--- of them, so the flat action list is the only shape a caller must handle.
-function App:_add_extension_actions(actions, results)
-    for _ei, result in ipairs(results or {}) do
-        if type(result) == "table" then
-            local list = result.label and { result } or result
-            for _ai, action in ipairs(list) do
-                if type(action) == "table" and action.label then
-                    actions[#actions + 1] = action
-                end
-            end
-        end
-    end
-    return actions
 end
 
 -- Order one area: `order` first (lower wins, default 1000), and the hook order
@@ -5438,10 +5462,23 @@ function App:_gen_context()
             ctx.note_role = meta.note_role
         end
     end
-    -- Extensions: each loaded extension may add prompt blocks (Memory's
-    -- summary is the first one). Hooks are isolated, so a broken extension
-    -- never breaks a reply.
-    require("kt/platform/extensions").prompt_context(ctx)
+    -- Extensions: prompt blocks (Memory's summary is the first one) and
+    -- {{macros}}. Hooks are isolated, so a broken one never breaks a reply.
+    local prompt = Events.run_hook("prompt.build", { blocks = {} },
+        { path = self.state.current_chat_path })
+    for _i, block in ipairs(type(prompt) == "table" and prompt.blocks or {}) do
+        if type(block.text) == "string" and block.text ~= "" then
+            ctx.injections = ctx.injections or {}
+            ctx.injections[#ctx.injections + 1] = {
+                content = block.text,
+                position = block.position or "depth",
+                depth = tonumber(block.depth) or 2,
+                role = tonumber(block.role) or 0,
+            }
+        end
+    end
+    local macros = Extensions.macros({ path = self.state.current_chat_path })
+    if next(macros) then ctx.macros = macros end
     local character = self:_resolve_character_data()
     if type(character.extensions) == "table" then
         local dp = character.extensions.depth_prompt
@@ -5502,15 +5539,6 @@ function App:_build_api_messages(history, instruction)
     local Extensions = require("kt/platform/extensions")
     local character = self:_resolve_character_data()
     local conn = self.state.current_connection
-    local transform
-    if #Extensions.loaded() > 0 then
-        transform = function(messages)
-            return Extensions.transform("intercept_prompt", messages, {
-                path = self.state.current_chat_path,
-                character = character,
-            })
-        end
-    end
     local preset = self:active_preset()
     local messages, trimmed = PromptBuilder.build({
         character = character,
@@ -5518,7 +5546,6 @@ function App:_build_api_messages(history, instruction)
         history = history,
         context = self:_gen_context(),
         model = preset and preset.model_id,
-        transform = transform,
         start_reply_with = conn and conn.start_reply_with,
         instruction = instruction,
     })
@@ -5567,15 +5594,10 @@ function App:_do_send_message(text)
         return
     end
 
-    -- Interceptor: an extension may rewrite the typed text (ST's user-input
-    -- interceptor). An empty result drops the message instead of sending it.
-    local Extensions = require("kt/platform/extensions")
-    if #Extensions.loaded() > 0 then
-        text = Extensions.transform("intercept_user_input", text, {
-            path = self.state.current_chat_path,
-        })
-        if type(text) ~= "string" or Util.trim(text) == "" then return end
-    end
+    -- An extension may rewrite what was typed, or hold it back.
+    local cancelled
+    text, cancelled = Events.run_hook("input", text, { path = self.state.current_chat_path })
+    if cancelled or type(text) ~= "string" or Util.trim(text) == "" then return end
 
     -- Add user message
     local user_msg = {
@@ -5756,13 +5778,7 @@ function App:_run_generation(api_messages, opts, streaming)
 end
 
 function App:_generation_started(job)
-    if job.kind ~= "impersonate" then
-        -- Extensions: a generation is starting (ST's GENERATION_STARTED).
-        self:notify_extensions("generation_started", {
-            path = job.session.path,
-            regenerate = job.kind ~= "reply",
-        })
-    end
+    Events.emit("generation.started", { path = job.session.path, kind = job.kind })
     self:_book_generation(true)
     self.state.is_generating = true
     self.state.loading = nil
@@ -5782,7 +5798,8 @@ function App:_generation_started(job)
     self:refresh(true)
 end
 
-function App:_generation_progress(_job, accumulated, reasoning)
+function App:_generation_progress(job, accumulated, reasoning)
+    Events.emit("generation.delta", { path = job and job.session.path, text = accumulated })
     self.state.stream_buffer = accumulated
     -- Book mode: the streaming HUD previews the reply at the bottom of the page.
     self:_book_stream_tick(accumulated, reasoning)
@@ -5814,13 +5831,7 @@ function App:_generation_finished(job, result)
     -- reloads the book.
     self:_book_generation(false)
 
-    if job.kind ~= "impersonate" then
-        self:notify_extensions("generation_finished", {
-            path = path,
-            ok = status == "done",
-            stopped = (status == "stopped" or status == "cancelled") or nil,
-        })
-    end
+    Events.emit("generation.finished", { path = path, kind = job.kind, status = status })
     -- A chat is being left: no screen work for it.
     if status == "cancelled" then return end
 
@@ -5842,7 +5853,6 @@ function App:_generation_finished(job, result)
     elseif status == "done" and job.kind == "impersonate" then
         job.opts.impersonate.on_text(result.text)
     elseif status == "done" then
-        self:notify_extensions("after_reply", { path = path })
         if job.kind == "reply" then
             self.state.scroll[self:scroll_key()] = 999999
         end
@@ -5986,16 +5996,9 @@ function App:_postprocess_ai(text)
             text = text:sub(1, cut)
         end
     end
-    -- Interceptor: an extension may rewrite the model output before it is
-    -- stored (a formatting or cleanup extension). A broken hook is logged
-    -- and skipped, never fatal.
-    local Extensions = require("kt/platform/extensions")
-    if #Extensions.loaded() > 0 then
-        local replaced = Extensions.transform("intercept_reply", text, {
-            path = self.state.current_chat_path,
-        })
-        if type(replaced) == "string" then text = replaced end
-    end
+    -- An extension may rewrite the model output before it is stored.
+    local replaced = Events.run_hook("reply", text, { path = self.state.current_chat_path })
+    if type(replaced) == "string" then text = replaced end
     return text
 end
 
@@ -6152,22 +6155,35 @@ function App:pick_provider()
     Sheets.show(self, { title = _("Choose provider"), actions = items })
 end
 
+-- A draft of a saved connection. Every field is kept, including the ones this
+-- version does not edit (provider, imported or extension fields).
 function App:present_connection(c)
-    return {
-        id = c.id,
-        name = c.name,
-        base_url = c.base_url,
-        api_key = c.api_key,
-        model_id = c.model_id,
-        temperature = c.temperature,
-        max_tokens = c.max_tokens,
-        stop = c.stop,
-        extra_headers = c.extra_headers,
-        post_processing = c.post_processing,
-        start_reply_with = c.start_reply_with,
-        extended_samplers = c.extended_samplers,
-        streaming = c.streaming,
-    }
+    local draft = {}
+    for key, value in pairs(c) do draft[key] = value end
+    return draft
+end
+
+-- Which API family the draft speaks; only offered when more than one exists.
+function App:pick_api_type()
+    local Sheets = require("ktui/sheets")
+    local Providers = require("kt/providers/registry")
+    local _ = require("gettext")
+
+    local draft = self.state.editing_connection
+    if not draft then return end
+    local current = Providers.for_connection(draft).id
+    local items = {}
+    for _i, spec in ipairs(Providers.list()) do
+        items[#items + 1] = {
+            label = spec.title or (spec.id == "openai" and _("OpenAI-compatible")) or spec.id,
+            checked = spec.id == current,
+            on_tap = function()
+                draft.provider = spec.id ~= "openai" and spec.id or nil
+                self:refresh(true)
+            end,
+        }
+    end
+    Sheets.show(self, { title = _("API type"), actions = items })
 end
 
 function App:edit_connection(existing)

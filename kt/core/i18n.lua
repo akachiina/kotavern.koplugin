@@ -219,6 +219,11 @@ function I18n.uninstall()
     installed = false
 end
 
+-- One .po file as msgid -> msgstr (extensions ship their own catalogues).
+function I18n.read_po(path)
+    return (parse_po(path))
+end
+
 function I18n.get_lang()
     return detect_lang()
 end

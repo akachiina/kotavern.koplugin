@@ -151,6 +151,8 @@ local function collect()
         show_reasoning = theme.show_reasoning,
         revealed_spoilers = state.revealed_spoilers,
         revealed_details = state.revealed_details,
+        display = state.app and state.app.display_text
+            and function(msg, text) return state.app:display_text(msg, text) end or nil,
     }
 end
 
@@ -508,6 +510,8 @@ function Session.open(app, chat_path)
         show_reasoning = theme.show_reasoning,
         revealed_spoilers = state.revealed_spoilers,
         revealed_details = state.revealed_details,
+        display = state.app and state.app.display_text
+            and function(msg, text) return state.app:display_text(msg, text) end or nil,
     }
 
 

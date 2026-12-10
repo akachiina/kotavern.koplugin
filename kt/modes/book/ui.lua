@@ -955,10 +955,10 @@ end
 -- belongs to the bundled Memory extension: the reader only renders it (the
 -- extension owns policy, storage and requests).
 function BookUI.memory(app)
-    local Extensions = require("kt/platform/extensions")
+    local service = require("kt/platform/extensions").service("memory", 1)
+    if not service then return end
     local function mem(name, ...)
-        local args = { ... }
-        return Extensions.call("memory", name, unpack(args))
+        return service[name](...)
     end
     local cfg = mem("cfg")
     if not cfg then return end
@@ -1407,7 +1407,7 @@ end
 -- The Memory row is the bundled extension's: no extension, no row (the same
 -- rule the canvas Chat Options list follows, which only lists loaded ones).
 local function memory_available()
-    return require("kt/platform/extensions").loaded_entry("memory") ~= nil
+    return require("kt/platform/extensions").service("memory", 1) ~= nil
 end
 
 function BookUI.global_actions(app)

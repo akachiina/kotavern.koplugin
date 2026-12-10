@@ -4,12 +4,12 @@
 -- (chat_metadata.memory), refreshed in the background and injected into the
 -- prompt. The policy (triggers, input, template) lives next to this file in
 -- policy.lua and is loaded through api.load: the extension is self-contained.
--- Everything that touches the app goes through `api`:
---   api.settings  -> extension_settings.memory (global knobs)
+-- Everything that touches the app goes through `api` (docs/extension-api.md):
+--   api.store     -> the global knobs
 --   api.chat      -> open chat state, header record, persistence
---   api.prompt    -> ctx injections
---   api.request   -> background completion on the chat's own connection
---   api.ui        -> dialogs, sheets, toasts and navigation
+--   api.hooks     -> "prompt.build" injects the summary
+--   api.generate  -> background completion on the chat's own connection
+--   api.screens   -> the Memory panel
 --
 -- Disabling the extension in Settings → Extensions removes the injection,
 -- the automatic updates, the chat action and the panel, without touching the
@@ -30,7 +30,7 @@ M.DEFAULT_PROMPT = nil
 function M.cfg()
     local api = M.api
     if not api or not Memory then return nil end
-    return Memory.cfg({ extension_settings = { memory = api.settings.all() } })
+    return Memory.cfg({ extension_settings = { memory = api.store.all() } })
 end
 
 -- Small policy helpers the native book dialog needs: the reader cannot host
@@ -51,7 +51,7 @@ function M.set(key, value)
     cfg[key] = value
     -- Write the normalized table back so a bad value can never persist.
     local clean = Memory.cfg({ extension_settings = { memory = cfg } })
-    api.settings.set(key, clean[key])
+    api.store.set(key, clean[key])
     api.chat.refresh()
 end
 
@@ -184,7 +184,7 @@ function M.summarize(silent)
     end
     -- The request goes through the host's task queue: it survives the page
     -- closing, it can be cancelled, and unloading the extension drops it.
-    local task, err = api.task.start{
+    local task, err = api.generate{
         name = "memory:summarize",
         messages = req.messages,
         opts = { max_tokens = req.max_tokens },
@@ -226,8 +226,8 @@ end
 -- Stop the running summarization. A late answer is dropped by the host.
 function M.cancel()
     local api = M.api
-    if not api or not M.task or not api.task then return false end
-    local cancelled = api.task.cancel(M.task)
+    if not api or not M.task then return false end
+    local cancelled = api.cancel(M.task)
     if cancelled and api.ui and api.ui.reload then api.ui.reload() end
     return cancelled
 end
@@ -247,67 +247,42 @@ end
 
 -- === Hooks ================================================================
 
-function M.init(api)
-    M.api = api
-    local policy, err = api.load("policy")
-    if not policy then
-        error("cannot load policy.lua: " .. tostring(err))
-    end
-    Memory = policy
-    M.DEFAULT_PROMPT = policy.DEFAULT_PROMPT
-end
-
-function M.disabled()
-    M.busy = false
-    M.task = nil
-end
-
-function M.prompt_context(ctx)
-    local api = M.api
-    if not api or not Memory then return end
+-- The summary goes into the prompt where the user asked for it.
+function M.build_prompt(_ctx, prompt)
     local cfg = M.cfg()
-    if not cfg.enabled then return end
+    if not cfg or not cfg.enabled or cfg.position == "none" then return end
     local rec = M.record()
-    -- Raw summary for the {{summary}} / {{memory}} macros (works even when
-    -- the injection position is "none": the user asked for it in a prompt).
-    if rec.text ~= "" then api.prompt.add_macro("summary", rec.text) end
-    local text = Memory.format_injection(rec.text, cfg)
+    local text = rec and Memory.format_injection(rec.text, cfg)
     if not text then return end
-    if cfg.position == "none" then return end
-    api.prompt.add_block{
+    prompt.blocks[#prompt.blocks + 1] = {
         text = text,
         position = cfg.position == "prompt" and "prompt" or "depth",
         depth = cfg.depth,
         role = cfg.role,
     }
+    return prompt
+end
+
+-- {{summary}}: the raw text, even when the injection position is "none".
+function M.summary()
+    local cfg = M.cfg()
+    if not cfg or not cfg.enabled then return nil end
+    local rec = M.record()
+    if rec and rec.text ~= "" then return rec.text end
 end
 
 function M.after_reply(info)
-    if type(info) ~= "table" then return end
+    if info.status ~= "done" or info.kind == "impersonate" then return end
     if info.path and info.path ~= M.api.chat.path() then return end
     M.maybe_update()
-end
-
-function M.chat_actions()
-    return {
-        {
-            label = _("Memory"),
-            icon = "bookmark",
-            section = "top",
-            order = 10,
-            on_tap = function()
-                M.api.ui.navigate("chat_memory")
-            end,
-        },
-    }
 end
 
 -- === Settings page ========================================================
 
 -- The page is a SPEC (ktui/ext_spec.lua): Memory says WHAT the screen has and
 -- the host owns the layout, the hitboxes and the refresh. No canvas here.
--- `opts.has_chat` is false on the Settings entry, so the chat-only rows are
--- not drawn there; the chat panel passes the real value.
+-- The chat panel opens with params.chat; the Settings entry does not, so the
+-- rows that act on a chat are not drawn there.
 
 local POSITION_OPTIONS = {
     { label = _("In the prompt"), value = "prompt" },
@@ -339,7 +314,7 @@ function M.page(api, opts)
     -- The rows that act on a chat belong to the chat's Memory panel only: the
     -- Settings entry passes has_chat = false and sees the defaults alone.
     local has_chat = api.chat.path() ~= nil
-        and not (opts and opts.has_chat == false)
+        and opts ~= nil and opts.params ~= nil and opts.params.chat == true
     local rec = has_chat and M.record() or { text = "", at = 0, history = {} }
     local word_count = M.words(rec.text)
 
@@ -505,12 +480,38 @@ function M.page(api, opts)
     }
 end
 
--- Legacy row-level hook (extensions written before the spec used it): the same
--- spec, compiled by the host renderer.
-function M.page_rows(api, opts)
-    local ok, Spec = pcall(require, "ktui/ext_spec")
-    if not ok then return nil end
-    return Spec.build(M.page(api, opts), api.ui)
-end
+-- === Entry ================================================================
 
-return M
+return function(api)
+    M.api, M.busy, M.task = api, false, nil
+    local policy, err = api.load("policy")
+    if not policy then
+        error("cannot load policy.lua: " .. tostring(err))
+    end
+    Memory = policy
+    M.DEFAULT_PROMPT = policy.DEFAULT_PROMPT
+
+    api.hooks.add("prompt.build", M.build_prompt)
+    api.macros.add("summary", M.summary)
+    api.events.on("generation.finished", M.after_reply)
+    api.screens.register{
+        id = "panel",
+        title = _("Memory"),
+        where = { "settings" },
+        build = function(ctx)
+            return api.ui.page(M.page(api, ctx))
+        end,
+    }
+    api.actions.add{
+        id = "open", label = _("Memory"), icon = "bookmark", section = "top", order = 10,
+        where = { "chat_menu" },
+        run = function() api.screens.open("panel", { chat = true }) end,
+    }
+    -- The reader cannot host a canvas page over itself: the book menu shows a
+    -- native panel built from these functions.
+    api.services.provide("memory", 1, M)
+
+    return function()
+        M.busy, M.task = false, nil
+    end
+end
