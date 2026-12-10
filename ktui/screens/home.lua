@@ -217,8 +217,10 @@ function Home.draw(view, bb, x, y, w, h, scroll)
         if query ~= "" or filter ~= "all" or app.state.dashboard_recent then
             empty = { icon = "search", text = _("No characters match.") }
         else
-            empty = { icon = "user", text = _("No characters yet. Import a character card to start."),
-                action = { label = _("Import"), icon = "plus", on_tap = function() app:show_import() end } }
+            empty = { icon = "user",
+                text = _("The tavern is empty") .. "\n" .. _("Import a character card or create one."),
+                action = { label = _("Import card"), icon = "plus", on_tap = function() app:show_import() end },
+                secondary = { label = _("Create"), icon = "edit", on_tap = function() app:create_character() end } }
         end
         empty.x, empty.y, empty.w, empty.h = x, top, w, body_h
         Widgets.empty_state(view, bb, empty)

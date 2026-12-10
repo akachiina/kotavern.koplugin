@@ -907,6 +907,9 @@ msgstr "筛选模型"
 msgid "Find (Lua pattern)"
 msgstr "查找（Lua 模式）"
 
+msgid "Finish reason"
+msgstr "结束原因"
+
 msgid "First Message"
 msgstr "第一条消息"
 
@@ -1057,8 +1060,14 @@ msgstr "导入角色卡"
 msgid "Import Chat"
 msgstr "导入聊天"
 
+msgid "Import a character card or create one."
+msgstr "导入角色卡或新建一个。"
+
 msgid "Import backup"
 msgstr "导入备份"
+
+msgid "Import card"
+msgstr "导入角色卡"
 
 msgid "Import character"
 msgstr "导入角色"
@@ -1356,6 +1365,9 @@ msgstr "新建快捷回复"
 
 msgid "New Script"
 msgstr "新建脚本"
+
+msgid "New character"
+msgstr "新角色"
 
 msgid "New connection"
 msgstr "新建连接"
@@ -1711,6 +1723,9 @@ msgstr "退出"
 msgid "Quote"
 msgstr "引用"
 
+msgid "Raise the limit and try again"
+msgstr "提高上限后重试"
+
 msgid "Ready-made"
 msgstr "现成"
 
@@ -1719,6 +1734,9 @@ msgstr "推理过程"
 
 msgid "Reasoning auto-parse"
 msgstr "自动解析推理过程"
+
+msgid "Reasoning characters"
+msgstr "推理字符数"
 
 msgid "Reasoning hidden in the book."
 msgstr "书籍中已隐藏推理过程。"
@@ -1800,6 +1818,9 @@ msgstr "替换（$1..$9）"
 
 msgid "Replace all current data with this backup?"
 msgstr "用此备份替换当前所有数据？"
+
+msgid "Reply tokens"
+msgstr "回复 token"
 
 msgid "Repository"
 msgstr "代码仓库"
@@ -2182,8 +2203,14 @@ msgstr "外观将恢复为默认预设。"
 msgid "The rain has not let up all evening. Sit by the fire."
 msgstr "雨下了一整晚。到火边坐吧。"
 
+msgid "The reply came back empty"
+msgstr "回复为空"
+
 msgid "The reply is being written…"
 msgstr "正在撰写回复…"
+
+msgid "The tavern is empty"
+msgstr "酒馆空无一人"
 
 msgid "Theme"
 msgstr "主题"

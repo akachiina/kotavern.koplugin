@@ -599,15 +599,15 @@ function W.empty_state(view, bb, o)
     -- corner" while the icon floated centered above them.
     P.paragraph(bb, o.text or "", tx, text_y, tw, text_h, "small",
         { color = Theme.muted, align = "center" })
-    if o.action and o.action.on_tap then
-        local bw, bh = W.button_width(o.action.label, o.action.icon)
+    local button_y = y0 + block_h + Theme.scale(14)
+    for index, action in ipairs({ o.action, o.secondary }) do
+        local bw, bh = W.button_width(action.label, action.icon)
         W.button(view, bb, {
-            x = o.x + math.floor((o.w - bw) / 2),
-            y = y0 + block_h + Theme.scale(14),
-            w = bw, h = bh,
-            label = o.action.label, icon = o.action.icon,
-            kind = "secondary", on_tap = o.action.on_tap,
+            x = o.x + math.floor((o.w - bw) / 2), y = button_y, w = bw, h = bh,
+            label = action.label, icon = action.icon,
+            kind = (index == 1 and o.secondary) and "primary" or "secondary", on_tap = action.on_tap,
         })
+        button_y = button_y + bh + Theme.scale(10)
     end
 end
 

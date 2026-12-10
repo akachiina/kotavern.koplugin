@@ -1918,6 +1918,34 @@ function App:show_character_editor(item)
     self:navigate("character_editor")
 end
 
+-- A blank card for `name` (never over an existing one), opened in the editor.
+function App:write_new_character(name)
+    name = tostring(name or ""):match("^%s*(.-)%s*$")
+    if name == "" then return nil end
+    local Util = require("kt/core/util")
+    local stem = Storage.characters_dir() .. "/" .. Util.safe_filename(name)
+    local path, n = stem .. ".json", 1
+    while io.open(path, "rb") do
+        n = n + 1
+        path = stem .. "_" .. n .. ".json"
+    end
+    local card = require("json").encode({
+        spec = "chara_card_v2", spec_version = "2.0",
+        data = { name = name, description = "", personality = "", scenario = "",
+            first_mes = "", mes_example = "" },
+    })
+    if not Util.write_file(path, card) then return nil end
+    self:refresh_characters()
+    self:show_character_editor({ path = path })
+    return path
+end
+
+function App:create_character()
+    require("ktui/modals").input(_("New character"), "", _("Name"), _("Create"), function(text)
+        self:write_new_character(text)
+    end)
+end
+
 function App:edit_character_field(key)
     local Modals = require("ktui/modals")
     local InfoMessage = require("ui/widget/infomessage")
@@ -5788,7 +5816,7 @@ function App:_run_generation(api_messages, opts, streaming)
         messages = api_messages,
         client = client,
         connection = self.state.current_connection,
-        preset = self:active_preset() or {},
+        preset = self:_generation_preset(),
         -- The user-selected backend for non-streaming requests (default
         -- curl_bg never blocks the UI).
         backend = settings.api_backend or "curl_bg",
@@ -5801,6 +5829,60 @@ function App:_run_generation(api_messages, opts, streaming)
         on_progress = function(job, text, reasoning) self_ref:_generation_progress(job, text, reasoning) end,
         on_finish = function(job, result) self_ref:_generation_finished(job, result) end,
     })
+end
+
+-- The active preset, with the one-time higher limit of "try again".
+function App:_generation_preset()
+    local preset = self:active_preset() or {}
+    local limit = self._max_tokens_once
+    if not limit then return preset end
+    self._max_tokens_once = nil
+    local copy = {}
+    for k, v in pairs(preset) do copy[k] = v end
+    copy.max_tokens = limit
+    return copy
+end
+
+-- The request worked but brought no text: usually a reasoning model that
+-- spent its whole budget thinking. Offer to raise it.
+function App:_report_empty_reply(job, result)
+    local retry = {
+        label = _("Raise the limit and try again"), icon = "refresh",
+        on_tap = function()
+            self._max_tokens_once = (tonumber((job.preset or {}).max_tokens) or 1024) + 4096
+            local messages = self.state.messages
+            if job.kind == "regenerate" then
+                self:regenerate_message(#messages)
+            elseif job.kind == "continue" then
+                self:continue_message(#messages)
+            else
+                self:generate_reply()
+            end
+        end,
+    }
+    local details = {
+        label = _("Details"), icon = "info-circle",
+        on_tap = function()
+            local lines = {
+                _("Model") .. ": " .. tostring((job.preset or {}).model_id
+                    or (job.connection or {}).model_id or "?"),
+                _("Finish reason") .. ": " .. tostring(result.finish or "?"),
+                _("Reply tokens") .. ": "
+                    .. tostring(result.usage and result.usage.completion_tokens or "?"),
+                _("Reasoning characters") .. ": " .. tostring(#(result.reasoning or "")),
+            }
+            UIManager:show(InfoMessage:new{ text = table.concat(lines, "\n") })
+        end,
+    }
+    local title = _("The reply came back empty")
+    if self.state.book_active then
+        require("ktui/modals").actions(title, {
+            { text = retry.label, callback = retry.on_tap },
+            { text = details.label, callback = details.on_tap },
+        })
+    else
+        require("ktui/sheets").show(self, { title = title, actions = { retry, details } })
+    end
 end
 
 function App:_generation_started(job)
@@ -5861,7 +5943,11 @@ function App:_generation_finished(job, result)
     -- A chat is being left: no screen work for it.
     if status == "cancelled" then return end
 
-    if status == "failed" then
+    if status == "empty" then
+        self:refresh(true)
+        self:_report_empty_reply(job, result)
+        return
+    elseif status == "failed" then
         local text
         if result.not_started then
             text = _("Failed to start streaming.")

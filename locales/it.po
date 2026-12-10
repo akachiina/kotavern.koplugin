@@ -907,6 +907,9 @@ msgstr "Filtra modelli"
 msgid "Find (Lua pattern)"
 msgstr "Trova (pattern Lua)"
 
+msgid "Finish reason"
+msgstr "Motivo di fine"
+
 msgid "First Message"
 msgstr "Primo messaggio"
 
@@ -1057,8 +1060,14 @@ msgstr "Importa scheda personaggio"
 msgid "Import Chat"
 msgstr "Importa chat"
 
+msgid "Import a character card or create one."
+msgstr "Importa una scheda personaggio o creane una."
+
 msgid "Import backup"
 msgstr "Importa backup"
+
+msgid "Import card"
+msgstr "Importa scheda"
 
 msgid "Import character"
 msgstr "Importa personaggio"
@@ -1356,6 +1365,9 @@ msgstr "Nuova risposta rapida"
 
 msgid "New Script"
 msgstr "Nuovo script"
+
+msgid "New character"
+msgstr "Nuovo personaggio"
 
 msgid "New connection"
 msgstr "Nuova connessione"
@@ -1711,6 +1723,9 @@ msgstr "Esci"
 msgid "Quote"
 msgstr "Citazione"
 
+msgid "Raise the limit and try again"
+msgstr "Alza il limite e riprova"
+
 msgid "Ready-made"
 msgstr "Pronti"
 
@@ -1719,6 +1734,9 @@ msgstr "Ragionamento"
 
 msgid "Reasoning auto-parse"
 msgstr "Analizza automaticamente il ragionamento"
+
+msgid "Reasoning characters"
+msgstr "Caratteri di ragionamento"
 
 msgid "Reasoning hidden in the book."
 msgstr "Ragionamento nascosto nel libro."
@@ -1800,6 +1818,9 @@ msgstr "Sostituisci ($1..$9)"
 
 msgid "Replace all current data with this backup?"
 msgstr "Sostituire tutti i dati attuali con questo backup?"
+
+msgid "Reply tokens"
+msgstr "Token di risposta"
 
 msgid "Repository"
 msgstr "Repository"
@@ -2182,8 +2203,14 @@ msgstr "L'aspetto torna al preset predefinito."
 msgid "The rain has not let up all evening. Sit by the fire."
 msgstr "La pioggia non ha dato tregua tutta la sera. Siediti vicino al fuoco."
 
+msgid "The reply came back empty"
+msgstr "La risposta è vuota"
+
 msgid "The reply is being written…"
 msgstr "La risposta è in scrittura…"
+
+msgid "The tavern is empty"
+msgstr "La taverna è vuota"
 
 msgid "Theme"
 msgstr "Tema"

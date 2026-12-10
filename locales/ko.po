@@ -907,6 +907,9 @@ msgstr "모델 필터링"
 msgid "Find (Lua pattern)"
 msgstr "찾기 (Lua 패턴)"
 
+msgid "Finish reason"
+msgstr "종료 이유"
+
 msgid "First Message"
 msgstr "첫 메시지"
 
@@ -1057,8 +1060,14 @@ msgstr "캐릭터 카드 가져오기"
 msgid "Import Chat"
 msgstr "채팅 가져오기"
 
+msgid "Import a character card or create one."
+msgstr "캐릭터 카드를 가져오거나 만드세요."
+
 msgid "Import backup"
 msgstr "백업 가져오기"
+
+msgid "Import card"
+msgstr "카드 가져오기"
 
 msgid "Import character"
 msgstr "캐릭터 가져오기"
@@ -1356,6 +1365,9 @@ msgstr "새 빠른 답장"
 
 msgid "New Script"
 msgstr "새 스크립트"
+
+msgid "New character"
+msgstr "새 캐릭터"
 
 msgid "New connection"
 msgstr "새 연결"
@@ -1711,6 +1723,9 @@ msgstr "종료"
 msgid "Quote"
 msgstr "인용"
 
+msgid "Raise the limit and try again"
+msgstr "한도를 올려 다시 시도"
+
 msgid "Ready-made"
 msgstr "기본 제공"
 
@@ -1719,6 +1734,9 @@ msgstr "추론"
 
 msgid "Reasoning auto-parse"
 msgstr "추론 자동 분석"
+
+msgid "Reasoning characters"
+msgstr "추론 글자 수"
 
 msgid "Reasoning hidden in the book."
 msgstr "책에서 추론을 숨겼습니다."
@@ -1800,6 +1818,9 @@ msgstr "바꾸기 ($1..$9)"
 
 msgid "Replace all current data with this backup?"
 msgstr "현재 데이터를 모두 이 백업으로 대체하시겠습니까?"
+
+msgid "Reply tokens"
+msgstr "답변 토큰"
 
 msgid "Repository"
 msgstr "저장소"
@@ -2182,8 +2203,14 @@ msgstr "모양이 기본 프리셋으로 돌아갑니다."
 msgid "The rain has not let up all evening. Sit by the fire."
 msgstr "밤새 비가 그치지 않네요. 불가에 앉으세요."
 
+msgid "The reply came back empty"
+msgstr "답변이 비어 있습니다"
+
 msgid "The reply is being written…"
 msgstr "답장을 작성하는 중…"
+
+msgid "The tavern is empty"
+msgstr "주막이 비어 있습니다"
 
 msgid "Theme"
 msgstr "테마"

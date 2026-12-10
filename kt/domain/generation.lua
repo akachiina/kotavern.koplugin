@@ -106,9 +106,15 @@ local function stamp(job, msg, result)
     msg.gen_ms = math.floor((os.clock() - job.t0) * 1000)
 end
 
+-- True when a finished request brought nothing to keep.
+local function blank(job, result)
+    if job.kind == "impersonate" then return false end
+    if type(result.choices) == "table" and #result.choices > 1 then return false end
+    return not tostring(result.text or ""):find("%S")
+end
+
 local function settle_done(job, result)
-    local text, reasoning = processed(job, result.text, result.reasoning)
-    result.text = text
+    local text, reasoning = result.text, result.reasoning
     if job.kind == "impersonate" then return end
     local msg = job.message
     if reuses(job) then
@@ -156,6 +162,10 @@ end
 function Generation:finish(job, result)
     if self.job ~= job then return end
     self.job = nil
+    if result.status == "done" then
+        result.text, result.reasoning = processed(job, result.text, result.reasoning)
+        if blank(job, result) then result.status = "empty" end
+    end
     if result.status == "done" then
         settle_done(job, result)
     else

@@ -907,6 +907,9 @@ msgstr "Filtrer les modèles"
 msgid "Find (Lua pattern)"
 msgstr "Rechercher (motif Lua)"
 
+msgid "Finish reason"
+msgstr "Raison de fin"
+
 msgid "First Message"
 msgstr "Premier message"
 
@@ -1057,8 +1060,14 @@ msgstr "Importer une carte de personnage"
 msgid "Import Chat"
 msgstr "Importer une discussion"
 
+msgid "Import a character card or create one."
+msgstr "Importez une carte de personnage ou créez-en une."
+
 msgid "Import backup"
 msgstr "Importer une sauvegarde"
+
+msgid "Import card"
+msgstr "Importer une carte"
 
 msgid "Import character"
 msgstr "Importer un personnage"
@@ -1356,6 +1365,9 @@ msgstr "Nouvelle réponse rapide"
 
 msgid "New Script"
 msgstr "Nouveau script"
+
+msgid "New character"
+msgstr "Nouveau personnage"
 
 msgid "New connection"
 msgstr "Nouvelle connexion"
@@ -1711,6 +1723,9 @@ msgstr "Quitter"
 msgid "Quote"
 msgstr "Citation"
 
+msgid "Raise the limit and try again"
+msgstr "Augmenter la limite et réessayer"
+
 msgid "Ready-made"
 msgstr "Prêts"
 
@@ -1719,6 +1734,9 @@ msgstr "Raisonnement"
 
 msgid "Reasoning auto-parse"
 msgstr "Analyser automatiquement le raisonnement"
+
+msgid "Reasoning characters"
+msgstr "Caractères de raisonnement"
 
 msgid "Reasoning hidden in the book."
 msgstr "Raisonnement masqué dans le livre."
@@ -1800,6 +1818,9 @@ msgstr "Remplacer ($1..$9)"
 
 msgid "Replace all current data with this backup?"
 msgstr "Remplacer toutes les données actuelles par cette sauvegarde ?"
+
+msgid "Reply tokens"
+msgstr "Jetons de réponse"
 
 msgid "Repository"
 msgstr "Dépôt"
@@ -2182,8 +2203,14 @@ msgstr "L'apparence revient au préréglage par défaut."
 msgid "The rain has not let up all evening. Sit by the fire."
 msgstr "La pluie n’a pas cessé de la soirée. Assieds-toi près du feu."
 
+msgid "The reply came back empty"
+msgstr "La réponse est vide"
+
 msgid "The reply is being written…"
 msgstr "La réponse est en cours d’écriture…"
+
+msgid "The tavern is empty"
+msgstr "La taverne est vide"
 
 msgid "Theme"
 msgstr "Thème"
