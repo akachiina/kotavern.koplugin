@@ -57,6 +57,53 @@ function Models.extract_reasoning(content, prefix, suffix)
     return content, (reasoning ~= "" and reasoning or nil)
 end
 
+-- === Variable macros (SillyTavern) ===
+-- {{setvar::name::value}} {{getvar::name}} {{addvar::name::value}}
+-- {{incvar::name}} {{decvar::name}}, and the *globalvar forms. vars =
+-- { ["local"] = {...}, global = {...} }: the chat's and the app's.
+local VAR_OPS = {}
+for _i, scope in ipairs({ { "var", "local" }, { "globalvar", "global" } }) do
+    for _j, op in ipairs({ "set", "get", "add", "inc", "dec" }) do
+        VAR_OPS[op .. scope[1]] = { op = op, scope = scope[2] }
+    end
+end
+
+local function run_var(vars, spec, rest)
+    local store = vars[spec.scope]
+    if not store then
+        store = {}
+        vars[spec.scope] = store
+    end
+    local name, value = rest:match("^(.-)::(.*)$")
+    name = (name or rest):match("^%s*(.-)%s*$")
+    local current = store[name]
+    if spec.op == "get" then return tostring(current or "") end
+    if spec.op == "set" then
+        store[name] = value or ""
+    elseif spec.op == "add" then
+        local a, b = tonumber(current == nil and 0 or current), tonumber(value)
+        store[name] = (a and b) and tostring(a + b) or (tostring(current or "") .. (value or ""))
+    else
+        store[name] = tostring((tonumber(current) or 0) + (spec.op == "inc" and 1 or -1))
+        return store[name]
+    end
+    return ""
+end
+
+-- Left to right, inner macros first.
+local function expand_vars(text, vars)
+    return (text:gsub("%b{}", function(block)
+        if block:sub(1, 2) ~= "{{" or block:sub(-2) ~= "}}" then
+            return "{" .. expand_vars(block:sub(2, -2), vars) .. "}"
+        end
+        local inner = expand_vars(block:sub(3, -3), vars)
+        local op, rest = inner:match("^%s*(%a+)%s*::(.*)$")
+        local spec = op and VAR_OPS[op]
+        if not spec then return "{{" .. inner .. "}}" end
+        return run_var(vars, spec, rest)
+    end))
+end
+
 -- === Macros (SillyTavern core subset) ===
 -- Supported: {{char}} {{user}} {{persona}} <BOT> <USER> <CHAR>,
 -- {{time}} {{date}} {{weekday}} {{idle_duration}}? no - time family only,
@@ -153,6 +200,9 @@ function Models.expand_macros(text, mctx)
         :gsub("{{%s*model%s*}}", mctx.model or "")
         :gsub("{{%s*summary%s*}}", function() return summary or "" end)
         :gsub("{{%s*memory%s*}}", function() return summary or "" end)
+    if text:find("var::", 1, true) then
+        text = expand_vars(text, mctx.vars or {})
+    end
     -- Extension macros (kt/platform/extensions): {{name}} for anything a prompt_context
     -- hook registered. A name nobody registered stays literal.
     if macros then
@@ -267,7 +317,10 @@ Models.MARKERS = MARKER_CONTENT
 -- scaffolding only - never to the user's own history.
 local function macro_context(character, persona_desc, ctx)
     ctx = ctx or {}
+    -- One store per build, so a preset's prompts see each other's variables.
+    ctx.variables = ctx.variables or {}
     return {
+        vars = ctx.variables,
         char = (type(character) == "table" and character.name) or "",
         user = ctx.user_name or "",
         persona = persona_desc or "",

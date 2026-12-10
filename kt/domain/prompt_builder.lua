@@ -60,6 +60,7 @@ function PromptBuilder.build(spec)
             model = context.preset and context.preset.model_id or spec.model or "",
             pick_seed = context.pick_seed,
             group = context.group,
+            vars = context.variables,
         }) }
     end
 

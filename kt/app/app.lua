@@ -187,6 +187,12 @@ function App:load_settings()
     self:load_extensions()
 end
 
+local function copy_vars(from)
+    local out = {}
+    for k, v in pairs(type(from) == "table" and from or {}) do out[k] = v end
+    return out
+end
+
 function App:save_setting(key, value)
     self.state.settings[key] = value
     Storage.save_settings(self.state.settings)
@@ -2621,11 +2627,20 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
                 persona_name = pp.name
             end
         end
+        local vars = { ["local"] = {}, global = copy_vars(self.state.settings.global_variables) }
         greeting = Models.expand_macros(greeting, {
             char = char_name or "",
             user = persona_name or "You",
             persona = "",
+            vars = vars,
         })
+        if next(vars["local"]) then
+            Repo.update(chat_info.path, function(chat)
+                local meta = chat.header and chat.header.chat_metadata
+                if not meta then return false end
+                meta.variables = vars["local"]
+            end)
+        end
         table.insert(initial_messages, {
             role = "assistant",
             content = greeting,
@@ -5586,6 +5601,42 @@ function App:_gen_context()
     return ctx
 end
 
+-- {{getvar}} and friends: the chat's variables live in its metadata (as in
+-- SillyTavern), the global ones in the settings. Copies, saved after a build.
+local function same_vars(a, b)
+    a, b = type(a) == "table" and a or {}, type(b) == "table" and b or {}
+    for k, v in pairs(a) do if b[k] ~= v then return false end end
+    for k, v in pairs(b) do if a[k] ~= v then return false end end
+    return true
+end
+
+function App:_chat_variables()
+    local path = self.state.current_chat_path
+    local chat = path and Repo.load(path)
+    local meta = chat and chat.header and chat.header.chat_metadata
+    return meta and meta.variables
+end
+
+function App:_load_variables()
+    return { ["local"] = copy_vars(self:_chat_variables()),
+        global = copy_vars(self.state.settings.global_variables) }
+end
+
+function App:_save_variables(vars)
+    local path = self.state.current_chat_path
+    if path and not same_vars(vars["local"], self:_chat_variables()) then
+        Repo.update(path, function(chat)
+            local meta = chat.header and chat.header.chat_metadata
+            if not meta then return false end
+            meta.variables = vars["local"]
+        end)
+    end
+    if not same_vars(vars.global, self.state.settings.global_variables) then
+        self.state.settings.global_variables = vars.global
+        Storage.save_settings(self.state.settings)
+    end
+end
+
 -- Build the API message array and surface context trimming once per send.
 -- `instruction` is a final system line (continue nudge, impersonation).
 function App:_build_api_messages(history, instruction)
@@ -5594,15 +5645,18 @@ function App:_build_api_messages(history, instruction)
     local character = self:_resolve_character_data()
     local conn = self.state.current_connection
     local preset = self:active_preset()
+    local context = self:_gen_context()
+    context.variables = self:_load_variables()
     local messages, trimmed = PromptBuilder.build({
         character = character,
         persona = self:_active_persona_description(),
         history = history,
-        context = self:_gen_context(),
+        context = context,
         model = preset and preset.model_id,
         start_reply_with = conn and conn.start_reply_with,
         instruction = instruction,
     })
+    self:_save_variables(context.variables)
     if trimmed and not self.state.context_trim_warned then
         self.state.context_trim_warned = true
         UIManager:show(InfoMessage:new{
