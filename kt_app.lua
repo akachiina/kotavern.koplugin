@@ -2485,6 +2485,8 @@ end
 function App:_start_new_chat(char_path, char_name, connection, character, chat_name, greeting)
     local _ = require("gettext")
 
+    self:_cancel_generation()
+
     -- Create the chat in storage
     local persona_id = Storage.get_active_persona()
     local chat_info = Storage.create_chat(char_name, char_path, chat_name, connection.id, persona_id, nil)
@@ -2541,11 +2543,12 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
     self.state.current_connection = connection
     self.state.messages = initial_messages
     self.state.scroll["chat_" .. chat_info.id] = 999999
+    self:notify_extensions("chat_changed", { path = chat_info.path })
     self:refresh_chats_index()
 
     -- Honor the display mode for freshly created chats too. open_chat() is
     -- NOT reused here: it reloads the chat from disk and resets the state we
-    -- just built, and the headless fixtures do not carry _cancel_generation.
+    -- just built.
     if self.state.settings.chat_mode == "book" then
         self:open_book(chat_info.path)
         return
@@ -2613,6 +2616,9 @@ function App:_load_chat_state(char_name, chat_path, connection)
     self.state.current_connection = active_connection
     self.state.messages = chat_data.messages or {}
     self.state.chat_first_mes = ""
+    self.state.user_scrolled_up = nil
+    self.state.reasoning_open = {}
+    self.state.reasoning_full = {}
     self.state.scroll["chat_" .. self.state.current_chat_id] = 999999
     return chat_data
 end
@@ -2998,14 +3004,29 @@ function App:_maybe_auto_continue(target, opts, chat_path)
     return true
 end
 
+-- Appending or editing while a reply streams breaks Stop, which expects the
+-- placeholder to be the last message.
+function App:_notify_busy()
+    UIManager:show(InfoMessage:new{
+        text = _("Already generating. Stop the current response first."),
+        timeout = 3,
+    })
+end
+
 function App:edit_message(msg_index)
     local Modals = require("ktui/modals")
     local _ = require("gettext")
+    if self.state.is_generating then
+        self:_notify_busy()
+        return
+    end
     local msg = self.state.messages[msg_index]
     if not msg then return end
     local self_ref = self
     Modals.input(_("Edit message"), msg.content or "", _("Edit the message"), _("Save"), function(text)
         if not text then return end
+        -- An Auto-Continue may have started while the keyboard was open.
+        if self_ref.state.is_generating then return self_ref:_notify_busy() end
         text = Util.trim(text)
         if text == "" then return end
         msg.content = text
@@ -3133,7 +3154,12 @@ function App:add_system_note()
     local _ = require("gettext")
     local self_ref = self
     if not self.state.current_chat_path then return end
+    if self.state.is_generating then
+        self:_notify_busy()
+        return
+    end
     Modals.input(_("System Note"), "", _("Visible in the chat, hidden from the AI"), _("Add"), function(text)
+        if self_ref.state.is_generating then return self_ref:_notify_busy() end
         if text and text ~= "" then
             table.insert(self_ref.state.messages, {
                 role = "system", content = text, name = "System", send_date = os.time(),
@@ -3679,38 +3705,16 @@ end
 
 function App:open_past_chat(chat)
     if not chat or not chat.path then return end
-    -- Same character: swap in place (keeps the connection/persona context).
     self:_cancel_generation()
-    local chat_data = Storage.load_chat(chat.path)
-    if not chat_data then
+    -- Persona and preset come from the chat itself; only the connection falls
+    -- back to the current one, so an old chat without it can still be answered.
+    local previous_connection = self.state.current_connection
+    if not self:_load_chat_state(self.state.current_character, chat.path, nil) then
         UIManager:show(InfoMessage:new{ text = _("Could not load this chat."), timeout = 3 })
         return
     end
-    local persona_id = chat_data.chat_metadata and chat_data.chat_metadata.persona_id
-    local preset_id = chat_data.chat_metadata and chat_data.chat_metadata.preset_id
-    local connection_id = chat_data.chat_metadata and chat_data.chat_metadata.connection_id
-    self.state.current_chat_id = chat_data.chat_metadata and chat_data.chat_metadata.chat_id or chat.id
-    self.state.current_chat_path = chat.path
-    local book_meta = chat_data.header and chat_data.header.chat_metadata or {}
-    self.state.current_chat_book_theme_id = book_meta.book_theme_id or nil
-    self:refresh_book_theme()
-    self.state.current_character = chat.character_name or self.state.current_character
-    self.state.current_character_file = (chat_data.chat_metadata and chat_data.chat_metadata.character_path)
-        or self.state.current_character_file
-    self.state.current_chat_persona_id = persona_id or self.state.current_chat_persona_id
-    self.state.current_chat_preset_id = preset_id or self.state.current_chat_preset_id
-    if connection_id then
-        for _, c in ipairs(Storage.list_connections()) do
-            if c.id == connection_id then self.state.current_connection = c break end
-        end
-    end
-    self.state.messages = chat_data.messages or {}
-    self.state.user_scrolled_up = nil
-    self.state.reasoning_open = {}
-    self.state.reasoning_full = {}
-    -- Start at the last message (first paint clamps to max_scroll), same as
-    -- open_chat/_start_new_chat.
-    self.state.scroll["chat_" .. tostring(self.state.current_chat_id)] = 999999
+    self.state.current_connection = self.state.current_connection or previous_connection
+    self:notify_extensions("chat_changed", { path = chat.path })
     self:refresh_chats_index()
     if self.state.settings.chat_mode == "book" and not self.state.force_list then
         self:open_book(chat.path)
@@ -3727,8 +3731,17 @@ function App:delete_past_chat(chat)
         text = _("Delete ") .. (chat.name or _("this chat")) .. "?",
         ok_label = _("Delete"), danger = true,
         on_ok = function()
+            local open = chat.path == self.state.current_chat_path
+            -- A reply landing after the removal would recreate the file.
+            if open then self:_cancel_generation() end
             self:_book_forget(chat.path)
             os.remove(chat.path)
+            if open then
+                self.state.current_chat_path = nil
+                self.state.messages = {}
+                self:show_dashboard()
+                return
+            end
             self:show_past_chats() -- re-list
         end,
     })
@@ -6059,7 +6072,7 @@ function App:_cancel_generation()
 
     -- Settle the streaming placeholder for the chat being left.
     local msgs = self.state.messages
-    if #msgs > 0 and msgs[#msgs].is_streaming then
+    if #msgs > 0 and (msgs[#msgs].is_streaming or msgs[#msgs]._streaming_reuse) then
         local last = msgs[#msgs]
         local path = self.state.current_chat_path
         if last._streaming_reuse then
@@ -6119,7 +6132,8 @@ function App:_finish_reused_message(target, final_text, opts, continue_base, cha
     -- Persist the reasoning block (native channel or auto-parsed tags) so it
     -- round-trips to ST's extra.reasoning via save_chat.
     target.reasoning = (type(reasoning) == "string" and reasoning ~= "") and reasoning or nil
-    final_text = self:_postprocess_ai(final_text)
+    -- final_text arrives post-processed: running it again here applied the
+    -- reply interceptors twice (and to the already stored base on Continue).
     if continue_base ~= nil then
         if type(target.swipes) ~= "table" or #target.swipes == 0 then
             target.swipes = { continue_base }
@@ -6501,7 +6515,7 @@ function App:stop_generation()
     self.state.loading = nil
 
     local msgs = self.state.messages
-    if #msgs > 0 and msgs[#msgs].is_streaming then
+    if #msgs > 0 and (msgs[#msgs].is_streaming or msgs[#msgs]._streaming_reuse) then
         local last = msgs[#msgs]
         local stop_index = #msgs
         local path = self.state.current_chat_path
