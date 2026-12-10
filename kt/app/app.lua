@@ -7,6 +7,8 @@ local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local InfoMessage = require("ui/widget/infomessage")
 local _ = require("gettext")
+-- Marks a string kept in a table; the screen translates it when it paints.
+local function N_(msgid) return msgid end
 
 local AppView = require("ktui/app_view")
 local Storage = require("kt/files/storage")
@@ -1741,19 +1743,19 @@ end
 
 -- === Character Actions ===
 App.CHARACTER_FIELDS = {
-    { key = "name", title = "Name" },
-    { key = "description", title = "Description", multiline = true },
-    { key = "personality", title = "Personality", multiline = true },
-    { key = "scenario", title = "Scenario", multiline = true },
-    { key = "first_mes", title = "First Message", multiline = true },
-    { key = "alternate_greetings", title = "Alternate Greetings", multiline = true },
-    { key = "mes_example", title = "Example Messages", multiline = true },
-    { key = "system_prompt", title = "System Prompt", multiline = true },
-    { key = "post_history_instructions", title = "Post-History Instructions", multiline = true },
+    { key = "name", title = N_("Name") },
+    { key = "description", title = N_("Description"), multiline = true },
+    { key = "personality", title = N_("Personality"), multiline = true },
+    { key = "scenario", title = N_("Scenario"), multiline = true },
+    { key = "first_mes", title = N_("First Message"), multiline = true },
+    { key = "alternate_greetings", title = N_("Alternate Greetings"), multiline = true },
+    { key = "mes_example", title = N_("Example Messages"), multiline = true },
+    { key = "system_prompt", title = N_("System Prompt"), multiline = true },
+    { key = "post_history_instructions", title = N_("Post-History Instructions"), multiline = true },
     { key = "creator_notes", title = _("Creator Notes"), multiline = true },
-    { key = "creator", title = "Creator" },
-    { key = "tags", title = "Tags (comma separated)" },
-    { key = "character_version", title = "Version" },
+    { key = "creator", title = N_("Creator") },
+    { key = "tags", title = N_("Tags (comma separated)") },
+    { key = "character_version", title = N_("Version") },
 }
 
 -- One tap on a character goes back to the latest chat with it; a long press
@@ -5605,30 +5607,30 @@ end
 -- grouped the way SillyTavern's AI Response Configuration panel is; section
 -- rows (section = true) are pure labels and not editable.
 App.PRESET_FIELDS = {
-    { section = true, title = "Main" },
-    { key = "name", title = "Name" },
-    { key = "model_id", title = "Model ID (blank = connection's)" },
-    { key = "streaming", title = "Streaming", boolean = true },
-    { section = true, title = "Generation" },
-    { key = "temperature", title = "Temperature (0-2, default 0.8)" },
-    { key = "max_tokens", title = "Max tokens (default 1024)" },
-    { section = true, title = "Context" },
-    { key = "openai_max_context", title = "Max context tokens" },
-    { key = "stop", title = "Stop strings (comma-separated)" },
-    { section = true, title = "Sampler" },
-    { key = "top_p", title = "Top P (default 1.0)" },
-    { key = "top_k", title = "Top K", numeric = true },
-    { key = "top_a", title = "Top A", numeric = true },
-    { key = "min_p", title = "Min P", numeric = true },
-    { key = "repetition_penalty", title = "Repetition penalty", numeric = true },
-    { key = "frequency_penalty", title = "Frequency penalty", numeric = true },
-    { key = "presence_penalty", title = "Presence penalty", numeric = true },
-    { section = true, title = "Advanced" },
-    { key = "seed", title = "Seed", numeric = true },
-    { key = "n", title = "N (choices)", numeric = true },
-    { key = "reasoning_effort", title = "Reasoning effort", choices = { "", "low", "medium", "high", "minimal" } },
-    { key = "verbosity", title = "Verbosity (GPT-5)", choices = { "", "low", "medium", "high" } },
-    { key = "continue_postfix", title = "Continue postfix (appended before resuming)" },
+    { section = true, title = N_("Main") },
+    { key = "name", title = N_("Name") },
+    { key = "model_id", title = N_("Model ID (blank = connection's)") },
+    { key = "streaming", title = N_("Streaming"), boolean = true },
+    { section = true, title = N_("Generation") },
+    { key = "temperature", title = N_("Temperature (0-2, default 0.8)") },
+    { key = "max_tokens", title = N_("Max tokens (default 1024)") },
+    { section = true, title = N_("Context") },
+    { key = "openai_max_context", title = N_("Max context tokens") },
+    { key = "stop", title = N_("Stop strings (comma-separated)") },
+    { section = true, title = N_("Sampler") },
+    { key = "top_p", title = N_("Top P (default 1.0)") },
+    { key = "top_k", title = N_("Top K"), numeric = true },
+    { key = "top_a", title = N_("Top A"), numeric = true },
+    { key = "min_p", title = N_("Min P"), numeric = true },
+    { key = "repetition_penalty", title = N_("Repetition penalty"), numeric = true },
+    { key = "frequency_penalty", title = N_("Frequency penalty"), numeric = true },
+    { key = "presence_penalty", title = N_("Presence penalty"), numeric = true },
+    { section = true, title = N_("Advanced") },
+    { key = "seed", title = N_("Seed"), numeric = true },
+    { key = "n", title = N_("N (choices)"), numeric = true },
+    { key = "reasoning_effort", title = N_("Reasoning effort"), choices = { "", "low", "medium", "high", "minimal" } },
+    { key = "verbosity", title = N_("Verbosity (GPT-5)"), choices = { "", "low", "medium", "high" } },
+    { key = "continue_postfix", title = N_("Continue postfix (appended before resuming)") },
 }
 
 -- Draft handed to the preset editor. Scalars are copied; nested tables
@@ -5790,7 +5792,7 @@ function App:edit_preset_field(key)
 
     local current = draft[key]
     local current_text = (current == nil or current == "") and "" or tostring(current)
-    Modals.input(field.title, current_text, field.title, _("Save"), function(text)
+    Modals.input(_(field.title), current_text, _(field.title), _("Save"), function(text)
         text = text or ""
         text = text:match("^%s*(.-)%s*$") or ""
         if field.boolean then
@@ -6398,6 +6400,7 @@ function App:_run_generation(api_messages, opts, streaming)
         speaker_id = self.state.current_group and self.state.group_speaker or nil,
         messages = api_messages,
         client = client,
+        tools = self:_generation_tools(kind),
         connection = self.state.current_connection,
         preset = self:_generation_preset(),
         -- The user-selected backend for non-streaming requests (default
@@ -6412,6 +6415,19 @@ function App:_run_generation(api_messages, opts, streaming)
         on_progress = function(job, text, reasoning) self_ref:_generation_progress(job, text, reasoning) end,
         on_finish = function(job, result) self_ref:_generation_finished(job, result) end,
     })
+end
+
+-- Extension tools, for connections with function calling turned on. Not with
+-- prompt post-processing (those endpoints take plain turns only) nor when
+-- writing the user's line.
+function App:_generation_tools(kind)
+    local connection = self.state.current_connection or {}
+    local post = connection.post_processing
+    if connection.function_calling ~= "on" or kind == "impersonate"
+        or (post and post ~= "" and post ~= "none") then
+        return nil
+    end
+    return require("kt/platform/ext_api").tools({ path = self.state.current_chat_path })
 end
 
 -- The active preset, with the one-time higher limit of "try again".
@@ -6828,20 +6844,22 @@ end
 -- The model can be typed manually OR fetched from the endpoint's /models
 -- (SillyTavern "Custom (OpenAI-compatible)" model dropdown parity).
 App.CONNECTION_FIELDS = {
-    { key = "name", title = "Connection name" },
-    { key = "base_url", title = "API URL (e.g. https://api.openai.com/v1)" },
-    { key = "api_key", title = "API Key (optional)" },
-    { key = "model_id", title = "Model ID (manual)" },
-    { key = "temperature", title = "Temperature (0-2)" },
-    { key = "max_tokens", title = "Max tokens" },
-    { key = "stop", title = "Stop strings (comma-separated)" },
-    { key = "extra_headers", title = "Extra headers (JSON map)" },
-    { key = "start_reply_with", title = "Start reply with (experimental)" },
-    { key = "post_processing", title = "Post-processing", choices = {
+    { key = "name", title = N_("Connection name") },
+    { key = "base_url", title = N_("API URL (e.g. https://api.openai.com/v1)") },
+    { key = "api_key", title = N_("API Key (optional)") },
+    { key = "model_id", title = N_("Model ID (manual)") },
+    { key = "temperature", title = N_("Temperature (0-2)") },
+    { key = "max_tokens", title = N_("Max tokens") },
+    { key = "stop", title = N_("Stop strings (comma-separated)") },
+    { key = "extra_headers", title = N_("Extra headers (JSON map)") },
+    { key = "start_reply_with", title = N_("Start reply with (experimental)") },
+    { key = "post_processing", title = N_("Post-processing"), choices = {
         "none", "merge", "semi_strict", "strict", "single_user", } },
-    { key = "extended_samplers", title = "Extended samplers (top_k/top_a/min_p)", choices = {
+    { key = "extended_samplers", title = N_("Extended samplers (top_k/top_a/min_p)"), choices = {
         "on", "off" } },
-    { key = "streaming", title = "Streaming", boolean = true },
+    { key = "function_calling", title = N_("Function calling (extension tools)"), choices = {
+        "on", "off" } },
+    { key = "streaming", title = N_("Streaming"), boolean = true },
 }
 
 App.PROVIDER_PRESETS = require("kt/providers/presets")
@@ -6978,7 +6996,7 @@ function App:edit_connection_field(key)
 
     local current = draft[key]
     local current_text = (current == nil or current == "") and "" or tostring(current)
-    Modals.input(field.title, current_text, field.title, _("Save"), function(text)
+    Modals.input(_(field.title), current_text, _(field.title), _("Save"), function(text)
         text = text or ""
         text = text:match("^%s*(.-)%s*$") or ""
         if field.numeric then

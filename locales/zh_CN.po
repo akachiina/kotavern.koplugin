@@ -55,6 +55,12 @@ msgstr "API 连接"
 msgid "API Error: "
 msgstr "API 错误："
 
+msgid "API Key (optional)"
+msgstr "API 密钥（可选）"
+
+msgid "API URL (e.g. https://api.openai.com/v1)"
+msgstr "API 地址（如 https://api.openai.com/v1）"
+
 msgid "API connection"
 msgstr "API 连接"
 
@@ -481,6 +487,9 @@ msgstr "确认"
 msgid "Connection"
 msgstr "连接"
 
+msgid "Connection name"
+msgstr "连接名称"
+
 msgid "Connection working!"
 msgstr "连接成功！"
 
@@ -489,6 +498,9 @@ msgstr "始终启用"
 
 msgid "Content"
 msgstr "内容"
+
+msgid "Context"
+msgstr "上下文"
 
 msgid "Context template prompts"
 msgstr "上下文模板提示词"
@@ -501,6 +513,9 @@ msgstr "续写引导提示词"
 
 msgid "Continue last reply"
 msgstr "继续上一条回复"
+
+msgid "Continue postfix (appended before resuming)"
+msgstr "续写后缀（继续前追加）"
 
 msgid "Continue the last chat"
 msgstr "继续上次对话"
@@ -591,6 +606,9 @@ msgstr "创建"
 
 msgid "Create one from the look you already like"
 msgstr "基于已有的喜欢样式创建"
+
+msgid "Creator"
+msgstr "作者"
 
 msgid "Creator Notes"
 msgstr "创建者备注"
@@ -868,6 +886,9 @@ msgstr "每 N 条用户消息"
 msgid "Every renamed text goes back to its default."
 msgstr "所有修改过的文本都将恢复默认。"
 
+msgid "Example Messages"
+msgstr "示例对话"
+
 msgid "Exclude from recursion"
 msgstr "从递归中排除"
 
@@ -913,8 +934,14 @@ msgstr "导出主题"
 msgid "Exporting backup…"
 msgstr "正在导出备份…"
 
+msgid "Extended samplers (top_k/top_a/min_p)"
+msgstr "扩展采样器（top_k/top_a/min_p）"
+
 msgid "Extensions run code on your device and can read your data. Install only from people you trust."
 msgstr "扩展会在你的设备上运行代码，并能读取你的数据。请只安装来自可信来源的扩展。"
+
+msgid "Extra headers (JSON map)"
+msgstr "附加请求头（JSON 对象）"
 
 msgid "Failed to duplicate: "
 msgstr "复制失败："
@@ -1003,6 +1030,9 @@ msgstr "适用于所有聊天"
 msgid "French"
 msgstr "法语"
 
+msgid "Frequency penalty"
+msgstr "频率惩罚"
+
 msgid "From %s:"
 msgstr "摘自《%s》："
 
@@ -1030,11 +1060,17 @@ msgstr "完整"
 msgid "Full settings"
 msgstr "完整设置"
 
+msgid "Function calling (extension tools)"
+msgstr "函数调用（扩展工具）"
+
 msgid "Gemini blocked this request: %s"
 msgstr "Gemini 阻止了此请求：%s"
 
 msgid "Generating…"
 msgstr "正在生成…"
+
+msgid "Generation"
+msgstr "生成"
 
 msgid "Generation prompts"
 msgstr "生成提示词"
@@ -1330,6 +1366,9 @@ msgstr "世界书已保存！"
 msgid "Lorebooks"
 msgstr "世界书"
 
+msgid "Main"
+msgstr "基本"
+
 msgid "Manage"
 msgstr "管理"
 
@@ -1347,6 +1386,15 @@ msgstr "遮盖"
 
 msgid "Match whole words"
 msgstr "匹配整个单词"
+
+msgid "Max context tokens"
+msgstr "上下文最大令牌数"
+
+msgid "Max tokens"
+msgstr "最大令牌数"
+
+msgid "Max tokens (default 1024)"
+msgstr "最大令牌数（默认 1024）"
 
 msgid "Medium"
 msgstr "中"
@@ -1384,11 +1432,20 @@ msgstr "消息"
 msgid "Messages from the end"
 msgstr "距末尾的消息数"
 
+msgid "Min P"
+msgstr "Min P"
+
 msgid "Minimal"
 msgstr "简约"
 
 msgid "Model"
 msgstr "模型"
+
+msgid "Model ID (blank = connection's)"
+msgstr "模型 ID（留空则用连接的设置）"
+
+msgid "Model ID (manual)"
+msgstr "模型 ID（手动）"
 
 msgid "Model ID contains…"
 msgstr "模型 ID 包含…"
@@ -1419,6 +1476,9 @@ msgstr "我的书籍样式"
 
 msgid "My theme"
 msgstr "我的主题"
+
+msgid "N (choices)"
+msgstr "N（候选数）"
 
 msgid "NOT all secondary"
 msgstr "不匹配所有次要关键词"
@@ -1804,8 +1864,17 @@ msgstr "葡萄牙语（巴西）"
 msgid "Position"
 msgstr "位置"
 
+msgid "Post-History Instructions"
+msgstr "历史后指令"
+
+msgid "Post-processing"
+msgstr "后处理"
+
 msgid "Poster"
 msgstr "海报"
+
+msgid "Presence penalty"
+msgstr "存在惩罚"
 
 msgid "Preset"
 msgstr "预设"
@@ -1885,6 +1954,9 @@ msgstr "自动解析推理过程"
 msgid "Reasoning characters"
 msgstr "推理字符数"
 
+msgid "Reasoning effort"
+msgstr "推理强度"
+
 msgid "Reasoning hidden in the book."
 msgstr "书籍中已隐藏推理过程。"
 
@@ -1963,6 +2035,9 @@ msgstr "重命名世界书"
 msgid "Rename, default, duplicate, export, delete"
 msgstr "重命名、设为默认、复制、导出、删除"
 
+msgid "Repetition penalty"
+msgstr "重复惩罚"
+
 msgid "Replace ($1..$9)"
 msgstr "替换（$1..$9）"
 
@@ -2038,6 +2113,9 @@ msgstr "安全模式"
 msgid "Safe mode: installed extensions are not loaded."
 msgstr "安全模式：不加载已安装的扩展。"
 
+msgid "Sampler"
+msgstr "采样"
+
 msgid "Sandbox page painted by MuPDF from HTML"
 msgstr "由 MuPDF 从 HTML 渲染的沙盒页面"
 
@@ -2085,6 +2163,9 @@ msgstr "次要关键词逻辑"
 
 msgid "See in book"
 msgstr "在书中查看"
+
+msgid "Seed"
+msgstr "随机种子"
 
 msgid "Select"
 msgstr "选择"
@@ -2254,6 +2335,9 @@ msgstr "从你喜欢的样式开始"
 msgid "Start new chat"
 msgstr "开始新聊天"
 
+msgid "Start reply with (experimental)"
+msgstr "回复开头（实验性）"
+
 msgid "Starting a new conversation. Tap Write to send a message!"
 msgstr "开始新对话。点击“撰写”发送消息！"
 
@@ -2271,6 +2355,9 @@ msgstr "停止"
 
 msgid "Stop generating"
 msgstr "停止生成"
+
+msgid "Stop strings (comma-separated)"
+msgstr "停止字符串（逗号分隔）"
 
 msgid "Storage usage"
 msgstr "存储使用情况"
@@ -2320,6 +2407,9 @@ msgstr "系统"
 msgid "System Note"
 msgstr "系统备注"
 
+msgid "System Prompt"
+msgstr "系统提示词"
+
 msgid "System default"
 msgstr "系统默认"
 
@@ -2335,11 +2425,20 @@ msgstr "目录"
 msgid "Tags"
 msgstr "标签"
 
+msgid "Tags (comma separated)"
+msgstr "标签（逗号分隔）"
+
 msgid "Take turns at random"
 msgstr "随机轮流"
 
 msgid "Tall"
 msgstr "高"
+
+msgid "Temperature (0-2)"
+msgstr "温度（0-2）"
+
+msgid "Temperature (0-2, default 0.8)"
+msgstr "温度（0-2，默认 0.8）"
 
 msgid "Test"
 msgstr "测试"
@@ -2443,6 +2542,15 @@ msgstr "标题大小"
 msgid "Tokens & creator"
 msgstr "令牌数与创建者"
 
+msgid "Top A"
+msgstr "Top A"
+
+msgid "Top K"
+msgstr "Top K"
+
+msgid "Top P (default 1.0)"
+msgstr "Top P（默认 1.0）"
+
 msgid "Translate / show original"
 msgstr "翻译／显示原文"
 
@@ -2532,6 +2640,12 @@ msgstr "大写"
 
 msgid "User messages"
 msgstr "用户消息"
+
+msgid "Verbosity (GPT-5)"
+msgstr "详细程度（GPT-5）"
+
+msgid "Version"
+msgstr "版本"
 
 msgid "View"
 msgstr "查看"

@@ -55,6 +55,12 @@ msgstr "API接続"
 msgid "API Error: "
 msgstr "APIエラー: "
 
+msgid "API Key (optional)"
+msgstr "APIキー（任意）"
+
+msgid "API URL (e.g. https://api.openai.com/v1)"
+msgstr "API の URL（例: https://api.openai.com/v1）"
+
 msgid "API connection"
 msgstr "API接続"
 
@@ -481,6 +487,9 @@ msgstr "確認"
 msgid "Connection"
 msgstr "接続"
 
+msgid "Connection name"
+msgstr "接続名"
+
 msgid "Connection working!"
 msgstr "接続に成功しました！"
 
@@ -489,6 +498,9 @@ msgstr "常時有効"
 
 msgid "Content"
 msgstr "内容"
+
+msgid "Context"
+msgstr "コンテキスト"
 
 msgid "Context template prompts"
 msgstr "コンテキストテンプレートのプロンプト"
@@ -501,6 +513,9 @@ msgstr "続行を促すプロンプト"
 
 msgid "Continue last reply"
 msgstr "最後の返信を続ける"
+
+msgid "Continue postfix (appended before resuming)"
+msgstr "続きの接尾辞（再開前に追加）"
 
 msgid "Continue the last chat"
 msgstr "前回の会話を続ける"
@@ -591,6 +606,9 @@ msgstr "作成"
 
 msgid "Create one from the look you already like"
 msgstr "お気に入りの外観から作成"
+
+msgid "Creator"
+msgstr "作者"
 
 msgid "Creator Notes"
 msgstr "作成者のメモ"
@@ -868,6 +886,9 @@ msgstr "ユーザーメッセージN件ごと"
 msgid "Every renamed text goes back to its default."
 msgstr "変更したすべてのテキストをデフォルトに戻します。"
 
+msgid "Example Messages"
+msgstr "会話例"
+
 msgid "Exclude from recursion"
 msgstr "再帰から除外"
 
@@ -913,8 +934,14 @@ msgstr "テーマをエクスポート"
 msgid "Exporting backup…"
 msgstr "バックアップをエクスポート中…"
 
+msgid "Extended samplers (top_k/top_a/min_p)"
+msgstr "拡張サンプラー（top_k/top_a/min_p）"
+
 msgid "Extensions run code on your device and can read your data. Install only from people you trust."
 msgstr "拡張機能は端末上でコードを実行し、データを読み取れます。信頼できる提供元のものだけをインストールしてください。"
+
+msgid "Extra headers (JSON map)"
+msgstr "追加ヘッダー（JSONマップ）"
 
 msgid "Failed to duplicate: "
 msgstr "複製に失敗しました: "
@@ -1003,6 +1030,9 @@ msgstr "すべてのチャットに適用"
 msgid "French"
 msgstr "フランス語"
 
+msgid "Frequency penalty"
+msgstr "頻度ペナルティ"
+
 msgid "From %s:"
 msgstr "%sより:"
 
@@ -1030,11 +1060,17 @@ msgstr "全体"
 msgid "Full settings"
 msgstr "詳細設定"
 
+msgid "Function calling (extension tools)"
+msgstr "関数呼び出し（拡張機能のツール）"
+
 msgid "Gemini blocked this request: %s"
 msgstr "Gemini がこのリクエストをブロックしました: %s"
 
 msgid "Generating…"
 msgstr "生成中…"
+
+msgid "Generation"
+msgstr "生成"
 
 msgid "Generation prompts"
 msgstr "生成プロンプト"
@@ -1330,6 +1366,9 @@ msgstr "ロアブックを保存しました！"
 msgid "Lorebooks"
 msgstr "ロアブック"
 
+msgid "Main"
+msgstr "基本"
+
 msgid "Manage"
 msgstr "管理"
 
@@ -1347,6 +1386,15 @@ msgstr "隠す"
 
 msgid "Match whole words"
 msgstr "単語全体に一致"
+
+msgid "Max context tokens"
+msgstr "コンテキストの最大トークン数"
+
+msgid "Max tokens"
+msgstr "最大トークン数"
+
+msgid "Max tokens (default 1024)"
+msgstr "最大トークン数（既定 1024）"
 
 msgid "Medium"
 msgstr "中"
@@ -1384,11 +1432,20 @@ msgstr "メッセージ"
 msgid "Messages from the end"
 msgstr "末尾からのメッセージ数"
 
+msgid "Min P"
+msgstr "Min P"
+
 msgid "Minimal"
 msgstr "最小限"
 
 msgid "Model"
 msgstr "モデル"
+
+msgid "Model ID (blank = connection's)"
+msgstr "モデルID（空欄は接続の設定）"
+
+msgid "Model ID (manual)"
+msgstr "モデルID（手入力）"
 
 msgid "Model ID contains…"
 msgstr "モデルIDに含まれる文字…"
@@ -1419,6 +1476,9 @@ msgstr "自分のブックの外観"
 
 msgid "My theme"
 msgstr "自分のテーマ"
+
+msgid "N (choices)"
+msgstr "N（候補数）"
 
 msgid "NOT all secondary"
 msgstr "副キーすべてに一致しない"
@@ -1804,8 +1864,17 @@ msgstr "ポルトガル語（ブラジル）"
 msgid "Position"
 msgstr "位置"
 
+msgid "Post-History Instructions"
+msgstr "履歴の後の指示"
+
+msgid "Post-processing"
+msgstr "後処理"
+
 msgid "Poster"
 msgstr "ポスター"
+
+msgid "Presence penalty"
+msgstr "存在ペナルティ"
 
 msgid "Preset"
 msgstr "プリセット"
@@ -1885,6 +1954,9 @@ msgstr "思考過程を自動解析"
 msgid "Reasoning characters"
 msgstr "推論の文字数"
 
+msgid "Reasoning effort"
+msgstr "推論の強さ"
+
 msgid "Reasoning hidden in the book."
 msgstr "ブック内で思考過程を非表示にしました。"
 
@@ -1963,6 +2035,9 @@ msgstr "ロアブック名を変更"
 msgid "Rename, default, duplicate, export, delete"
 msgstr "名前変更、デフォルト、複製、エクスポート、削除"
 
+msgid "Repetition penalty"
+msgstr "繰り返しペナルティ"
+
 msgid "Replace ($1..$9)"
 msgstr "置換（$1..$9）"
 
@@ -2038,6 +2113,9 @@ msgstr "セーフモード"
 msgid "Safe mode: installed extensions are not loaded."
 msgstr "セーフモード：インストールした拡張機能は読み込まれません。"
 
+msgid "Sampler"
+msgstr "サンプラー"
+
 msgid "Sandbox page painted by MuPDF from HTML"
 msgstr "MuPDFがHTMLから描画するサンドボックスページ"
 
@@ -2085,6 +2163,9 @@ msgstr "副キーの条件"
 
 msgid "See in book"
 msgstr "本で見る"
+
+msgid "Seed"
+msgstr "シード"
 
 msgid "Select"
 msgstr "選択"
@@ -2254,6 +2335,9 @@ msgstr "好みの見た目から始める"
 msgid "Start new chat"
 msgstr "新しいチャットを開始"
 
+msgid "Start reply with (experimental)"
+msgstr "返答の書き出し（実験的）"
+
 msgid "Starting a new conversation. Tap Write to send a message!"
 msgstr "新しい会話を始めます。「書く」をタップしてメッセージを送信しましょう！"
 
@@ -2271,6 +2355,9 @@ msgstr "停止"
 
 msgid "Stop generating"
 msgstr "生成を停止"
+
+msgid "Stop strings (comma-separated)"
+msgstr "停止文字列（カンマ区切り）"
 
 msgid "Storage usage"
 msgstr "ストレージ使用量"
@@ -2320,6 +2407,9 @@ msgstr "システム"
 msgid "System Note"
 msgstr "システムメモ"
 
+msgid "System Prompt"
+msgstr "システムプロンプト"
+
 msgid "System default"
 msgstr "システムのデフォルト"
 
@@ -2335,11 +2425,20 @@ msgstr "目次"
 msgid "Tags"
 msgstr "タグ"
 
+msgid "Tags (comma separated)"
+msgstr "タグ（カンマ区切り）"
+
 msgid "Take turns at random"
 msgstr "ランダムに交代"
 
 msgid "Tall"
 msgstr "高い"
+
+msgid "Temperature (0-2)"
+msgstr "温度（0-2）"
+
+msgid "Temperature (0-2, default 0.8)"
+msgstr "温度（0-2、既定 0.8）"
 
 msgid "Test"
 msgstr "テスト"
@@ -2443,6 +2542,15 @@ msgstr "タイトルの大きさ"
 msgid "Tokens & creator"
 msgstr "トークンと作成者"
 
+msgid "Top A"
+msgstr "Top A"
+
+msgid "Top K"
+msgstr "Top K"
+
+msgid "Top P (default 1.0)"
+msgstr "Top P（既定 1.0）"
+
 msgid "Translate / show original"
 msgstr "翻訳／原文を表示"
 
@@ -2532,6 +2640,12 @@ msgstr "大文字"
 
 msgid "User messages"
 msgstr "ユーザーメッセージ"
+
+msgid "Verbosity (GPT-5)"
+msgstr "冗長さ（GPT-5）"
+
+msgid "Version"
+msgstr "バージョン"
 
 msgid "View"
 msgstr "表示"

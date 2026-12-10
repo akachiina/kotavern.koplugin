@@ -58,6 +58,12 @@ msgstr "Conexiones de API"
 msgid "API Error: "
 msgstr "Error de API: "
 
+msgid "API Key (optional)"
+msgstr "Clave de API (opcional)"
+
+msgid "API URL (e.g. https://api.openai.com/v1)"
+msgstr "URL de la API (p. ej. https://api.openai.com/v1)"
+
 msgid "API connection"
 msgstr "Conexión de API"
 
@@ -499,6 +505,9 @@ msgstr "Confirmar"
 msgid "Connection"
 msgstr "Conexión"
 
+msgid "Connection name"
+msgstr "Nombre de la conexión"
+
 msgid "Connection working!"
 msgstr "¡Conexión funcionando!"
 
@@ -507,6 +516,9 @@ msgstr "Constante (siempre activa)"
 
 msgid "Content"
 msgstr "Contenido"
+
+msgid "Context"
+msgstr "Contexto"
 
 msgid "Context template prompts"
 msgstr "Prompts de plantilla de contexto"
@@ -522,6 +534,9 @@ msgstr "Prompt de impulso del Continuar"
 
 msgid "Continue last reply"
 msgstr "Continuar última respuesta"
+
+msgid "Continue postfix (appended before resuming)"
+msgstr "Sufijo de continuación (se añade antes de reanudar)"
 
 msgid "Continue the last chat"
 msgstr "Continuar la última conversación"
@@ -615,6 +630,9 @@ msgstr "Crear"
 
 msgid "Create one from the look you already like"
 msgstr "Crea una a partir de la apariencia que ya te gusta"
+
+msgid "Creator"
+msgstr "Creador"
 
 msgid "Creator Notes"
 msgstr "Notas del creador"
@@ -895,6 +913,9 @@ msgstr "Cada N mensajes del usuario"
 msgid "Every renamed text goes back to its default."
 msgstr "Todo texto renombrado vuelve a su valor por defecto."
 
+msgid "Example Messages"
+msgstr "Mensajes de ejemplo"
+
 msgid "Exclude from recursion"
 msgstr "Excluir de la recursión"
 
@@ -940,8 +961,14 @@ msgstr "Exportar tema"
 msgid "Exporting backup…"
 msgstr "Exportando copia…"
 
+msgid "Extended samplers (top_k/top_a/min_p)"
+msgstr "Muestreadores ampliados (top_k/top_a/min_p)"
+
 msgid "Extensions run code on your device and can read your data. Install only from people you trust."
 msgstr "Las extensiones ejecutan código en tu dispositivo y pueden leer tus datos. Instala solo las de personas en las que confíes."
+
+msgid "Extra headers (JSON map)"
+msgstr "Cabeceras adicionales (mapa JSON)"
 
 msgid "Failed to duplicate: "
 msgstr "Falló el duplicado: "
@@ -1036,6 +1063,9 @@ msgstr "Para todos los chats"
 msgid "French"
 msgstr "Francés"
 
+msgid "Frequency penalty"
+msgstr "Penalización por frecuencia"
+
 msgid "From %s:"
 msgstr "De %s:"
 
@@ -1063,11 +1093,17 @@ msgstr "Completo"
 msgid "Full settings"
 msgstr "Abrir los ajustes"
 
+msgid "Function calling (extension tools)"
+msgstr "Llamada a funciones (herramientas de extensiones)"
+
 msgid "Gemini blocked this request: %s"
 msgstr "Gemini bloqueó esta solicitud: %s"
 
 msgid "Generating…"
 msgstr "Generando…"
+
+msgid "Generation"
+msgstr "Generación"
 
 msgid "Generation prompts"
 msgstr "Prompts de generación"
@@ -1369,6 +1405,9 @@ msgstr "¡Lorebook guardado!"
 msgid "Lorebooks"
 msgstr "Lorebooks"
 
+msgid "Main"
+msgstr "Principal"
+
 msgid "Manage"
 msgstr "Gestionar"
 
@@ -1386,6 +1425,15 @@ msgstr "Enmascarado"
 
 msgid "Match whole words"
 msgstr "Palabras completas"
+
+msgid "Max context tokens"
+msgstr "Máximo de tokens de contexto"
+
+msgid "Max tokens"
+msgstr "Máximo de tokens"
+
+msgid "Max tokens (default 1024)"
+msgstr "Máximo de tokens (predeterminado 1024)"
 
 msgid "Medium"
 msgstr "Medio"
@@ -1423,11 +1471,20 @@ msgstr "Mensajes"
 msgid "Messages from the end"
 msgstr "Mensajes desde el final"
 
+msgid "Min P"
+msgstr "Min P"
+
 msgid "Minimal"
 msgstr "Mínimo"
 
 msgid "Model"
 msgstr "Modelo"
+
+msgid "Model ID (blank = connection's)"
+msgstr "ID del modelo (vacío = el de la conexión)"
+
+msgid "Model ID (manual)"
+msgstr "ID del modelo (manual)"
 
 msgid "Model ID contains…"
 msgstr "El ID del modelo contiene…"
@@ -1458,6 +1515,9 @@ msgstr "Mi apariencia de libro"
 
 msgid "My theme"
 msgstr "Mi tema"
+
+msgid "N (choices)"
+msgstr "N (respuestas)"
 
 msgid "NOT all secondary"
 msgstr "NO todas secundarias"
@@ -1855,8 +1915,17 @@ msgstr "Portugués (Brasil)"
 msgid "Position"
 msgstr "Posición"
 
+msgid "Post-History Instructions"
+msgstr "Instrucciones tras el historial"
+
+msgid "Post-processing"
+msgstr "Posprocesamiento"
+
 msgid "Poster"
 msgstr "Póster"
+
+msgid "Presence penalty"
+msgstr "Penalización por presencia"
 
 msgid "Preset"
 msgstr "Preset"
@@ -1935,6 +2004,9 @@ msgstr "Razonamiento auto-extraído"
 
 msgid "Reasoning characters"
 msgstr "Caracteres de razonamiento"
+
+msgid "Reasoning effort"
+msgstr "Esfuerzo de razonamiento"
 
 msgid "Reasoning hidden in the book."
 msgstr "Razonamiento oculto en el libro."
@@ -2020,6 +2092,9 @@ msgstr "Renombrar lorebook"
 msgid "Rename, default, duplicate, export, delete"
 msgstr "Renombrar, predeterminado, duplicar, exportar, eliminar"
 
+msgid "Repetition penalty"
+msgstr "Penalización por repetición"
+
 msgid "Replace ($1..$9)"
 msgstr "Reemplazar ($1..$9)"
 
@@ -2095,6 +2170,9 @@ msgstr "Modo seguro"
 msgid "Safe mode: installed extensions are not loaded."
 msgstr "Modo seguro: las extensiones instaladas no se cargan."
 
+msgid "Sampler"
+msgstr "Muestreo"
+
 msgid "Sandbox page painted by MuPDF from HTML"
 msgstr "Página sandbox pintada por MuPDF desde HTML"
 
@@ -2142,6 +2220,9 @@ msgstr "Lógica secundaria"
 
 msgid "See in book"
 msgstr "Ver en el libro"
+
+msgid "Seed"
+msgstr "Semilla"
 
 msgid "Select"
 msgstr "Seleccionar"
@@ -2311,6 +2392,9 @@ msgstr "Empieza con el aspecto que ya te gusta"
 msgid "Start new chat"
 msgstr "Iniciar nuevo chat"
 
+msgid "Start reply with (experimental)"
+msgstr "Empezar la respuesta con (experimental)"
+
 msgid "Starting a new conversation. Tap Write to send a message!"
 msgstr "¡Iniciando una nueva conversación. Toca Escribir para enviar un mensaje!"
 
@@ -2328,6 +2412,9 @@ msgstr "Detener"
 
 msgid "Stop generating"
 msgstr "Detener generación"
+
+msgid "Stop strings (comma-separated)"
+msgstr "Secuencias de parada (separadas por comas)"
 
 msgid "Storage usage"
 msgstr "Uso de almacenamiento"
@@ -2377,6 +2464,9 @@ msgstr "Sistema"
 msgid "System Note"
 msgstr "Nota del sistema"
 
+msgid "System Prompt"
+msgstr "Prompt del sistema"
+
 msgid "System default"
 msgstr "Predeterminado del sistema"
 
@@ -2392,11 +2482,20 @@ msgstr "Índice"
 msgid "Tags"
 msgstr "Etiquetas"
 
+msgid "Tags (comma separated)"
+msgstr "Etiquetas (separadas por comas)"
+
 msgid "Take turns at random"
 msgstr "Turnos al azar"
 
 msgid "Tall"
 msgstr "Alto"
+
+msgid "Temperature (0-2)"
+msgstr "Temperatura (0-2)"
+
+msgid "Temperature (0-2, default 0.8)"
+msgstr "Temperatura (0-2, predeterminado 0,8)"
 
 msgid "Test"
 msgstr "Probar"
@@ -2500,6 +2599,15 @@ msgstr "Tamaño del título"
 msgid "Tokens & creator"
 msgstr "Tokens y creador"
 
+msgid "Top A"
+msgstr "Top A"
+
+msgid "Top K"
+msgstr "Top K"
+
+msgid "Top P (default 1.0)"
+msgstr "Top P (predeterminado 1,0)"
+
 msgid "Translate / show original"
 msgstr "Traducir / ver original"
 
@@ -2598,6 +2706,12 @@ msgstr "Mayúsculas"
 
 msgid "User messages"
 msgstr "Tus mensajes"
+
+msgid "Verbosity (GPT-5)"
+msgstr "Verbosidad (GPT-5)"
+
+msgid "Version"
+msgstr "Versión"
 
 msgid "View"
 msgstr "Ver"

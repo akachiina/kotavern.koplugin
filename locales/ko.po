@@ -55,6 +55,12 @@ msgstr "API 연결"
 msgid "API Error: "
 msgstr "API 오류: "
 
+msgid "API Key (optional)"
+msgstr "API 키(선택)"
+
+msgid "API URL (e.g. https://api.openai.com/v1)"
+msgstr "API URL (예: https://api.openai.com/v1)"
+
 msgid "API connection"
 msgstr "API 연결"
 
@@ -481,6 +487,9 @@ msgstr "확인"
 msgid "Connection"
 msgstr "연결"
 
+msgid "Connection name"
+msgstr "연결 이름"
+
 msgid "Connection working!"
 msgstr "연결에 성공했습니다!"
 
@@ -489,6 +498,9 @@ msgstr "상시 활성"
 
 msgid "Content"
 msgstr "내용"
+
+msgid "Context"
+msgstr "컨텍스트"
 
 msgid "Context template prompts"
 msgstr "컨텍스트 템플릿 프롬프트"
@@ -501,6 +513,9 @@ msgstr "이어쓰기 유도 프롬프트"
 
 msgid "Continue last reply"
 msgstr "마지막 답변 이어쓰기"
+
+msgid "Continue postfix (appended before resuming)"
+msgstr "이어 쓰기 접미사(재개 전에 추가)"
 
 msgid "Continue the last chat"
 msgstr "마지막 대화 이어가기"
@@ -591,6 +606,9 @@ msgstr "만들기"
 
 msgid "Create one from the look you already like"
 msgstr "마음에 드는 기존 스타일로 만들기"
+
+msgid "Creator"
+msgstr "제작자"
 
 msgid "Creator Notes"
 msgstr "제작자 메모"
@@ -868,6 +886,9 @@ msgstr "사용자 메시지 N개마다"
 msgid "Every renamed text goes back to its default."
 msgstr "변경한 모든 텍스트가 기본값으로 돌아갑니다."
 
+msgid "Example Messages"
+msgstr "예시 대화"
+
 msgid "Exclude from recursion"
 msgstr "재귀에서 제외"
 
@@ -913,8 +934,14 @@ msgstr "테마 내보내기"
 msgid "Exporting backup…"
 msgstr "백업 내보내는 중…"
 
+msgid "Extended samplers (top_k/top_a/min_p)"
+msgstr "확장 샘플러(top_k/top_a/min_p)"
+
 msgid "Extensions run code on your device and can read your data. Install only from people you trust."
 msgstr "확장 기능은 기기에서 코드를 실행하며 데이터를 읽을 수 있습니다. 신뢰할 수 있는 사람의 것만 설치하세요."
+
+msgid "Extra headers (JSON map)"
+msgstr "추가 헤더(JSON 맵)"
 
 msgid "Failed to duplicate: "
 msgstr "복제 실패: "
@@ -1003,6 +1030,9 @@ msgstr "모든 채팅에 적용"
 msgid "French"
 msgstr "프랑스어"
 
+msgid "Frequency penalty"
+msgstr "빈도 페널티"
+
 msgid "From %s:"
 msgstr "%s에서:"
 
@@ -1030,11 +1060,17 @@ msgstr "전체"
 msgid "Full settings"
 msgstr "전체 설정"
 
+msgid "Function calling (extension tools)"
+msgstr "함수 호출(확장 도구)"
+
 msgid "Gemini blocked this request: %s"
 msgstr "Gemini가 이 요청을 차단했습니다: %s"
 
 msgid "Generating…"
 msgstr "생성 중…"
+
+msgid "Generation"
+msgstr "생성"
 
 msgid "Generation prompts"
 msgstr "생성 프롬프트"
@@ -1330,6 +1366,9 @@ msgstr "로어북을 저장했습니다!"
 msgid "Lorebooks"
 msgstr "로어북"
 
+msgid "Main"
+msgstr "기본"
+
 msgid "Manage"
 msgstr "관리"
 
@@ -1347,6 +1386,15 @@ msgstr "가림"
 
 msgid "Match whole words"
 msgstr "단어 전체 일치"
+
+msgid "Max context tokens"
+msgstr "최대 컨텍스트 토큰"
+
+msgid "Max tokens"
+msgstr "최대 토큰"
+
+msgid "Max tokens (default 1024)"
+msgstr "최대 토큰(기본 1024)"
 
 msgid "Medium"
 msgstr "보통"
@@ -1384,11 +1432,20 @@ msgstr "메시지"
 msgid "Messages from the end"
 msgstr "끝에서부터의 메시지 수"
 
+msgid "Min P"
+msgstr "Min P"
+
 msgid "Minimal"
 msgstr "최소"
 
 msgid "Model"
 msgstr "모델"
+
+msgid "Model ID (blank = connection's)"
+msgstr "모델 ID(비우면 연결 설정 사용)"
+
+msgid "Model ID (manual)"
+msgstr "모델 ID(직접 입력)"
 
 msgid "Model ID contains…"
 msgstr "모델 ID에 포함된 문자열…"
@@ -1419,6 +1476,9 @@ msgstr "내 책 스타일"
 
 msgid "My theme"
 msgstr "내 테마"
+
+msgid "N (choices)"
+msgstr "N(후보 수)"
 
 msgid "NOT all secondary"
 msgstr "모든 보조 키와 일치하지 않음"
@@ -1804,8 +1864,17 @@ msgstr "포르투갈어 (브라질)"
 msgid "Position"
 msgstr "위치"
 
+msgid "Post-History Instructions"
+msgstr "대화 기록 뒤 지시"
+
+msgid "Post-processing"
+msgstr "후처리"
+
 msgid "Poster"
 msgstr "포스터"
+
+msgid "Presence penalty"
+msgstr "존재 페널티"
 
 msgid "Preset"
 msgstr "프리셋"
@@ -1885,6 +1954,9 @@ msgstr "추론 자동 분석"
 msgid "Reasoning characters"
 msgstr "추론 글자 수"
 
+msgid "Reasoning effort"
+msgstr "추론 강도"
+
 msgid "Reasoning hidden in the book."
 msgstr "책에서 추론을 숨겼습니다."
 
@@ -1963,6 +2035,9 @@ msgstr "로어북 이름 변경"
 msgid "Rename, default, duplicate, export, delete"
 msgstr "이름 변경, 기본값, 복제, 내보내기, 삭제"
 
+msgid "Repetition penalty"
+msgstr "반복 페널티"
+
 msgid "Replace ($1..$9)"
 msgstr "바꾸기 ($1..$9)"
 
@@ -2038,6 +2113,9 @@ msgstr "안전 모드"
 msgid "Safe mode: installed extensions are not loaded."
 msgstr "안전 모드: 설치한 확장 기능은 불러오지 않습니다."
 
+msgid "Sampler"
+msgstr "샘플러"
+
 msgid "Sandbox page painted by MuPDF from HTML"
 msgstr "HTML을 MuPDF로 렌더링한 샌드박스 페이지"
 
@@ -2085,6 +2163,9 @@ msgstr "보조 키 조건"
 
 msgid "See in book"
 msgstr "책에서 보기"
+
+msgid "Seed"
+msgstr "시드"
 
 msgid "Select"
 msgstr "선택"
@@ -2254,6 +2335,9 @@ msgstr "이미 좋아하는 모양에서 시작"
 msgid "Start new chat"
 msgstr "새 채팅 시작"
 
+msgid "Start reply with (experimental)"
+msgstr "답변 시작 문구(실험적)"
+
 msgid "Starting a new conversation. Tap Write to send a message!"
 msgstr "새 대화를 시작합니다. 쓰기를 눌러 메시지를 보내세요!"
 
@@ -2271,6 +2355,9 @@ msgstr "중지"
 
 msgid "Stop generating"
 msgstr "생성 중지"
+
+msgid "Stop strings (comma-separated)"
+msgstr "중지 문자열(쉼표로 구분)"
 
 msgid "Storage usage"
 msgstr "저장 공간 사용량"
@@ -2320,6 +2407,9 @@ msgstr "시스템"
 msgid "System Note"
 msgstr "시스템 메모"
 
+msgid "System Prompt"
+msgstr "시스템 프롬프트"
+
 msgid "System default"
 msgstr "시스템 기본값"
 
@@ -2335,11 +2425,20 @@ msgstr "목차"
 msgid "Tags"
 msgstr "태그"
 
+msgid "Tags (comma separated)"
+msgstr "태그(쉼표로 구분)"
+
 msgid "Take turns at random"
 msgstr "무작위로 번갈아"
 
 msgid "Tall"
 msgstr "높게"
+
+msgid "Temperature (0-2)"
+msgstr "온도(0-2)"
+
+msgid "Temperature (0-2, default 0.8)"
+msgstr "온도(0-2, 기본 0.8)"
 
 msgid "Test"
 msgstr "테스트"
@@ -2443,6 +2542,15 @@ msgstr "제목 크기"
 msgid "Tokens & creator"
 msgstr "토큰 및 제작자"
 
+msgid "Top A"
+msgstr "Top A"
+
+msgid "Top K"
+msgstr "Top K"
+
+msgid "Top P (default 1.0)"
+msgstr "Top P(기본 1.0)"
+
 msgid "Translate / show original"
 msgstr "번역 / 원문 보기"
 
@@ -2532,6 +2640,12 @@ msgstr "대문자"
 
 msgid "User messages"
 msgstr "사용자 메시지"
+
+msgid "Verbosity (GPT-5)"
+msgstr "답변 상세도(GPT-5)"
+
+msgid "Version"
+msgstr "버전"
 
 msgid "View"
 msgstr "보기"

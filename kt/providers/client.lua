@@ -261,7 +261,7 @@ end
 local handle_http_response
 local curl_completion
 
-function Client:chat_completion(messages, connection, preset, callback, backend)
+function Client:chat_completion(messages, connection, preset, callback, backend, tools)
     if type(preset) == "function" then
         callback = preset
         preset = {}
@@ -289,7 +289,7 @@ function Client:chat_completion(messages, connection, preset, callback, backend)
 
     local provider = Providers.for_connection(connection)
     local url = provider.chat_url(connection, preset, false)
-    local payload = provider.payload(messages, connection, preset, false)
+    local payload = provider.payload(messages, connection, preset, false, tools)
 
     local ok, encoded = pcall(json.encode, payload)
     if not ok then
@@ -399,6 +399,7 @@ handle_http_response = function(body, code, callback, provider)
     end
 
     local content = out.content
+    if out.tool_calls then content = content or "" end
     if type(content) ~= "string" then
         -- No text on a 2xx: keep the raw body for the debug bundle (the toast
         -- alone hid WHY) and name the finish_reason when the provider sent
@@ -415,7 +416,9 @@ handle_http_response = function(body, code, callback, provider)
         return nil, err
     end
 
-    if callback then callback(content, nil, out.choices, out.reasoning, out.usage, out.finish) end
+    if callback then
+        callback(content, nil, out.choices, out.reasoning, out.usage, out.finish, out.tool_calls)
+    end
     return content, nil, out.reasoning, out.usage, out.finish
 end
 
@@ -535,7 +538,7 @@ end
 -- Calls on_done(full_text) when stream completes
 -- Calls on_error(error_message) on failure
 -- Returns a stream_id that can be used to abort via abort_stream()
-function Client:start_stream(messages, connection, preset, on_chunk, on_done, on_error)
+function Client:start_stream(messages, connection, preset, on_chunk, on_done, on_error, tools)
     preset = preset or {}
     -- Fresh diagnostics per request (see chat_completion).
     Client.last_http = nil
@@ -556,7 +559,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
 
     local provider = Providers.for_connection(connection)
     local url = provider.chat_url(connection, preset, true)
-    local payload = provider.payload(messages, connection, preset, true)
+    local payload = provider.payload(messages, connection, preset, true, tools)
 
     local ok, encoded = pcall(json.encode, payload)
     if not ok then
@@ -621,6 +624,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     local accumulated = ""
     local accumulated_reasoning = ""
     local accumulated_usage = nil
+    local calls, call_at = {}, {}
     local last_size = 0
     local last_data_time = socket.gettime()
     local running = true
@@ -654,18 +658,36 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         return tonumber(content:match("(%d%d%d)"))
     end
 
+    -- A call arrives in fragments: id and name first, then the arguments.
+    local function add_call(part)
+        local key = part.index or part.id
+        local call = key and call_at[key] or (not key and calls[#calls])
+        if not call then
+            call = { arguments = "" }
+            calls[#calls + 1] = call
+            if key then call_at[key] = call end
+        end
+        call.id = part.id or call.id
+        call.name = part.name or call.name
+        call.arguments = call.arguments .. (part.arguments or "")
+    end
+
+    local function finished_reply(finish)
+        cleanup()
+        if on_done then
+            on_done(accumulated,
+                accumulated_reasoning ~= "" and accumulated_reasoning or nil,
+                accumulated_usage, finish, calls[1] and calls or nil)
+        end
+    end
+
     -- Handle a single SSE line. Returns true when the stream should end.
     local function handle_line(line)
         local data_str = line:match("^data:%s*(.*)$")
         if not data_str then return false end
 
         if data_str == "[DONE]" then
-            cleanup()
-            if on_done then
-                on_done(accumulated,
-                    accumulated_reasoning ~= "" and accumulated_reasoning or nil,
-                    accumulated_usage, nil)
-            end
+            finished_reply(nil)
             return true
         end
 
@@ -699,13 +721,9 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
                 on_chunk("", accumulated, event.reasoning, accumulated_reasoning)
             end
         end
+        for _i, part in ipairs(event.tool_calls or {}) do add_call(part) end
         if event.finish then
-            cleanup()
-            if on_done then
-                on_done(accumulated,
-                    accumulated_reasoning ~= "" and accumulated_reasoning or nil,
-                    accumulated_usage, event.finish)
-            end
+            finished_reply(event.finish)
             return true
         end
         return false

@@ -6,6 +6,7 @@
 --         target (regenerate/continue), speaker, messages (API array),
 --         client, connection, preset, backend, streaming,
 --         schedule(delay, fn), clock(),
+--         tools = { list, run(call) -> text } (optional),
 --         process(text, native_reasoning) -> text, reasoning,
 --         on_progress(job, accumulated, reasoning), on_finish(job, result) }
 -- result = { status = "done"|"failed"|"stopped"|"cancelled",
@@ -17,6 +18,8 @@ local Generation = {}
 Generation.__index = Generation
 
 Generation.PARTIAL_SAVE_SECONDS = 15
+-- Rounds of tool calls in one reply; after them the model has to answer.
+Generation.MAX_TOOL_ROUNDS = 4
 
 function Generation.new()
     return setmetatable({}, Generation)
@@ -209,38 +212,79 @@ function Generation:start(job)
     prepare(job)
     if job.on_start then job.on_start(job) end
 
+    job.prefix, job.round = "", 0
+    self:_request(job)
+    return true
+end
+
+-- The model asked for tools: run them and ask again with the results. The
+-- exchange is part of this request only; the chat keeps the reply.
+function Generation:_call_tools(job, text, calls)
+    local messages = {}
+    for i, message in ipairs(job.messages) do messages[i] = message end
+    for i, call in ipairs(calls) do
+        call.id = call.id or ("call_" .. job.round .. "_" .. i)
+        call.arguments = call.arguments or ""
+        call.index = nil
+    end
+    messages[#messages + 1] = { role = "assistant", content = text, tool_calls = calls }
+    for _i, call in ipairs(calls) do
+        messages[#messages + 1] = { role = "tool", tool_call_id = call.id, name = call.name,
+            content = job.tools.run(call) }
+    end
+    job.messages = messages
+    if text:find("%S") then job.prefix = job.prefix .. text .. "\n\n" end
+    job.round = job.round + 1
+    self:_request(job)
+end
+
+function Generation:_reply(job, tools, result, calls)
+    if self.job ~= job then return end
+    if tools and calls then
+        self:_call_tools(job, result.text or "", calls)
+    else
+        result.text = job.prefix .. (result.text or "")
+        self:finish(job, result)
+    end
+end
+
+function Generation:_request(job)
+    local tools = job.tools and job.round < Generation.MAX_TOOL_ROUNDS and job.tools.list or nil
     if job.streaming then
-        job.stream_id = job.client:start_stream(job.messages, job.connection, job.preset,
+        local round = job.round
+        local stream_id = job.client:start_stream(job.messages, job.connection, job.preset,
             function(_chunk, accumulated, _delta, reasoning)
-                self:_chunk(job, accumulated, reasoning)
+                self:_chunk(job, job.prefix .. accumulated, reasoning)
             end,
-            function(text, reasoning, usage, finish)
-                self:finish(job, { status = "done", text = text, reasoning = reasoning,
-                    usage = usage, finish = finish })
+            function(text, reasoning, usage, finish, calls)
+                self:_reply(job, tools, { status = "done", text = text, reasoning = reasoning,
+                    usage = usage, finish = finish }, calls)
             end,
             function(err)
                 self:finish(job, { status = "failed", error = err })
-            end)
-        if not job.stream_id then
+            end, tools)
+        -- A reply can end inside start_stream and start the next round there.
+        if job.round ~= round then return end
+        job.stream_id = stream_id
+        if not stream_id then
             self:finish(job, { status = "failed", not_started = true })
         end
     else
         local function request()
             if self.job ~= job then return end
             job.client:chat_completion(job.messages, job.connection, job.preset,
-                function(content, err, choices, reasoning, usage, finish)
+                function(content, err, choices, reasoning, usage, finish, calls)
                     if content then
-                        self:finish(job, { status = "done", text = content, choices = choices,
-                            reasoning = reasoning, usage = usage, finish = finish })
+                        self:_reply(job, tools, { status = "done", text = content, choices = choices,
+                            reasoning = reasoning, usage = usage, finish = finish }, calls)
                     else
                         self:finish(job, { status = "failed", error = err })
                     end
-                end, job.backend)
+                end, job.backend, tools)
         end
         -- A short delay lets the screen show the waiting state first.
         if job.schedule then job.schedule(0.1, request) else request() end
     end
-    return true
 end
 
 local function abort(self, status)

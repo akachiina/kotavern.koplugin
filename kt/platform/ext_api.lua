@@ -16,6 +16,7 @@ local Providers = require("kt/providers/registry")
 local ExtApi = {}
 
 ExtApi.FEATURES = {
+    tools = true,
     ["events"] = true, ["hooks"] = true, ["chat"] = true, ["store"] = true,
     ["generate"] = true, ["macros"] = true, ["actions"] = true, ["screens"] = true,
     ["modes"] = true, ["providers"] = true, ["services"] = true, ["ui.canvas"] = true,
@@ -29,9 +30,37 @@ function ExtApi.reset()
         screens = Registry.new("screens"),
         macros = Registry.new("macros"),
         services = Registry.new("services"),
+        tools = Registry.new("tools"),
     }
 end
 ExtApi.reset()
+
+local TOOL_RESULT_LIMIT = 8000
+
+-- What a generation offers the model: { list, run(call) }, nil without tools.
+-- `ctx` is handed to each tool next to the decoded arguments.
+function ExtApi.tools(ctx)
+    local list = {}
+    for _i, tool in ipairs(contributions.tools:list()) do
+        list[#list + 1] = { name = tool.id, description = tool.description, parameters = tool.parameters }
+    end
+    if not list[1] then return nil end
+    return {
+        list = list,
+        run = function(call)
+            local tool = contributions.tools:get(call.name or "")
+            if not tool then return "Error: unknown tool" end
+            local decoded, args = pcall(require("kt/core/util").decode_json, call.arguments)
+            local ok, result = pcall(tool.run, decoded and type(args) == "table" and args or {}, ctx)
+            if not ok then
+                local ok_log, logger = pcall(require, "logger")
+                if ok_log then logger.warn("kotavern: tool", call.name, tostring(result)) end
+                return "Error: the tool failed"
+            end
+            return tostring(result or ""):sub(1, TOOL_RESULT_LIMIT)
+        end,
+    }
+end
 
 function ExtApi.registry(kind)
     return contributions[kind]
@@ -292,6 +321,18 @@ function ExtApi.build(app, entry)
         add = function(name, fn)
             assert(type(name) == "string" and name:match("^[%w_]+$"), "invalid macro name")
             contributions.macros:register(name, { run = fn }, id)
+        end,
+    }
+    api.tools = {
+        register = function(spec)
+            assert(type(spec.name) == "string" and spec.name:match("^[%w_%-]+$"), "invalid tool name")
+            assert(type(spec.run) == "function", "a tool needs run()")
+            -- APIs allow letters, digits, "_" and "-" only.
+            contributions.tools:register((id .. "_" .. spec.name):gsub("[^%w_%-]", "_"):sub(1, 64), {
+                description = spec.description or "",
+                parameters = spec.parameters or { type = "object" },
+                run = spec.run,
+            }, id)
         end,
     }
     api.actions = {

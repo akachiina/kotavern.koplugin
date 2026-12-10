@@ -79,12 +79,21 @@ local function reasoning_option(value, imported, model)
     return value ~= "" and value or nil
 end
 
--- A message with pictures becomes a list of content parts.
-local function content_parts(messages)
+-- Pictures become content parts; tool calls and results take the API's shape.
+local function wire_messages(messages)
     local out = {}
     for i, message in ipairs(messages) do
         out[i] = message
-        if message.images then
+        if message.tool_calls then
+            local calls = {}
+            for j, call in ipairs(message.tool_calls) do
+                calls[j] = { id = call.id, type = "function",
+                    ["function"] = { name = call.name, arguments = call.arguments } }
+            end
+            out[i] = { role = message.role, content = message.content, tool_calls = calls }
+        elseif message.role == "tool" then
+            out[i] = { role = "tool", tool_call_id = message.tool_call_id, content = message.content }
+        elseif message.images then
             local parts = { { type = "text", text = message.content } }
             for _i, image in ipairs(message.images) do
                 parts[#parts + 1] = { type = "image_url",
@@ -96,14 +105,18 @@ local function content_parts(messages)
     return out
 end
 
-function OpenAI.payload(messages, connection, preset, stream)
+function OpenAI.payload(messages, connection, preset, stream, tools)
     preset = preset or {}
     local model = preset.model_id or connection.model_id or connection.model or "gpt-4o-mini"
     local payload = {
         model = model,
-        messages = content_parts(messages),
+        messages = wire_messages(messages),
         stream = not not stream,
     }
+    if tools then
+        payload.tools = {}
+        for i, tool in ipairs(tools) do payload.tools[i] = { type = "function", ["function"] = tool } end
+    end
 
     -- Optional sampling parameters (only sent when set) - shared helper for
     -- both branches below (seed/n apply to reasoning models too).
@@ -231,6 +244,24 @@ local function content_text(content)
 end
 OpenAI.content_text = content_text
 
+-- `tool_calls` of a message or a stream delta, flattened; nil when absent.
+local function tool_calls(from)
+    if type(from) ~= "table" or type(from.tool_calls) ~= "table" then return nil end
+    local out = {}
+    for _i, call in ipairs(from.tool_calls) do
+        local fn = type(call) == "table" and type(call["function"]) == "table" and call["function"]
+        if fn then
+            out[#out + 1] = {
+                index = type(call.index) == "number" and call.index or nil,
+                id = type(call.id) == "string" and call.id or nil,
+                name = type(fn.name) == "string" and fn.name or nil,
+                arguments = type(fn.arguments) == "string" and fn.arguments or nil,
+            }
+        end
+    end
+    return out[1] and out or nil
+end
+
 function OpenAI.chat_url(connection)
     return chat_url(connection.base_url)
 end
@@ -250,6 +281,7 @@ function OpenAI.parse_response(data)
         -- OpenAI-compatible endpoints.
         if not out.content and type(first.text) == "string" then out.content = first.text end
         out.reasoning = OpenAI.parse_reasoning_delta(first.message)
+        out.tool_calls = tool_calls(first.message)
         if type(first.finish_reason) == "string" and first.finish_reason ~= "" then
             out.finish = first.finish_reason
         end
@@ -287,6 +319,7 @@ function OpenAI.parse_event(data)
         local piece = type(delta) == "table" and content_text(delta.content) or nil
         if type(piece) == "string" and piece ~= "" then out.text = piece end
         out.reasoning = OpenAI.parse_reasoning_delta(delta)
+        out.tool_calls = tool_calls(delta)
         if type(choice.finish_reason) == "string" and choice.finish_reason ~= "" then
             out.finish = choice.finish_reason
         end
