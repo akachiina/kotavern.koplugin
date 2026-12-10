@@ -63,6 +63,7 @@ function AppView:init()
         self.key_events = {
             KotavernPageForward = { { Input.group.PgFwd }, event = "KotavernScroll", args = 1 },
             KotavernPageBack = { { Input.group.PgBack }, event = "KotavernScroll", args = -1 },
+            KotavernBack = { { Input.group.Back }, event = "KotavernBack" },
         }
     end
 end
@@ -448,7 +449,24 @@ end
 
 function AppView:onKotavernScroll(steps)
     if book_owns_input(self) then return false end
-    self:_scroll_list(steps, true)
+    if Sheets.active(self.app) then
+        Sheets.scroll_by(self.app, steps * math.floor(Screen:getHeight() * 0.4))
+    else
+        self:_scroll_list(steps, true)
+    end
+    return true
+end
+
+-- Hardware Back: close the sheet, else go back one page, else quit.
+function AppView:onKotavernBack()
+    if book_owns_input(self) then return false end
+    if Sheets.active(self.app) then
+        Sheets.close(self.app)
+    elseif self.app:can_go_back() then
+        self.app:go_back()
+    else
+        self:onClose()
+    end
     return true
 end
 

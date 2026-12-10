@@ -95,7 +95,7 @@ function App:new(plugin)
         view = nil,
         state = {
             page = "dashboard",
-            previous_page = nil,
+            history = {},       -- pages Back returns to, oldest first
 
             -- Characters
             characters = {},
@@ -1163,10 +1163,37 @@ function App:refresh_characters()
 end
 
 -- Navigation
+
+-- Push the page being left. Going to a page already in the history rewinds to it
+-- instead, so Back never loops between two pages.
+function App:_remember_page(target)
+    local history = self.state.history or {}
+    self.state.history = history
+    for i, page in ipairs(history) do
+        if page == target then
+            while #history >= i do table.remove(history) end
+            return
+        end
+    end
+    local current = self.state.page
+    if current and current ~= target then
+        history[#history + 1] = current
+    end
+end
+
+function App:can_go_back()
+    return #(self.state.history or {}) > 0 or (self.state.page or "dashboard") ~= "dashboard"
+end
+
+-- The bottom bar switches sections: Back from a section goes home.
+function App:reset_history()
+    self.state.history = self.state.page ~= "dashboard" and { "dashboard" } or {}
+end
+
 function App:navigate(page, extra)
     require("ktui/gifanim").stop_all(self)
     require("ktui/kthtml").free_all(self)
-    self.state.previous_page = self.state.page
+    self:_remember_page(page)
     -- The honest per-chat gate: "did we LEAVE the chat screen to get
     -- here?" - the old current_chat_path check never cleared and showed
     -- "Apply to this chat" in settings forever.
@@ -1193,9 +1220,8 @@ end
 
 function App:go_back()
     require("ktui/gifanim").stop_all(self)
-    local prev = self.state.previous_page or "dashboard"
+    local prev = table.remove(self.state.history or {}) or "dashboard"
     self.state.page = prev
-    self.state.previous_page = nil
     -- The editor pages stay targeted when the user comes back from an
     -- advanced page: dropping the id here would strand the Essential screen
     -- (and write the next knob to the live look instead of the edited one).
@@ -8731,6 +8757,7 @@ end
 function App:show_dashboard()
     require("ktui/gifanim").stop_all(self)
     self.state.page = "dashboard"
+    self.state.history = {}
     self:_reset_page_scroll("dashboard")
     self:refresh_characters()
     self:refresh_chats_index()

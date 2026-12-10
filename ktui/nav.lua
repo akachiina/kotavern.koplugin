@@ -64,6 +64,7 @@ function Nav.draw(view, bb, x, y, w, h)
                 elseif item.id == "settings" then
                     view.app:show_settings()
                 end
+                if view.app.reset_history then view.app:reset_history() end
             end,
         }, {
             indicator = true,
