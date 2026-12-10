@@ -518,18 +518,29 @@ function WI.active_context(app, character)
     local chat_data = Storage.load_chat(path)
     local meta = chat_data and chat_data.header and chat_data.header.chat_metadata
     local cfg = meta and meta.world_info
-    if type(cfg) ~= "table" or type(cfg.selected) ~= "string" or cfg.selected == "" then
-        return nil
-    end
+    if type(cfg) ~= "table" then cfg = {} end
+    local selected = type(cfg.selected) == "string" and cfg.selected ~= "" and cfg.selected or nil
 
-    local entries
-    local world = Storage.load_world(cfg.selected)
-    if world then
-        entries = WI.parse_world(world)
-    elseif type(character) == "table" and character.character_book then
-        entries = WI.from_character_book(character.character_book)
+    local entries = {}
+    if selected then
+        local world = Storage.load_world(selected)
+        if world then
+            entries = WI.parse_world(world)
+        elseif type(character) == "table" and character.character_book then
+            entries = WI.from_character_book(character.character_book)
+        end
     end
-    if not entries or #entries == 0 then
+    -- The persona's lorebook joins the chat's; its ids are kept apart so the
+    -- timed effects of both do not mix.
+    local persona_ok, persona = pcall(function() return app:_active_persona() end)
+    local own = persona_ok and persona and persona.lorebook
+    if own and own ~= selected then
+        for _i, e in ipairs(WI.parse_world(Storage.load_world(own))) do
+            e.uid = "persona:" .. tostring(e.uid)
+            entries[#entries + 1] = e
+        end
+    end
+    if #entries == 0 then
         return nil
     end
 

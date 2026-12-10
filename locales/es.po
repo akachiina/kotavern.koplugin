@@ -343,6 +343,9 @@ msgstr "¡Personaje importado!"
 msgid "Character name"
 msgstr "Nombre del personaje"
 
+msgid "Characters that use this persona"
+msgstr "Personajes que usan esta persona"
+
 msgid "Chat"
 msgstr "Chat"
 
@@ -735,6 +738,9 @@ msgstr "Descripción"
 
 msgid "Description (sent as context to AI)"
 msgstr "Descripción (enviada como contexto a la IA)"
+
+msgid "Description position"
+msgstr "Posición de la descripción"
 
 msgid "Details"
 msgstr "Detalles"
@@ -1159,6 +1165,12 @@ msgstr "En el prompt"
 msgid "In the book"
 msgstr "En el libro"
 
+msgid "In the chat, %d messages from the end"
+msgstr "En el chat, a %d mensajes del final"
+
+msgid "In the chat, at a depth"
+msgstr "En el chat, a una profundidad"
+
 msgid "In-chat @ depth"
 msgstr "En el chat @ profundidad"
 
@@ -1338,6 +1350,9 @@ msgstr "Títulos de los mensajes"
 
 msgid "Messages"
 msgstr "Mensajes"
+
+msgid "Messages from the end"
+msgstr "Mensajes desde el final"
 
 msgid "Minimal"
 msgstr "Mínimo"
@@ -1579,6 +1594,9 @@ msgstr "Normal"
 msgid "Not configured"
 msgstr "No configurado"
 
+msgid "Not sent"
+msgstr "No se envía"
+
 msgid "Note position"
 msgstr "Posición de la nota"
 
@@ -1689,6 +1707,9 @@ msgstr "Chats pasados"
 
 msgid "Persona"
 msgstr "Persona"
+
+msgid "Persona lorebook"
+msgstr "Lorebook de la persona"
 
 msgid "Personality"
 msgstr "Personalidad"
@@ -2472,6 +2493,9 @@ msgstr "Ancho"
 
 msgid "Width, font and colors"
 msgstr "Ancho, fuente y colores"
+
+msgid "With the character description"
+msgstr "Con la descripción del personaje"
 
 msgid "Write"
 msgstr "Escribir"

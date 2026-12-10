@@ -344,7 +344,8 @@ local function macro_context(character, persona_desc, ctx)
         vars = ctx.variables,
         char = (type(character) == "table" and character.name) or "",
         user = ctx.user_name or "",
-        persona = persona_desc or "",
+        -- Kept even when the description is placed elsewhere or not sent.
+        persona = (ctx and ctx.persona_text) or persona_desc or "",
         group = ctx.group,
         description = type(character) == "table" and character.description or "",
         personality = type(character) == "table" and character.personality or "",

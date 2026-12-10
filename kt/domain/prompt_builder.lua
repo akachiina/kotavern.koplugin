@@ -61,6 +61,7 @@ function PromptBuilder.build(spec)
             pick_seed = context.pick_seed,
             group = context.group,
             vars = context.variables,
+            persona = context.persona_text or spec.persona or "",
         }) }
     end
 

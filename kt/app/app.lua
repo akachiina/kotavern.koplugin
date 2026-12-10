@@ -2159,13 +2159,112 @@ function App:edit_persona(persona)
             UIManager:show(InfoMessage:new{ text = _("Please give the persona a name.") })
             return
         end
-        Storage.upsert_persona({
-            id = persona.id,
-            name = name,
-            description = (fields and fields[2]) or "",
-        })
+        local saved = {}
+        for key, value in pairs(persona) do saved[key] = value end
+        saved.name, saved.description = name, (fields and fields[2]) or ""
+        Storage.upsert_persona(saved)
         self_ref:refresh(true)
     end)
+end
+
+-- The persona a new chat with a character starts with: the one bound to the
+-- character, otherwise the active one.
+function App:_persona_for_character(char_path)
+    local data = Storage.list_personas()
+    for _i, p in ipairs(data.list or {}) do
+        for _j, path in ipairs(type(p.characters) == "table" and p.characters or {}) do
+            if path == char_path then return p.id end
+        end
+    end
+    return Storage.get_active_persona()
+end
+
+-- Puts the description where the persona asks for it: returns the text for the
+-- prompt slot, adding an @depth block to the context when it goes there.
+function App:_place_persona(context, persona)
+    local text = persona and persona.description or ""
+    context.persona_text = text
+    local position = persona and persona.position or "prompt"
+    if position == "prompt" then return text end
+    if position == "depth" and text ~= "" then
+        local role = persona.role == "user" and 1 or persona.role == "assistant" and 2 or 0
+        context.injections = context.injections or {}
+        table.insert(context.injections, { content = text, position = "depth",
+            depth = tonumber(persona.depth) or 2, role = role })
+    end
+    return ""
+end
+
+local function persona_position_label(persona)
+    if persona.position == "depth" then
+        return _("In the chat, %d messages from the end"):format(tonumber(persona.depth) or 2)
+    end
+    return persona.position == "none" and _("Not sent") or _("With the character description")
+end
+
+function App:choose_persona_position(persona)
+    local Sheets = require("ktui/sheets")
+    local function set(position)
+        persona.position = position
+        Storage.upsert_persona(persona)
+        self:refresh(true)
+    end
+    local current = persona.position or "prompt"
+    Sheets.show(self, { title = _("Description position"), actions = {
+        { label = _("With the character description"), checked = current == "prompt",
+            on_tap = function() set("prompt") end },
+        { label = _("In the chat, at a depth"), checked = current == "depth", on_tap = function()
+            require("ktui/modals").number({ title = _("Messages from the end"),
+                value = tonumber(persona.depth) or 2, min = 0, max = 100,
+                callback = function(value)
+                    persona.depth = value
+                    set("depth")
+                end })
+        end },
+        { label = _("Not sent"), checked = current == "none", on_tap = function() set("none") end },
+    } })
+end
+
+function App:choose_persona_lorebook(persona)
+    local Sheets = require("ktui/sheets")
+    local function set(name)
+        persona.lorebook = name
+        Storage.upsert_persona(persona)
+        self:refresh(true)
+    end
+    local actions = { { label = _("None"), checked = not persona.lorebook, on_tap = function() set(nil) end } }
+    for _i, name in ipairs(Storage.list_worlds()) do
+        actions[#actions + 1] = { label = name, checked = persona.lorebook == name,
+            on_tap = function() set(name) end }
+    end
+    Sheets.show(self, { title = _("Persona lorebook"), actions = actions })
+end
+
+-- Tapping a character binds or unbinds it; a character has one persona.
+function App:choose_persona_characters(persona)
+    local Sheets = require("ktui/sheets")
+    local bound = {}
+    for _i, path in ipairs(persona.characters or {}) do bound[path] = true end
+    local actions = {}
+    for _i, path in ipairs(Storage.list_character_files()) do
+        actions[#actions + 1] = { label = Storage.character_name_from_path(path), checked = bound[path],
+            on_tap = function()
+                local data = Storage.list_personas()
+                for _j, p in ipairs(data.list or {}) do
+                    local keep = {}
+                    for _k, other in ipairs(p.characters or {}) do
+                        if other ~= path then keep[#keep + 1] = other end
+                    end
+                    if p.id == persona.id and not bound[path] then keep[#keep + 1] = path end
+                    p.characters = #keep > 0 and keep or nil
+                    if p.id == persona.id then persona.characters = p.characters end
+                end
+                Storage.save_personas(data)
+                self:refresh(true)
+                self:choose_persona_characters(persona)
+            end }
+    end
+    Sheets.show(self, { title = _("Characters that use this persona"), actions = actions })
 end
 
 function App:set_persona_image(persona)
@@ -2227,6 +2326,13 @@ function App:show_persona_actions(persona)
                 self_ref:set_persona_image(persona)
             end,
         },
+        { label = _("Description position"), icon = "sliders", sublabel = persona_position_label(persona),
+            on_tap = function() self_ref:choose_persona_position(persona) end },
+        { label = _("Persona lorebook"), icon = "book", sublabel = persona.lorebook or _("None"),
+            on_tap = function() self_ref:choose_persona_lorebook(persona) end },
+        { label = _("Characters that use this persona"), icon = "user",
+            sublabel = tostring(#(persona.characters or {})),
+            on_tap = function() self_ref:choose_persona_characters(persona) end },
     }
     if persona.avatar and persona.avatar ~= "" then
         table.insert(actions, {
@@ -2627,7 +2733,7 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
     self:_cancel_generation()
 
     -- Create the chat in storage
-    local persona_id = Storage.get_active_persona()
+    local persona_id = self:_persona_for_character(char_path)
     local chat_info = Storage.create_chat(char_name, char_path, chat_name, connection.id, persona_id, nil)
     if persona_id then
         local p = Storage.get_persona(persona_id)
@@ -5819,9 +5925,10 @@ function App:_build_api_messages(history, instruction)
     local preset = self:active_preset()
     local context = self:_gen_context()
     context.variables = self:_load_variables()
+    local persona = self:_place_persona(context, self:_active_persona())
     local messages, trimmed = PromptBuilder.build({
         character = character,
-        persona = self:_active_persona_description(),
+        persona = persona,
         history = history,
         context = context,
         model = preset and preset.model_id,

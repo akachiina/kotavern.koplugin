@@ -325,6 +325,9 @@ msgstr "キャラクターをインポートしました！"
 msgid "Character name"
 msgstr "キャラクター名"
 
+msgid "Characters that use this persona"
+msgstr "このペルソナを使うキャラクター"
+
 msgid "Chat"
 msgstr "チャット"
 
@@ -711,6 +714,9 @@ msgstr "説明"
 
 msgid "Description (sent as context to AI)"
 msgstr "説明（AIにコンテキストとして送信）"
+
+msgid "Description position"
+msgstr "説明の位置"
 
 msgid "Details"
 msgstr "詳細"
@@ -1123,6 +1129,12 @@ msgstr "プロンプト内"
 msgid "In the book"
 msgstr "ブック内"
 
+msgid "In the chat, %d messages from the end"
+msgstr "チャット内、末尾から %d 件前"
+
+msgid "In the chat, at a depth"
+msgstr "チャット内の指定した深さ"
+
 msgid "In-chat @ depth"
 msgstr "チャット内 @ 深度"
 
@@ -1299,6 +1311,9 @@ msgstr "メッセージの見出し"
 
 msgid "Messages"
 msgstr "メッセージ"
+
+msgid "Messages from the end"
+msgstr "末尾からのメッセージ数"
 
 msgid "Minimal"
 msgstr "最小限"
@@ -1537,6 +1552,9 @@ msgstr "標準"
 msgid "Not configured"
 msgstr "未設定"
 
+msgid "Not sent"
+msgstr "送信しない"
+
 msgid "Note position"
 msgstr "メモの位置"
 
@@ -1638,6 +1656,9 @@ msgstr "過去のチャット"
 
 msgid "Persona"
 msgstr "ペルソナ"
+
+msgid "Persona lorebook"
+msgstr "ペルソナのロアブック"
 
 msgid "Personality"
 msgstr "性格"
@@ -2397,6 +2418,9 @@ msgstr "広い"
 
 msgid "Width, font and colors"
 msgstr "幅、フォント、色"
+
+msgid "With the character description"
+msgstr "キャラクター説明と一緒に"
 
 msgid "Write"
 msgstr "書く"
