@@ -1,6 +1,7 @@
 -- The open chat: owns the message list the screens show and keeps the file in
 -- step with it. Messages are found on disk by id, so another writer adding
 -- metadata or removing lines does not shift a save onto the wrong message.
+local Models = require("kt/domain/models")
 local Repo = require("kt/files/chat_repo")
 local Events = require("kt/platform/events")
 
@@ -123,6 +124,7 @@ end
 
 function ChatSession:swipe(msg, id)
     if not (msg.swipes and msg.swipes[id]) then return false end
+    Models.switch_reasoning(msg, active_swipe(msg), id)
     msg.swipe_id, msg.content = id, msg.swipes[id]
     self:save_message(msg)
     self:emit("message.swiped", msg, self:index_of(msg))
@@ -134,7 +136,9 @@ function ChatSession:add_swipe(msg, text)
     if #msg.swipes == 0 and msg.content and msg.content ~= "" then
         msg.swipes[1] = msg.content
     end
+    local from = active_swipe(msg) or (#msg.swipes > 0 and 1 or nil)
     table.insert(msg.swipes, text)
+    Models.switch_reasoning(msg, from, #msg.swipes)
     msg.swipe_id, msg.content = #msg.swipes, text
     self:save_message(msg)
     self:emit("message.swiped", msg, self:index_of(msg))

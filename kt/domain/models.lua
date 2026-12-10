@@ -857,10 +857,33 @@ function Models.to_st_message(msg)
         for i = #st.swipes + 1, #info do
             info[i] = nil
         end
-        st.swipe_info = info
+        local own = {}
+        for i, entry in ipairs(info) do
+            local copy, entry_extra = {}, {}
+            for k, v in pairs(type(entry) == "table" and entry or {}) do copy[k] = v end
+            for k, v in pairs(type(copy.extra) == "table" and copy.extra or {}) do entry_extra[k] = v end
+            local reasoning = msg.swipe_reasoning and msg.swipe_reasoning[i]
+            if i == st.swipe_id + 1 and not (msg.is_streaming or msg._streaming_reuse) then
+                reasoning = extra.reasoning
+                entry_extra.reasoning = reasoning
+            elseif msg.swipe_reasoning then
+                entry_extra.reasoning = reasoning
+            end
+            if next(entry_extra) then copy.extra = entry_extra end
+            own[i] = copy
+        end
+        st.swipe_info = own
     end
 
     return st
+end
+
+-- Move a message to another of its swipes' reasoning: `from` is the swipe the
+-- current msg.reasoning belongs to, `to` the one being shown.
+function Models.switch_reasoning(msg, from, to)
+    msg.swipe_reasoning = msg.swipe_reasoning or {}
+    if from then msg.swipe_reasoning[from] = msg.reasoning end
+    msg.reasoning = msg.swipe_reasoning[to]
 end
 
 -- Convert an ST message to the internal model (role/content, 1-based swipe_id).
@@ -932,6 +955,15 @@ function Models.from_st_message(st)
         end
     end
     msg._st = _st
+    if type(_st.swipe_info) == "table" then
+        for i, entry in ipairs(_st.swipe_info) do
+            local reasoning = type(entry) == "table" and type(entry.extra) == "table" and entry.extra.reasoning
+            if type(reasoning) == "string" and reasoning ~= "" then
+                msg.swipe_reasoning = msg.swipe_reasoning or {}
+                msg.swipe_reasoning[i] = reasoning
+            end
+        end
+    end
     -- Surface the stored reasoning and id; both are rewritten from `msg`.
     local snap_extra = type(_st.extra) == "table" and _st.extra or nil
     if snap_extra then

@@ -51,8 +51,16 @@ end
 -- Commit the new text to a reused message: a continue rewrites the active
 -- swipe (`continued` true), a regenerate adds one.
 function Generation.commit(msg, text, continued, reasoning)
-    local base = msg._streaming_base
+    local base, base_reasoning = msg._streaming_base, msg._streaming_base_reasoning
     clear_backup(msg)
+    if not continued then
+        -- The reply being replaced keeps its own reasoning.
+        local id = tonumber(msg.swipe_id)
+        if base_reasoning and id and msg.swipes and msg.swipes[id] then
+            msg.swipe_reasoning = msg.swipe_reasoning or {}
+            msg.swipe_reasoning[id] = base_reasoning
+        end
+    end
     msg.reasoning = (type(reasoning) == "string" and reasoning ~= "") and reasoning or nil
     msg.swipes = type(msg.swipes) == "table" and msg.swipes or {}
     if continued then
@@ -64,6 +72,7 @@ function Generation.commit(msg, text, continued, reasoning)
         msg.swipes[#msg.swipes + 1] = text
         msg.swipe_id = #msg.swipes
     end
+    if msg.swipe_reasoning then msg.swipe_reasoning[msg.swipe_id] = msg.reasoning end
     msg.content = text
 end
 
