@@ -42,6 +42,8 @@ end
 
 function ChatSession:save_message(msg)
     if not self.path then return false end
+    if Repo.replace(self.path, msg) then return true end
+    -- A file written without ids: find the line by position instead.
     local index = self:index_of(msg)
     return Repo.update(self.path, function(chat)
         local at = disk_index(chat, msg, index)
@@ -54,9 +56,7 @@ function ChatSession:add(msg)
     msg.id = msg.id or Repo.new_id()
     msg.send_date = msg.send_date or os.time()
     table.insert(self.messages, msg)
-    if self.path then
-        Repo.update(self.path, function(chat) table.insert(chat.messages, msg) end)
-    end
+    Repo.append(self.path, msg)
     self:emit("message.added", msg, #self.messages)
     return msg
 end

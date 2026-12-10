@@ -17,6 +17,15 @@ function ChatRepo.load(path)
     return Storage.load_chat(path)
 end
 
+function ChatRepo.append(path, msg)
+    return path ~= nil and Storage.write_line(path, msg)
+end
+
+-- Rewrite the stored message with msg.id; false when the file has no such id.
+function ChatRepo.replace(path, msg)
+    return path ~= nil and msg.id ~= nil and Storage.write_line(path, msg, msg.id)
+end
+
 function ChatRepo.save(path, chat)
     return Storage.save_chat(path, chat.header, chat.messages)
 end

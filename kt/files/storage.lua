@@ -1166,23 +1166,61 @@ function Storage.list_all_chats()
     return chats
 end
 
--- Append a message to a chat file
-function Storage.append_message(chat_path, role, content, extra, extra_name)
-    local chat = Storage.load_chat(chat_path)
-    if not chat then
-        local header = { chat_metadata = { integrity = Util.uuid(), updated_at = os.time() } }
-        local msg = {
-            role = role,
-            content = content,
-            name = (role == "user") and "User" or nil,
-            send_date = os.time(),
-        }
-        if extra then
-            for k, v in pairs(extra) do msg[k] = v end
+-- Change one message without decoding and re-encoding the whole chat: only the
+-- header and that message are encoded, the other lines are copied as text. Still
+-- an atomic whole-file write. With `replace_id` the line carrying that id is
+-- rewritten, otherwise the message is appended. Returns false when the chat or
+-- the line does not exist.
+function Storage.write_line(chat_path, msg, replace_id)
+    local f = io.open(chat_path, "rb")
+    if not f then return false end
+    local raw = f:read("*a")
+    f:close()
+    local first, rest = raw:match("^([^\n]*)\n?(.*)$")
+    local json = require("json")
+    local ok, header = pcall(json.decode, first or "")
+    if not ok or type(header) ~= "table" then return false end
+    if rest ~= "" and rest:sub(-1) ~= "\n" then rest = rest .. "\n" end
+
+    local from, to
+    if replace_id then
+        -- Quotes inside message text are escaped, so a plain match can only be
+        -- the id field itself.
+        local at = rest:find('"kt_id":"' .. replace_id .. '"', 1, true)
+        if not at then return false end
+        local pos = 1
+        while true do
+            local nl = rest:find("\n", pos, true)
+            if not nl then return false end
+            if nl >= at then
+                from, to = pos, nl
+                break
+            end
+            pos = nl + 1
         end
-        return (Storage.save_chat(chat_path, header, { msg }))
     end
 
+    local Models = require("kt/domain/models")
+    local meta = Models.from_st_header(Util.clean_json(header))
+    meta.updated_at = os.time()
+    local head_ok, head = pcall(json.encode, Util.clean_json(Models.to_st_header(meta)))
+    local line_ok, line = pcall(json.encode, Util.clean_json(Models.to_st_message(msg)))
+    if not head_ok or not line_ok then
+        if Storage.on_write_error then Storage.on_write_error(chat_path, line_ok and head or line) end
+        return false
+    end
+    if from then
+        rest = rest:sub(1, from - 1) .. line .. "\n" .. rest:sub(to + 1)
+    else
+        rest = rest .. line .. "\n"
+    end
+    if not write_file(chat_path, head .. "\n" .. rest) then return false end
+    _read_cache[tostring(chat_path) .. "#header"] = nil
+    return true
+end
+
+-- Append a message to a chat file
+function Storage.append_message(chat_path, role, content, extra, extra_name)
     local msg = {
         role = role,
         content = content,
@@ -1192,11 +1230,10 @@ function Storage.append_message(chat_path, role, content, extra, extra_name)
     if extra then
         for k, v in pairs(extra) do msg[k] = v end
     end
-    table.insert(chat.messages, msg)
-    if chat.header and chat.header.chat_metadata then
-        chat.header.chat_metadata.updated_at = os.time()
-    end
-    return (Storage.save_chat(chat_path, chat.header, chat.messages))
+    if Storage.write_line(chat_path, msg) then return true end
+    if lfs.attributes(chat_path, "mode") == "file" then return false end
+    local header = { chat_metadata = { integrity = Util.uuid(), updated_at = os.time() } }
+    return (Storage.save_chat(chat_path, header, { msg }))
 end
 
 return Storage

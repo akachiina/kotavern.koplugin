@@ -250,20 +250,26 @@ function Generation:save_partial()
         or msg.content == job.base then
         return
     end
-    Repo.update(job.session.path, function(chat)
-        for i = #chat.messages, 1, -1 do
-            local stored = chat.messages[i]
-            if stored.id == msg.id then
-                local swipes = stored.swipes or {}
-                local id = (stored.swipe_id and stored.swipe_id >= 1) and stored.swipe_id or 1
-                swipes[id] = msg.content
-                stored.swipes, stored.swipe_id, stored.content = swipes, id, msg.content
-                stored.name = msg.name or stored.name
-                return
+    -- A copy: the live message keeps its original swipes until the job ends.
+    local copy = {}
+    for k, v in pairs(msg) do copy[k] = v end
+    local swipes = {}
+    for i, swipe in ipairs(msg.swipes or {}) do swipes[i] = swipe end
+    local id = (msg.swipe_id and msg.swipe_id >= 1) and msg.swipe_id or 1
+    swipes[id] = msg.content
+    copy.swipes, copy.swipe_id = swipes, id
+    copy.is_streaming, copy._streaming_reuse = nil, nil
+    if not Repo.replace(job.session.path, copy) then
+        Repo.update(job.session.path, function(chat)
+            for i = #chat.messages, 1, -1 do
+                if chat.messages[i].id == msg.id then
+                    chat.messages[i] = copy
+                    return
+                end
             end
-        end
-        return false
-    end)
+            return false
+        end)
+    end
 end
 
 return Generation
