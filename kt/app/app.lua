@@ -10,6 +10,8 @@ local _ = require("gettext")
 
 local AppView = require("ktui/app_view")
 local Storage = require("kt/files/storage")
+local Repo = require("kt/files/chat_repo")
+local ChatSession = require("kt/domain/chat_session")
 local I18n = require("kt/core/i18n")
 local Constants = require("kt/core/constants")
 local Util = require("kt/core/util")
@@ -2207,13 +2209,13 @@ function App:set_chat_persona(persona_id)
     self.state.current_chat_persona_id = persona_id
     local path = self.state.current_chat_path
     if path then
-        local chat_data = Storage.load_chat(path)
-        if chat_data and chat_data.header and chat_data.header.chat_metadata then
-            chat_data.header.chat_metadata.persona_id = persona_id
+        Repo.update(path, function(chat)
+            local meta = chat.header and chat.header.chat_metadata
+            if not meta then return false end
+            meta.persona_id = persona_id
             local p = Storage.get_persona(persona_id)
-            chat_data.header.chat_metadata.persona = p and p.name or nil
-            Storage.save_chat(path, chat_data.header, chat_data.messages)
-        end
+            meta.persona = p and p.name or nil
+        end)
     end
     self:_book_mutated({ kind = "mutation" })
     self:refresh(true)
@@ -2522,11 +2524,11 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
     if persona_id then
         local p = Storage.get_persona(persona_id)
         if p then
-            local chat_data = Storage.load_chat(chat_info.path)
-            if chat_data and chat_data.header and chat_data.header.chat_metadata then
-                chat_data.header.chat_metadata.persona = p.name or nil
-                Storage.save_chat(chat_info.path, chat_data.header, chat_data.messages)
-            end
+            Repo.update(chat_info.path, function(chat)
+                local meta = chat.header and chat.header.chat_metadata
+                if not meta then return false end
+                meta.persona = p.name or nil
+            end)
         end
     end
 
@@ -2650,6 +2652,18 @@ function App:_load_chat_state(char_name, chat_path, connection)
     self.state.reasoning_full = {}
     self.state.scroll["chat_" .. self.state.current_chat_id] = 999999
     return chat_data
+end
+
+-- The open chat as a service: a view over state.current_chat_path and
+-- state.messages, rebuilt when either is replaced.
+function App:session()
+    local path, messages = self.state.current_chat_path, self.state.messages
+    local session = self._session
+    if not session or session.path ~= path or session.messages ~= messages then
+        session = ChatSession.new(path, messages)
+        self._session = session
+    end
+    return session
 end
 
 -- Enter an existing chat
@@ -2907,10 +2921,7 @@ function App:regenerate_message(msg_index)
     end
 
     -- Persist current swipe set so navigation works even if generation fails
-    local path = self.state.current_chat_path
-    if path then
-        Storage.update_message(path, msg_index, msg)
-    end
+    self:session():save_message(msg)
 
     -- History excludes this message
     local history = {}
@@ -2938,12 +2949,7 @@ function App:cycle_swipe(msg_index, direction)
     elseif new_id > n then
         new_id = 1
     end
-    msg.swipe_id = new_id
-    msg.content = msg.swipes[new_id]
-    local path = self.state.current_chat_path
-    if path then
-        Storage.update_message(path, msg_index, msg)
-    end
+    self:session():swipe(msg, new_id)
     self:_book_mutated({ kind = "mutation", anchor = "#m" .. msg_index })
     self:refresh(true)
 end
@@ -3094,14 +3100,7 @@ function App:edit_message(msg_index)
         if self_ref.state.is_generating then return self_ref:_notify_busy() end
         text = Util.trim(text)
         if text == "" then return end
-        msg.content = text
-        if msg.swipes and msg.swipe_id and msg.swipe_id >= 1 and msg.swipe_id <= #msg.swipes then
-            msg.swipes[msg.swipe_id] = text
-        end
-        local path = self_ref.state.current_chat_path
-        if path then
-            Storage.update_message(path, msg_index, msg)
-        end
+        self_ref:session():set_text(msg, text)
         self_ref:_book_mutated({ kind = "mutation", anchor = "#m" .. msg_index })
         self_ref:refresh(true)
     end)
@@ -3119,20 +3118,10 @@ function App:edit_and_resend(msg_index)
         if not text then return end
         text = Util.trim(text)
         if text == "" then return end
-        msg.content = text
-
-        -- Drop everything after this message
+        local session = self_ref:session()
+        session:set_text(msg, text)
+        session:truncate_after(msg_index)
         local msgs = self_ref.state.messages
-        for i = #msgs, msg_index + 1, -1 do
-            table.remove(msgs)
-        end
-        local path = self_ref.state.current_chat_path
-        if path then
-            local chat_data = Storage.load_chat(path)
-            if chat_data then
-                Storage.save_chat(path, chat_data.header, msgs)
-            end
-        end
 
         local Models = require("kt/domain/models")
         local persona_desc = self_ref:_active_persona_description()
@@ -3153,20 +3142,7 @@ function App:delete_message(msg_index, from_here)
     local self_ref = self
     local label = from_here and _("Delete this message and all after it?") or _("Delete this message?")
     Modals.confirm(label, _("Delete"), function()
-        if from_here then
-            for i = #msgs, msg_index, -1 do
-                table.remove(msgs)
-            end
-        else
-            table.remove(msgs, msg_index)
-        end
-        local path = self_ref.state.current_chat_path
-        if path then
-            local chat_data = Storage.load_chat(path)
-            if chat_data then
-                Storage.save_chat(path, chat_data.header, msgs)
-            end
-        end
+        self_ref:session():delete(msg_index, from_here)
         self_ref.state.scroll[self_ref:scroll_key()] = 999999
         self_ref:_book_mutated({
             kind = "mutation",
@@ -3178,11 +3154,8 @@ end
 
 -- Persist one message back to the chat file (updates its JSONL line).
 function App:persist_message(msg_index)
-    local path = self.state.current_chat_path
     local msg = self.state.messages[msg_index]
-    if path and msg then
-        Storage.update_message(path, msg_index, msg)
-    end
+    if msg then self:session():save_message(msg) end
 end
 
 -- Hide a message from the AI context without deleting it (ST /hide).
@@ -3226,13 +3199,7 @@ function App:add_system_note()
     Modals.input(_("System Note"), "", _("Visible in the chat, hidden from the AI"), _("Add"), function(text)
         if self_ref.state.is_generating then return self_ref:_notify_busy() end
         if text and text ~= "" then
-            table.insert(self_ref.state.messages, {
-                role = "system", content = text, name = "System", send_date = os.time(),
-            })
-            local chat_data = Storage.load_chat(self_ref.state.current_chat_path)
-            if chat_data then
-                Storage.save_chat(self_ref.state.current_chat_path, chat_data.header, self_ref.state.messages)
-            end
+            self_ref:session():add({ role = "system", content = text, name = "System" })
             self_ref.state.scroll[self_ref:scroll_key()] = 999999
             self_ref:_book_mutated({ kind = "mutation", tail = true })
             self_ref:refresh(true)
@@ -3258,16 +3225,7 @@ function App:branch_from(msg_index)
     local new_name = base .. " - Branch #" .. n
     local chat_id = "chat_" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
     local new_path = Storage.chat_path(char_name, chat_id)
-    local header = chat_data.header
-    if header.chat_metadata then
-        header.chat_metadata.chat_name = new_name
-        header.chat_metadata.chat_id = chat_id
-    end
-    local msgs = {}
-    for i = 1, math.min(msg_index, #self.state.messages) do
-        table.insert(msgs, self.state.messages[i])
-    end
-    Storage.save_chat(new_path, header, msgs)
+    self:session():branch(msg_index, new_path, { chat_name = new_name, chat_id = chat_id })
     self:refresh_chats_index()
     UIManager:show(InfoMessage:new{ text = _("Branch created: ") .. new_name, timeout = 3 })
 end
@@ -3276,10 +3234,12 @@ end
 function App:set_authors_note_field(key, value)
     local path = self.state.current_chat_path
     if not path then return end
-    local chat_data = Storage.load_chat(path)
-    if chat_data and chat_data.header and chat_data.header.chat_metadata then
-        chat_data.header.chat_metadata[key] = value
-        Storage.save_chat(path, chat_data.header, chat_data.messages)
+    local saved = Repo.update(path, function(chat)
+        local meta = chat.header and chat.header.chat_metadata
+        if not meta then return false end
+        meta[key] = value
+    end)
+    if saved then
         self:refresh(true)
     end
 end
@@ -3648,17 +3608,8 @@ end
 
 function App:move_message(msg_index, dir)
     if self.state.is_generating then return end
-    local msgs = self.state.messages
     local j = msg_index + dir
-    if j < 1 or j > #msgs then return end
-    msgs[msg_index], msgs[j] = msgs[j], msgs[msg_index]
-    local path = self.state.current_chat_path
-    if path then
-        local chat_data = Storage.load_chat(path)
-        if chat_data then
-            Storage.save_chat(path, chat_data.header, msgs)
-        end
-    end
+    if not self:session():move(msg_index, dir) then return end
     self:_book_mutated({ kind = "mutation", anchor = "#m" .. j })
     self:refresh(true)
 end
@@ -3699,10 +3650,12 @@ function App:rename_chat(path, on_done)
     local self_ref = self
     Modals.input(_("New name"), "", _("Enter chat name"), _("Save"), function(name)
         if name and name ~= "" then
-            local chat_data = Storage.load_chat(path)
-            if chat_data and chat_data.header and chat_data.header.chat_metadata then
-                chat_data.header.chat_metadata.chat_name = name
-                Storage.save_chat(path, chat_data.header, chat_data.messages)
+            local saved = Repo.update(path, function(chat)
+                local meta = chat.header and chat.header.chat_metadata
+                if not meta then return false end
+                meta.chat_name = name
+            end)
+            if saved then
                 self_ref:refresh_chats_index()
                 self_ref:refresh(true)
                 if on_done then on_done() end
@@ -3846,11 +3799,11 @@ function App:choose_connection()
                 self.state.current_connection = c
                 local path = self.state.current_chat_path
                 if path then
-                    local chat_data = Storage.load_chat(path)
-                    if chat_data and chat_data.header and chat_data.header.chat_metadata then
-                        chat_data.header.chat_metadata.connection_id = c.id
-                        Storage.save_chat(path, chat_data.header, chat_data.messages)
-                    end
+                    Repo.update(path, function(chat)
+                        local meta = chat.header and chat.header.chat_metadata
+                        if not meta then return false end
+                        meta.connection_id = c.id
+                    end)
                 end
             end,
         })
@@ -4509,11 +4462,11 @@ function App:activate_lorebook(name)
         UIManager:show(InfoMessage:new{ text = _("Open a chat first to activate a lorebook."), timeout = 3 })
         return
     end
-    local chat_data = Storage.load_chat(path)
-    if chat_data and chat_data.header and chat_data.header.chat_metadata then
-        chat_data.header.chat_metadata.world_info = { selected = name, depth = 2 }
-        Storage.save_chat(path, chat_data.header, chat_data.messages)
-    end
+    Repo.update(path, function(chat)
+        local meta = chat.header and chat.header.chat_metadata
+        if not meta then return false end
+        meta.world_info = { selected = name, depth = 2 }
+    end)
     if name then
         UIManager:show(InfoMessage:new{ text = _("Lorebook active: ") .. name, timeout = 2 })
     end
@@ -4749,11 +4702,11 @@ function App:set_chat_preset(preset_id)
     self.state.current_chat_preset_id = preset_id
     local path = self.state.current_chat_path
     if path then
-        local chat_data = Storage.load_chat(path)
-        if chat_data and chat_data.header and chat_data.header.chat_metadata then
-            chat_data.header.chat_metadata.preset_id = preset_id
-            Storage.save_chat(path, chat_data.header, chat_data.messages)
-        end
+        Repo.update(path, function(chat)
+            local meta = chat.header and chat.header.chat_metadata
+            if not meta then return false end
+            meta.preset_id = preset_id
+        end)
     end
     self:_book_mutated({ kind = "mutation" })
     self:refresh(true)
@@ -4766,11 +4719,11 @@ function App:set_chat_connection(connection)
     self.state.current_connection = connection
     local path = self.state.current_chat_path
     if path then
-        local chat_data = Storage.load_chat(path)
-        if chat_data and chat_data.header and chat_data.header.chat_metadata then
-            chat_data.header.chat_metadata.connection_id = connection.id
-            Storage.save_chat(path, chat_data.header, chat_data.messages)
-        end
+        Repo.update(path, function(chat)
+            local meta = chat.header and chat.header.chat_metadata
+            if not meta then return false end
+            meta.connection_id = connection.id
+        end)
     end
     self:refresh(true)
 end
@@ -4848,11 +4801,11 @@ function App:set_chat_bubble_theme(theme_id)
     self.state.current_chat_bubble_theme_id = theme_id
     local path = self.state.current_chat_path
     if path then
-        local chat_data = Storage.load_chat(path)
-        if chat_data and chat_data.header and chat_data.header.chat_metadata then
-            chat_data.header.chat_metadata.bubble_theme_id = (theme_id ~= "" and theme_id) or nil
-            Storage.save_chat(path, chat_data.header, chat_data.messages)
-        end
+        Repo.update(path, function(chat)
+            local meta = chat.header and chat.header.chat_metadata
+            if not meta then return false end
+            meta.bubble_theme_id = (theme_id ~= "" and theme_id) or nil
+        end)
     end
     self:refresh_bubble_theme()
     self:refresh(true)
@@ -7037,14 +6990,14 @@ function App:apply_profile(pr)
     -- Persist both selections into the open chat's metadata.
     local path = self.state.current_chat_path
     if path then
-        local chat_data = Storage.load_chat(path)
-        if chat_data and chat_data.header and chat_data.header.chat_metadata then
-            chat_data.header.chat_metadata.connection_id = conn.id
+        Repo.update(path, function(chat)
+            local meta = chat.header and chat.header.chat_metadata
+            if not meta then return false end
+            meta.connection_id = conn.id
             if pr.preset_id then
-                chat_data.header.chat_metadata.preset_id = pr.preset_id
+                meta.preset_id = pr.preset_id
             end
-            Storage.save_chat(path, chat_data.header, chat_data.messages)
-        end
+        end)
     end
     self:refresh(true)
 end
@@ -7933,11 +7886,11 @@ function App:set_chat_book_theme(theme_id)
     self.state.current_chat_book_theme_id = theme_id
     local path = self.state.current_chat_path
     if path then
-        local chat_data = Storage.load_chat(path)
-        if chat_data and chat_data.header and chat_data.header.chat_metadata then
-            chat_data.header.chat_metadata.book_theme_id = (theme_id ~= "" and theme_id) or nil
-            Storage.save_chat(path, chat_data.header, chat_data.messages)
-        end
+        Repo.update(path, function(chat)
+            local meta = chat.header and chat.header.chat_metadata
+            if not meta then return false end
+            meta.book_theme_id = (theme_id ~= "" and theme_id) or nil
+        end)
     end
     self:refresh_book_theme()
     self:refresh(true)

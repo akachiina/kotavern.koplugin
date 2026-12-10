@@ -471,8 +471,11 @@ function WI.active_context(app, character)
 
     -- Persist timed-effects state (sticky/cooldown counters)
     cfg.state = result.state
-    meta.world_info = cfg
-    Storage.save_chat(path, chat_data.header, chat_data.messages)
+    require("kt/files/chat_repo").update(path, function(chat)
+        local chat_meta = chat.header and chat.header.chat_metadata
+        if not chat_meta then return false end
+        chat_meta.world_info = cfg
+    end)
 
     return {
         before = result.before,

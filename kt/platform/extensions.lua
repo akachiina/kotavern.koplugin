@@ -17,6 +17,7 @@
 
 local Constants = require("kt/core/constants")
 local Storage = require("kt/files/storage")
+local Repo = require("kt/files/chat_repo")
 local Tasks = require("kt/platform/ext_tasks")
 
 local Extensions = {}
@@ -443,13 +444,11 @@ function Extensions.build_api(app, entry)
     local function set_metadata(key, value, path)
         path = path or chat_path()
         if not path or key == nil then return false end
-        local chat_data = load_chat(path)
-        if not chat_data then return false end
-        local meta = (chat_data.header and chat_data.header.chat_metadata) or {}
-        meta[key] = value
-        chat_data.header = { chat_metadata = meta }
-        Storage.save_chat(path, chat_data.header, chat_data.messages)
-        return true
+        return Repo.update(path, function(chat)
+            local meta = (chat.header and chat.header.chat_metadata) or {}
+            meta[key] = value
+            chat.header = { chat_metadata = meta }
+        end)
     end
 
     -- Mutate the message list AND persist it. The callback gets the live
@@ -457,11 +456,9 @@ function Extensions.build_api(app, entry)
     local function update_messages(fn, path)
         path = path or chat_path()
         if not path or type(fn) ~= "function" then return false end
-        local chat_data = load_chat(path)
-        if not chat_data then return false end
-        fn(chat_data.messages or {}, chat_data.header or {})
-        Storage.save_chat(path, chat_data.header, chat_data.messages)
-        return true
+        return Repo.update(path, function(chat)
+            fn(chat.messages or {}, chat.header or {})
+        end)
     end
 
     local api = {
