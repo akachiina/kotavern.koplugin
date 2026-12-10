@@ -208,28 +208,28 @@ end
 function Models.build_system_prompt(character, persona_desc)
     local parts = {}
 
-    -- 1. System prompt do personagem
+    -- 1. The character's system prompt
     local sys = character.system_prompt or ""
     if sys ~= "" then
         table.insert(parts, sys)
     end
 
-    -- 2. Descrição do personagem
+    -- 2. Character description
     if character.description and character.description ~= "" then
         table.insert(parts, character.description)
     end
 
-    -- 3. Personalidade
+    -- 3. Personality
     if character.personality and character.personality ~= "" then
         table.insert(parts, character.personality)
     end
 
-    -- 4. Cenário
+    -- 4. Scenario
     if character.scenario and character.scenario ~= "" then
         table.insert(parts, character.scenario)
     end
 
-    -- 5. Persona do usuário
+    -- 5. The user's persona
     if persona_desc and persona_desc ~= "" then
         table.insert(parts, "[User Persona: " .. persona_desc .. "]")
     end

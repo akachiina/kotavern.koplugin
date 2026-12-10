@@ -95,8 +95,8 @@ end
 -- escaped and only WE emit tags (<b>, <s>, <br>, <a>, span classes) out of
 -- the same markdown the canvas path handles. Without the <br>s MuPDF
 -- collapses newlines into spaces (the crooked-chat report); without the
--- tag spans the raw syntax stays visible (~~, `, [], || - the "ainda não
--- renderiza" report). Escape order matters: `&<>` first, then markup is
+-- tag spans the raw syntax stays visible (~~, `, [], || - the "still not
+-- rendering" report). Escape order matters: `&<>` first, then markup is
 -- re-injected over the escaped text.
 local function chat_html_escape(line)
     return (line:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
@@ -1404,8 +1404,8 @@ function ChatBubbles.free_all(app)
 end
 
 -- === The idle prefetch ================================================
--- The user reported: "quando você arrasta para cima (e ele renderiza a
--- mensagem de cima), tem um delay e um certo travamento". The MuPDF build
+-- The user reported a delay and a stutter when dragging up, while the message
+-- above gets rendered. The MuPDF build
 -- of a message is that cost (a document + 3 font faces + the raster) and
 -- it happened IN the drag, on the critical path.
 --
@@ -2026,7 +2026,7 @@ local function draw_blocks(view, bb, entries, cx, content_y, width, color, bg, v
                 -- the band (top - entry_y, like the text branch's scroll
                 -- offset): a constant src_y re-stamped the doc's head rows
                 -- on every scrolled band, so tall bubbles could never show
-                -- their tail (the "mensagem cortada" report).
+                -- their tail (the "cut-off message" report).
                 if band_h > 0 then
                     local widget = entry_widget(view, entry)
                     if widget then

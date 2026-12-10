@@ -5600,7 +5600,7 @@ function App:_gen_context()
             ctx.depth_prompt_role = dp.role
         end
     end
-    -- World Info (lorebook ativo no chat)
+    -- World Info (the chat's active lorebook)
     local WI = require("kt_world_info")
     local ok_wi, wi = pcall(WI.active_context, self, character)
     if not ok_wi then
