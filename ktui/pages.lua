@@ -3433,12 +3433,12 @@ function Pages.regex_scripts(view, bb, x, y, w, h, scroll)
 
     -- New Script pill moved to the header toolbar (see ui/header.lua).
     local list_top = y + Theme.scale(6)
-    local scripts = view.app.state.settings.regex_scripts or {}
-    if #scripts == 0 then
+    local rows = view.app:regex_rows()
+    if #rows == 0 then
         Widgets.empty_state(view, bb, {
             x = x, y = list_top, w = w, h = h - (list_top - y),
             icon = "wrench",
-            text = _("No regex scripts. They find/replace text in AI output or prompts (Lua patterns)."),
+            text = _("No regex scripts. They find and replace text in replies or prompts; SillyTavern files can be imported."),
             action = { label = _("New Script"), icon = "plus", on_tap = function()
                 view.app:new_regex_script()
             end },
@@ -3453,28 +3453,31 @@ function Pages.regex_scripts(view, bb, x, y, w, h, scroll)
         math.max(m.touch_min, small_lh + tiny_lh + Theme.scale(14)))
     local gap = m.card_gap
 
-    return Scroll.scrolled_list(view, bb, scripts, x, list_top, w, h - (list_top - y), scroll, row_h, gap, function(script, cy, scrollable)
-        local row_w = w - pad * 2 - (scrollable and gutter or 0)
-        local placement = script.placement == "prompt" and _("prompt")
-            or (script.placement == "both" and _("both") or _("display"))
+    local RE = require("kt/domain/regex_engine")
+    local sources = { preset = _("From the preset"), card = _("From the card") }
+    return Scroll.scrolled_list(view, bb, rows, x, list_top, w, h - (list_top - y), scroll, row_h, gap, function(row, cy, scrollable)
+        local script = row.script
+        local global = row.source == "global"
+        local subtitle = view.app:regex_placement_label(script)
+        if not RE.check(script) then subtitle = _("Cannot run here") end
+        if not global then subtitle = sources[row.source] .. " · " .. subtitle end
         Widgets.row(view, bb, {
-            x = x + pad, y = cy, w = row_w, h = row_h,
+            x = x + pad, y = cy, w = w - pad * 2 - (scrollable and gutter or 0), h = row_h,
             icon = script.disabled and "ban" or "wrench",
             title = script.scriptName or _("Script"),
-            subtitle = placement,
-            enabled = not script.disabled,
-            toggle = true,
+            subtitle = subtitle,
+            toggle = row.source ~= "card",
             toggle_value = not script.disabled,
-            on_toggle = function()
-                view.app:toggle_regex_script(script)
-            end,
-            kebab = true,
-            on_kebab = function()
+            on_toggle = row.source ~= "card" and function()
+                view.app:toggle_regex_script(script, row.preset_id)
+            end or nil,
+            kebab = global,
+            on_kebab = global and function()
                 view.app:show_regex_script_actions(script)
-            end,
-            on_tap = function()
+            end or nil,
+            on_tap = global and function()
                 view.app:edit_regex_script(script)
-            end,
+            end or nil,
         })
     end)
 end

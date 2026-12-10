@@ -410,6 +410,31 @@ function Models.resolve_prompt_order(preset, character, persona_desc, ctx)
     return sequence, injections
 end
 
+-- The visible history as it is sent: prompt-side regex scripts applied, each
+-- message by its role and its distance from the newest one.
+local function prompt_history(character, persona_desc, chat_messages, ctx)
+    local history = {}
+    for _i, msg in ipairs(chat_messages or {}) do
+        if msg.role ~= "system" and msg.hidden ~= true then
+            history[#history + 1] = {
+                role = msg.role or "user",
+                content = msg.content or "",
+                name = type(msg.name) == "string" and msg.name ~= "" and msg.name or nil,
+            }
+        end
+    end
+    if ctx.regex_scripts and #ctx.regex_scripts > 0 then
+        local RE = require("kt/domain/regex_engine")
+        local mctx = macro_context(character, persona_desc, ctx)
+        local function macros(text) return Models.expand_macros(text, mctx) end
+        for i, entry in ipairs(history) do
+            entry.content = RE.apply(entry.content, ctx.regex_scripts, "prompt",
+                { role = entry.role, depth = #history - i, macros = macros })
+        end
+    end
+    return history
+end
+
 function Models.build_messages(character, persona_desc, chat_messages, ctx)
     ctx = ctx or {}
     local messages = {}
@@ -428,23 +453,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
     if ctx.preset then
         local sequence, prompt_injections = Models.resolve_prompt_order(ctx.preset, character, persona_desc, ctx)
         if sequence then
-            -- Prompt-side regex scripts must apply on this path too (parity
-            -- with the legacy path below).
-            local RE = ctx.regex_scripts and require("kt/domain/regex_engine") or nil
-            local history = {}
-            for _, msg in ipairs(chat_messages or {}) do
-                if msg.role ~= "system" and msg.hidden ~= true then
-                    local content = msg.content or ""
-                    if RE then
-                        content = RE.apply(content, ctx.regex_scripts, "prompt")
-                    end
-                    table.insert(history, {
-                        role = msg.role or "user",
-                        content = content,
-                        name = type(msg.name) == "string" and msg.name ~= "" and msg.name or nil,
-                    })
-                end
-            end
+            local history = prompt_history(character, persona_desc, chat_messages, ctx)
             if ctx.new_chat_starter then
                 table.insert(history, { role = "user", content = "[Start a new Chat]" })
             end
@@ -636,22 +645,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
     end
 
     -- Chat history (hidden/system messages are skipped - SillyTavern is_system)
-    local RE = ctx.regex_scripts and require("kt/domain/regex_engine") or nil
-    local history = {}
-    for _, msg in ipairs(chat_messages or {}) do
-        if msg.role == "system" or msg.hidden == true then
-            goto continue
-        end
-        local entry = {
-            role = msg.role or "user",
-            content = RE and RE.apply(msg.content or "", ctx.regex_scripts, "prompt") or (msg.content or ""),
-        }
-        if type(msg.name) == "string" and msg.name ~= "" then
-            entry.name = msg.name
-        end
-        table.insert(history, entry)
-        ::continue::
-    end
+    local history = prompt_history(character, persona_desc, chat_messages, ctx)
     if ctx.new_chat_starter then
         table.insert(history, { role = "user", content = "[Start a new Chat]" })
     end

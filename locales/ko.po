@@ -277,6 +277,12 @@ msgstr "취소"
 msgid "Cannot install the theme"
 msgstr "테마를 설치할 수 없습니다"
 
+msgid "Cannot run here"
+msgstr "여기서 실행할 수 없음"
+
+msgid "Cannot run here:"
+msgstr "여기서 실행할 수 없음:"
+
 msgid "Caption band"
 msgstr "캡션 띠"
 
@@ -907,6 +913,9 @@ msgstr "모델 필터링"
 msgid "Find (Lua pattern)"
 msgstr "찾기 (Lua 패턴)"
 
+msgid "Find (regular expression)"
+msgstr "찾기 (정규식)"
+
 msgid "Finish reason"
 msgstr "종료 이유"
 
@@ -957,6 +966,12 @@ msgstr "ZIP 파일에서"
 
 msgid "From a folder (its manifest.json)"
 msgstr "폴더에서(해당 manifest.json)"
+
+msgid "From the card"
+msgstr "카드에서"
+
+msgid "From the preset"
+msgstr "프리셋에서"
 
 msgid "From this character card"
 msgstr "이 캐릭터 카드에서"
@@ -1491,6 +1506,12 @@ msgstr "이 프리셋에 프롬프트가 없습니다."
 
 msgid "No quick replies. Manage them in Settings → Data."
 msgstr "빠른 답장이 없습니다. 설정 → 데이터에서 관리하세요."
+
+msgid "No regex scripts in this file."
+msgstr "이 파일에는 정규식 스크립트가 없습니다."
+
+msgid "No regex scripts. They find and replace text in replies or prompts; SillyTavern files can be imported."
+msgstr "정규식 스크립트가 없습니다. 답변이나 프롬프트의 텍스트를 찾아 바꿉니다. SillyTavern 파일을 가져올 수 있습니다."
 
 msgid "No regex scripts. They find/replace text in AI output or prompts (Lua patterns)."
 msgstr "정규식 스크립트가 없습니다. AI 출력이나 프롬프트의 텍스트를 찾고 바꿉니다 (Lua 패턴)."

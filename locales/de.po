@@ -277,6 +277,12 @@ msgstr "Abbrechen"
 msgid "Cannot install the theme"
 msgstr "Thema kann nicht installiert werden"
 
+msgid "Cannot run here"
+msgstr "Läuft hier nicht"
+
+msgid "Cannot run here:"
+msgstr "Läuft hier nicht:"
+
 msgid "Caption band"
 msgstr "Beschriftungsband"
 
@@ -907,6 +913,9 @@ msgstr "Modelle filtern"
 msgid "Find (Lua pattern)"
 msgstr "Suchen (Lua-Muster)"
 
+msgid "Find (regular expression)"
+msgstr "Suchen (regulärer Ausdruck)"
+
 msgid "Finish reason"
 msgstr "Abbruchgrund"
 
@@ -957,6 +966,12 @@ msgstr "Aus einer ZIP-Datei"
 
 msgid "From a folder (its manifest.json)"
 msgstr "Aus einem Ordner (dessen manifest.json)"
+
+msgid "From the card"
+msgstr "Aus der Karte"
+
+msgid "From the preset"
+msgstr "Aus der Voreinstellung"
 
 msgid "From this character card"
 msgstr "Aus dieser Charakterkarte"
@@ -1491,6 +1506,12 @@ msgstr "Keine Prompts in dieser Voreinstellung."
 
 msgid "No quick replies. Manage them in Settings → Data."
 msgstr "Keine Schnellantworten. Verwalte sie unter Einstellungen → Daten."
+
+msgid "No regex scripts in this file."
+msgstr "Keine Regex-Skripte in dieser Datei."
+
+msgid "No regex scripts. They find and replace text in replies or prompts; SillyTavern files can be imported."
+msgstr "Keine Regex-Skripte. Sie suchen und ersetzen Text in Antworten oder Prompts; SillyTavern-Dateien können importiert werden."
 
 msgid "No regex scripts. They find/replace text in AI output or prompts (Lua patterns)."
 msgstr "Keine Regex-Skripte. Sie suchen und ersetzen Text in KI-Ausgaben oder Prompts (Lua-Muster)."

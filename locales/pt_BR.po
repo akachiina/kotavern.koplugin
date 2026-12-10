@@ -295,6 +295,12 @@ msgstr "Cancelar"
 msgid "Cannot install the theme"
 msgstr "Não foi possível instalar o tema"
 
+msgid "Cannot run here"
+msgstr "Não roda aqui"
+
+msgid "Cannot run here:"
+msgstr "Não roda aqui:"
+
 msgid "Caption band"
 msgstr "Faixa de legenda"
 
@@ -940,6 +946,9 @@ msgstr "Fim do chat. O que você quer fazer agora?"
 msgid "Find (Lua pattern)"
 msgstr "Buscar (padrão Lua)"
 
+msgid "Find (regular expression)"
+msgstr "Buscar (expressão regular)"
+
 msgid "Finish reason"
 msgstr "Motivo do fim"
 
@@ -990,6 +999,12 @@ msgstr "De um arquivo ZIP"
 
 msgid "From a folder (its manifest.json)"
 msgstr "De uma pasta (o manifest.json dela)"
+
+msgid "From the card"
+msgstr "Do card"
+
+msgid "From the preset"
+msgstr "Do preset"
 
 msgid "From this character card"
 msgstr "Deste card de personagem"
@@ -1533,6 +1548,12 @@ msgstr "Sem prompts neste preset."
 
 msgid "No quick replies. Manage them in Settings → Data."
 msgstr "Sem respostas rápidas. Gerencie em Configurações → Dados."
+
+msgid "No regex scripts in this file."
+msgstr "Nenhum script de regex neste arquivo."
+
+msgid "No regex scripts. They find and replace text in replies or prompts; SillyTavern files can be imported."
+msgstr "Nenhum script de regex. Eles localizam e substituem texto nas respostas ou nos prompts; arquivos do SillyTavern podem ser importados."
 
 msgid "No regex scripts. They find/replace text in AI output or prompts (Lua patterns)."
 msgstr "Sem scripts de regex. Eles localizam/substituem texto na saída da IA ou nos prompts (padrões Lua)."

@@ -3275,6 +3275,54 @@ function App:display_text(msg, text)
     return type(shown) == "string" and shown or text
 end
 
+-- The regex scripts in effect: the user's, the active preset's and the card's.
+function App:regex_scripts()
+    local ok, preset = pcall(function() return self:active_preset() end)
+    local character
+    if self.state.current_character_data or self.state.current_character_file then
+        character = self:_resolve_character_data()
+    end
+    return require("kt/domain/regex_engine").effective(
+        self.state.settings.regex_scripts, ok and preset or nil, character)
+end
+
+-- A message body after the display-side regex scripts.
+function App:display_regex(msg, text)
+    if msg.role ~= "user" and msg.role ~= "assistant" then return text end
+    local scripts = self:regex_scripts()
+    if #scripts == 0 then return text end
+    local RE = require("kt/domain/regex_engine")
+    local depth
+    if RE.depth_cap(scripts) then
+        local messages = self.state.messages or {}
+        for i = #messages, 1, -1 do
+            if messages[i] == msg then depth = #messages - i break end
+        end
+    end
+    local user = self.state.current_persona and self.state.current_persona.name or ""
+    local char = self.state.current_character or ""
+    local signature = RE.signature(scripts) .. "\4" .. user .. "\4" .. char
+    local memo = self._regex_memo
+    if not memo or memo.signature ~= signature or memo.count > 300 then
+        memo = { signature = signature, count = 0, results = {} }
+        self._regex_memo = memo
+    end
+    local key = msg.role .. ":" .. tostring(depth) .. ":" .. text
+    local result = memo.results[key]
+    if not result then
+        local Models = require("kt/domain/models")
+        result = RE.apply(text, scripts, "display", { role = msg.role, depth = depth,
+            macros = function(s) return Models.expand_macros(s, { user = user, char = char }) end })
+        memo.results[key], memo.count = result, memo.count + 1
+    end
+    return result
+end
+
+-- A message body as the reader shows it: extension hooks, then regex.
+function App:reader_text(msg, text)
+    return self:display_regex(msg, self:display_text(msg, text))
+end
+
 -- Dialogs behind api.ui.
 function App:extension_dialogs()
     local app = self
@@ -4285,25 +4333,128 @@ end
 
 function App:edit_regex_script(script)
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
     local self_ref = self
+    local st = require("kt/domain/regex_engine").is_st(script)
     Modals.multi_input(_("Edit Script"), {
         { text = script.scriptName or "", hint = _("Name") },
-        { text = script.find or "", hint = _("Find (Lua pattern)"), multiline = true },
-        { text = script.replace or "", hint = _("Replace ($1..$9)") , multiline = true },
+        { text = (st and script.findRegex or script.find) or "",
+            hint = st and _("Find (regular expression)") or _("Find (Lua pattern)"), multiline = true },
+        { text = (st and script.replaceString or script.replace) or "",
+            hint = _("Replace ($1..$9)"), multiline = true },
     }, _("Save"), function(fields)
         if fields then
             script.scriptName = fields[1] ~= "" and fields[1] or script.scriptName
-            script.find = fields[2] or ""
-            script.replace = fields[3] or ""
+            if st then
+                script.findRegex, script.replaceString = fields[2] or "", fields[3] or ""
+            else
+                script.find, script.replace = fields[2] or "", fields[3] or ""
+            end
             Storage.save_settings(self_ref.state.settings)
             self_ref:refresh(true)
         end
     end)
 end
 
-function App:toggle_regex_script(script)
-    script.disabled = not script.disabled
+-- Every script the page lists, with where it comes from.
+function App:regex_rows()
+    local RE = require("kt/domain/regex_engine")
+    local rows = {}
+    for _i, script in ipairs(self.state.settings.regex_scripts or {}) do
+        rows[#rows + 1] = { script = script, source = "global" }
+    end
+    local preset = self:active_preset()
+    for _i, script in ipairs(RE.preset_scripts(preset)) do
+        rows[#rows + 1] = { script = script, source = "preset", preset_id = preset.id }
+    end
+    if self.state.current_character_data or self.state.current_character_file then
+        local extensions = self:_resolve_character_data().extensions
+        for _i, script in ipairs(type(extensions) == "table" and extensions.regex_scripts or {}) do
+            rows[#rows + 1] = { script = script, source = "card" }
+        end
+    end
+    return rows
+end
+
+-- "12 regex scripts", naming those that cannot run here.
+function App:regex_report(scripts)
+    local total, failed = require("kt/domain/regex_engine").report(scripts)
+    if total == 0 then return nil end
+    local text = _("%d scripts"):format(total)
+    if #failed > 0 then
+        text = text .. "\n" .. _("Cannot run here:") .. " " .. table.concat(failed, ", ")
+    end
+    return text
+end
+
+function App:add_regex_file(path)
+    local f = io.open(path, "rb")
+    if not f then return nil end
+    local content = f:read("*a")
+    f:close()
+    local ok, data = pcall(function() return require("json").decode(content) end)
+    local scripts = ok and type(data) == "table"
+        and require("kt/domain/regex_engine").from_file(Util.clean_json(data))
+    if not scripts then return nil end
+    self.state.settings.regex_scripts = self.state.settings.regex_scripts or {}
+    for _i, script in ipairs(scripts) do
+        script.id = script.id or Util.uuid()
+        table.insert(self.state.settings.regex_scripts, script)
+    end
+    Storage.save_settings(self.state.settings)
+    return scripts
+end
+
+function App:import_regex()
+    self:choose_file_path(function(path)
+        local scripts = self:add_regex_file(path)
+        if not scripts then
+            UIManager:show(InfoMessage:new{ text = _("No regex scripts in this file."), timeout = 3 })
+            return
+        end
+        self:refresh(true)
+        UIManager:show(InfoMessage:new{ text = self:regex_report(scripts) })
+    end)
+end
+
+function App:toggle_regex_script(script, preset_id)
+    if preset_id then
+        local presets = Storage.list_presets()
+        local RE = require("kt/domain/regex_engine")
+        for _i, preset in ipairs(presets) do
+            if preset.id == preset_id then
+                for _j, s in ipairs(RE.preset_scripts(preset)) do
+                    if s == script then s.disabled = not s.disabled end
+                end
+            end
+        end
+        Storage.save_presets(presets)
+    else
+        script.disabled = not script.disabled
+        Storage.save_settings(self.state.settings)
+    end
+    self:refresh(true)
+end
+
+-- Where a script acts, as a short label.
+function App:regex_placement_label(script)
+    local side = script.placement
+    if require("kt/domain/regex_engine").is_st(script) then
+        side = "both"
+        if script.markdownOnly and not script.promptOnly then side = "display" end
+        if script.promptOnly and not script.markdownOnly then side = "prompt" end
+    end
+    if side == "prompt" then return _("prompt") end
+    if side == "both" then return _("both") end
+    return _("display")
+end
+
+function App:set_regex_placement(script, side)
+    if require("kt/domain/regex_engine").is_st(script) then
+        script.markdownOnly = side == "display"
+        script.promptOnly = side == "prompt"
+    else
+        script.placement = side
+    end
     Storage.save_settings(self.state.settings)
     self:refresh(true)
 end
@@ -4319,25 +4470,16 @@ function App:show_regex_script_actions(script)
                 self_ref:edit_regex_script(script)
             end },
             { label = _("Placement"), icon = "sliders",
-                sublabel = script.placement == "prompt" and _("prompt") or (script.placement == "both" and _("both") or _("display")),
+                sublabel = self:regex_placement_label(script),
                 on_tap = function()
-                    Sheets.show(self_ref, { title = _("Apply to"), actions = {
-                        { label = _("Display only"), checked = script.placement == "display", on_tap = function()
-                            script.placement = "display"
-                            Storage.save_settings(self_ref.state.settings)
-                            self_ref:refresh(true)
-                        end },
-                        { label = _("Prompt only"), checked = script.placement == "prompt", on_tap = function()
-                            script.placement = "prompt"
-                            Storage.save_settings(self_ref.state.settings)
-                            self_ref:refresh(true)
-                        end },
-                        { label = _("Both"), checked = script.placement == "both", on_tap = function()
-                            script.placement = "both"
-                            Storage.save_settings(self_ref.state.settings)
-                            self_ref:refresh(true)
-                        end },
-                    } })
+                    local current = self_ref:regex_placement_label(script)
+                    local actions = {}
+                    for _i, choice in ipairs({ { "display", _("Display only"), _("display") },
+                        { "prompt", _("Prompt only"), _("prompt") }, { "both", _("Both"), _("both") } }) do
+                        actions[#actions + 1] = { label = choice[2], checked = current == choice[3],
+                            on_tap = function() self_ref:set_regex_placement(script, choice[1]) end }
+                    end
+                    Sheets.show(self_ref, { title = _("Apply to"), actions = actions })
                 end },
             { label = _("Delete"), icon = "trash", danger = true, on_tap = function()
                 Sheets.confirm(self_ref, {
@@ -5396,7 +5538,10 @@ function App:import_preset()
         table.insert(presets, preset)
         Storage.save_presets(presets)
         self_ref:refresh(true)
-        UIManager:show(InfoMessage:new{ text = _("Preset imported!") .. " (" .. base .. ")", timeout = 2 })
+        local text = _("Preset imported!") .. " (" .. base .. ")"
+        local report = self_ref:regex_report(require("kt/domain/regex_engine").preset_scripts(preset))
+        UIManager:show(InfoMessage:new{ text = report and (text .. "\n" .. report) or text,
+            timeout = not report and 2 or nil })
     end)
 end
 
@@ -5567,8 +5712,8 @@ function App:_gen_context()
         ctx.wi_after = wi.after
         ctx.wi_injections = wi.injections
     end
-    -- Regex scripts (prompt side; display side is applied in chat_bubbles)
-    ctx.regex_scripts = self.state.settings.regex_scripts
+    -- Regex scripts (prompt side; display side is App:display_regex)
+    ctx.regex_scripts = self:regex_scripts()
     -- Prompt Manager: presets ST com prompts/prompt_order definem o layout
     local ok_preset, preset = pcall(function() return self:active_preset() end)
     if ok_preset and type(preset) == "table" then

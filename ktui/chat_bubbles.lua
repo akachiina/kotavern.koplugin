@@ -184,6 +184,27 @@ local function valid_color(value)
     return nil
 end
 
+-- Status panels pick colours for a dark web page; on a light panel the pale
+-- ones are darkened, keeping the hue, so they can be read on e-ink.
+local function luminance(r, g, b)
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255
+end
+
+local function readable_colors(body, panel_bg)
+    local r, g, b = tostring(panel_bg or ""):match("^#(%x%x)(%x%x)(%x%x)$")
+    if r and luminance(tonumber(r, 16), tonumber(g, 16), tonumber(b, 16)) < 0.5 then
+        return body
+    end
+    return (body:gsub('style="color:#(%x%x)(%x%x)(%x%x)"', function(cr, cg, cb)
+        cr, cg, cb = tonumber(cr, 16), tonumber(cg, 16), tonumber(cb, 16)
+        local light = luminance(cr, cg, cb)
+        if light <= 0.6 then return nil end
+        local k = 0.35 / light
+        return string.format('style="color:#%02x%02x%02x"',
+            math.floor(cr * k), math.floor(cg * k), math.floor(cb * k))
+    end))
+end
+
 -- Model-HTML allowlist (SillyTavern parity: ST renders a DOMPurify-default
 -- subset instead of escaping everything). Runs on RAW text BEFORE escaping;
 -- every conversion goes behind \1N\1 sentinels so the escape + markdown
@@ -422,6 +443,31 @@ end
 -- Own-line tag (<tag ...> or </tag> alone, optional whitespace around).
 local function own_line_tag(line, name)
     return line:match("^%s*</?" .. ci_letters(name) .. "%f[^%w][^>]*>%s*$")
+end
+
+-- Runs of <div> tags become line breaks when blocks are nested or side by side
+-- on one line, which the row-based encoder cannot unwrap.
+local function split_blocks(text)
+    if not (text:find("<div[^>]*>%s*<div") or text:find("</div>[ \t]*<div")) then return text end
+    text = text:gsub("</?div%f[^%w][^>]*>", "\2")
+    return (text:gsub("[ \t\r\n]*\2[ \t\r\n\2]*", "\n"):gsub("^\n", ""):gsub("\n$", ""))
+end
+
+-- HTML comments are never shown (SillyTavern parity); code blocks keep them.
+local function prepare_body(content)
+    local text = tostring(content or "")
+    if not (text:find("<!--", 1, true) or text:find("<div", 1, true)) then return text end
+    local parts, outside = {}, true
+    for chunk, fence in (text .. "```"):gmatch("(.-)(```)") do
+        if outside then
+            -- A comment alone on its line takes the line with it.
+            chunk = chunk:gsub("\n[ \t]*<!%-%-.-%-%->[ \t]*%f[\n%z]", ""):gsub("<!%-%-.-%-%->", "")
+            chunk = split_blocks(chunk)
+        end
+        parts[#parts + 1] = chunk .. fence
+        outside = not outside
+    end
+    return (table.concat(parts):sub(1, -4))
 end
 
 local function chat_html_body(content, revealed, det_revealed, opts)
@@ -724,7 +770,7 @@ local function chat_html_body(content, revealed, det_revealed, opts)
     end
 
     local source_lines = {}
-    for line in (tostring(content or "") .. "\n"):gmatch("(.-)\n") do
+    for line in (prepare_body(content) .. "\n"):gmatch("(.-)\n") do
         source_lines[#source_lines + 1] = line
     end
     -- Markdown tables keep their column structure in the HTML renderer too.
@@ -1099,7 +1145,7 @@ local function html_layout_for(app, view, content, width, revealed, det_revealed
     -- probe page. A body that does not fit one probe page (taller than
     -- KtHTML.MEASURE_H) returns nil: the canvas renderer takes it, so an
     -- oversized message never builds a giant bitmap.
-    local body = chat_html_body(content, revealed, det_revealed)
+    local body = readable_colors(chat_html_body(content, revealed, det_revealed), panel_bg)
     local css = require("ktui/kthtml").chat_css(resolved)
     -- Reasoning docs ride the same stylesheet plus a mute + indent layer
     -- (the canvas reasoning look): colors come from Theme live.
@@ -2388,19 +2434,12 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     end
     -- Display-side regex scripts signature (busts per-msg parse caches when
     -- scripts are added/edited/disabled).
-    local regex_sig = ""
-    do
-        local scripts = settings.regex_scripts
-        if type(scripts) == "table" and #scripts > 0 then
-            local parts = {}
-            for _rs, sc in ipairs(scripts) do
-                if type(sc) == "table" and not sc.disabled then
-                    table.insert(parts, tostring(sc.scriptName) .. "\1" .. tostring(sc.find)
-                        .. "\1" .. tostring(sc.replace) .. "\1" .. tostring(sc.placement))
-                end
-            end
-            regex_sig = table.concat(parts, "\2")
-        end
+    local regex_sig, depth_cap = "", nil
+    if view.app.regex_scripts then
+        local RegexEngine = require("kt/domain/regex_engine")
+        local scripts = view.app:regex_scripts()
+        regex_sig = RegexEngine.signature(scripts)
+        depth_cap = RegexEngine.depth_cap(scripts)
     end
     regex_sig = regex_sig .. ":" .. tostring(view.app.state.display_epoch or 0)
 
@@ -2520,10 +2559,12 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     -- Regex scripts participate in every message's signature: an edited
     -- script changes rendered text (and often heights) without touching the
     -- raw content identity.
-    local function full_sig(msg, key, msg_key, content_text, reasoning, is_last)
+    local function full_sig(msg, key, msg_key, content_text, reasoning, is_last, i)
+        -- Depth-limited scripts change old bodies as new messages arrive.
+        local depth = depth_cap and math.min(#(messages or {}) - i, depth_cap + 1) or ""
         return sig_msg(msg, key, msg_key, content_text, reasoning, is_last) .. ":" .. regex_sig
             .. ":" .. spoiler_sig(view.app, msg_key)
-            .. ":" .. details_sig(view.app, msg_key)
+            .. ":" .. details_sig(view.app, msg_key) .. ":" .. depth
     end
 
     -- Re-measure one message into a fresh layout (the slow path; unchanged
@@ -2568,7 +2609,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         -- settings changes fall through to the full measure.
         local cached = layout_cache[key]
         if cached and cached._sig == full_sig(msg, key, msg_key, content_text, reasoning,
-                i == #(messages or {})) then
+                i == #(messages or {}), i) then
             local rh = cached.row_h or cached.h or 0
             -- A dead html widget forces the full re-measure (rebuild) - but
             -- only when the message is actually painted: rebuilding
@@ -2635,9 +2676,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 -- Display-side regex scripts apply to completed bodies and
                 -- real streaming partials alike. regex_sig participates in the
                 -- layout key, so editing a script rebuilds every visible doc.
-                local scripts = settings.regex_scripts
-                if type(scripts) == "table" and #scripts > 0 then
-                    content_text = require("kt/domain/regex_engine").apply(content_text, scripts, "display")
+                if view.app.display_regex then
+                    content_text = view.app:display_regex(msg, content_text)
                 end
                 local render_text = content_text
                 if is_streaming then render_text = render_text .. " ▌" end
@@ -2758,7 +2798,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             layouts[i] = layout
         end
 
-        layout._sig = full_sig(msg, key, msg_key, signature_content, reasoning, i == #(messages or {}))
+        layout._sig = full_sig(msg, key, msg_key, signature_content, reasoning, i == #(messages or {}), i)
         -- Store under the SAME key the fast path looks up (content-sampled);
         -- msg_key (plain identity) remains the UI-state identity only.
         layout._paint_id = view._chat_paint_id
@@ -3266,6 +3306,8 @@ end
 function ChatBubbles.encode_html(content, revealed, det_revealed, opts)
     return chat_html_body(content, revealed, det_revealed, opts)
 end
+
+ChatBubbles._test_readable_colors = readable_colors
 
 -- TEST-ONLY hook (ui_smoke): expose the HTML-mode body encoder without a
 -- paint. Not used by the app path. revealed = optional { [n]=true } set.

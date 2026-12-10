@@ -277,6 +277,12 @@ msgstr "取消"
 msgid "Cannot install the theme"
 msgstr "无法安装主题"
 
+msgid "Cannot run here"
+msgstr "无法在此运行"
+
+msgid "Cannot run here:"
+msgstr "无法在此运行："
+
 msgid "Caption band"
 msgstr "标题栏"
 
@@ -907,6 +913,9 @@ msgstr "筛选模型"
 msgid "Find (Lua pattern)"
 msgstr "查找（Lua 模式）"
 
+msgid "Find (regular expression)"
+msgstr "查找（正则表达式）"
+
 msgid "Finish reason"
 msgstr "结束原因"
 
@@ -957,6 +966,12 @@ msgstr "从 ZIP 文件"
 
 msgid "From a folder (its manifest.json)"
 msgstr "从文件夹（其 manifest.json）"
+
+msgid "From the card"
+msgstr "来自角色卡"
+
+msgid "From the preset"
+msgstr "来自预设"
 
 msgid "From this character card"
 msgstr "来自此角色卡"
@@ -1491,6 +1506,12 @@ msgstr "此预设中没有提示词。"
 
 msgid "No quick replies. Manage them in Settings → Data."
 msgstr "没有快捷回复。可在“设置 → 数据”中管理。"
+
+msgid "No regex scripts in this file."
+msgstr "此文件中没有正则脚本。"
+
+msgid "No regex scripts. They find and replace text in replies or prompts; SillyTavern files can be imported."
+msgstr "没有正则脚本。它们会在回复或提示词中查找并替换文本；可导入 SillyTavern 文件。"
 
 msgid "No regex scripts. They find/replace text in AI output or prompts (Lua patterns)."
 msgstr "没有正则表达式脚本。脚本可在 AI 输出或提示词中查找和替换文本（Lua 模式）。"

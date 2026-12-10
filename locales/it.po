@@ -277,6 +277,12 @@ msgstr "Annulla"
 msgid "Cannot install the theme"
 msgstr "Impossibile installare il tema"
 
+msgid "Cannot run here"
+msgstr "Non eseguibile qui"
+
+msgid "Cannot run here:"
+msgstr "Non eseguibile qui:"
+
 msgid "Caption band"
 msgstr "Fascia della didascalia"
 
@@ -907,6 +913,9 @@ msgstr "Filtra modelli"
 msgid "Find (Lua pattern)"
 msgstr "Trova (pattern Lua)"
 
+msgid "Find (regular expression)"
+msgstr "Trova (espressione regolare)"
+
 msgid "Finish reason"
 msgstr "Motivo di fine"
 
@@ -957,6 +966,12 @@ msgstr "Da un file ZIP"
 
 msgid "From a folder (its manifest.json)"
 msgstr "Da una cartella (il suo manifest.json)"
+
+msgid "From the card"
+msgstr "Dalla scheda"
+
+msgid "From the preset"
+msgstr "Dal preset"
 
 msgid "From this character card"
 msgstr "Da questa scheda personaggio"
@@ -1491,6 +1506,12 @@ msgstr "Nessun prompt in questa preimpostazione."
 
 msgid "No quick replies. Manage them in Settings → Data."
 msgstr "Nessuna risposta rapida. Gestiscile in Impostazioni → Dati."
+
+msgid "No regex scripts in this file."
+msgstr "Nessuno script regex in questo file."
+
+msgid "No regex scripts. They find and replace text in replies or prompts; SillyTavern files can be imported."
+msgstr "Nessuno script regex. Trovano e sostituiscono testo nelle risposte o nei prompt; si possono importare file di SillyTavern."
 
 msgid "No regex scripts. They find/replace text in AI output or prompts (Lua patterns)."
 msgstr "Nessuno script regex. Cercano e sostituiscono testo nelle risposte dell’IA o nei prompt (pattern Lua)."

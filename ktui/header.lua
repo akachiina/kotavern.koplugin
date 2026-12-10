@@ -342,6 +342,7 @@ function Header.toolbar_spec(view)
     elseif page == "regex_scripts" then
         return {
             right = {
+                { icon = "download", label = _("Import"), on_tap = function() app:import_regex() end },
                 { icon = "plus", label = _("New Script"), primary = true, on_tap = function() app:new_regex_script() end },
             },
         }

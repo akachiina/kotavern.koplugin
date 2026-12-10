@@ -277,6 +277,12 @@ msgstr "キャンセル"
 msgid "Cannot install the theme"
 msgstr "テーマをインストールできません"
 
+msgid "Cannot run here"
+msgstr "ここでは実行できません"
+
+msgid "Cannot run here:"
+msgstr "ここでは実行できません:"
+
 msgid "Caption band"
 msgstr "キャプション帯"
 
@@ -907,6 +913,9 @@ msgstr "モデルを絞り込む"
 msgid "Find (Lua pattern)"
 msgstr "検索（Luaパターン）"
 
+msgid "Find (regular expression)"
+msgstr "検索（正規表現）"
+
 msgid "Finish reason"
 msgstr "終了理由"
 
@@ -957,6 +966,12 @@ msgstr "ZIP ファイルから"
 
 msgid "From a folder (its manifest.json)"
 msgstr "フォルダーから（その manifest.json）"
+
+msgid "From the card"
+msgstr "カードから"
+
+msgid "From the preset"
+msgstr "プリセットから"
 
 msgid "From this character card"
 msgstr "このキャラクターカードから"
@@ -1491,6 +1506,12 @@ msgstr "このプリセットにプロンプトはありません。"
 
 msgid "No quick replies. Manage them in Settings → Data."
 msgstr "クイック返信がありません。「設定」→「データ」で管理できます。"
+
+msgid "No regex scripts in this file."
+msgstr "このファイルに正規表現スクリプトはありません。"
+
+msgid "No regex scripts. They find and replace text in replies or prompts; SillyTavern files can be imported."
+msgstr "正規表現スクリプトはありません。返信やプロンプトの文字列を検索して置換します。SillyTavern のファイルをインポートできます。"
 
 msgid "No regex scripts. They find/replace text in AI output or prompts (Lua patterns)."
 msgstr "正規表現スクリプトがありません。AIの出力やプロンプトのテキストを検索・置換できます（Luaパターン）。"
