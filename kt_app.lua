@@ -5468,14 +5468,14 @@ function App:_gen_context()
         end
     end
     -- World Info (lorebook ativo no chat)
-    local ok_wi, WI = pcall(require, "world_info")
-    if ok_wi then
-        local wi = WI.active_context(self, character)
-        if wi then
-            ctx.wi_before = wi.before
-            ctx.wi_after = wi.after
-            ctx.wi_injections = wi.injections
-        end
+    local WI = require("kt_world_info")
+    local ok_wi, wi = pcall(WI.active_context, self, character)
+    if not ok_wi then
+        require("logger").warn("kotavern: lorebook scan failed:", wi)
+    elseif wi then
+        ctx.wi_before = wi.before
+        ctx.wi_after = wi.after
+        ctx.wi_injections = wi.injections
     end
     -- Regex scripts (prompt side; display side is applied in chat_bubbles)
     ctx.regex_scripts = self.state.settings.regex_scripts

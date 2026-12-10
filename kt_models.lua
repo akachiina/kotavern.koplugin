@@ -243,6 +243,25 @@ local MARKER_CONTENT = {
 }
 Models.MARKERS = MARKER_CONTENT
 
+-- Macro expansion context ({{char}}/{{user}}/{{random}}...). Applied to prompt
+-- scaffolding only - never to the user's own history.
+local function macro_context(character, persona_desc, ctx)
+    ctx = ctx or {}
+    return {
+        char = (type(character) == "table" and character.name) or "",
+        user = ctx.user_name or "",
+        persona = persona_desc or "",
+        model = (ctx.preset and ctx.preset.model_id) or "",
+        pick_seed = tostring(ctx.pick_seed or ""),
+        -- {{summary}}: legacy slot for the memory summary. Extensions use
+        -- api.prompt.add_macro("summary", ...), which lands in mctx.macros.
+        summary = ctx.memory_text or "",
+        -- Extension macros (kt_extensions): name -> value, expanded after the
+        -- built-ins so a registered name always wins over a literal.
+        macros = type(ctx.macros) == "table" and ctx.macros or nil,
+    }
+end
+
 -- Resolve the preset's prompt_order into a message sequence.
 -- Returns sequence = { {role, content} | {marker="chatHistory"} }, injections.
 function Models.resolve_prompt_order(preset, character, persona_desc, ctx)
@@ -277,6 +296,7 @@ function Models.resolve_prompt_order(preset, character, persona_desc, ctx)
         end
     end
 
+    local mctx = macro_context(character, persona_desc, ctx)
     local sequence = {}
     local injections = {}
     for _, item in ipairs(order_list) do
@@ -314,21 +334,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
     ctx = ctx or {}
     local messages = {}
 
-    -- Macro expansion context ({{char}}/{{user}}/{{random}}...). Applied to
-    -- prompt scaffolding only - never to the user's own history.
-    local mctx = {
-        char = (type(character) == "table" and character.name) or "",
-        user = ctx.user_name or "",
-        persona = persona_desc or "",
-        model = (ctx.preset and ctx.preset.model_id) or "",
-        pick_seed = tostring(ctx.pick_seed or ""),
-        -- {{summary}}: legacy slot for the memory summary. Extensions use
-        -- api.prompt.add_macro("summary", ...), which lands in mctx.macros.
-        summary = ctx.memory_text or "",
-        -- Extension macros (kt_extensions): name -> value, expanded after the
-        -- built-ins so a registered name always wins over a literal.
-        macros = type(ctx.macros) == "table" and ctx.macros or nil,
-    }
+    local mctx = macro_context(character, persona_desc, ctx)
 
     -- Accept ST numeric roles (0/1/2) or plain strings
     local function norm_role(r, default)
