@@ -2594,6 +2594,33 @@ function App:_finalize_new_chat(char_path, char_name, connection)
     Sheets.show(self, { title = _("Select greeting"), actions = items })
 end
 
+-- The card's greetings as the swipes of the first message (SillyTavern keeps
+-- them there, to flip through), and which one was picked. nil for no greeting.
+function App:_greeting_swipes(character, greeting, mctx)
+    if not greeting or greeting == "" then return nil end
+    local Models = require("kt/domain/models")
+    local all, chosen = {}, nil
+    local function add(text)
+        if type(text) ~= "string" or text == "" then return end
+        all[#all + 1] = text
+        if text == greeting then chosen = chosen or #all end
+    end
+    add(character.first_mes)
+    for _i, text in ipairs(type(character.alternate_greetings) == "table"
+        and character.alternate_greetings or {}) do
+        add(text)
+    end
+    if not chosen then all, chosen = { greeting }, 1 end
+    local vars = mctx.vars
+    for i, text in ipairs(all) do
+        -- Only the shown greeting may set the chat's variables.
+        mctx.vars = i == chosen and vars or {}
+        all[i] = Models.expand_macros(text, mctx)
+    end
+    mctx.vars = vars
+    return all, chosen
+end
+
 function App:_start_new_chat(char_path, char_name, connection, character, chat_name, greeting)
     local _ = require("gettext")
 
@@ -2619,7 +2646,6 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
     -- model to echo "{{user}}" literally in its replies.
     local initial_messages = {}
     if greeting and greeting ~= "" then
-        local Models = require("kt/domain/models")
         local persona_name = nil
         if persona_id then
             local pp = Storage.get_persona(persona_id)
@@ -2628,12 +2654,13 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
             end
         end
         local vars = { ["local"] = {}, global = copy_vars(self.state.settings.global_variables) }
-        greeting = Models.expand_macros(greeting, {
+        local swipes, chosen = self:_greeting_swipes(character, greeting, {
             char = char_name or "",
             user = persona_name or "You",
             persona = "",
             vars = vars,
         })
+        greeting = swipes[chosen]
         if next(vars["local"]) then
             Repo.update(chat_info.path, function(chat)
                 local meta = chat.header and chat.header.chat_metadata
@@ -2646,11 +2673,11 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
             content = greeting,
             name = char_name,
             send_date = os.time(),
-            swipes = { greeting },
-            swipe_id = 1,
+            swipes = swipes,
+            swipe_id = chosen,
         })
         -- Save greeting to JSONL immediately
-        Storage.append_message(chat_info.path, "assistant", greeting, { swipes = { greeting }, swipe_id = 1 })
+        Storage.append_message(chat_info.path, "assistant", greeting, { swipes = swipes, swipe_id = chosen })
     end
     self.state.chat_first_mes = greeting or ""
 

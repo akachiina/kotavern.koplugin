@@ -301,12 +301,29 @@ end
 --   lorebook_entries - world info entries to activate (see world_info.lua)
 -- === Prompt Manager (ST prompts/prompt_order in presets) ===
 
+-- Card example dialogue as it is sent: one marked block per <START>.
+function Models.example_dialogue(text, header)
+    header = (type(header) == "string" and header ~= "") and header or "[Example Chat]"
+    local blocks = {}
+    local source = tostring(text or ""):gsub("<[sS][tT][aA][rR][tT]>", "\1")
+    for block in source:gmatch("[^\1]+") do
+        block = block:match("^%s*(.-)%s*$")
+        if block ~= "" then blocks[#blocks + 1] = header .. "\n" .. block end
+    end
+    return table.concat(blocks, "\n\n")
+end
+
 local MARKER_CONTENT = {
     chatHistory = true,
     charDescription = function(character) return character and character.description or "" end,
     charPersonality = function(character) return character and character.personality or "" end,
     scenario = function(character) return character and character.scenario or "" end,
-    dialogueExamples = function(character) return character and character.mes_example or "" end,
+    dialogueExamples = function(character, persona_desc, ctx)
+        local preset = ctx and ctx.preset
+        local header = preset and (preset.new_example_chat_prompt
+            or (type(preset.st_fields) == "table" and preset.st_fields.new_example_chat_prompt))
+        return Models.example_dialogue(character and character.mes_example, header)
+    end,
     personaDescription = function(character, persona_desc) return persona_desc or "" end,
     worldInfoBefore = function(character, persona_desc, ctx) return (ctx and ctx.wi_before) or "" end,
     worldInfoAfter = function(character, persona_desc, ctx) return (ctx and ctx.wi_after) or "" end,
@@ -600,6 +617,10 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
 
     if sys_prompt ~= "" then
         table.insert(messages, { role = "system", content = sys_prompt })
+    end
+    local examples = Models.example_dialogue(character.mes_example)
+    if examples ~= "" then
+        table.insert(messages, { role = "system", content = Models.expand_macros(examples, mctx) })
     end
 
     -- In-chat injections (@ depth from the end of history)
