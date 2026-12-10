@@ -758,13 +758,16 @@ function Models.to_st_message(msg)
         st.send_date = msg.send_date
     end
 
-    -- Persist internal reasoning into ST's extra.reasoning (merged over any
-    -- snapshot extra so round-trips stay lossless in both directions).
-    if type(msg.reasoning) == "string" and msg.reasoning ~= "" then
-        local extra = (type(st.extra) == "table" and st.extra) or {}
-        extra.reasoning = msg.reasoning
-        st.extra = extra
+    -- extra: unknown keys come from the snapshot; reasoning and the message
+    -- id are owned by the internal model. Copied, so the snapshot stays as read.
+    local extra = {}
+    if type(st.extra) == "table" then
+        for k, v in pairs(st.extra) do extra[k] = v end
     end
+    extra.reasoning = (type(msg.reasoning) == "string" and msg.reasoning ~= "") and msg.reasoning or nil
+    msg.id = msg.id or require("kt/data/chat_repo").new_id()
+    extra.kt_id = msg.id
+    st.extra = extra
 
     if type(msg.swipes) == "table" and #msg.swipes > 0 then
         st.swipes = msg.swipes
@@ -866,11 +869,14 @@ function Models.from_st_message(st)
         end
     end
     msg._st = _st
-    -- Surface ST-imported reasoning so the collapsible line can render it.
+    -- Surface the stored reasoning and id; both are rewritten from `msg`.
     local snap_extra = type(_st.extra) == "table" and _st.extra or nil
-    if not (type(msg.reasoning) == "string" and msg.reasoning ~= "") then
-        if snap_extra and type(snap_extra.reasoning) == "string" and snap_extra.reasoning ~= "" then
+    if snap_extra then
+        if type(snap_extra.reasoning) == "string" and snap_extra.reasoning ~= "" then
             msg.reasoning = snap_extra.reasoning
+        end
+        if type(snap_extra.kt_id) == "string" then
+            msg.id = snap_extra.kt_id
         end
     end
     return msg

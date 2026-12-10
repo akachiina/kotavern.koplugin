@@ -964,7 +964,13 @@ function Storage.load_chat(path)
     local Models = require("kt_models")
     local meta = Models.from_st_header(header)
     for i, msg in ipairs(messages) do
-        messages[i] = Models.normalize_message(msg)
+        msg = Models.normalize_message(msg)
+        -- Files without ids: derive one from the position, so two reads of the
+        -- same file agree until the next save writes it down.
+        if type(msg) == "table" and not msg.id then
+            msg.id = "l" .. i .. "-" .. tostring(msg.send_date or 0)
+        end
+        messages[i] = msg
     end
     return {
         header = { chat_metadata = meta },
