@@ -1,0 +1,36 @@
+{
+    "name": "Translator",
+    "version": "1.0.0",
+    "api": 3,
+    "entry": "init.lua",
+    "loading_order": 30,
+    "default_enabled": false,
+    "author": "KOTavern",
+    "description": "Show replies in your language and send what you type in the story's language.",
+    "settings": [
+        {
+            "key": "language",
+            "label": "Show replies in",
+            "type": "string",
+            "default": ""
+        },
+        {
+            "key": "incoming",
+            "label": "Translate new replies",
+            "type": "toggle",
+            "default": true
+        },
+        {
+            "key": "story",
+            "label": "Send my messages in",
+            "type": "string",
+            "default": "English"
+        },
+        {
+            "key": "outgoing",
+            "label": "Translate what I type",
+            "type": "toggle",
+            "default": false
+        }
+    ]
+}

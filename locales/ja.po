@@ -2095,6 +2095,9 @@ msgstr "半透明"
 msgid "Send"
 msgstr "送信"
 
+msgid "Send my messages in"
+msgstr "自分のメッセージの送信言語"
+
 msgid "Send when empty"
 msgstr "空のときに送信"
 
@@ -2154,6 +2157,9 @@ msgstr "カードに表示"
 
 msgid "Show reasoning"
 msgstr "思考過程を表示"
+
+msgid "Show replies in"
+msgstr "返信の表示言語"
 
 msgid "Show timestamps"
 msgstr "時刻を表示"
@@ -2326,6 +2332,9 @@ msgstr "テキストラベル"
 msgid "The book look goes back to the default preset. Labels are kept."
 msgstr "ブックの外観をデフォルトのプリセットに戻します。ラベルは保持されます。"
 
+msgid "The chat changed. Not sent: "
+msgstr "会話が切り替わりました。未送信: "
+
 msgid "The exact changes for this update are unavailable."
 msgstr "この更新の正確な変更内容は取得できません。"
 
@@ -2403,6 +2412,21 @@ msgstr "タイトルの大きさ"
 
 msgid "Tokens & creator"
 msgstr "トークンと作成者"
+
+msgid "Translate / show original"
+msgstr "翻訳／原文を表示"
+
+msgid "Translate new replies"
+msgstr "新しい返信を翻訳"
+
+msgid "Translate what I type"
+msgstr "入力した内容を翻訳"
+
+msgid "Translating…"
+msgstr "翻訳中…"
+
+msgid "Translation failed: "
+msgstr "翻訳に失敗しました: "
 
 msgid "Trim incomplete sentences"
 msgstr "未完了の文を削除"

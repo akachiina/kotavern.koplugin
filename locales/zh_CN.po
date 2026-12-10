@@ -2095,6 +2095,9 @@ msgstr "半透明"
 msgid "Send"
 msgstr "发送"
 
+msgid "Send my messages in"
+msgstr "我的消息发送语言"
+
 msgid "Send when empty"
 msgstr "消息为空时发送"
 
@@ -2154,6 +2157,9 @@ msgstr "在卡片上显示"
 
 msgid "Show reasoning"
 msgstr "显示推理过程"
+
+msgid "Show replies in"
+msgstr "回复显示语言"
 
 msgid "Show timestamps"
 msgstr "显示时间戳"
@@ -2326,6 +2332,9 @@ msgstr "文本标签"
 msgid "The book look goes back to the default preset. Labels are kept."
 msgstr "书籍样式将恢复默认预设，标签将保留。"
 
+msgid "The chat changed. Not sent: "
+msgstr "对话已切换。未发送："
+
 msgid "The exact changes for this update are unavailable."
 msgstr "无法获取此更新的确切更改内容。"
 
@@ -2403,6 +2412,21 @@ msgstr "标题大小"
 
 msgid "Tokens & creator"
 msgstr "令牌数与创建者"
+
+msgid "Translate / show original"
+msgstr "翻译／显示原文"
+
+msgid "Translate new replies"
+msgstr "翻译新回复"
+
+msgid "Translate what I type"
+msgstr "翻译我输入的内容"
+
+msgid "Translating…"
+msgstr "正在翻译…"
+
+msgid "Translation failed: "
+msgstr "翻译失败："
 
 msgid "Trim incomplete sentences"
 msgstr "删除不完整的句子"

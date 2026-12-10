@@ -119,6 +119,11 @@ function ExtApi.build(app, entry)
         return require("gettext")(msgid)
     end
 
+    -- The interface language ("pt_BR", "en"...).
+    function api.language()
+        return I18n.get_lang()
+    end
+
     function api.asset(path)
         path = tostring(path or "")
         if path == "" or path:find("%.%.") or path:sub(1, 1) == "/" then return nil end

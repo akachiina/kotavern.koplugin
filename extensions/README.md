@@ -30,7 +30,7 @@ examples:
 |---|---|
 | `extensions/memory` (bundled) | prompt hook, events, background requests, screen, service |
 | `examples/dice` | kit screen, macro, reply hook, per-chat storage, translations |
-| `examples/translator` | input and display hooks, message action, settings form |
+| `extensions/translator` (bundled, off) | input and display hooks, message action, settings form |
 | `examples/azure-provider` | a new API type |
 | `examples/scene` (experimental) | chat mode drawn on a canvas, assets |
 

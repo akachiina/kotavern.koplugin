@@ -2095,6 +2095,9 @@ msgstr "Halbtransparent"
 msgid "Send"
 msgstr "Senden"
 
+msgid "Send my messages in"
+msgstr "Meine Nachrichten senden in"
+
 msgid "Send when empty"
 msgstr "Bei leerer Nachricht senden"
 
@@ -2154,6 +2157,9 @@ msgstr "Auf Karten anzeigen"
 
 msgid "Show reasoning"
 msgstr "Denkprozess anzeigen"
+
+msgid "Show replies in"
+msgstr "Antworten anzeigen in"
 
 msgid "Show timestamps"
 msgstr "Zeitstempel anzeigen"
@@ -2326,6 +2332,9 @@ msgstr "Textbeschriftungen"
 msgid "The book look goes back to the default preset. Labels are kept."
 msgstr "Das Buchdesign wird auf die Standardvorlage zurückgesetzt. Beschriftungen bleiben erhalten."
 
+msgid "The chat changed. Not sent: "
+msgstr "Der Chat hat gewechselt. Nicht gesendet: "
+
 msgid "The exact changes for this update are unavailable."
 msgstr "Die genauen Änderungen dieses Updates sind nicht verfügbar."
 
@@ -2403,6 +2412,21 @@ msgstr "Titelgröße"
 
 msgid "Tokens & creator"
 msgstr "Tokens und Ersteller"
+
+msgid "Translate / show original"
+msgstr "Übersetzen / Original zeigen"
+
+msgid "Translate new replies"
+msgstr "Neue Antworten übersetzen"
+
+msgid "Translate what I type"
+msgstr "Übersetzen, was ich tippe"
+
+msgid "Translating…"
+msgstr "Wird übersetzt…"
+
+msgid "Translation failed: "
+msgstr "Übersetzung fehlgeschlagen: "
 
 msgid "Trim incomplete sentences"
 msgstr "Unvollständige Sätze abschneiden"

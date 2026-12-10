@@ -262,16 +262,16 @@ function Extensions.schema_spec(entry, api)
     for _i, item in ipairs(schema) do
         rows[#rows + 1] = {
             kind = item.kind,
-            text = item.label,
-            hint = item.hint,
+            text = api.t and api.t(item.label) or item.label,
+            hint = item.hint and api.t and api.t(item.hint) or item.hint,
             unit = item.unit,
             min = item.min,
             max = item.max,
             step = item.step,
             options = item.options,
             multiline = item.multiline,
-            get = function() return api.settings.get(item.key, item.default) end,
-            set = function(value) api.settings.set(item.key, value) end,
+            get = function() return api.store.get(item.key, item.default) end,
+            set = function(value) api.store.set(item.key, value) end,
         }
     end
     local title = tostring(entry.name or entry.id or "")
