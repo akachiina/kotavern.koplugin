@@ -4,6 +4,9 @@
 # Language: ja
 # NOTE: msgid order matches the sorted extraction in tools (do not reorder).
 
+msgid "%d groups"
+msgstr "グループ %d 件"
+
 msgid "%s %s %s"
 msgstr "%s %s %s"
 
@@ -82,6 +85,9 @@ msgstr "システムメモを追加"
 msgid "Add at least one key (or mark as constant)."
 msgstr "キーを1つ以上追加するか、常時有効に設定してください。"
 
+msgid "Add members to the group first."
+msgstr "先にグループへメンバーを追加してください。"
+
 msgid "Add to Favorites"
 msgstr "お気に入りに追加"
 
@@ -102,6 +108,12 @@ msgstr "配置"
 
 msgid "All"
 msgstr "すべて"
+
+msgid "All cards together"
+msgstr "全カードをまとめる"
+
+msgid "All cards, muted too"
+msgstr "全カード（ミュート含む）"
 
 msgid "All chats"
 msgstr "すべての会話"
@@ -316,6 +328,9 @@ msgstr "キャラクター"
 msgid "Character card saved!"
 msgstr "キャラクターカードを保存しました！"
 
+msgid "Character cards"
+msgstr "キャラクターカード"
+
 msgid "Character deleted."
 msgstr "キャラクターを削除しました。"
 
@@ -483,6 +498,9 @@ msgstr "続行を促すプロンプト"
 
 msgid "Continue last reply"
 msgstr "最後の返信を続ける"
+
+msgid "Continue the last chat"
+msgstr "前回の会話を続ける"
 
 msgid "Cooldown (messages)"
 msgstr "クールダウン（メッセージ数）"
@@ -667,6 +685,9 @@ msgstr "ここから先を削除"
 msgid "Delete greeting"
 msgstr "あいさつを削除"
 
+msgid "Delete group"
+msgstr "グループを削除"
+
 msgid "Delete lorebook"
 msgstr "ロアブックを削除"
 
@@ -690,6 +711,9 @@ msgstr "このチャットを完全に削除しますか？"
 
 msgid "Delete this greeting?"
 msgstr "このあいさつを削除しますか？"
+
+msgid "Delete this group and its chats?"
+msgstr "このグループと会話を削除しますか？"
 
 msgid "Delete this message and all after it?"
 msgstr "このメッセージとそれ以降をすべて削除しますか？"
@@ -1039,6 +1063,15 @@ msgstr "あいさつを空にすることはできません。"
 msgid "Grid"
 msgstr "グリッド"
 
+msgid "Group name"
+msgstr "グループ名"
+
+msgid "Group settings"
+msgstr "グループ設定"
+
+msgid "Groups"
+msgstr "グループ"
+
 msgid "HTML pagination"
 msgstr "HTMLのページ分割"
 
@@ -1074,6 +1107,9 @@ msgstr "特大"
 
 msgid "Hyphenation"
 msgstr "ハイフネーション"
+
+msgid "I choose"
+msgstr "自分で選ぶ"
 
 msgid "Image"
 msgstr "画像"
@@ -1131,6 +1167,9 @@ msgstr "テーマをインポート…"
 
 msgid "Importing backup…"
 msgstr "バックアップをインポート中…"
+
+msgid "In list order"
+msgstr "リスト順"
 
 msgid "In prompt"
 msgstr "プロンプト内"
@@ -1297,6 +1336,9 @@ msgstr "単語全体に一致"
 msgid "Medium"
 msgstr "中"
 
+msgid "Members"
+msgstr "メンバー"
+
 msgid "Menu"
 msgstr "メニュー"
 
@@ -1351,6 +1393,12 @@ msgstr "上へ移動"
 msgid "Moving data…"
 msgstr "データを移動中…"
 
+msgid "Mute members"
+msgstr "メンバーをミュート"
+
+msgid "Muted"
+msgstr "ミュート中"
+
 msgid "My book look"
 msgstr "自分のブックの外観"
 
@@ -1380,6 +1428,9 @@ msgstr "名前、作成者、タグ"
 
 msgid "Narrow"
 msgstr "狭い"
+
+msgid "Natural"
+msgstr "自然"
 
 msgid "Network"
 msgstr "ネットワーク"
@@ -1417,8 +1468,14 @@ msgstr "新しいスクリプト"
 msgid "New character"
 msgstr "新しいキャラクター"
 
+msgid "New chat"
+msgstr "新しい会話"
+
 msgid "New connection"
 msgstr "新しい接続"
+
+msgid "New group"
+msgstr "新しいグループ"
 
 msgid "New in %s"
 msgstr "%sの新機能"
@@ -1608,6 +1665,9 @@ msgstr "古い順"
 
 msgid "Only the newest commits are shown."
 msgstr "最新のコミットのみ表示しています。"
+
+msgid "Only the speaker's card"
+msgstr "話者のカードのみ"
 
 msgid "Only this chat"
 msgstr "この会話だけ"
@@ -1890,6 +1950,9 @@ msgstr "置換（$1..$9）"
 
 msgid "Replace all current data with this backup?"
 msgstr "現在のすべてのデータをこのバックアップで置き換えますか？"
+
+msgid "Reply order"
+msgstr "応答の順番"
 
 msgid "Reply tokens"
 msgstr "返信トークン"
@@ -2239,6 +2302,9 @@ msgstr "目次"
 msgid "Tags"
 msgstr "タグ"
 
+msgid "Take turns at random"
+msgstr "ランダムに交代"
+
 msgid "Tall"
 msgstr "高い"
 
@@ -2436,6 +2502,9 @@ msgstr "ようこそ"
 
 msgid "What's new"
 msgstr "更新内容"
+
+msgid "Who speaks now"
+msgstr "次に話すのは"
 
 msgid "Wide"
 msgstr "広い"

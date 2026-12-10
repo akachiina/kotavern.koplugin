@@ -4,6 +4,9 @@
 # Language: de
 # NOTE: msgid order matches the sorted extraction in tools (do not reorder).
 
+msgid "%d groups"
+msgstr "%d Gruppen"
+
 msgid "%s %s %s"
 msgstr "%s %s %s"
 
@@ -82,6 +85,9 @@ msgstr "Systemnotiz hinzufügen"
 msgid "Add at least one key (or mark as constant)."
 msgstr "Mindestens einen Schlüssel hinzufügen oder als konstant markieren."
 
+msgid "Add members to the group first."
+msgstr "Füge der Gruppe zuerst Mitglieder hinzu."
+
 msgid "Add to Favorites"
 msgstr "Zu Favoriten hinzufügen"
 
@@ -102,6 +108,12 @@ msgstr "Ausrichtung"
 
 msgid "All"
 msgstr "Alle"
+
+msgid "All cards together"
+msgstr "Alle Karten zusammen"
+
+msgid "All cards, muted too"
+msgstr "Alle Karten, auch stumme"
 
 msgid "All chats"
 msgstr "Alle Chats"
@@ -316,6 +328,9 @@ msgstr "Charakter"
 msgid "Character card saved!"
 msgstr "Charakterkarte gespeichert!"
 
+msgid "Character cards"
+msgstr "Charakterkarten"
+
 msgid "Character deleted."
 msgstr "Charakter gelöscht."
 
@@ -483,6 +498,9 @@ msgstr "Fortsetzungsimpuls-Prompt"
 
 msgid "Continue last reply"
 msgstr "Letzte Antwort fortsetzen"
+
+msgid "Continue the last chat"
+msgstr "Letzten Chat fortsetzen"
 
 msgid "Cooldown (messages)"
 msgstr "Abklingzeit (Nachrichten)"
@@ -667,6 +685,9 @@ msgstr "Ab hier löschen"
 msgid "Delete greeting"
 msgstr "Begrüßung löschen"
 
+msgid "Delete group"
+msgstr "Gruppe löschen"
+
 msgid "Delete lorebook"
 msgstr "Lorebook löschen"
 
@@ -690,6 +711,9 @@ msgstr "Diesen Chat endgültig löschen?"
 
 msgid "Delete this greeting?"
 msgstr "Diese Begrüßung löschen?"
+
+msgid "Delete this group and its chats?"
+msgstr "Diese Gruppe und ihre Chats löschen?"
 
 msgid "Delete this message and all after it?"
 msgstr "Diese und alle folgenden Nachrichten löschen?"
@@ -1039,6 +1063,15 @@ msgstr "Die Begrüßung darf nicht leer sein."
 msgid "Grid"
 msgstr "Raster"
 
+msgid "Group name"
+msgstr "Gruppenname"
+
+msgid "Group settings"
+msgstr "Gruppeneinstellungen"
+
+msgid "Groups"
+msgstr "Gruppen"
+
 msgid "HTML pagination"
 msgstr "HTML-Seitenumbruch"
 
@@ -1074,6 +1107,9 @@ msgstr "Riesig"
 
 msgid "Hyphenation"
 msgstr "Silbentrennung"
+
+msgid "I choose"
+msgstr "Ich wähle"
 
 msgid "Image"
 msgstr "Bild"
@@ -1131,6 +1167,9 @@ msgstr "Design importieren…"
 
 msgid "Importing backup…"
 msgstr "Sicherung wird importiert…"
+
+msgid "In list order"
+msgstr "In Listenreihenfolge"
 
 msgid "In prompt"
 msgstr "Im Prompt"
@@ -1297,6 +1336,9 @@ msgstr "Ganze Wörter abgleichen"
 msgid "Medium"
 msgstr "Mittel"
 
+msgid "Members"
+msgstr "Mitglieder"
+
 msgid "Menu"
 msgstr "Menü"
 
@@ -1351,6 +1393,12 @@ msgstr "Nach oben verschieben"
 msgid "Moving data…"
 msgstr "Daten werden verschoben…"
 
+msgid "Mute members"
+msgstr "Mitglieder stummschalten"
+
+msgid "Muted"
+msgstr "Stumm"
+
 msgid "My book look"
 msgstr "Mein Buchdesign"
 
@@ -1380,6 +1428,9 @@ msgstr "Name, Ersteller oder Tag"
 
 msgid "Narrow"
 msgstr "Schmal"
+
+msgid "Natural"
+msgstr "Natürlich"
 
 msgid "Network"
 msgstr "Netzwerk"
@@ -1417,8 +1468,14 @@ msgstr "Neues Skript"
 msgid "New character"
 msgstr "Neuer Charakter"
 
+msgid "New chat"
+msgstr "Neuer Chat"
+
 msgid "New connection"
 msgstr "Neue Verbindung"
+
+msgid "New group"
+msgstr "Neue Gruppe"
 
 msgid "New in %s"
 msgstr "Neu in %s"
@@ -1608,6 +1665,9 @@ msgstr "Älteste zuerst"
 
 msgid "Only the newest commits are shown."
 msgstr "Nur die neuesten Commits werden angezeigt."
+
+msgid "Only the speaker's card"
+msgstr "Nur die Karte des Sprechers"
 
 msgid "Only this chat"
 msgstr "Nur dieser Chat"
@@ -1890,6 +1950,9 @@ msgstr "Ersetzen ($1..$9)"
 
 msgid "Replace all current data with this backup?"
 msgstr "Alle aktuellen Daten durch diese Sicherung ersetzen?"
+
+msgid "Reply order"
+msgstr "Antwortreihenfolge"
 
 msgid "Reply tokens"
 msgstr "Antwort-Tokens"
@@ -2239,6 +2302,9 @@ msgstr "Inhaltsverzeichnis"
 msgid "Tags"
 msgstr "Tags"
 
+msgid "Take turns at random"
+msgstr "Zufällig abwechselnd"
+
 msgid "Tall"
 msgstr "Hoch"
 
@@ -2436,6 +2502,9 @@ msgstr "Willkommen"
 
 msgid "What's new"
 msgstr "Neuigkeiten"
+
+msgid "Who speaks now"
+msgstr "Wer spricht jetzt"
 
 msgid "Wide"
 msgstr "Breit"

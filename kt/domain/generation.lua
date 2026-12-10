@@ -97,7 +97,8 @@ local function prepare(job)
         job.message = msg
     elseif job.kind == "reply" and job.streaming then
         job.message = job.session:add({
-            role = "assistant", content = "", name = job.speaker, is_streaming = true,
+            role = "assistant", content = "", name = job.speaker, speaker_id = job.speaker_id,
+            is_streaming = true,
         })
     end
 end
@@ -144,7 +145,7 @@ local function settle_done(job, result)
             for i, choice in ipairs(result.choices) do swipes[i] = (processed(job, choice)) end
         end
         msg = { role = "assistant", content = swipes[1], name = job.speaker,
-            swipes = swipes, swipe_id = 1, reasoning = reasoning }
+            speaker_id = job.speaker_id, swipes = swipes, swipe_id = 1, reasoning = reasoning }
         stamp(job, msg, result)
         job.message = job.session:add(msg)
     end

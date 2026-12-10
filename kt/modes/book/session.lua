@@ -107,7 +107,8 @@ local function collect()
     local persona_name
     if st and st.current_chat_path == state.chat_path then
         messages = st.messages
-        character_name = st.current_character
+        -- A group's book carries the group's name; each line has its own.
+        character_name = st.current_group and st.current_group.name or st.current_character
         if app and app._active_persona_name then
             local ok, name = pcall(app._active_persona_name, app)
             if ok then persona_name = name end
@@ -127,7 +128,7 @@ local function collect()
     -- Speaker images for the cover/avatars: the card PNG of the chat's
     -- character and the active persona's avatar.
     local character_image = nil
-    if st and st.current_chat_path == state.chat_path then
+    if st and st.current_chat_path == state.chat_path and not st.current_group then
         character_image = st.current_character_file
     end
     if not character_image then
@@ -144,6 +145,8 @@ local function collect()
         character_name = character_name,
         persona_name = persona_name,
         character_image = character_image,
+        speaker_image = app and app.speaker_image
+            and function(id) return app:speaker_image(id) end or nil,
         persona_image = persona_image,
         created_at = meta.created_at,
         theme = theme,
@@ -499,10 +502,12 @@ function Session.open(app, chat_path)
     local data = {
         messages = messages,
         chat_name = meta.chat_name,
-        character_name = st and st.current_character,
+        character_name = st and (st.current_group and st.current_group.name or st.current_character),
         persona_name = persona_name,
-        character_image = (st and st.current_chat_path == chat_path)
+        character_image = (st and st.current_chat_path == chat_path and not st.current_group)
             and st.current_character_file or meta.character_path,
+        speaker_image = app and app.speaker_image
+            and function(id) return app:speaker_image(id) end or nil,
         persona_image = persona_image,
         created_at = meta.created_at,
         theme = theme,

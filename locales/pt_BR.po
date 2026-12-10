@@ -4,6 +4,9 @@
 # Language: pt_BR
 # NOTE: msgid order matches the sorted extraction in tools (do not reorder).
 
+msgid "%d groups"
+msgstr "%d grupos"
+
 msgid "%s %s %s"
 msgstr "%s %s %s"
 
@@ -85,6 +88,9 @@ msgstr "Adicionar nota do sistema"
 msgid "Add at least one key (or mark as constant)."
 msgstr "Adicione ao menos uma chave (ou marque como constante)."
 
+msgid "Add members to the group first."
+msgstr "Adicione membros ao grupo primeiro."
+
 msgid "Add to Favorites"
 msgstr "Adicionar aos favoritos"
 
@@ -105,6 +111,12 @@ msgstr "Alinhamento"
 
 msgid "All"
 msgstr "Tudo"
+
+msgid "All cards together"
+msgstr "Todos os cards juntos"
+
+msgid "All cards, muted too"
+msgstr "Todos os cards, mesmo silenciados"
 
 msgid "All chats"
 msgstr "Ver todas"
@@ -334,6 +346,9 @@ msgstr "Personagem"
 msgid "Character card saved!"
 msgstr "Card de personagem salvo!"
 
+msgid "Character cards"
+msgstr "Cards de personagem"
+
 msgid "Character deleted."
 msgstr "Personagem excluído."
 
@@ -504,6 +519,9 @@ msgstr "Prompt de incentivo do Continuar"
 
 msgid "Continue last reply"
 msgstr "Continuar última resposta"
+
+msgid "Continue the last chat"
+msgstr "Continuar a última conversa"
 
 msgid "Conversa"
 msgstr "Conversa"
@@ -691,6 +709,9 @@ msgstr "Excluir daqui em diante"
 msgid "Delete greeting"
 msgstr "Excluir saudação"
 
+msgid "Delete group"
+msgstr "Excluir grupo"
+
 msgid "Delete lorebook"
 msgstr "Excluir lorebook"
 
@@ -714,6 +735,9 @@ msgstr "Excluir este chat permanentemente?"
 
 msgid "Delete this greeting?"
 msgstr "Excluir esta saudação?"
+
+msgid "Delete this group and its chats?"
+msgstr "Excluir este grupo e as conversas dele?"
 
 msgid "Delete this message and all after it?"
 msgstr "Excluir esta mensagem e todas depois dela?"
@@ -1072,6 +1096,15 @@ msgstr "A saudação não pode estar vazia."
 msgid "Grid"
 msgstr "Grade"
 
+msgid "Group name"
+msgstr "Nome do grupo"
+
+msgid "Group settings"
+msgstr "Ajustes do grupo"
+
+msgid "Groups"
+msgstr "Grupos"
+
 msgid "HTML pagination"
 msgstr "Paginação do HTML"
 
@@ -1110,6 +1143,9 @@ msgstr "Enorme"
 
 msgid "Hyphenation"
 msgstr "Hifenização"
+
+msgid "I choose"
+msgstr "Eu escolho"
 
 msgid "Image"
 msgstr "Imagem"
@@ -1167,6 +1203,9 @@ msgstr "Importar tema…"
 
 msgid "Importing backup…"
 msgstr "Importando backup…"
+
+msgid "In list order"
+msgstr "Na ordem da lista"
 
 msgid "In prompt"
 msgstr "No prompt"
@@ -1336,6 +1375,9 @@ msgstr "Palavras inteiras"
 msgid "Medium"
 msgstr "Média"
 
+msgid "Members"
+msgstr "Membros"
+
 msgid "Menu"
 msgstr "Menu"
 
@@ -1390,6 +1432,12 @@ msgstr "Mover para cima"
 msgid "Moving data…"
 msgstr "Movendo dados…"
 
+msgid "Mute members"
+msgstr "Silenciar membros"
+
+msgid "Muted"
+msgstr "Silenciado"
+
 msgid "My book look"
 msgstr "Minha aparência de livro"
 
@@ -1419,6 +1467,9 @@ msgstr "Nome, criador ou tag"
 
 msgid "Narrow"
 msgstr "Estreita"
+
+msgid "Natural"
+msgstr "Natural"
 
 msgid "Navegacao"
 msgstr "Navegação"
@@ -1459,8 +1510,14 @@ msgstr "Novo script"
 msgid "New character"
 msgstr "Novo personagem"
 
+msgid "New chat"
+msgstr "Nova conversa"
+
 msgid "New connection"
 msgstr "Nova conexão"
+
+msgid "New group"
+msgstr "Novo grupo"
 
 msgid "New in %s"
 msgstr "Novo em %s"
@@ -1656,6 +1713,9 @@ msgstr "Mais antigos"
 
 msgid "Only the newest commits are shown."
 msgstr "Só são mostrados os commits mais recentes."
+
+msgid "Only the speaker's card"
+msgstr "Só o card de quem fala"
 
 msgid "Only this chat"
 msgstr "Só nesta conversa"
@@ -1947,6 +2007,9 @@ msgstr "Substituir ($1..$9)"
 
 msgid "Replace all current data with this backup?"
 msgstr "Substituir todos os dados atuais por este backup?"
+
+msgid "Reply order"
+msgstr "Ordem das respostas"
 
 msgid "Reply tokens"
 msgstr "Tokens da resposta"
@@ -2296,6 +2359,9 @@ msgstr "Sumário"
 msgid "Tags"
 msgstr "Tags"
 
+msgid "Take turns at random"
+msgstr "Revezam ao acaso"
+
 msgid "Tall"
 msgstr "Alto"
 
@@ -2511,6 +2577,9 @@ msgstr "Boas-vindas"
 
 msgid "What's new"
 msgstr "O que há de novo"
+
+msgid "Who speaks now"
+msgstr "Quem fala agora"
 
 msgid "Wide"
 msgstr "Larga"

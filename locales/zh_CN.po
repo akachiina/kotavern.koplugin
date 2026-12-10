@@ -4,6 +4,9 @@
 # Language: zh_CN
 # NOTE: msgid order matches the sorted extraction in tools (do not reorder).
 
+msgid "%d groups"
+msgstr "%d 个群组"
+
 msgid "%s %s %s"
 msgstr "%s %s %s"
 
@@ -82,6 +85,9 @@ msgstr "添加系统备注"
 msgid "Add at least one key (or mark as constant)."
 msgstr "请至少添加一个关键词，或设为始终启用。"
 
+msgid "Add members to the group first."
+msgstr "请先向群组添加成员。"
+
 msgid "Add to Favorites"
 msgstr "添加到收藏"
 
@@ -102,6 +108,12 @@ msgstr "对齐"
 
 msgid "All"
 msgstr "全部"
+
+msgid "All cards together"
+msgstr "合并所有角色卡"
+
+msgid "All cards, muted too"
+msgstr "所有角色卡（含静音成员）"
 
 msgid "All chats"
 msgstr "全部对话"
@@ -316,6 +328,9 @@ msgstr "角色"
 msgid "Character card saved!"
 msgstr "角色卡已保存！"
 
+msgid "Character cards"
+msgstr "角色卡"
+
 msgid "Character deleted."
 msgstr "角色已删除。"
 
@@ -483,6 +498,9 @@ msgstr "续写引导提示词"
 
 msgid "Continue last reply"
 msgstr "继续上一条回复"
+
+msgid "Continue the last chat"
+msgstr "继续上次对话"
 
 msgid "Cooldown (messages)"
 msgstr "冷却时间（消息数）"
@@ -667,6 +685,9 @@ msgstr "从此处开始删除"
 msgid "Delete greeting"
 msgstr "删除开场白"
 
+msgid "Delete group"
+msgstr "删除群组"
+
 msgid "Delete lorebook"
 msgstr "删除世界书"
 
@@ -690,6 +711,9 @@ msgstr "永久删除此聊天？"
 
 msgid "Delete this greeting?"
 msgstr "删除此开场白？"
+
+msgid "Delete this group and its chats?"
+msgstr "删除此群组及其对话？"
 
 msgid "Delete this message and all after it?"
 msgstr "删除此消息及其之后的所有消息？"
@@ -1039,6 +1063,15 @@ msgstr "开场白不能为空。"
 msgid "Grid"
 msgstr "网格"
 
+msgid "Group name"
+msgstr "群组名称"
+
+msgid "Group settings"
+msgstr "群组设置"
+
+msgid "Groups"
+msgstr "群组"
+
 msgid "HTML pagination"
 msgstr "HTML 分页"
 
@@ -1074,6 +1107,9 @@ msgstr "特大"
 
 msgid "Hyphenation"
 msgstr "连字符断词"
+
+msgid "I choose"
+msgstr "由我选择"
 
 msgid "Image"
 msgstr "图片"
@@ -1131,6 +1167,9 @@ msgstr "导入主题…"
 
 msgid "Importing backup…"
 msgstr "正在导入备份…"
+
+msgid "In list order"
+msgstr "按列表顺序"
 
 msgid "In prompt"
 msgstr "在提示词中"
@@ -1297,6 +1336,9 @@ msgstr "匹配整个单词"
 msgid "Medium"
 msgstr "中"
 
+msgid "Members"
+msgstr "成员"
+
 msgid "Menu"
 msgstr "菜单"
 
@@ -1351,6 +1393,12 @@ msgstr "上移"
 msgid "Moving data…"
 msgstr "正在移动数据…"
 
+msgid "Mute members"
+msgstr "静音成员"
+
+msgid "Muted"
+msgstr "已静音"
+
 msgid "My book look"
 msgstr "我的书籍样式"
 
@@ -1380,6 +1428,9 @@ msgstr "名称、创建者或标签"
 
 msgid "Narrow"
 msgstr "窄"
+
+msgid "Natural"
+msgstr "自然"
 
 msgid "Network"
 msgstr "网络"
@@ -1417,8 +1468,14 @@ msgstr "新建脚本"
 msgid "New character"
 msgstr "新角色"
 
+msgid "New chat"
+msgstr "新对话"
+
 msgid "New connection"
 msgstr "新建连接"
+
+msgid "New group"
+msgstr "新建群组"
 
 msgid "New in %s"
 msgstr "%s 的新内容"
@@ -1608,6 +1665,9 @@ msgstr "最早优先"
 
 msgid "Only the newest commits are shown."
 msgstr "仅显示最新的提交。"
+
+msgid "Only the speaker's card"
+msgstr "仅发言者的角色卡"
 
 msgid "Only this chat"
 msgstr "仅此对话"
@@ -1890,6 +1950,9 @@ msgstr "替换（$1..$9）"
 
 msgid "Replace all current data with this backup?"
 msgstr "用此备份替换当前所有数据？"
+
+msgid "Reply order"
+msgstr "回复顺序"
 
 msgid "Reply tokens"
 msgstr "回复 token"
@@ -2239,6 +2302,9 @@ msgstr "目录"
 msgid "Tags"
 msgstr "标签"
 
+msgid "Take turns at random"
+msgstr "随机轮流"
+
 msgid "Tall"
 msgstr "高"
 
@@ -2436,6 +2502,9 @@ msgstr "欢迎"
 
 msgid "What's new"
 msgstr "更新内容"
+
+msgid "Who speaks now"
+msgstr "现在谁发言"
 
 msgid "Wide"
 msgstr "宽"

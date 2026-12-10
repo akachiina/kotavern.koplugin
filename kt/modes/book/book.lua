@@ -110,13 +110,15 @@ end
 
 -- The image shown for a speaker: the character card for the assistant, the
 -- persona avatar for the user. Returns nil when there is nothing to show.
-local function avatar_src_for(role, data, theme)
+local function avatar_src_for(msg, data, theme)
     if theme.avatars == "none" then return nil end
+    local role = msg.role or "assistant"
     local img = nil
     if role == "user" then
         img = data.persona_image
     elseif role ~= "system" then
         img = data.character_image
+        if msg.speaker_id and data.speaker_image then img = data.speaker_image(msg.speaker_id) end
     end
     return img and rel_img_src(img) or nil
 end
@@ -694,7 +696,7 @@ local function message_html(msg, index, data, theme, labels, prev)
     end
     -- The speaker avatar (character card / persona image), when enabled. It
     -- rides in the title block; with titles off it still gets its own line.
-    local avatar_src = avatar_src_for(role, data, theme)
+    local avatar_src = avatar_src_for(msg, data, theme)
     local avatar_px = theme.avatars == "large" and 56 or 32
     local avatar_html = avatar_src and
         ('<img class="avatar" src="' .. esc(avatar_src) .. '" width="' .. avatar_px

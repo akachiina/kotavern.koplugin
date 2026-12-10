@@ -833,6 +833,48 @@ function Storage.chat_preview(path)
     end)
 end
 
+-- === Groups (SillyTavern's group files; members are card file names) ===
+local function group_path(id)
+    return data_dir() .. "/groups/" .. Util.safe_filename(tostring(id)) .. ".json"
+end
+
+function Storage.get_group(id)
+    local group = read_json_file(group_path(id))
+    if type(group) ~= "table" or group.id ~= id then return nil end
+    group.members = group.members or {}
+    group.disabled_members = group.disabled_members or {}
+    return group
+end
+
+function Storage.list_groups()
+    local dir = data_dir() .. "/groups"
+    ensure_dir(dir)
+    local groups = {}
+    for f in lfs.dir(dir) do
+        local id = f:match("^(.*)%.json$")
+        local group = id and Storage.get_group(id)
+        if group then groups[#groups + 1] = group end
+    end
+    table.sort(groups, function(a, b) return tostring(a.name) < tostring(b.name) end)
+    return groups
+end
+
+function Storage.save_group(group)
+    ensure_dir(data_dir() .. "/groups")
+    group.id = group.id or (tostring(os.time()) .. tostring(math.random(1000, 9999)))
+    return write_json_file(group_path(group.id), group)
+end
+
+-- Removes the group and its chats, as SillyTavern does.
+function Storage.delete_group(id)
+    local dir = Storage.chat_dir("group-" .. id)
+    for f in lfs.dir(dir) do
+        if f:match("%.jsonl$") then os.remove(dir .. "/" .. f) end
+    end
+    lfs.rmdir(dir)
+    os.remove(group_path(id))
+end
+
 -- === Favorites ===
 function Storage.list_favorites()
     local path = data_dir() .. "/favorites.json"

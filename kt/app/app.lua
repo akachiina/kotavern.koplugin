@@ -19,6 +19,7 @@ local Modes = require("kt/modes/registry")
 local I18n = require("kt/core/i18n")
 local Constants = require("kt/core/constants")
 local Util = require("kt/core/util")
+local Groups = require("kt/app/groups")
 
 local App = {}
 
@@ -2789,6 +2790,7 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
     self.state.chat_first_mes = greeting or ""
 
     -- Enter chat view
+    self.state.current_group, self.state.group_queue = nil, nil
     self.state.current_chat_id = chat_info.id
     self.state.current_character = char_name
     self.state.current_character_file = char_path
@@ -2865,6 +2867,7 @@ function App:_load_chat_state(char_name, chat_path, connection)
     self:refresh_book_theme()
     self.state.current_connection = active_connection
     self.state.messages = chat_data.messages or {}
+    Groups.load(self, metadata, self.state.messages)
     self.state.chat_first_mes = ""
     self.state.user_scrolled_up = nil
     self.state.reasoning_open = {}
@@ -3091,6 +3094,7 @@ function App:regenerate_message(msg_index)
         table.insert(history, msgs[i])
     end
 
+    Groups.speak_as(self, msg)
     local api_messages = self:_build_api_messages(history)
     self:_do_generate(api_messages, { regenerate = msg, msg_index = msg_index })
 end
@@ -3152,6 +3156,7 @@ function App:continue_message(msg_index, auto_continue_n)
     if type(nudge) ~= "string" or nudge == "" then
         nudge = DEFAULT_CONTINUE_NUDGE
     end
+    Groups.speak_as(self, msg)
     local api_messages = self:_build_api_messages(history, nudge)
 
     self:_do_generate(api_messages, { continue_into = msg, msg_index = msg_index,
@@ -3261,8 +3266,12 @@ function App:edit_and_resend(msg_index)
         session:truncate_after(msg_index)
         local msgs = self_ref.state.messages
 
-        local api_messages = self_ref:_build_api_messages(msgs)
         self_ref:_book_mutated({ kind = "mutation", tail = true })
+        if self_ref.state.current_group then
+            Groups.after_user(self_ref)
+            return
+        end
+        local api_messages = self_ref:_build_api_messages(msgs)
         self_ref:_do_generate(api_messages)
     end)
 end
@@ -3350,7 +3359,8 @@ function App:branch_from(msg_index)
     if not path then return end
     local chat_data = Storage.load_chat(path)
     if not chat_data or not chat_data.header then return end
-    local char_name = self.state.current_character or "character"
+    local group = self.state.current_group
+    local char_name = group and Groups.key(group.id) or self.state.current_character or "character"
     local base = (chat_data.header.chat_metadata and chat_data.header.chat_metadata.chat_name) or "Chat"
     local n = 1
     for _, c in ipairs(Storage.list_chats(char_name) or {}) do
@@ -4022,7 +4032,8 @@ end
 -- Per-character chat list: open/rename/delete/export. Lives on its own page
 -- (state.past_chats) so the header back button returns to the chat.
 function App:show_past_chats()
-    local char_name = self.state.current_character
+    local group = self.state.current_group
+    local char_name = group and Groups.key(group.id) or self.state.current_character
     if not char_name then return end
     self:refresh_chats_index()
     local chats = {}
@@ -4169,6 +4180,13 @@ function App:show_chat_options()
         actions[#actions + 1] = { label = _("Find in this chat"), chevron = true,
             on_tap = function() self:search_chat() end }
     end
+    local group = self.state.current_group
+    if group then
+        actions[#actions + 1] = { label = _("Who speaks now"), chevron = true,
+            on_tap = function() Groups.choose_speaker(self) end }
+        actions[#actions + 1] = { label = _("Group settings"), value = group.name, chevron = true,
+            on_tap = function() Groups.settings(self, group) end }
+    end
     local main_chat = self.state.current_chat_path and self:session():main_chat_path()
     if main_chat then
         actions[#actions + 1] = { label = _("Back to the main chat"), chevron = true,
@@ -4220,12 +4238,16 @@ function App:show_chat_options()
 
     Sheets.show(self, {
         header = {
-            title = self.state.current_character or _("Chat"),
+            title = group and group.name or self.state.current_character or _("Chat"),
             subtitle = _("%d messages · ~%s tokens"):format(#messages, amount),
             image = character_file,
         },
         quick = {
             { label = _("New"), icon = "plus", on_tap = function()
+                if group then
+                    Groups.new_chat(self, group)
+                    return
+                end
                 self:start_new_chat(self.state.current_character_file, self.state.current_character)
             end },
             { label = _("History"), icon = "clock", on_tap = function() self:show_past_chats() end },
@@ -4496,6 +4518,22 @@ function App:import_quick_replies()
         self:refresh(true)
         UIManager:show(InfoMessage:new{ text = text, timeout = 4 })
     end)
+end
+
+function App:show_groups()
+    Groups.manage(self)
+end
+
+-- The portrait of a group member.
+function App:speaker_image(id)
+    local path = Storage.characters_dir() .. "/" .. tostring(id)
+    if path:lower():match("%.png$") and not tostring(id):find("/") then
+        local f = io.open(path, "rb")
+        if f then
+            f:close()
+            return path
+        end
+    end
 end
 
 function App:show_quick_replies()
@@ -6067,7 +6105,10 @@ function App:_build_api_messages(history, instruction)
     local context = self:_gen_context()
     context.variables = self:_load_variables()
     local persona = self:_place_persona(context, self:_active_persona())
+    local cast
+    character, history, instruction, cast = Groups.prompt(self, character, history, instruction)
     local messages, trimmed = PromptBuilder.build({
+        cast = cast,
         character = character,
         persona = persona,
         history = history,
@@ -6147,6 +6188,11 @@ function App:_do_send_message(text)
     -- Scroll to the new message
     self.state.scroll[self:scroll_key()] = 999999
     self:refresh(true)
+
+    if self.state.current_group then
+        Groups.after_user(self)
+        return
+    end
 
     -- Build messages array for API
     local api_messages = self:_build_api_messages(self.state.messages)
@@ -6249,6 +6295,9 @@ end
 -- Model output -> the text and reasoning that get stored: ST clean-up and
 -- interceptors, then the native reasoning channel or inline tags.
 function App:_process_reply(text, native_reasoning)
+    if self.state.current_group then
+        text = require("kt/domain/group").strip_name(text, self.state.current_character)
+    end
     text = self:_postprocess_ai(text)
     local reasoning = type(native_reasoning) == "string" and native_reasoning ~= ""
         and native_reasoning or nil
@@ -6287,6 +6336,7 @@ function App:_run_generation(api_messages, opts, streaming)
         session = self:session(),
         target = opts.regenerate or opts.continue_into,
         speaker = self.state.current_character,
+        speaker_id = self.state.current_group and self.state.group_speaker or nil,
         messages = api_messages,
         client = client,
         connection = self.state.current_connection,
@@ -6414,6 +6464,7 @@ function App:_generation_finished(job, result)
     self:_book_generation(false)
 
     Events.emit("generation.finished", { path = path, kind = job.kind, status = status })
+    if job.kind ~= "impersonate" then Groups.finished(self, status) end
     -- A chat is being left: no screen work for it.
     if status == "cancelled" then return end
 

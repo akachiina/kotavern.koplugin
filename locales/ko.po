@@ -4,6 +4,9 @@
 # Language: ko
 # NOTE: msgid order matches the sorted extraction in tools (do not reorder).
 
+msgid "%d groups"
+msgstr "그룹 %d개"
+
 msgid "%s %s %s"
 msgstr "%s %s %s"
 
@@ -82,6 +85,9 @@ msgstr "시스템 메모 추가"
 msgid "Add at least one key (or mark as constant)."
 msgstr "키를 하나 이상 추가하거나 상시 활성으로 설정하세요."
 
+msgid "Add members to the group first."
+msgstr "먼저 그룹에 멤버를 추가하세요."
+
 msgid "Add to Favorites"
 msgstr "즐겨찾기에 추가"
 
@@ -102,6 +108,12 @@ msgstr "정렬"
 
 msgid "All"
 msgstr "모두"
+
+msgid "All cards together"
+msgstr "모든 카드 합치기"
+
+msgid "All cards, muted too"
+msgstr "모든 카드(음소거 포함)"
 
 msgid "All chats"
 msgstr "모든 대화"
@@ -316,6 +328,9 @@ msgstr "캐릭터"
 msgid "Character card saved!"
 msgstr "캐릭터 카드를 저장했습니다!"
 
+msgid "Character cards"
+msgstr "캐릭터 카드"
+
 msgid "Character deleted."
 msgstr "캐릭터를 삭제했습니다."
 
@@ -483,6 +498,9 @@ msgstr "이어쓰기 유도 프롬프트"
 
 msgid "Continue last reply"
 msgstr "마지막 답변 이어쓰기"
+
+msgid "Continue the last chat"
+msgstr "마지막 대화 이어가기"
 
 msgid "Cooldown (messages)"
 msgstr "재사용 대기 (메시지 수)"
@@ -667,6 +685,9 @@ msgstr "여기부터 삭제"
 msgid "Delete greeting"
 msgstr "인사말 삭제"
 
+msgid "Delete group"
+msgstr "그룹 삭제"
+
 msgid "Delete lorebook"
 msgstr "로어북 삭제"
 
@@ -690,6 +711,9 @@ msgstr "이 채팅을 영구적으로 삭제하시겠습니까?"
 
 msgid "Delete this greeting?"
 msgstr "이 인사말을 삭제하시겠습니까?"
+
+msgid "Delete this group and its chats?"
+msgstr "이 그룹과 대화를 삭제할까요?"
 
 msgid "Delete this message and all after it?"
 msgstr "이 메시지와 이후의 모든 메시지를 삭제하시겠습니까?"
@@ -1039,6 +1063,15 @@ msgstr "인사말은 비워 둘 수 없습니다."
 msgid "Grid"
 msgstr "격자"
 
+msgid "Group name"
+msgstr "그룹 이름"
+
+msgid "Group settings"
+msgstr "그룹 설정"
+
+msgid "Groups"
+msgstr "그룹"
+
 msgid "HTML pagination"
 msgstr "HTML 페이지 나누기"
 
@@ -1074,6 +1107,9 @@ msgstr "매우 크게"
 
 msgid "Hyphenation"
 msgstr "하이픈 나누기"
+
+msgid "I choose"
+msgstr "직접 선택"
 
 msgid "Image"
 msgstr "이미지"
@@ -1131,6 +1167,9 @@ msgstr "테마 가져오기…"
 
 msgid "Importing backup…"
 msgstr "백업 가져오는 중…"
+
+msgid "In list order"
+msgstr "목록 순서"
 
 msgid "In prompt"
 msgstr "프롬프트에 포함"
@@ -1297,6 +1336,9 @@ msgstr "단어 전체 일치"
 msgid "Medium"
 msgstr "보통"
 
+msgid "Members"
+msgstr "멤버"
+
 msgid "Menu"
 msgstr "메뉴"
 
@@ -1351,6 +1393,12 @@ msgstr "위로 이동"
 msgid "Moving data…"
 msgstr "데이터 이동 중…"
 
+msgid "Mute members"
+msgstr "멤버 음소거"
+
+msgid "Muted"
+msgstr "음소거됨"
+
 msgid "My book look"
 msgstr "내 책 스타일"
 
@@ -1380,6 +1428,9 @@ msgstr "이름, 제작자 또는 태그"
 
 msgid "Narrow"
 msgstr "좁게"
+
+msgid "Natural"
+msgstr "자연스럽게"
 
 msgid "Network"
 msgstr "네트워크"
@@ -1417,8 +1468,14 @@ msgstr "새 스크립트"
 msgid "New character"
 msgstr "새 캐릭터"
 
+msgid "New chat"
+msgstr "새 대화"
+
 msgid "New connection"
 msgstr "새 연결"
+
+msgid "New group"
+msgstr "새 그룹"
 
 msgid "New in %s"
 msgstr "%s의 새로운 소식"
@@ -1608,6 +1665,9 @@ msgstr "오래된순"
 
 msgid "Only the newest commits are shown."
 msgstr "최신 커밋만 표시됩니다."
+
+msgid "Only the speaker's card"
+msgstr "말하는 캐릭터의 카드만"
 
 msgid "Only this chat"
 msgstr "이 대화만"
@@ -1890,6 +1950,9 @@ msgstr "바꾸기 ($1..$9)"
 
 msgid "Replace all current data with this backup?"
 msgstr "현재 데이터를 모두 이 백업으로 대체하시겠습니까?"
+
+msgid "Reply order"
+msgstr "응답 순서"
 
 msgid "Reply tokens"
 msgstr "답변 토큰"
@@ -2239,6 +2302,9 @@ msgstr "목차"
 msgid "Tags"
 msgstr "태그"
 
+msgid "Take turns at random"
+msgstr "무작위로 번갈아"
+
 msgid "Tall"
 msgstr "높게"
 
@@ -2436,6 +2502,9 @@ msgstr "환영합니다"
 
 msgid "What's new"
 msgstr "새로운 소식"
+
+msgid "Who speaks now"
+msgstr "지금 말할 캐릭터"
 
 msgid "Wide"
 msgstr "넓게"

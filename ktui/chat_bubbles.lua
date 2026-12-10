@@ -2626,6 +2626,9 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     cached.bubble_y = cached.bubble_y + dy
                 end
                 cached.idx = i
+                cached.speaker_name = msg.speaker_id and msg.name or nil
+                cached.speaker_image = msg.speaker_id and view.app.speaker_image
+                    and view.app:speaker_image(msg.speaker_id) or nil
                 cached._paint_id = view._chat_paint_id
                 cy = cy + rh
                 total_h = total_h + rh
@@ -2651,6 +2654,10 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             -- over the chars/4 estimate (ST token counters parity).
             tokens = tonumber(msg.completion_tokens) or math.ceil(#content_text / 4),
             tokens_real = tonumber(msg.completion_tokens) ~= nil,
+            -- Group chats: each line shows its own member.
+            speaker_name = msg.speaker_id and msg.name or nil,
+            speaker_image = msg.speaker_id and view.app.speaker_image
+                and view.app:speaker_image(msg.speaker_id) or nil,
             gen_ms = tonumber(msg.gen_ms) or nil,
             y = cy,
         }
@@ -2958,11 +2965,14 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                         -- with no persona avatar the user must get the initial
                         -- fallback (draw_avatar handles nil), never char_image.
                         local av_img = l.is_user and user_image or nil
-                        if not l.is_user then av_img = char_image end
+                        if not l.is_user then
+                            av_img = char_image
+                            if l.speaker_name then av_img = l.speaker_image end
+                        end
                         if show_avatars then
                             draw_avatar(view, bb, inner_left, srow_y + name_off, avatar_size,
                                 av_img,
-                                l.is_user and user or char_name, carve)
+                                l.is_user and user or l.speaker_name or char_name, carve)
                         end
                         if show_avatars and av_img and av_img ~= "" then
                             av_hit = { x = inner_left, y = srow_y + name_off, img = av_img }
@@ -3032,9 +3042,12 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                         local boxed_str = sender_str .. (timestamp and ((sender_str ~= "" and "  " or "") .. timestamp) or "")
                         local av_x = x + pad
                         if show_avatars and not l.is_thinking then
-                            draw_avatar(view, bb, av_x, srow_y + av_dy, avatar_size, char_image, char_name, Theme.chat_panel)
-                            if char_image and char_image ~= "" then
-                                av_hit = { x = av_x, y = srow_y + av_dy, img = char_image }
+                            local who = char_image
+                            if l.speaker_name then who = l.speaker_image end
+                            draw_avatar(view, bb, av_x, srow_y + av_dy, avatar_size, who,
+                                l.speaker_name or char_name, Theme.chat_panel)
+                            if who and who ~= "" then
+                                av_hit = { x = av_x, y = srow_y + av_dy, img = who }
                             end
                         end
                         local name_x = show_avatars and (av_x + avatar_w + Theme.scale(4)) or av_x

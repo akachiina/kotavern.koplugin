@@ -4,6 +4,9 @@
 # Language: es
 # NOTE: msgid order matches the sorted extraction in tools (do not reorder).
 
+msgid "%d groups"
+msgstr "%d grupos"
+
 msgid "%s %s %s"
 msgstr "%s %s %s"
 
@@ -85,6 +88,9 @@ msgstr "Añadir nota del sistema"
 msgid "Add at least one key (or mark as constant)."
 msgstr "Añade al menos una clave (o marca como constante)."
 
+msgid "Add members to the group first."
+msgstr "Añade primero miembros al grupo."
+
 msgid "Add to Favorites"
 msgstr "Añadir a favoritos"
 
@@ -105,6 +111,12 @@ msgstr "Alineación"
 
 msgid "All"
 msgstr "Todo"
+
+msgid "All cards together"
+msgstr "Todas las fichas juntas"
+
+msgid "All cards, muted too"
+msgstr "Todas las fichas, también silenciadas"
 
 msgid "All chats"
 msgstr "Ver todos"
@@ -334,6 +346,9 @@ msgstr "Personaje"
 msgid "Character card saved!"
 msgstr "¡Tarjeta de personaje guardada!"
 
+msgid "Character cards"
+msgstr "Fichas de personaje"
+
 msgid "Character deleted."
 msgstr "Personaje eliminado."
 
@@ -504,6 +519,9 @@ msgstr "Prompt de impulso del Continuar"
 
 msgid "Continue last reply"
 msgstr "Continuar última respuesta"
+
+msgid "Continue the last chat"
+msgstr "Continuar la última conversación"
 
 msgid "Conversa"
 msgstr "Conversación"
@@ -691,6 +709,9 @@ msgstr "Eliminar desde aquí"
 msgid "Delete greeting"
 msgstr "Eliminar saludo"
 
+msgid "Delete group"
+msgstr "Eliminar grupo"
+
 msgid "Delete lorebook"
 msgstr "Eliminar lorebook"
 
@@ -714,6 +735,9 @@ msgstr "¿Eliminar este chat permanentemente?"
 
 msgid "Delete this greeting?"
 msgstr "¿Eliminar este saludo?"
+
+msgid "Delete this group and its chats?"
+msgstr "¿Eliminar este grupo y sus conversaciones?"
 
 msgid "Delete this message and all after it?"
 msgstr "¿Eliminar este mensaje y todos los posteriores?"
@@ -1072,6 +1096,15 @@ msgstr "El saludo no puede estar vacío."
 msgid "Grid"
 msgstr "Cuadrícula"
 
+msgid "Group name"
+msgstr "Nombre del grupo"
+
+msgid "Group settings"
+msgstr "Ajustes del grupo"
+
+msgid "Groups"
+msgstr "Grupos"
+
 msgid "HTML pagination"
 msgstr "Paginación HTML"
 
@@ -1110,6 +1143,9 @@ msgstr "Enorme"
 
 msgid "Hyphenation"
 msgstr "Guiones"
+
+msgid "I choose"
+msgstr "Yo elijo"
 
 msgid "Image"
 msgstr "Imagen"
@@ -1167,6 +1203,9 @@ msgstr "Importar tema…"
 
 msgid "Importing backup…"
 msgstr "Importando copia…"
+
+msgid "In list order"
+msgstr "En el orden de la lista"
 
 msgid "In prompt"
 msgstr "En el prompt"
@@ -1336,6 +1375,9 @@ msgstr "Palabras completas"
 msgid "Medium"
 msgstr "Medio"
 
+msgid "Members"
+msgstr "Miembros"
+
 msgid "Menu"
 msgstr "Menú"
 
@@ -1390,6 +1432,12 @@ msgstr "Mover arriba"
 msgid "Moving data…"
 msgstr "Moviendo datos…"
 
+msgid "Mute members"
+msgstr "Silenciar miembros"
+
+msgid "Muted"
+msgstr "Silenciado"
+
 msgid "My book look"
 msgstr "Mi apariencia de libro"
 
@@ -1419,6 +1467,9 @@ msgstr "Nombre, creador o etiqueta"
 
 msgid "Narrow"
 msgstr "Estrecho"
+
+msgid "Natural"
+msgstr "Natural"
 
 msgid "Navegacao"
 msgstr "Navegación"
@@ -1459,8 +1510,14 @@ msgstr "Nuevo script"
 msgid "New character"
 msgstr "Nuevo personaje"
 
+msgid "New chat"
+msgstr "Nueva conversación"
+
 msgid "New connection"
 msgstr "Nueva conexión"
+
+msgid "New group"
+msgstr "Nuevo grupo"
 
 msgid "New in %s"
 msgstr "Nuevo en %s"
@@ -1656,6 +1713,9 @@ msgstr "Más antiguos"
 
 msgid "Only the newest commits are shown."
 msgstr "Solo se muestran los commits más recientes."
+
+msgid "Only the speaker's card"
+msgstr "Solo la ficha de quien habla"
 
 msgid "Only this chat"
 msgstr "Solo en este chat"
@@ -1947,6 +2007,9 @@ msgstr "Reemplazar ($1..$9)"
 
 msgid "Replace all current data with this backup?"
 msgstr "¿Reemplazar todos los datos actuales con esta copia?"
+
+msgid "Reply order"
+msgstr "Orden de respuesta"
 
 msgid "Reply tokens"
 msgstr "Tokens de respuesta"
@@ -2296,6 +2359,9 @@ msgstr "Índice"
 msgid "Tags"
 msgstr "Etiquetas"
 
+msgid "Take turns at random"
+msgstr "Turnos al azar"
+
 msgid "Tall"
 msgstr "Alto"
 
@@ -2511,6 +2577,9 @@ msgstr "Bienvenido"
 
 msgid "What's new"
 msgstr "Novedades"
+
+msgid "Who speaks now"
+msgstr "Quién habla ahora"
 
 msgid "Wide"
 msgstr "Ancho"

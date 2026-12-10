@@ -1511,6 +1511,10 @@ function BookUI.global_actions(app)
         rows[#rows + 1] = { text = _("Find in this chat"), icon = "search",
             callback = function() app:search_chat() end }
     end
+    if st.current_group then
+        rows[#rows + 1] = { text = _("Who speaks now"), icon = "user",
+            callback = function() require("kt/app/groups").choose_speaker(app) end }
+    end
     local main_chat = st.current_chat_path and app.session and app:session():main_chat_path()
     if main_chat then
         rows[#rows + 1] = { text = _("Back to the main chat"), icon = "back",
