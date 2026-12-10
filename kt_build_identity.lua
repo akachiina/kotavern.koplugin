@@ -3,7 +3,7 @@
 local lfs = require("libs/libkoreader-lfs")
 
 local Identity = {}
-local resource_dirs = { "assets", "fonts", "ktui", "locales" }
+local resource_dirs = { "assets", "fonts", "kt", "ktui", "locales" }
 
 local function ignored(name)
     return name:sub(1, 1) == "." or name:match("%.tmp$") ~= nil
