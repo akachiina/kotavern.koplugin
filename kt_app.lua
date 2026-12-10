@@ -3353,9 +3353,21 @@ function App:extension_request(messages, opts, cb)
     local backend = (self.state.settings and self.state.settings.api_backend)
         or "curl_bg"
     local client = Client:new()
-    client:chat_completion(messages, conn, preset, function(content, err)
-        if cb then cb(content, err) end
-    end, backend)
+    local function send(retry)
+        client:chat_completion(messages, conn, preset, function(content, err, _choices, _reasoning, _usage, finish)
+            -- Reasoning models spend a small budget thinking and answer with no
+            -- text at all: try once more with room for both.
+            local starved = (content == "" and finish == "length")
+                or (not content and type(err) == "string"
+                    and (err:find("finish_reason: length", 1, true) or err:find("reasoning only", 1, true)))
+            if starved and retry and opts.max_tokens then
+                preset.max_tokens = opts.max_tokens + 4096
+                return send(false)
+            end
+            if cb then cb(content, err) end
+        end, backend)
+    end
+    send(true)
     return true
 end
 
