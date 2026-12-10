@@ -766,7 +766,7 @@ end
 -- with the same name still exists).
 function Storage.delete_chats_for(character_name, card_path)
     local want = (tostring(character_name or ""):lower())
-    for _, chat in ipairs(Storage.list_chats(character_name)) do
+    for _i, chat in ipairs(Storage.list_chats(character_name)) do
         local header = read_jsonl_header(chat.path)
         local meta = header and header.chat_metadata
         local owner = meta and meta.character_name
