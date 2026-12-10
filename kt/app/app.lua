@@ -4520,6 +4520,22 @@ function App:import_quick_replies()
     end)
 end
 
+-- A passage from the book being read: the app opens over it, on the last chat,
+-- in the list view so the book stays underneath.
+function App:send_excerpt(quoted)
+    local _ = require("gettext")
+    local chat = Storage.list_all_chats()[1]
+    if not chat then
+        UIManager:show(InfoMessage:new{ text = _("Start a chat with a character first."), timeout = 3 })
+        return
+    end
+    self:open_chat_in_list(chat.path)
+    require("ktui/modals").input(_("Send to KOTavern"), quoted, _("Message"), _("Send"), function(typed)
+        typed = Util.trim(tostring(typed or ""))
+        if typed ~= "" then self:_do_send_message(typed) end
+    end, nil, true)
+end
+
 function App:show_groups()
     Groups.manage(self)
 end

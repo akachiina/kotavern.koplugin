@@ -997,6 +997,9 @@ msgstr "すべてのチャットに適用"
 msgid "French"
 msgstr "フランス語"
 
+msgid "From %s:"
+msgstr "%sより:"
+
 msgid "From GitHub or a web address"
 msgstr "GitHub または Web アドレスから"
 
@@ -2098,6 +2101,9 @@ msgstr "送信"
 msgid "Send my messages in"
 msgstr "自分のメッセージの送信言語"
 
+msgid "Send to KOTavern"
+msgstr "KOTavernに送る"
+
 msgid "Send when empty"
 msgstr "空のときに送信"
 
@@ -2214,6 +2220,9 @@ msgstr "開始"
 
 msgid "Start Chat"
 msgstr "チャットを開始"
+
+msgid "Start a chat with a character first."
+msgstr "先にキャラクターとの会話を始めてください。"
 
 msgid "Start a look from your current one"
 msgstr "現在の外観から作成"

@@ -997,6 +997,9 @@ msgstr "Per tutte le chat"
 msgid "French"
 msgstr "Francese"
 
+msgid "From %s:"
+msgstr "Da %s:"
+
 msgid "From GitHub or a web address"
 msgstr "Da GitHub o da un indirizzo web"
 
@@ -2098,6 +2101,9 @@ msgstr "Invia"
 msgid "Send my messages in"
 msgstr "Invia i miei messaggi in"
 
+msgid "Send to KOTavern"
+msgstr "Invia a KOTavern"
+
 msgid "Send when empty"
 msgstr "Invia se vuoto"
 
@@ -2214,6 +2220,9 @@ msgstr "Avvia"
 
 msgid "Start Chat"
 msgstr "Avvia chat"
+
+msgid "Start a chat with a character first."
+msgstr "Avvia prima una chat con un personaggio."
 
 msgid "Start a look from your current one"
 msgstr "Crea dallo stile attuale"

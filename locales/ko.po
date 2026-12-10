@@ -997,6 +997,9 @@ msgstr "모든 채팅에 적용"
 msgid "French"
 msgstr "프랑스어"
 
+msgid "From %s:"
+msgstr "%s에서:"
+
 msgid "From GitHub or a web address"
 msgstr "GitHub 또는 웹 주소에서"
 
@@ -2098,6 +2101,9 @@ msgstr "보내기"
 msgid "Send my messages in"
 msgstr "내 메시지 전송 언어"
 
+msgid "Send to KOTavern"
+msgstr "KOTavern으로 보내기"
+
 msgid "Send when empty"
 msgstr "비어 있을 때 전송"
 
@@ -2214,6 +2220,9 @@ msgstr "시작"
 
 msgid "Start Chat"
 msgstr "채팅 시작"
+
+msgid "Start a chat with a character first."
+msgstr "먼저 캐릭터와 대화를 시작하세요."
 
 msgid "Start a look from your current one"
 msgstr "현재 스타일로 시작"
