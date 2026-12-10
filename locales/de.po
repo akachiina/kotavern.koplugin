@@ -19,6 +19,9 @@ msgstr "(Leer)"
 msgid "(no keys)"
 msgstr "(Keine Schlüssel)"
 
+msgid "+ Mine"
+msgstr "+ Eigenes"
+
 msgid "0 follows the base font size"
 msgstr "0 verwendet die Basisschriftgröße"
 
@@ -103,6 +106,9 @@ msgstr "Alle"
 msgid "All settings…"
 msgstr "Alle Einstellungen…"
 
+msgid "All themes"
+msgstr "Alle Themen"
+
 msgid "Already generating. Stop the current response first."
 msgstr "Generierung läuft bereits. Bitte zuerst die aktuelle Antwort stoppen."
 
@@ -138,6 +144,9 @@ msgstr "Anwenden"
 
 msgid "Apply to"
 msgstr "Anwenden auf"
+
+msgid "Apply to all"
+msgstr "Auf alle anwenden"
 
 msgid "Apply to this chat"
 msgstr "Auf diesen Chat anwenden"
@@ -1120,6 +1129,9 @@ msgstr "Ungültiger Ordner."
 msgid "Inverted"
 msgstr "Invertiert"
 
+msgid "Is there anything warm?"
+msgstr "Gibt es etwas Warmes?"
+
 msgid "Italian"
 msgstr "Italienisch"
 
@@ -1512,6 +1524,9 @@ msgstr "Älteste zuerst"
 
 msgid "Only the newest commits are shown."
 msgstr "Nur die neuesten Commits werden angezeigt."
+
+msgid "Only this chat"
+msgstr "Nur dieser Chat"
 
 msgid "Only when favorite"
 msgstr "Nur bei Favoriten"
@@ -2154,6 +2169,9 @@ msgstr "Die Datei wird in den Datenordner des Plugins kopiert"
 
 msgid "The look goes back to the default preset."
 msgstr "Das Aussehen kehrt zum Standard-Preset zurück."
+
+msgid "The rain has not let up all evening. Sit by the fire."
+msgstr "Der Regen hat den ganzen Abend nicht nachgelassen. Setz dich ans Feuer."
 
 msgid "The reply is being written…"
 msgstr "Die Antwort wird geschrieben…"

@@ -19,6 +19,9 @@ msgstr "(비어 있음)"
 msgid "(no keys)"
 msgstr "(키 없음)"
 
+msgid "+ Mine"
+msgstr "+ 내 것"
+
 msgid "0 follows the base font size"
 msgstr "0이면 기본 글꼴 크기를 따릅니다"
 
@@ -103,6 +106,9 @@ msgstr "모두"
 msgid "All settings…"
 msgstr "모든 설정…"
 
+msgid "All themes"
+msgstr "모든 테마"
+
 msgid "Already generating. Stop the current response first."
 msgstr "생성 중입니다. 먼저 현재 응답을 중지하세요."
 
@@ -138,6 +144,9 @@ msgstr "적용"
 
 msgid "Apply to"
 msgstr "적용 대상"
+
+msgid "Apply to all"
+msgstr "모두에 적용"
 
 msgid "Apply to this chat"
 msgstr "이 채팅에 적용"
@@ -1120,6 +1129,9 @@ msgstr "잘못된 폴더입니다."
 msgid "Inverted"
 msgstr "반전"
 
+msgid "Is there anything warm?"
+msgstr "따뜻한 게 있나요?"
+
 msgid "Italian"
 msgstr "이탈리아어"
 
@@ -1512,6 +1524,9 @@ msgstr "오래된순"
 
 msgid "Only the newest commits are shown."
 msgstr "최신 커밋만 표시됩니다."
+
+msgid "Only this chat"
+msgstr "이 대화만"
 
 msgid "Only when favorite"
 msgstr "즐겨찾기일 때만"
@@ -2154,6 +2169,9 @@ msgstr "파일이 플러그인 데이터 폴더에 복사됩니다"
 
 msgid "The look goes back to the default preset."
 msgstr "모양이 기본 프리셋으로 돌아갑니다."
+
+msgid "The rain has not let up all evening. Sit by the fire."
+msgstr "밤새 비가 그치지 않네요. 불가에 앉으세요."
 
 msgid "The reply is being written…"
 msgstr "답장을 작성하는 중…"

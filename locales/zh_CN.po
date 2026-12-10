@@ -19,6 +19,9 @@ msgstr "（空）"
 msgid "(no keys)"
 msgstr "（无关键词）"
 
+msgid "+ Mine"
+msgstr "+ 我的"
+
 msgid "0 follows the base font size"
 msgstr "0 表示跟随基础字体大小"
 
@@ -103,6 +106,9 @@ msgstr "全部"
 msgid "All settings…"
 msgstr "所有设置…"
 
+msgid "All themes"
+msgstr "全部主题"
+
 msgid "Already generating. Stop the current response first."
 msgstr "正在生成，请先停止当前回复。"
 
@@ -138,6 +144,9 @@ msgstr "应用"
 
 msgid "Apply to"
 msgstr "应用到"
+
+msgid "Apply to all"
+msgstr "应用到全部"
 
 msgid "Apply to this chat"
 msgstr "应用到此聊天"
@@ -1120,6 +1129,9 @@ msgstr "无效的文件夹。"
 msgid "Inverted"
 msgstr "反色"
 
+msgid "Is there anything warm?"
+msgstr "有热的东西吗？"
+
 msgid "Italian"
 msgstr "意大利语"
 
@@ -1512,6 +1524,9 @@ msgstr "最早优先"
 
 msgid "Only the newest commits are shown."
 msgstr "仅显示最新的提交。"
+
+msgid "Only this chat"
+msgstr "仅此对话"
 
 msgid "Only when favorite"
 msgstr "仅收藏时"
@@ -2154,6 +2169,9 @@ msgstr "文件会复制到插件的数据文件夹"
 
 msgid "The look goes back to the default preset."
 msgstr "外观将恢复为默认预设。"
+
+msgid "The rain has not let up all evening. Sit by the fire."
+msgstr "雨下了一整晚。到火边坐吧。"
 
 msgid "The reply is being written…"
 msgstr "正在撰写回复…"

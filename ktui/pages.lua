@@ -8,6 +8,7 @@ local Scroll = require("ktui/scroll")
 local Cards = require("ktui/cards")
 local Home = require("ktui/screens/home")
 local Library = require("ktui/screens/library")
+local Appearance = require("ktui/screens/appearance")
 local ExtensionScreen = require("ktui/screens/extension")
 local ExtensionManager = require("ktui/screens/extensions")
 local Icons = require("ktui/icons")
@@ -367,130 +368,8 @@ function Pages.settings(view, bb, x, y, w, h, scroll)
     return max_scroll
 end
 
--- Settings > Appearance: ONE hub for the app chrome and the two chat looks.
--- The scope is always explicit ("this chat" vs the default): the rows show
--- where the current look comes from, and "Adjust" opens the Essential editor
--- already targeted at that scope. Density stays an internal metric (no UI
--- row, author call).
---
--- Flat tree: this hub and the two editors are the only PAGES. Picking a look
--- opens a sheet over whatever page asked for it (Pages.appearance_look_sheet),
--- so there is no chooser page between the hub and the look.
-function Pages.settings_appearance(view, bb, x, y, w, h, scroll)
-    local app = view.app
-    local s = app.state.settings or {}
-    local has_chat = app.state.current_chat_path ~= nil
-
-    local function summary(kind)
-        local ok, value = pcall(function() return app:appearance_summary(kind) end)
-        if ok and type(value) == "table" then return value end
-        return { name = _("Default look"), scope = "global" }
-    end
-    local chat = summary("chat")
-    local book = summary("book")
-
-    local function scope_of(info)
-        return (has_chat and info.scope == "chat") and "chat" or "global"
-    end
-
-    local function scope_note(info)
-        if not has_chat then return _("No chat open") end
-        return info.scope == "chat" and _("defined in this chat")
-            or _("follows the default")
-    end
-
-    local function look_row(kind, info, icon, title)
-        return {
-            text = title,
-            icon = icon,
-            subtext = scope_note(info),
-            value = function() return info.name end,
-            callback = function()
-                app.state.appearance_scope = scope_of(info)
-                Pages.appearance_look_sheet(app, kind)
-            end,
-        }
-    end
-
-    local function adjust_row(kind, info, subtext)
-        return {
-            text = _("Adjust"),
-            icon = "sliders",
-            subtext = subtext,
-            callback = function()
-                app:appearance_open_editor(kind, scope_of(info))
-            end,
-        }
-    end
-
-    local rows = {
-        { section = true, text = _("App") },
-        {
-            text = _("Theme"),
-            value = function()
-                return s.theme == "inverted" and _("Inverted") or _("Light")
-            end,
-            callback = function()
-                app:choose_setting("theme", _("Theme"), {
-                    { label = _("Light"), value = "light" },
-                    { label = _("Inverted"), value = "inverted" },
-                })
-            end,
-        },
-        {
-            text = _("Font size"),
-            value = function() return tostring(s.base_font_size) end,
-            callback = function() app:prompt_base_font_size() end,
-        },
-        {
-            text = _("Chat mode"),
-            icon = "comments",
-            subtext = _("List (SillyTavern) or Book (native reader)"),
-            value = function()
-                for _i, mode in ipairs(Pages.chat_mode_choices()) do
-                    if mode.id == s.chat_mode then return mode.title end
-                end
-                return _("List")
-            end,
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                local actions = {}
-                for _i, mode in ipairs(Pages.chat_mode_choices()) do
-                    actions[#actions + 1] = {
-                        label = mode.title, icon = mode.icon,
-                        checked = (s.chat_mode == mode.id),
-                        on_tap = function() app:set_chat_mode(mode.id) end,
-                    }
-                end
-                Sheets.show(app, { title = _("Chat mode"), actions = actions })
-            end,
-        },
-        { section = true, text = _("Chat (List)") },
-        look_row("chat", chat, "comments", _("Chat theme")),
-        adjust_row("chat", chat, _("Width, font and colors")),
-        { section = true, text = _("Book") },
-        look_row("book", book, "book", _("Book look")),
-        adjust_row("book", book, _("Font, margins and cover")),
-        {
-            text = _("See in book"),
-            icon = "forward",
-            subtext = _("Open the generated book"),
-            callback = function()
-                if app.state.current_chat_path then
-                    app:open_book(app.state.current_chat_path)
-                else
-                    UIManager:show(InfoMessage:new{
-                        text = _("Open a chat first"), timeout = 2 })
-                end
-            end,
-        },
-        { section = true, text = _("Other") },
-        {
-            text = _("Dashboard"),
-            callback = function() app:navigate("settings_dashboard") end,
-        },
-    }
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+function Pages.settings_appearance(view, bb, x, y, w, h)
+    return Appearance.draw(view, bb, x, y, w, h)
 end
 
 -- === Appearance: pick a look (a sheet, never a page) ======================

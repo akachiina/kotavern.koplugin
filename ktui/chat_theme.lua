@@ -466,6 +466,10 @@ function ChatTheme.BUILTINS()
     if builtins_cache then return builtins_cache end
     local JSON = require("json")
     builtins_cache = { {
+        id = "builtin:script",
+        name = require("gettext")("Script"),
+        theme = ChatTheme.normalize({}),
+    }, {
         id = "builtin:balloons",
         name = require("gettext")("Balloons"),
         theme = ChatTheme.normalize({ style = "bubbles" }),

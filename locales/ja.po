@@ -19,6 +19,9 @@ msgstr "（空）"
 msgid "(no keys)"
 msgstr "（キーなし）"
 
+msgid "+ Mine"
+msgstr "+ 自分の"
+
 msgid "0 follows the base font size"
 msgstr "0は基本フォントサイズに従います"
 
@@ -103,6 +106,9 @@ msgstr "すべて"
 msgid "All settings…"
 msgstr "すべての設定…"
 
+msgid "All themes"
+msgstr "すべてのテーマ"
+
 msgid "Already generating. Stop the current response first."
 msgstr "生成中です。まず現在の応答を停止してください。"
 
@@ -138,6 +144,9 @@ msgstr "適用"
 
 msgid "Apply to"
 msgstr "適用先"
+
+msgid "Apply to all"
+msgstr "すべてに適用"
 
 msgid "Apply to this chat"
 msgstr "このチャットに適用"
@@ -1120,6 +1129,9 @@ msgstr "無効なフォルダーです。"
 msgid "Inverted"
 msgstr "反転"
 
+msgid "Is there anything warm?"
+msgstr "何か温かいものはありますか。"
+
 msgid "Italian"
 msgstr "イタリア語"
 
@@ -1512,6 +1524,9 @@ msgstr "古い順"
 
 msgid "Only the newest commits are shown."
 msgstr "最新のコミットのみ表示しています。"
+
+msgid "Only this chat"
+msgstr "この会話だけ"
 
 msgid "Only when favorite"
 msgstr "お気に入りのみ"
@@ -2154,6 +2169,9 @@ msgstr "ファイルはプラグインのデータフォルダにコピーされ
 
 msgid "The look goes back to the default preset."
 msgstr "見た目は既定のプリセットに戻ります。"
+
+msgid "The rain has not let up all evening. Sit by the fire."
+msgstr "一晩中、雨がやまない。火のそばへどうぞ。"
 
 msgid "The reply is being written…"
 msgstr "返信を作成中…"
