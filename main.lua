@@ -76,8 +76,12 @@ function KOTavern:onKOTavernOpen()
     Launcher.open(self)
 end
 
-function KOTavern:onCloseWidget()
-    -- Cleanup if needed
+-- KOReader asks plugins to persist their state on suspend, power off and exit:
+-- keep whatever part of a reply has arrived.
+function KOTavern:onFlushSettings()
+    local app = Launcher.get()
+    if app then app:save_partial() end
 end
+KOTavern.onSuspend = KOTavern.onFlushSettings
 
 return KOTavern

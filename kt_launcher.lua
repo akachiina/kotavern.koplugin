@@ -15,6 +15,11 @@ function Launcher.open(plugin)
     return instance
 end
 
+-- The running app, or nil (never creates one).
+function Launcher.get()
+    return instance
+end
+
 -- Close the app and DROP the singleton.
 --
 -- The app instance is not a cheap thing to keep: it owns the chat caches

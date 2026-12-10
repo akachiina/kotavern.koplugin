@@ -16,6 +16,9 @@ local Util = require("kotaven_util")
 
 local App = {}
 
+-- How often a streaming reply is written to disk (a whole-file rewrite).
+local PARTIAL_SAVE_SECONDS = 15
+
 local SETTINGS_DEFAULTS = {
     theme = "light",
     base_font_size = 22,
@@ -2773,6 +2776,8 @@ function App:_book_forget(chat_path)
 end
 
 function App:_book_generation(active)
+    -- Every generation passes through here on start and end.
+    self:_hold_standby(active)
     local ok, Session = pcall(require, "kt_book_session")
     if not ok or not Session.is_active() then return end
     if active then
@@ -2780,6 +2785,40 @@ function App:_book_generation(active)
     else
         Session.on_generation_end()
     end
+end
+
+-- A device that dozes off mid-reply drops the connection and the answer.
+function App:_hold_standby(active)
+    if active and not self._standby_held then
+        self._standby_held = true
+        UIManager:preventStandby()
+    elseif not active and self._standby_held then
+        self._standby_held = false
+        UIManager:allowStandby()
+    end
+end
+
+-- Write the reply streamed so far, so suspend, power off or a crash does not
+-- lose it. The placeholder is already on disk at the same index.
+function App:save_partial()
+    local msgs = self.state.messages
+    local last = msgs and msgs[#msgs]
+    local path = self.state.current_chat_path
+    if not (self.state.is_generating and path and last and last.is_streaming) then return end
+    local text = last.content or ""
+    local base = last._streaming_reuse and last._streaming_base
+    -- Regenerate: the finished reply stays until the new one is complete.
+    -- Continue (the text extends the base) is safe to store.
+    if text == "" or (base and (base == "" or text:sub(1, #base) ~= base)) then return end
+    local chat_data = Storage.load_chat(path)
+    local persisted = chat_data and chat_data.messages[#msgs]
+    if not persisted or persisted.role ~= "assistant" then return end
+    local swipes = persisted.swipes or {}
+    local id = (persisted.swipe_id and persisted.swipe_id >= 1) and persisted.swipe_id or 1
+    swipes[id] = text
+    persisted.swipes, persisted.swipe_id, persisted.content = swipes, id, text
+    persisted.name = last.name or persisted.name
+    Storage.save_chat(path, chat_data.header, chat_data.messages)
 end
 
 -- Streaming preview for the book HUD (one call per chunk). The reasoning
@@ -6295,6 +6334,7 @@ function App:_do_stream_message(api_messages, opts)
     client:set_timeouts(s.api_timeout, s.stream_timeout)
     client:set_retries(s.api_retries)
 
+    local last_saved = require("socket").gettime()
     local stream_id = client:start_stream(
         api_messages,
         conn,
@@ -6312,6 +6352,11 @@ function App:_do_stream_message(api_messages, opts)
                 assistant_msg.reasoning = accumulated_reasoning
             end
             self_ref.state.stream_buffer = accumulated
+            local clock = require("socket").gettime()
+            if clock - last_saved >= PARTIAL_SAVE_SECONDS then
+                last_saved = clock
+                self_ref:save_partial()
+            end
             -- Book mode: the streaming HUD previews the reply at the bottom
             -- of the reader page.
             self_ref:_book_stream_tick(accumulated, accumulated_reasoning)
