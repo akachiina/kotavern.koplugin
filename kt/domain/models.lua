@@ -254,12 +254,21 @@ function Models.enforce_context_budget(messages, ctx)
     return messages, trimmed
 end
 
+-- A card's own text for one of the preset's slots; {{original}} keeps the
+-- slot's content inside it (SillyTavern card overrides).
+local function card_override(card_text, original)
+    if type(card_text) ~= "string" or card_text == "" then return nil end
+    return (card_text:gsub("{{original}}", function() return original or "" end))
+end
+
+local OVERRIDES = { main = "system_prompt", jailbreak = "post_history_instructions" }
+
 -- Build the system prompt for a character (story_string style, ST-compatible)
 function Models.build_system_prompt(character, persona_desc)
     local parts = {}
 
     -- 1. The character's system prompt
-    local sys = character.system_prompt or ""
+    local sys = card_override(character.system_prompt) or ""
     if sys ~= "" then
         table.insert(parts, sys)
     end
@@ -282,11 +291,6 @@ function Models.build_system_prompt(character, persona_desc)
     -- 5. The user's persona
     if persona_desc and persona_desc ~= "" then
         table.insert(parts, "[User Persona: " .. persona_desc .. "]")
-    end
-
-    -- 6. Post-history instructions
-    if character.post_history_instructions and character.post_history_instructions ~= "" then
-        table.insert(parts, character.post_history_instructions)
     end
 
     return table.concat(parts, "\n\n")
@@ -407,15 +411,22 @@ function Models.resolve_prompt_order(preset, character, persona_desc, ctx)
                             table.insert(sequence, { role = p.role or "system", content = content })
                         end
                     end
-                elseif type(p.content) == "string" and p.content ~= "" then
-                    if tonumber(p.injection_position) == 1 then
+                else
+                    local text = type(p.content) == "string" and p.content or ""
+                    local field = OVERRIDES[item.identifier]
+                    if field and not p.forbid_overrides then
+                        text = card_override(character and character[field], text) or text
+                    end
+                    if text == "" then
+                        -- nothing to send
+                    elseif tonumber(p.injection_position) == 1 then
                         table.insert(injections, {
-                            content = Models.expand_macros(p.content, mctx),
+                            content = Models.expand_macros(text, mctx),
                             depth = tonumber(p.injection_depth) or 4,
                             role = p.role or "system",
                         })
                     else
-                        local content = Models.expand_macros(p.content, mctx)
+                        local content = Models.expand_macros(text, mctx)
                         if content ~= "" then
                             table.insert(sequence, { role = p.role or "system", content = content })
                         end
@@ -679,6 +690,11 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
 
     for _, entry in ipairs(history) do
         table.insert(messages, entry)
+    end
+    local after = card_override(character.post_history_instructions)
+    if after then
+        table.insert(messages, { role = "system",
+            content = Models.expand_macros(after, mctx), _keep = true })
     end
 
     return Models.enforce_context_budget(messages, ctx)
