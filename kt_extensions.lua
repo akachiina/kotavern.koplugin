@@ -952,7 +952,7 @@ end
 -- wrapping directory (GitHub zips put everything under repo-branch/).
 function Extensions.resolve_manifest_dir(stage_dir)
     if has_file(stage_dir .. "/manifest.json") then return stage_dir end
-    local ok_lfs, lfs = pcall(require("libs/libkoreader-lfs"))
+    local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
     if not ok_lfs then return nil end
     local wrapper
     local ok_dir, iter, state = pcall(lfs.dir, stage_dir)
