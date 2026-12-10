@@ -12,6 +12,8 @@
 --   opts.state       - persistent table for sticky/cooldown (chat_metadata)
 --   opts.max_recursion - recursion steps (default 3)
 
+local Regex = require("kt/domain/regex")
+
 local WI = {}
 
 local SELECTIVE_LOGIC = { AND_ANY = 0, NOT_ALL = 1, NOT_ANY = 2, AND_ALL = 3 }
@@ -65,7 +67,13 @@ function WI.parse_entry(raw)
         useProbability = raw.useProbability == true or num(raw.probability, 100) < 100,
         excludeRecursion = bool(raw.excludeRecursion),
         preventRecursion = bool(raw.preventRecursion),
-        delayUntilRecursion = bool(raw.delayUntilRecursion),
+        -- true, or the recursion level the entry waits for.
+        delayUntilRecursion = raw.delayUntilRecursion == true
+            or ((tonumber(raw.delayUntilRecursion) or 0) > 0 and tonumber(raw.delayUntilRecursion))
+            or false,
+        group = str(raw.group) or "",
+        groupWeight = num(raw.groupWeight, 100),
+        groupOverride = bool(raw.groupOverride),
         scanDepth = raw.scanDepth and num(raw.scanDepth) or nil,
         caseSensitive = bool(raw.caseSensitive),
         matchWholeWords = bool(raw.matchWholeWords),
@@ -132,8 +140,10 @@ function WI.from_character_book(book)
                     useProbability = ext.useProbability,
                     excludeRecursion = ext.exclude_recursion,
                     preventRecursion = ext.prevent_recursion,
-                    delayUntilRecursion = ext.delay_until_recursion == true
-                        or (tonumber(ext.delay_until_recursion) or 0) > 0,
+                    delayUntilRecursion = ext.delay_until_recursion,
+                    group = ext.group,
+                    groupWeight = ext.group_weight,
+                    groupOverride = ext.group_override,
                     scanDepth = ext.scan_depth,
                     caseSensitive = ext.case_sensitive or raw.case_sensitive,
                     matchWholeWords = ext.match_whole_words,
@@ -173,6 +183,9 @@ function WI.to_world_file(entries)
             excludeRecursion = e.excludeRecursion,
             preventRecursion = e.preventRecursion,
             delayUntilRecursion = e.delayUntilRecursion,
+            group = e.group,
+            groupWeight = e.groupWeight,
+            groupOverride = e.groupOverride,
             scanDepth = e.scanDepth,
             caseSensitive = e.caseSensitive,
             matchWholeWords = e.matchWholeWords,
@@ -188,25 +201,34 @@ function WI.to_world_file(entries)
 end
 
 -- === Key matching ===
--- `text` must already be in the right case for the entry (see WI.scan).
+-- `raw` is the text as written, `lower` its lowercase copy.
 
-local function match_key(key, text, entry)
+local function match_key(key, raw, lower, entry)
     if key == "" then return false end
-    local k = entry.caseSensitive and key or key:lower()
+    if key:match("^/.+/%a*$") then
+        local re = Regex.parse(key)
+        if re then
+            local found = false
+            re:gsub(raw, function(whole) found = true return whole end)
+            return found
+        end
+    end
+    local text, k = raw, key
+    if not entry.caseSensitive then text, k = lower, key:lower() end
     if entry.matchWholeWords then
         return text:find("%f[%w]" .. k:gsub("(%W)", "%%%1") .. "%f[%W]") ~= nil
     end
     return text:find(k, 1, true) ~= nil
 end
 
-local function secondary_ok(entry, text)
+local function secondary_ok(entry, raw, lower)
     local secs = entry.keysecondary
     if not entry.selective or #secs == 0 then
         return true
     end
     local any, all = false, true
-    for _, k in ipairs(secs) do
-        local hit = match_key(k, text, entry)
+    for _i, k in ipairs(secs) do
+        local hit = match_key(k, raw, lower, entry)
         any = any or hit
         all = all and hit
     end
@@ -215,6 +237,66 @@ local function secondary_ok(entry, text)
     if logic == SELECTIVE_LOGIC.NOT_ANY then return not any end
     if logic == SELECTIVE_LOGIC.AND_ALL then return all end
     return any -- AND_ANY
+end
+
+-- Inclusion groups: one entry per group. An entry with groupOverride wins by
+-- order, otherwise it is drawn by weight.
+local function groups_of(entry)
+    local names = {}
+    for name in (entry.group or ""):gmatch("[^,]+") do
+        name = name:match("^%s*(.-)%s*$")
+        if name ~= "" then names[#names + 1] = name end
+    end
+    return names
+end
+
+local function pick_from_group(members)
+    local best
+    for _i, e in ipairs(members) do
+        if e.groupOverride and (not best or e.order > best.order) then best = e end
+    end
+    if best then return best end
+    local total = 0
+    for _i, e in ipairs(members) do total = total + math.max(0, e.groupWeight or 100) end
+    local roll = math.random() * total
+    for _i, e in ipairs(members) do
+        roll = roll - math.max(0, e.groupWeight or 100)
+        if roll < 0 then return e end
+    end
+    return members[1]
+end
+
+-- `hits` in entry order; `taken` collects the groups already filled.
+local function filter_groups(hits, taken)
+    local members, names = {}, {}
+    for _i, e in ipairs(hits) do
+        for _j, name in ipairs(groups_of(e)) do
+            if not members[name] then
+                members[name] = {}
+                names[#names + 1] = name
+            end
+            table.insert(members[name], e)
+        end
+    end
+    local dropped = {}
+    for _i, name in ipairs(names) do
+        local alive = {}
+        for _j, e in ipairs(members[name]) do
+            if not dropped[e] then alive[#alive + 1] = e end
+        end
+        local winner = not taken[name] and #alive > 0 and pick_from_group(alive)
+        for _j, e in ipairs(alive) do
+            if e ~= winner then dropped[e] = true end
+        end
+    end
+    local out = {}
+    for _i, e in ipairs(hits) do
+        if not dropped[e] then
+            out[#out + 1] = e
+            for _j, name in ipairs(groups_of(e)) do taken[name] = true end
+        end
+    end
+    return out
 end
 
 -- === Scan ===
@@ -239,22 +321,21 @@ function WI.scan(entries, opts)
     local lower_text = raw_text:lower()
     local buffer_raw, buffer_lower = "", ""
 
-    -- Per-entry scan text: respects entry.scanDepth (via opts.last_n) and
-    -- entry.caseSensitive (raw vs lowered copy).
+    -- Per-entry scan text (raw and lowered): respects entry.scanDepth (via
+    -- opts.last_n). Recursion adds the activated content, except for entries
+    -- that exclude it.
     local function text_for(e)
+        local raw, lower = raw_text, lower_text
         local depth = e.scanDepth or opts.scan_depth
         if depth and opts.last_n then
-            local raw = opts.last_n(depth)
+            raw = opts.last_n(depth)
             if opts.extra_text and opts.extra_text ~= "" then
                 raw = raw .. "\n" .. opts.extra_text
             end
-            if e.caseSensitive then return raw end
-            return raw:lower()
+            lower = raw:lower()
         end
-        if e.caseSensitive then
-            return raw_text .. buffer_raw
-        end
-        return lower_text .. buffer_lower
+        if e.excludeRecursion then return raw, lower end
+        return raw .. buffer_raw, lower .. buffer_lower
     end
 
     -- Recursion loop
@@ -268,14 +349,20 @@ function WI.scan(entries, opts)
         if not e.disable then table.insert(pending, e) end
     end
 
+    local taken_groups = {}
     for step = 0, max_recursion do
         local new_hits = {}
+        local waiting = false
         for _, e in ipairs(pending) do
             local uid = tostring(e.uid)
             if not activated_map[uid] then
                 local ok = false
-                -- delayUntilRecursion only fires from recursion step 2 on
-                if not (e.delayUntilRecursion and step < 1) then
+                -- delayUntilRecursion waits for its recursion level, and
+                -- excludeRecursion entries only look at the first pass.
+                local level = e.delayUntilRecursion == true and 1 or tonumber(e.delayUntilRecursion) or 0
+                if step < level then
+                    waiting = true
+                elseif not (e.excludeRecursion and step > level) then
                     -- Timed effects
                     local in_cooldown = (state.cooldown[uid] or 0) > msg_count
                     local in_delay = msg_count < (e.delay or 0)
@@ -283,15 +370,15 @@ function WI.scan(entries, opts)
                         if e.constant then
                             ok = true
                         else
-                            local text = text_for(e)
+                            local raw, lower = text_for(e)
                             for _, k in ipairs(e.key) do
-                                if match_key(k, text, e) then
+                                if match_key(k, raw, lower, e) then
                                     ok = true
                                     break
                                 end
                             end
                             if ok then
-                                ok = secondary_ok(e, text)
+                                ok = secondary_ok(e, raw, lower)
                             end
                         end
                     end
@@ -303,12 +390,14 @@ function WI.scan(entries, opts)
                     ok = rolled[uid]
                 end
                 if ok then
-                    new_hits[uid] = e
+                    new_hits[#new_hits + 1] = e
                 end
             end
         end
-        if next(new_hits) == nil then break end
-        for uid, e in pairs(new_hits) do
+        new_hits = filter_groups(new_hits, taken_groups)
+        if #new_hits == 0 and not waiting then break end
+        for _i, e in ipairs(new_hits) do
+            local uid = tostring(e.uid)
             activated_map[uid] = e
             table.insert(activated_order, e)
             -- timed effects update
@@ -317,7 +406,7 @@ function WI.scan(entries, opts)
             end
             state.last_active[uid] = msg_count
             -- recursion buffer (both cases)
-            if not e.excludeRecursion and e.content ~= "" then
+            if not e.preventRecursion and e.content ~= "" then
                 buffer_raw = buffer_raw .. "\n" .. e.content
                 buffer_lower = buffer_lower .. "\n" .. e.content:lower()
             end
