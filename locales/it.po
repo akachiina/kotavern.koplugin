@@ -58,6 +58,9 @@ msgstr "Tipo di API"
 msgid "About / version"
 msgstr "Informazioni / versione"
 
+msgid "Action bar"
+msgstr "Barra delle azioni"
+
 msgid "Actions"
 msgstr "Azioni"
 
@@ -123,6 +126,9 @@ msgstr "App"
 
 msgid "Appearance"
 msgstr "Aspetto"
+
+msgid "Appearance and reading"
+msgstr "Aspetto e lettura"
 
 msgid "Applies to the List mode only"
 msgstr "Si applica solo alla modalità elenco"
@@ -1216,6 +1222,9 @@ msgstr "Solo parole intere"
 msgid "Medium"
 msgstr "Medio"
 
+msgid "Menu"
+msgstr "Menu"
+
 msgid "Menus"
 msgstr "Menu"
 
@@ -1473,6 +1482,9 @@ msgstr "Posizione della nota"
 
 msgid "Note role"
 msgstr "Ruolo della nota"
+
+msgid "Notes and replies"
+msgstr "Note e risposte"
 
 msgid "Nothing is being generated."
 msgstr "Nessuna generazione in corso."
@@ -2415,6 +2427,9 @@ msgstr "prompt"
 
 msgid "prompts"
 msgstr "prompt"
+
+msgid "reply %d of %d"
+msgstr "risposta %d di %d"
 
 msgid "system"
 msgstr "sistema"

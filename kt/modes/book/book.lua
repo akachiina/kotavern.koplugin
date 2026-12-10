@@ -914,8 +914,8 @@ function Book.build(data)
         out[#out + 1] = '<p class="empty">' .. _("No messages yet.") .. "</p>"
     end
 
-    -- Colophon
-    if theme.colophon then
+    -- Colophon: the action bar already offers these.
+    if theme.colophon and theme.bar == false then
         out[#out + 1] = '<div class="colophon">'
         out[#out + 1] = '<p class="compose"><a href="kt:new">&gt; '
             .. L("write_next", _("Write next message")) .. "</a></p>"

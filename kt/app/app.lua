@@ -3258,6 +3258,13 @@ function App:extension_modes()
 end
 
 function App:show_extension_screen(screen_id, params)
+    -- The canvas is hidden under the reader: leave the book, then open it.
+    if self.state.book_active then
+        require("kt/modes/book/session").open_in_list(function()
+            self:show_extension_screen(screen_id, params)
+        end)
+        return
+    end
     self:navigate("extension_screen", { extension_screen = screen_id, extension_params = params or false })
 end
 

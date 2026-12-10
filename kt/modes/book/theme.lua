@@ -77,6 +77,9 @@ BookTheme.DEFAULTS = {
     hud_counter = true,              -- "340 chars" in the status line
     hud_reasoning = true,            -- preview the reasoning while thinking
 
+    -- The action bar under the page (Write · Another · Continue · Menu).
+    bar = true,
+
     colophon = true,
     message_actions = true,
     -- The actions link as a small inline "... Actions" after the body instead
@@ -130,7 +133,7 @@ local BOOLEANS = {
     "justify", "hyphenate", "cover_date", "cover_count", "cover_actions", "toc",
     "show_reasoning", "colophon", "message_actions", "actions_compact", "merge_speakers",
     "page_break", "drop_cap", "table_border", "cover_uppercase",
-    "hud", "hud_buttons", "hud_elapsed", "hud_counter", "hud_reasoning",
+    "hud", "hud_buttons", "hud_elapsed", "hud_counter", "hud_reasoning", "bar",
 }
 
 -- The label keys: what the user can rename. The default text is the English
@@ -405,6 +408,10 @@ function BookTheme.apply_reader_settings(book_path, theme)
     set("copt_line_spacing", t.line_spacing > 0 and t.line_spacing or nil)
     set("copt_font_base_weight", t.font_weight > 0 and t.font_weight or nil)
     set("copt_h_page_margins", BookTheme.margin_pair(t.margin))
+    -- The action bar covers the bottom of the page: the text ends above it.
+    local ok_bar, units = pcall(function() return require("kt/modes/book/bar").margin_units() end)
+    set("copt_sync_t_b_page_margins", t.bar and 0 or nil)
+    set("copt_b_page_margin", (t.bar and ok_bar) and units or nil)
     local flushed = pcall(function() ds:flush() end)
     if not flushed then
         return false, "could not write the book sidecar"

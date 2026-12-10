@@ -1496,6 +1496,7 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
         function(value) app:set_book_theme_key("hud_lines", value) end,
         tostring(theme.hud_lines))
     rows[#rows + 1] = toggle_row(_("Panel buttons"), theme.hud_buttons, "hud_buttons")
+    rows[#rows + 1] = toggle_row(_("Action bar"), theme.bar, "bar")
     rows[#rows + 1] = toggle_row(_("Elapsed time"), theme.hud_elapsed, "hud_elapsed")
     rows[#rows + 1] = toggle_row(_("Character count"), theme.hud_counter, "hud_counter")
     rows[#rows + 1] = toggle_row(_("Preview reasoning"), theme.hud_reasoning, "hud_reasoning")

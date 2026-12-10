@@ -552,6 +552,7 @@ function Session.open(app, chat_path)
     state.queued = nil
     state.write_error = nil
     state.return_to_list = false
+    state.after_list = nil
     state.stream_text = ""
     state.stream_status = nil
     -- Invalidate any refresh/reload left pending by the PREVIOUS session:
@@ -654,6 +655,7 @@ function Session.on_generation_start(app)
     local ui = state.ui
     if ui then
         book_ui().hud_show(ui, "thinking", "", "")
+        require("kt/modes/book/bar").refresh(ui)
     end
 end
 
@@ -677,6 +679,7 @@ function Session.on_generation_end()
     state.stream_reasoning = ""
     state.stream_status = nil
     pcall(function() book_ui().hud_hide() end)
+    pcall(function() require("kt/modes/book/bar").refresh(state.ui) end)
     if was then
         -- Generation/continue/regenerate may replace the active swipe's markup.
         clear_reveals()
@@ -789,8 +792,10 @@ function Session.handle_uri(uri)
 end
 
 -- Close the book and then open the same chat on the canvas list view.
-function Session.open_in_list()
+-- `after` runs once the canvas shows the chat (to open a screen on top of it).
+function Session.open_in_list(after)
     state.return_to_list = true
+    state.after_list = after
     Session.close()
 end
 
@@ -882,6 +887,8 @@ function Session.teardown(ui)
     local app = state.app
     local chat_path = state.chat_path
     local return_to_list = state.return_to_list
+    local after_list = state.after_list
+    state.after_list = nil
 
     pcall(function() book_ui().hud_hide() end)
 
@@ -916,6 +923,10 @@ function Session.teardown(ui)
     if return_to_list and app and chat_path and app.open_chat_in_list then
         UIManager:scheduleIn(0.2, function()
             pcall(function() app:open_chat_in_list(chat_path) end)
+            if after_list then
+                local ok, err = pcall(after_list)
+                if not ok then logger.warn("kotavern/book: after list failed:", tostring(err)) end
+            end
         end)
     end
 end

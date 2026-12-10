@@ -427,7 +427,7 @@ function Extensions.actions(where, ctx)
     for _i, item in ipairs(ExtApi.registry("actions"):list()) do
         if listed_in(item, where) then
             out[#out + 1] = {
-                id = item.id, label = item.label, icon = item.icon,
+                id = item.id, owner = item.owner, label = item.label, icon = item.icon,
                 section = item.section, order = item.order,
                 on_tap = function()
                     local ok, err = pcall(item.run, ctx)

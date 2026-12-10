@@ -269,20 +269,24 @@ function Modals.actions(title, rows, options)
         end
     end
     local buttons = {}
-    for _, row in ipairs(rows or {}) do
-        table.insert(buttons, {
-            {
-                text = row.icon and Icons.inline_label(row.icon, row.text) or row.text,
-                align = row.align or options.align,
-                checked_func = row.checked_func,
-                callback = function()
-                    UIManager:nextTick(function()
-                        UIManager:close(dialog)
-                        if row.callback then row.callback() end
-                    end)
-                end,
-            },
-        })
+    local function button(row)
+        return {
+            text = row.icon and Icons.inline_label(row.icon, row.text) or row.text,
+            align = row.align or options.align,
+            checked_func = row.checked_func,
+            callback = function()
+                UIManager:nextTick(function()
+                    UIManager:close(dialog)
+                    if row.callback then row.callback() end
+                end)
+            end,
+        }
+    end
+    for _i, row in ipairs(rows or {}) do
+        local line = {}
+        -- `buttons` puts several side by side.
+        for _j, item in ipairs(row.buttons or { row }) do line[#line + 1] = button(item) end
+        table.insert(buttons, line)
     end
     if options.show_cancel ~= false then
         table.insert(buttons, {

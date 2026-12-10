@@ -58,6 +58,9 @@ msgstr "API 类型"
 msgid "About / version"
 msgstr "关于／版本"
 
+msgid "Action bar"
+msgstr "操作栏"
+
 msgid "Actions"
 msgstr "操作"
 
@@ -123,6 +126,9 @@ msgstr "应用"
 
 msgid "Appearance"
 msgstr "外观"
+
+msgid "Appearance and reading"
+msgstr "外观与阅读"
 
 msgid "Applies to the List mode only"
 msgstr "仅适用于列表模式"
@@ -1216,6 +1222,9 @@ msgstr "匹配整个单词"
 msgid "Medium"
 msgstr "中"
 
+msgid "Menu"
+msgstr "菜单"
+
 msgid "Menus"
 msgstr "菜单"
 
@@ -1473,6 +1482,9 @@ msgstr "备注位置"
 
 msgid "Note role"
 msgstr "备注角色"
+
+msgid "Notes and replies"
+msgstr "笔记与回复"
 
 msgid "Nothing is being generated."
 msgstr "当前没有正在生成的内容。"
@@ -2415,6 +2427,9 @@ msgstr "提示词"
 
 msgid "prompts"
 msgstr "提示词"
+
+msgid "reply %d of %d"
+msgstr "回复 %d/%d"
 
 msgid "system"
 msgstr "系统"

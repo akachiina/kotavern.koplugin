@@ -1,0 +1,205 @@
+-- The action bar of the Book mode: a strip above the reader's footer with
+-- Write · ‹ Another › · Continue · Menu and a status line. It is drawn as a
+-- ReaderView module and takes its taps through touch zones, so everything else
+-- of the reader keeps working. The generated book reserves its height as the
+-- bottom margin (BookTheme.apply_reader_settings).
+
+local _ = require("gettext")
+
+local Bar = {}
+
+local MODULE = "kotavern_book_bar"
+local ZONE = "kotavern_book_bar_tap"
+-- Reader zones the bar wins over, only inside its own area.
+local OVERRIDES = {
+    "kotavern_book_tap", "tap_link", "tap_forward", "tap_backward", "readerfooter_tap",
+    "readerhighlight_tap", "readerconfigmenu_tap", "readerconfigmenu_ext_tap",
+}
+
+-- Heights in design units (scaled by the screen).
+local STATUS, CELLS, RULE = 26, 56, 6
+
+function Bar.height()
+    local Screen = require("device").screen
+    return Screen:scaleBySize(STATUS + CELLS + RULE)
+end
+
+-- The reader's bottom margin that keeps the text clear of the bar, in the
+-- unscaled units crengine's margins use.
+function Bar.margin_units()
+    return STATUS + CELLS + RULE + 4
+end
+
+-- Horizontal cells for a bar `w` wide: four quarters, the second one split in
+-- previous / another / next.
+function Bar.layout(w, h)
+    local quarter = math.floor(w / 4)
+    local side = math.floor(quarter * 0.28)
+    local cells = {}
+    local function add(id, x, cw) cells[#cells + 1] = { id = id, x = x, w = cw } end
+    add("write", 0, quarter)
+    add("previous", quarter, side)
+    add("another", quarter + side, quarter - side * 2)
+    add("next", quarter * 2 - side, side)
+    add("continue", quarter * 2, quarter)
+    add("menu", quarter * 3, w - quarter * 3)
+    return { w = w, h = h, cells = cells }
+end
+
+local function last_message(app)
+    local messages = app.state.messages or {}
+    return messages[#messages], #messages
+end
+
+-- Left: which version of the reply is shown. Right: the page.
+function Bar.status(app, page, pages)
+    local msg = last_message(app)
+    local left = ""
+    if msg and msg.role == "assistant" and type(msg.swipes) == "table" and #msg.swipes > 1 then
+        left = _("reply %d of %d"):format(tonumber(msg.swipe_id) or 1, #msg.swipes)
+    end
+    return left, _("page %d of %d"):format(page or 1, pages or 1)
+end
+
+function Bar.run(app, id)
+    local busy = app.state.is_generating
+    if id == "menu" then
+        require("kt/modes/book/ui").global_actions(app)
+        return
+    end
+    if id == "write" then
+        if busy then app:stop_generation() else app:send_message() end
+        return
+    end
+    if busy then return end
+    local msg, index = last_message(app)
+    if id == "previous" then
+        if msg then app:cycle_swipe(index, -1) end
+    elseif id == "next" then
+        if msg then app:cycle_swipe(index, 1) end
+    elseif id == "another" then
+        app:regenerate_last()
+    elseif id == "continue" then
+        if not msg then
+            app:send_message()
+        elseif msg.role == "assistant" then
+            app:continue_message(index)
+        else
+            app:generate_reply()
+        end
+    end
+end
+
+local function footer_height(ui)
+    local view = ui.view
+    if view and view.footer_visible and ui.footer and ui.footer.getHeight then
+        local ok, height = pcall(ui.footer.getHeight, ui.footer)
+        if ok and tonumber(height) then return height end
+    end
+    return 0
+end
+
+-- Screen rectangle of the bar.
+function Bar.region(ui)
+    local Geom = require("ui/geometry")
+    local Screen = require("device").screen
+    local h = Bar.height()
+    return Geom:new{ x = 0, y = Screen:getHeight() - footer_height(ui) - h,
+        w = Screen:getWidth(), h = h }
+end
+
+local function paint(ui, app, bb)
+    local Blitbuffer = require("ffi/blitbuffer")
+    local TextWidget = require("ui/widget/textwidget")
+    local Font = require("ui/font")
+    local Screen = require("device").screen
+    local black, white = Blitbuffer.COLOR_BLACK, Blitbuffer.COLOR_WHITE
+    local r = Bar.region(ui)
+    local line = math.max(1, Screen:scaleBySize(1))
+    local small, face = Font:getFace("cfont", 15), Font:getFace("cfont", 18)
+
+    local function text(str, f, bold, color, x, y, w, h, align)
+        local widget = TextWidget:new{ text = str, face = f, bold = bold, fgcolor = color, max_width = w }
+        local size = widget:getSize()
+        local tx = x
+        if align == "center" then tx = x + math.floor((w - size.w) / 2)
+        elseif align == "right" then tx = x + w - size.w end
+        widget:paintTo(bb, tx, y + math.floor((h - size.h) / 2))
+        widget:free()
+    end
+
+    bb:paintRect(r.x, r.y, r.w, r.h, white)
+    bb:paintRect(r.x, r.y, r.w, line, black)
+    bb:paintRect(r.x, r.y + line * 3, r.w, line, black)
+
+    local pad = Screen:scaleBySize(20)
+    local status_y = r.y + Screen:scaleBySize(RULE)
+    local status_h = Screen:scaleBySize(STATUS)
+    local page = ui.document:getCurrentPage()
+    local left, right = Bar.status(app, page, ui.document:getPageCount())
+    if left ~= "" then text(left, small, false, black, r.x + pad, status_y, r.w / 2, status_h) end
+    text(right, small, false, black, r.x + r.w / 2, status_y, math.floor(r.w / 2) - pad, status_h, "right")
+
+    local cy = status_y + status_h
+    local ch = r.y + r.h - cy
+    bb:paintRect(r.x, cy, r.w, line, black)
+    local busy = app.state.is_generating
+    local labels = {
+        write = busy and ("■ " .. _("Stop")) or _("Write"),
+        previous = "‹", another = _("Another"), next = "›",
+        continue = _("Continue"), menu = _("Menu") .. " ≡",
+    }
+    for _i, cell in ipairs(Bar.layout(r.w, r.h).cells) do
+        local primary = cell.id == "write"
+        local enabled = not busy or cell.id == "write" or cell.id == "menu"
+        if primary then bb:paintRect(r.x + cell.x, cy, cell.w, ch, black) end
+        if cell.id == "previous" or cell.id == "continue" or cell.id == "menu" then
+            bb:paintRect(r.x + cell.x, cy, line, ch, black)
+        end
+        text(labels[cell.id], face, primary,
+            primary and white or (enabled and black or Blitbuffer.COLOR_DARK_GRAY),
+            r.x + cell.x, cy, cell.w, ch, "center")
+    end
+end
+
+-- Attach to a reader showing the generated book.
+function Bar.install(ui, app)
+    if not (ui and ui.view and ui.view.registerViewModule and ui.registerTouchZones) then return end
+    ui.view:registerViewModule(MODULE, { paintTo = function(_self, bb) paint(ui, app, bb) end })
+    local Screen = require("device").screen
+    local r = Bar.region(ui)
+    ui:registerTouchZones({ {
+        id = ZONE,
+        ges = "tap",
+        screen_zone = {
+            ratio_x = 0, ratio_y = r.y / Screen:getHeight(),
+            ratio_w = 1, ratio_h = r.h / Screen:getHeight(),
+        },
+        overrides = OVERRIDES,
+        handler = function(ges)
+            for _i, cell in ipairs(Bar.layout(Screen:getWidth(), r.h).cells) do
+                if ges.pos.x >= cell.x and ges.pos.x < cell.x + cell.w then
+                    Bar.run(app, cell.id)
+                    break
+                end
+            end
+            return true
+        end,
+    } })
+end
+
+function Bar.uninstall(ui)
+    if not ui then return end
+    if ui.view and ui.view.view_modules then ui.view.view_modules[MODULE] = nil end
+    if ui.unRegisterTouchZones then
+        pcall(ui.unRegisterTouchZones, ui, { { id = ZONE, overrides = OVERRIDES } })
+    end
+end
+
+-- Repaint after the conversation or the generation state changed.
+function Bar.refresh(ui)
+    if not ui or not ui.view or not ui.view.view_modules or not ui.view.view_modules[MODULE] then return end
+    require("ui/uimanager"):setDirty(ui, "ui", Bar.region(ui))
+end
+
+return Bar

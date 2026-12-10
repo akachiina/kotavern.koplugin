@@ -28,6 +28,7 @@ local WidgetContainer = require("ui/widget/container/widgetcontainer")
 local logger = require("logger")
 
 local Book = require("kt/modes/book/book")
+local Bar = require("kt/modes/book/bar")
 
 local Reader = {}
 
@@ -226,6 +227,10 @@ function Reader.on_reader_init(ui)
         install_listener(ui)
         install_tap_zone(ui)
         install_menu(ui)
+        local app = Session.app()
+        if app and app:book_theme().bar ~= false then
+            Bar.install(ui, app)
+        end
     end)
     ui:registerPostReaderReadyCallback(function()
         Session.apply_initial_position(ui)
@@ -269,6 +274,7 @@ function Reader.uninstall(ui)
     if not ui then return end
     local listener = ui._kt_book_listener
     ui._kt_book_listener = nil
+    Bar.uninstall(ui)
     pcall(function()
         ui:unRegisterTouchZones({
             { id = TAP_ZONE_ID, overrides = { "tap_link" } },

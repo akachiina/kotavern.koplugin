@@ -58,6 +58,9 @@ msgstr "API 유형"
 msgid "About / version"
 msgstr "정보 / 버전"
 
+msgid "Action bar"
+msgstr "작업 표시줄"
+
 msgid "Actions"
 msgstr "작업"
 
@@ -123,6 +126,9 @@ msgstr "앱"
 
 msgid "Appearance"
 msgstr "모양"
+
+msgid "Appearance and reading"
+msgstr "모양과 읽기"
 
 msgid "Applies to the List mode only"
 msgstr "목록 모드에만 적용"
@@ -1216,6 +1222,9 @@ msgstr "단어 전체 일치"
 msgid "Medium"
 msgstr "보통"
 
+msgid "Menu"
+msgstr "메뉴"
+
 msgid "Menus"
 msgstr "메뉴"
 
@@ -1473,6 +1482,9 @@ msgstr "메모 위치"
 
 msgid "Note role"
 msgstr "메모 역할"
+
+msgid "Notes and replies"
+msgstr "메모와 답변"
 
 msgid "Nothing is being generated."
 msgstr "생성 중인 내용이 없습니다."
@@ -2415,6 +2427,9 @@ msgstr "프롬프트"
 
 msgid "prompts"
 msgstr "프롬프트"
+
+msgid "reply %d of %d"
+msgstr "답변 %d/%d"
 
 msgid "system"
 msgstr "시스템"

@@ -58,6 +58,9 @@ msgstr "API の種類"
 msgid "About / version"
 msgstr "このアプリについて／バージョン"
 
+msgid "Action bar"
+msgstr "操作バー"
+
 msgid "Actions"
 msgstr "操作"
 
@@ -123,6 +126,9 @@ msgstr "アプリ"
 
 msgid "Appearance"
 msgstr "外観"
+
+msgid "Appearance and reading"
+msgstr "外観と読書"
 
 msgid "Applies to the List mode only"
 msgstr "リストモードにのみ適用"
@@ -1216,6 +1222,9 @@ msgstr "単語全体に一致"
 msgid "Medium"
 msgstr "中"
 
+msgid "Menu"
+msgstr "メニュー"
+
 msgid "Menus"
 msgstr "メニュー"
 
@@ -1473,6 +1482,9 @@ msgstr "メモの位置"
 
 msgid "Note role"
 msgstr "メモのロール"
+
+msgid "Notes and replies"
+msgstr "メモと返信"
 
 msgid "Nothing is being generated."
 msgstr "生成中の内容はありません。"
@@ -2415,6 +2427,9 @@ msgstr "プロンプト"
 
 msgid "prompts"
 msgstr "プロンプト"
+
+msgid "reply %d of %d"
+msgstr "返信 %d/%d"
 
 msgid "system"
 msgstr "システム"

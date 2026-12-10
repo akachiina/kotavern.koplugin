@@ -284,7 +284,8 @@ local function build_hud(ui, status, text, reasoning)
             y = math.max(0, Screen:getHeight() - frame_size.h)
         end
     else
-        y = Screen:getHeight() - footer_height(ui) - frame_size.h - margin
+        local bar = (not theme or theme.bar ~= false) and require("kt/modes/book/bar").height() or 0
+        y = Screen:getHeight() - footer_height(ui) - bar - frame_size.h - margin
         if y < 0 then y = 0 end
     end
     return {
@@ -1410,123 +1411,117 @@ local function memory_available()
     return require("kt/platform/extensions").service("memory", 1) ~= nil
 end
 
+-- Leave the reader for a screen only the canvas has, then open it.
+local function in_list(open)
+    session().open_in_list(open)
+end
+
+-- The conversation menu over the reader, laid out like the one in the list
+-- view: four quick actions, who and how, what belongs to this conversation,
+-- and the rest one level down.
 function BookUI.global_actions(app)
     if not app then return end
-    local busy = app.state and app.state.is_generating
-    local rows = {
-        {
-            text = label(app, "write_next", _("Write next message")),
-            icon = "edit",
-            callback = function() BookUI.write_next(app) end,
-        },
-        {
-            text = label(app, "quick_reply", _("Quick Reply")),
-            icon = "bolt",
-            callback = function() BookUI.quick_replies(app) end,
-        },
-        {
-            text = label(app, "continue_last", _("Continue last reply")),
-            icon = "forward",
-            callback = function() BookUI.continue_last(app) end,
-        },
-        {
-            text = label(app, "regenerate", _("Regenerate last reply")),
-            icon = "refresh",
-            callback = function() BookUI.regenerate_last(app) end,
-        },
-    }
-    if busy then
-        rows[#rows + 1] = {
-            text = _("Stop generating"),
-            icon = "times",
-            callback = function() BookUI.stop_generation(app) end,
-        }
+    local st = app.state or {}
+    local title = label(app, "book_actions_title", _("Book actions"))
+
+    local function submenu(text, icon, items)
+        return { text = text .. " ›", icon = icon, submenu = items,
+            callback = function() Modals.actions(text, items) end }
     end
-    rows[#rows + 1] = {
-        text = label(app, "go_last", _("Go to last message")),
-        icon = "arrow-down",
-        callback = function() BookUI.go_to_last(app) end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "go_cover", _("Go to the cover")),
-        icon = "chev-up",
-        callback = function() BookUI.go_to_cover(app) end,
-    }
-    local show_reasoning = app:book_theme().show_reasoning
-    rows[#rows + 1] = {
-        text = show_reasoning and label(app, "hide_reasoning", _("Hide reasoning"))
-            or label(app, "show_reasoning", _("Show reasoning")),
-        icon = "eye",
-        callback = function() BookUI.toggle_reasoning(app) end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "book_appearance", _("Book appearance")),
-        icon = "sliders",
-        callback = function() BookUI.book_appearance(app) end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "authors_note", _("Author's Note")),
-        icon = "edit",
-        callback = function() BookUI.authors_note(app) end,
+    local function row(key, default, icon, callback)
+        return { text = label(app, key, default), icon = icon, callback = callback }
+    end
+
+    local rows = {}
+    if st.is_generating then
+        rows[#rows + 1] = { text = _("Stop generating"), icon = "times",
+            callback = function() BookUI.stop_generation(app) end }
+    end
+    -- Without the action bar the writing actions live here.
+    if app:book_theme().bar == false then
+        rows[#rows + 1] = row("write_next", _("Write next message"), "edit",
+            function() BookUI.write_next(app) end)
+        rows[#rows + 1] = row("continue_last", _("Continue last reply"), "forward",
+            function() BookUI.continue_last(app) end)
+        rows[#rows + 1] = row("regenerate", _("Regenerate last reply"), "refresh",
+            function() BookUI.regenerate_last(app) end)
+    end
+    rows[#rows + 1] = { buttons = {
+        { text = _("New"), callback = function()
+            in_list(function()
+                app:start_new_chat(st.current_character_file, st.current_character)
+            end)
+        end },
+        { text = _("History"), callback = function()
+            in_list(function() app:show_past_chats() end)
+        end },
+        { text = _("Branch"), callback = function()
+            app:branch_from(#(st.messages or {}))
+        end },
+        { text = label(app, "impersonate", _("Impersonate")), callback = function() app:impersonate() end },
+    } }
+
+    local function named(text, value)
+        return value and value ~= "" and (text .. ": " .. value) or text
+    end
+    local connection = st.current_connection
+    local persona = app._active_persona and app:_active_persona()
+    local preset = app.active_preset and app:active_preset()
+    rows[#rows + 1] = { text = named(label(app, "api", _("API connection")),
+        connection and (connection.name or connection.model_id)), icon = "plug",
+        callback = function() BookUI.choose_connection(app) end }
+    rows[#rows + 1] = { text = named(label(app, "persona", _("Persona")), persona and persona.name),
+        icon = "user", callback = function() BookUI.choose_persona(app) end }
+    rows[#rows + 1] = { text = named(label(app, "preset", _("Preset")), preset and preset.name),
+        icon = "sliders", callback = function() BookUI.choose_preset(app) end }
+
+    local Extensions = require("kt/platform/extensions")
+    local extension_rows = {}
+    for _i, action in ipairs(Extensions.actions("chat_menu", { path = st.current_chat_path })) do
+        -- Memory has a native dialog in the notes below.
+        if action.owner ~= "memory" then
+            local item = { text = action.label, callback = action.on_tap }
+            if action.section == "top" then rows[#rows + 1] = item
+            else extension_rows[#extension_rows + 1] = item end
+        end
+    end
+    for _i, screen in ipairs(Extensions.screens("chat_menu")) do
+        if screen.owner ~= "memory" then
+            extension_rows[#extension_rows + 1] = { text = screen.title,
+                callback = function() app:show_extension_screen(screen.id) end }
+        end
+    end
+
+    local notes = {
+        row("authors_note", _("Author's Note"), "edit", function() BookUI.authors_note(app) end),
+        row("system_note", _("Add System Note"), "info-circle", function() app:add_system_note() end),
+        row("quick_reply", _("Quick Reply"), "bolt", function() BookUI.quick_replies(app) end),
     }
     if memory_available() then
-        rows[#rows + 1] = {
-            text = label(app, "memory", _("Memory")),
-            icon = "bookmark",
-            callback = function() BookUI.memory(app) end,
-        }
+        notes[#notes + 1] = row("memory", _("Memory"), "bookmark", function() BookUI.memory(app) end)
     end
-    rows[#rows + 1] = {
-        text = label(app, "system_note", _("Add System Note")),
-        icon = "info-circle",
-        callback = function() app:add_system_note() end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "impersonate", _("Impersonate")),
-        icon = "user",
-        callback = function() app:impersonate() end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "persona", _("Persona")),
-        icon = "user",
-        callback = function() BookUI.choose_persona(app) end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "preset", _("Preset")),
-        icon = "sliders",
-        callback = function() BookUI.choose_preset(app) end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "api", _("API connection")),
-        icon = "plug",
-        callback = function() BookUI.choose_connection(app) end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "rename", _("Rename Chat")),
-        icon = "edit",
-        callback = function() BookUI.rename_chat(app) end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "export_chat", _("Export Chat")),
-        icon = "upload",
-        callback = function() app:export_chat() end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "export_txt", _("Export TXT")),
-        icon = "file",
-        callback = function() app:export_chat_txt() end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "open_list", _("Open in list view")),
-        icon = "list",
-        callback = function() BookUI.open_in_list(app) end,
-    }
-    rows[#rows + 1] = {
-        text = label(app, "close_book", _("Close book")),
-        icon = "back",
-        callback = function() session().close() end,
-    }
-    Modals.actions(label(app, "book_actions_title", _("Book actions")), rows)
+    rows[#rows + 1] = submenu(_("Notes and replies"), "edit", notes)
+
+    local show_reasoning = app:book_theme().show_reasoning
+    rows[#rows + 1] = submenu(_("Appearance and reading"), "eye", {
+        row("book_appearance", _("Book appearance"), "sliders", function() BookUI.book_appearance(app) end),
+        { text = show_reasoning and label(app, "hide_reasoning", _("Hide reasoning"))
+              or label(app, "show_reasoning", _("Show reasoning")),
+          icon = "eye", callback = function() BookUI.toggle_reasoning(app) end },
+        row("go_last", _("Go to last message"), "arrow-down", function() BookUI.go_to_last(app) end),
+        row("go_cover", _("Go to the cover"), "chev-up", function() BookUI.go_to_cover(app) end),
+        row("open_list", _("Open in list view"), "list", function() BookUI.open_in_list(app) end),
+    })
+    if #extension_rows > 0 then
+        rows[#rows + 1] = submenu(_("Extensions"), "plug", extension_rows)
+    end
+    rows[#rows + 1] = submenu(_("More…"), "file", {
+        row("rename", _("Rename Chat"), "edit", function() BookUI.rename_chat(app) end),
+        row("export_chat", _("Export Chat"), "upload", function() app:export_chat() end),
+        row("export_txt", _("Export TXT"), "file", function() app:export_chat_txt() end),
+        row("close_book", _("Close book"), "back", function() session().close() end),
+    })
+    Modals.actions(title, rows)
 end
 
 -- === End of book ===
