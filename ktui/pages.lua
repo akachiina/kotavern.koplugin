@@ -4280,7 +4280,7 @@ function Pages.lorebook_entry(view, bb, x, y, w, h, scroll)
           on_toggle = function() entry.preventRecursion = not entry.preventRecursion; view:refresh() end },
         { title = _("Exclude from recursion"), toggle = true, value_fn = function() return entry.excludeRecursion == true end,
           on_toggle = function() entry.excludeRecursion = not entry.excludeRecursion; view:refresh() end },
-        { title = _("Delay until recursion"), toggle = true, value_fn = function() return entry.delayUntilRecursion == true end,
+        { title = _("Delay until recursion"), toggle = true, value_fn = function() return (entry.delayUntilRecursion or false) ~= false end,
           on_toggle = function() entry.delayUntilRecursion = not entry.delayUntilRecursion; view:refresh() end },
         { title = _("Sticky (messages)"), preview = tostring(entry.sticky or 0), on_tap = function() view.app:edit_world_entry_field("sticky", true) end },
         { title = _("Cooldown (messages)"), preview = tostring(entry.cooldown or 0), on_tap = function() view.app:edit_world_entry_field("cooldown", true) end },
