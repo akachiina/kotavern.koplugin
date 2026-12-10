@@ -208,6 +208,9 @@ msgstr "Avatares"
 msgid "Back to default"
 msgstr "Volver al predeterminado"
 
+msgid "Back to the main chat"
+msgstr "Volver a la conversación principal"
+
 msgid "Background (curl)"
 msgstr "En segundo plano (curl)"
 
@@ -958,6 +961,9 @@ msgstr "Buscar (patrón Lua)"
 msgid "Find (regular expression)"
 msgstr "Buscar (expresión regular)"
 
+msgid "Find in this chat"
+msgstr "Buscar en esta conversación"
+
 msgid "Finish reason"
 msgstr "Motivo de fin"
 
@@ -1606,6 +1612,9 @@ msgstr "Rol de la nota"
 msgid "Notes and replies"
 msgstr "Notas y respuestas"
 
+msgid "Nothing found."
+msgstr "No se encontró nada."
+
 msgid "Nothing is being generated."
 msgstr "No se está generando nada."
 
@@ -1653,6 +1662,9 @@ msgstr "Abre un chat primero"
 
 msgid "Open a chat first to activate a lorebook."
 msgstr "Abre un chat primero para activar un lorebook."
+
+msgid "Open branch"
+msgstr "Abrir rama"
 
 msgid "Open chats as a native KOReader book (experimental)"
 msgstr "Abrir chats como un libro nativo de KOReader (experimental)"
@@ -2496,6 +2508,9 @@ msgstr "Ancho, fuente y colores"
 
 msgid "With the character description"
 msgstr "Con la descripción del personaje"
+
+msgid "Word or phrase"
+msgstr "Palabra o frase"
 
 msgid "Write"
 msgstr "Escribir"

@@ -2834,6 +2834,14 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         total_h = total_h + Theme.line_h("default")
     end
 
+    -- A search result asks for one message at the top of the view.
+    local jump = view.app and view.app.state and view.app.state.chat_jump
+    if jump and layouts[jump] then
+        view.app.state.chat_jump = nil
+        scroll = layouts[jump].y - (y + gap)
+        view.app.state.scroll[view.app:scroll_key()] = scroll
+    end
+
     -- Clamp scroll before drawing (auto-scroll 999999 on first paint)
     local max_scroll = math.max(0, total_h - h)
     local clamped = math.max(0, math.min(scroll or 0, max_scroll))

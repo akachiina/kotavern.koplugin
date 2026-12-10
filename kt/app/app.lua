@@ -3359,9 +3359,80 @@ function App:branch_from(msg_index)
     local new_name = base .. " - Branch #" .. n
     local chat_id = "chat_" .. tostring(os.time()) .. "_" .. tostring(math.random(1000, 9999))
     local new_path = Storage.chat_path(char_name, chat_id)
-    self:session():branch(msg_index, new_path, { chat_name = new_name, chat_id = chat_id })
-    self:refresh_chats_index()
+    if not self:session():branch(msg_index, new_path, { chat_name = new_name, chat_id = chat_id }) then
+        return
+    end
+    -- As in SillyTavern, the branch becomes the open chat.
+    self:switch_chat(new_path)
     UIManager:show(InfoMessage:new{ text = _("Branch created: ") .. new_name, timeout = 3 })
+end
+
+-- Show another chat of this character in the current mode; the reader is
+-- closed first.
+function App:switch_chat(path)
+    local Session = require("kt/modes/book/session")
+    local function open() self:open_past_chat({ path = path }) end
+    if Session.is_active() then Session.open_in_list(open) else open() end
+end
+
+-- Branches and checkpoints that start at this message.
+function App:open_linked_chat(msg)
+    local paths = self:session():linked_chats(msg)
+    if #paths < 2 then
+        if paths[1] then self:switch_chat(paths[1]) end
+        return
+    end
+    local rows = {}
+    for _i, path in ipairs(paths) do
+        local chat = Repo.load(path)
+        local metadata = chat and chat.header and chat.header.chat_metadata or {}
+        local name = metadata.chat_name or path:match("([^/]*)%.jsonl$")
+        rows[#rows + 1] = { text = name, callback = function() self:switch_chat(path) end }
+    end
+    require("ktui/modals").actions(require("gettext")("Open branch"), rows)
+end
+
+-- === Search inside the open chat ===
+function App:search_chat()
+    local _ = require("gettext")
+    require("ktui/modals").search(_("Find in this chat"), "", _("Word or phrase"), function(query)
+        self:show_search_results(query)
+    end)
+end
+
+function App:show_search_results(query)
+    local _ = require("gettext")
+    local found = require("kt/domain/models").search(self.state.messages, query)
+    if #found == 0 then
+        UIManager:show(InfoMessage:new{ text = _("Nothing found."), timeout = 2 })
+        return
+    end
+    local reading = require("kt/modes/book/session").is_active()
+    local rows = {}
+    for _i, hit in ipairs(found) do
+        local function jump() self:jump_to_message(hit.index) end
+        if reading then
+            rows[#rows + 1] = { text = "#" .. hit.index .. " · " .. hit.snippet, callback = jump }
+        else
+            rows[#rows + 1] = { label = hit.snippet, value = "#" .. hit.index, on_tap = jump }
+        end
+    end
+    if reading then
+        require("ktui/modals").actions(_("Find in this chat"), rows)
+    else
+        require("ktui/sheets").show(self, { title = _("Find in this chat"), actions = rows })
+    end
+end
+
+function App:jump_to_message(index)
+    local Session = require("kt/modes/book/session")
+    if Session.is_active() then
+        Session.go_to_message(index)
+    else
+        -- The next paint of the chat knows where each message starts.
+        self.state.chat_jump = index
+        self:refresh(true)
+    end
 end
 
 -- === Author's Note (chat_metadata note_*, SillyTavern-compatible) ===
@@ -3803,6 +3874,13 @@ function App:show_message_actions(msg_index)
             self:branch_from(msg_index)
         end,
     })
+    if #self:session():linked_chats(msg) > 0 then
+        table.insert(actions, {
+            label = _("Open branch"), icon = "random", on_tap = function()
+                self:open_linked_chat(msg)
+            end,
+        })
+    end
     if msg.role == "user" and is_last then
         table.insert(actions, {
             label = _("Edit & send"), icon = "forward", on_tap = function()
@@ -4084,6 +4162,15 @@ function App:show_chat_options()
     for _i, action in ipairs(pinned) do
         if action.chevron == nil and not action.value then action.chevron = true end
         actions[#actions + 1] = action
+    end
+    if #messages > 0 then
+        actions[#actions + 1] = { label = _("Find in this chat"), chevron = true,
+            on_tap = function() self:search_chat() end }
+    end
+    local main_chat = self.state.current_chat_path and self:session():main_chat_path()
+    if main_chat then
+        actions[#actions + 1] = { label = _("Back to the main chat"), chevron = true,
+            on_tap = function() self:switch_chat(main_chat) end }
     end
     actions[#actions + 1] = { label = _("Author's Note and lorebooks"), chevron = true,
         on_tap = submenu(_("Author's Note and lorebooks"), {

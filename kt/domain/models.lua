@@ -1036,4 +1036,55 @@ function Models.from_st_header(header)
     return header
 end
 
+-- === Search ===
+-- A message as the reader sees it, on one line.
+function Models.visible_text(text)
+    text = tostring(text or ""):gsub("<!%-%-.-%-%->", " ")
+    for _i, block in ipairs({ "<br[^<>]->", "</p>", "</div>", "</li>", "</tr>" }) do
+        text = text:gsub(block, " ")
+    end
+    text = text:gsub("</?%a[^<>]->", ""):gsub("%*+", "")
+    return (text:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
+end
+
+-- Lower case for ASCII and the accented Latin-1 letters (É → é); the byte
+-- length does not change, so offsets still apply to the original.
+local function fold(text)
+    return (text:lower():gsub("\195([\128-\158])", function(c)
+        if c ~= "\151" then return "\195" .. string.char(c:byte() + 32) end
+    end))
+end
+
+-- Moves a cut position back to the first byte of its character.
+local function char_start(text, at)
+    while at > 1 and (text:byte(at) or 0) >= 128 and text:byte(at) < 192 do at = at - 1 end
+    return at
+end
+
+-- Messages containing `query`, newest first: { index, name, role, snippet }.
+function Models.search(messages, query, limit)
+    local needle = fold(Models.visible_text(query))
+    local found = {}
+    if needle == "" then return found end
+    for i = #(messages or {}), 1, -1 do
+        local msg = messages[i]
+        local text = Models.visible_text(msg.content)
+        local from, to = fold(text):find(needle, 1, true)
+        if from then
+            -- A little context before the match, from a word boundary.
+            local first = char_start(text, math.max(1, from - 18))
+            if first > 1 then
+                local space = text:find(" ", first - 1, true)
+                if space and space < from then first = space + 1 end
+            end
+            local after = char_start(text, math.min(#text + 1, to + 50))
+            found[#found + 1] = { index = i, name = msg.name, role = msg.role,
+                snippet = (first > 1 and "…" or "") .. text:sub(first, after - 1)
+                    .. (after <= #text and "…" or "") }
+            if #found >= (limit or 40) then break end
+        end
+    end
+    return found
+end
+
 return Models

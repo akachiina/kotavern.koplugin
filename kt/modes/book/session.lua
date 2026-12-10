@@ -627,6 +627,18 @@ function Session.apply_initial_position(ui)
     state.first_open = false
 end
 
+-- Sections are numbered like the messages (see message_html).
+function Session.go_to_message(index)
+    local ui = state.ui
+    if not state.active or not ui or not ui.document then return end
+    local anchor = "#m" .. tostring(index)
+    local ok, in_doc = pcall(function() return ui.document:isXPointerInDocument(anchor) end)
+    if ok and in_doc then
+        local Event = require("ui/event")
+        pcall(function() ui:handleEvent(Event:new("GotoXPointer", anchor)) end)
+    end
+end
+
 function Session.on_chat_changed(chat_path, opts)
     if not state.active then return end
     if chat_path and chat_path ~= state.chat_path then return end

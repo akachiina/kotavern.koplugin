@@ -193,6 +193,9 @@ msgstr "アバター"
 msgid "Back to default"
 msgstr "既定に戻す"
 
+msgid "Back to the main chat"
+msgstr "元の会話に戻る"
+
 msgid "Background (curl)"
 msgstr "バックグラウンド（curl）"
 
@@ -925,6 +928,9 @@ msgstr "検索（Luaパターン）"
 msgid "Find (regular expression)"
 msgstr "検索（正規表現）"
 
+msgid "Find in this chat"
+msgstr "この会話内を検索"
+
 msgid "Finish reason"
 msgstr "終了理由"
 
@@ -1564,6 +1570,9 @@ msgstr "メモのロール"
 msgid "Notes and replies"
 msgstr "メモと返信"
 
+msgid "Nothing found."
+msgstr "見つかりませんでした。"
+
 msgid "Nothing is being generated."
 msgstr "生成中の内容はありません。"
 
@@ -1605,6 +1614,9 @@ msgstr "先にチャットを開いてください"
 
 msgid "Open a chat first to activate a lorebook."
 msgstr "ロアブックを有効にするには、まずチャットを開いてください。"
+
+msgid "Open branch"
+msgstr "分岐を開く"
 
 msgid "Open in browser"
 msgstr "ブラウザーで開く"
@@ -2421,6 +2433,9 @@ msgstr "幅、フォント、色"
 
 msgid "With the character description"
 msgstr "キャラクター説明と一緒に"
+
+msgid "Word or phrase"
+msgstr "単語または語句"
 
 msgid "Write"
 msgstr "書く"

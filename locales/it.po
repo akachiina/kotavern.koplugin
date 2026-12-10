@@ -193,6 +193,9 @@ msgstr "Avatar"
 msgid "Back to default"
 msgstr "Ripristina predefinito"
 
+msgid "Back to the main chat"
+msgstr "Torna alla chat principale"
+
 msgid "Background (curl)"
 msgstr "In background (curl)"
 
@@ -925,6 +928,9 @@ msgstr "Trova (pattern Lua)"
 msgid "Find (regular expression)"
 msgstr "Trova (espressione regolare)"
 
+msgid "Find in this chat"
+msgstr "Cerca in questa chat"
+
 msgid "Finish reason"
 msgstr "Motivo di fine"
 
@@ -1564,6 +1570,9 @@ msgstr "Ruolo della nota"
 msgid "Notes and replies"
 msgstr "Note e risposte"
 
+msgid "Nothing found."
+msgstr "Nessun risultato."
+
 msgid "Nothing is being generated."
 msgstr "Nessuna generazione in corso."
 
@@ -1605,6 +1614,9 @@ msgstr "Apri prima una chat"
 
 msgid "Open a chat first to activate a lorebook."
 msgstr "Apri prima una chat per attivare un lorebook."
+
+msgid "Open branch"
+msgstr "Apri diramazione"
 
 msgid "Open in browser"
 msgstr "Apri nel browser"
@@ -2421,6 +2433,9 @@ msgstr "Larghezza, carattere e colori"
 
 msgid "With the character description"
 msgstr "Con la descrizione del personaggio"
+
+msgid "Word or phrase"
+msgstr "Parola o frase"
 
 msgid "Write"
 msgstr "Scrivi"

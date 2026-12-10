@@ -193,6 +193,9 @@ msgstr "头像"
 msgid "Back to default"
 msgstr "恢复默认"
 
+msgid "Back to the main chat"
+msgstr "返回主对话"
+
 msgid "Background (curl)"
 msgstr "后台运行（curl）"
 
@@ -925,6 +928,9 @@ msgstr "查找（Lua 模式）"
 msgid "Find (regular expression)"
 msgstr "查找（正则表达式）"
 
+msgid "Find in this chat"
+msgstr "在此对话中查找"
+
 msgid "Finish reason"
 msgstr "结束原因"
 
@@ -1564,6 +1570,9 @@ msgstr "备注角色"
 msgid "Notes and replies"
 msgstr "笔记与回复"
 
+msgid "Nothing found."
+msgstr "未找到任何内容。"
+
 msgid "Nothing is being generated."
 msgstr "当前没有正在生成的内容。"
 
@@ -1605,6 +1614,9 @@ msgstr "请先打开一个聊天"
 
 msgid "Open a chat first to activate a lorebook."
 msgstr "请先打开聊天，再启用世界书。"
+
+msgid "Open branch"
+msgstr "打开分支"
 
 msgid "Open in browser"
 msgstr "在浏览器中打开"
@@ -2421,6 +2433,9 @@ msgstr "宽度、字体和颜色"
 
 msgid "With the character description"
 msgstr "与角色描述放在一起"
+
+msgid "Word or phrase"
+msgstr "词语或短语"
 
 msgid "Write"
 msgstr "撰写"

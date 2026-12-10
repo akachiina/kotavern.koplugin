@@ -179,14 +179,72 @@ function ChatSession:participants()
 end
 
 -- Copy messages 1..index into a new chat file, with `changes` over the metadata.
+-- SillyTavern links chats by file name (without .jsonl) inside one folder.
+local function chat_stem(path)
+    return (tostring(path):match("([^/]*)$"):gsub("%.jsonl$", ""))
+end
+
+local function sibling(path, name)
+    if type(name) ~= "string" or name == "" or name:find("[/\\]") then return nil end
+    local other = tostring(path):match("^(.*/)") .. name .. ".jsonl"
+    if other == path then return nil end
+    local f = io.open(other, "r")
+    if not f then return nil end
+    f:close()
+    return other
+end
+
 function ChatSession:branch(index, new_path, changes)
     local chat = Repo.load(self.path)
     if not chat then return false end
-    for k, v in pairs(changes or {}) do chat.header.chat_metadata[k] = v end
+    local metadata = chat.header.chat_metadata
+    for k, v in pairs(changes or {}) do metadata[k] = v end
+    metadata.main_chat = chat_stem(self.path)
     local messages = {}
     for i = 1, math.min(index, #self.messages) do messages[#messages + 1] = self.messages[i] end
     chat.messages = messages
-    return Repo.save(new_path, chat) and true or false
+    if not Repo.save(new_path, chat) then return false end
+    -- Written after the copy, so the branch itself does not list it.
+    local source = self.messages[#messages]
+    if source then
+        source._st = source._st or {}
+        local extra, branches = {}, {}
+        for k, v in pairs(type(source._st.extra) == "table" and source._st.extra or {}) do extra[k] = v end
+        for _i, name in ipairs(type(extra.branches) == "table" and extra.branches or {}) do
+            branches[#branches + 1] = name
+        end
+        branches[#branches + 1] = chat_stem(new_path)
+        extra.branches = branches
+        source._st.extra = extra
+        self:save_message(source)
+    end
+    return true
+end
+
+-- The chat this one was branched from, if it is still there.
+function ChatSession:main_chat_path()
+    local chat = self.path and Repo.load(self.path)
+    local metadata = chat and chat.header and chat.header.chat_metadata
+    return metadata and sibling(self.path, metadata.main_chat) or nil
+end
+
+-- Checkpoints and branches that start at `msg`.
+function ChatSession:linked_chats(msg)
+    local extra = msg and msg._st and msg._st.extra
+    local paths, seen = {}, {}
+    if type(extra) ~= "table" then return paths end
+    local names = { extra.bookmark_link }
+    for _i, name in pairs(type(extra.branches) == "table" and extra.branches or {}) do
+        names[#names + 1] = name
+    end
+    for _i, name in pairs(names) do
+        local path = sibling(self.path, name)
+        if path and not seen[path] then
+            seen[path] = true
+            paths[#paths + 1] = path
+        end
+    end
+    return paths
 end
 
 return ChatSession

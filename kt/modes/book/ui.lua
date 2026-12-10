@@ -756,6 +756,13 @@ function BookUI.message_actions(app, index)
         icon = "random",
         callback = function() app:branch_from(index) end,
     }
+    if app.session and #app:session():linked_chats(msg) > 0 then
+        rows[#rows + 1] = {
+            text = _("Open branch"),
+            icon = "random",
+            callback = function() app:open_linked_chat(msg) end,
+        }
+    end
 
     if msg.role == "user" and is_last and not busy then
         rows[#rows + 1] = {
@@ -1499,6 +1506,15 @@ function BookUI.global_actions(app)
     }
     if memory_available() then
         notes[#notes + 1] = row("memory", _("Memory"), "bookmark", function() BookUI.memory(app) end)
+    end
+    if #(st.messages or {}) > 0 then
+        rows[#rows + 1] = { text = _("Find in this chat"), icon = "search",
+            callback = function() app:search_chat() end }
+    end
+    local main_chat = st.current_chat_path and app.session and app:session():main_chat_path()
+    if main_chat then
+        rows[#rows + 1] = { text = _("Back to the main chat"), icon = "back",
+            callback = function() app:switch_chat(main_chat) end }
     end
     rows[#rows + 1] = submenu(_("Notes and replies"), "edit", notes)
 

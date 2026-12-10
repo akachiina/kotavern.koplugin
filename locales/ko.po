@@ -193,6 +193,9 @@ msgstr "아바타"
 msgid "Back to default"
 msgstr "기본값으로 복원"
 
+msgid "Back to the main chat"
+msgstr "원래 대화로 돌아가기"
+
 msgid "Background (curl)"
 msgstr "백그라운드 (curl)"
 
@@ -925,6 +928,9 @@ msgstr "찾기 (Lua 패턴)"
 msgid "Find (regular expression)"
 msgstr "찾기 (정규식)"
 
+msgid "Find in this chat"
+msgstr "이 대화에서 찾기"
+
 msgid "Finish reason"
 msgstr "종료 이유"
 
@@ -1564,6 +1570,9 @@ msgstr "메모 역할"
 msgid "Notes and replies"
 msgstr "메모와 답변"
 
+msgid "Nothing found."
+msgstr "찾은 항목이 없습니다."
+
 msgid "Nothing is being generated."
 msgstr "생성 중인 내용이 없습니다."
 
@@ -1605,6 +1614,9 @@ msgstr "먼저 채팅을 여세요"
 
 msgid "Open a chat first to activate a lorebook."
 msgstr "로어북을 활성화하려면 먼저 채팅을 여세요."
+
+msgid "Open branch"
+msgstr "분기 열기"
 
 msgid "Open in browser"
 msgstr "브라우저에서 열기"
@@ -2421,6 +2433,9 @@ msgstr "너비, 글꼴 및 색상"
 
 msgid "With the character description"
 msgstr "캐릭터 설명과 함께"
+
+msgid "Word or phrase"
+msgstr "단어 또는 문구"
 
 msgid "Write"
 msgstr "쓰기"
