@@ -2761,7 +2761,8 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
         end
         local vars = { ["local"] = {}, global = copy_vars(self.state.settings.global_variables) }
         local swipes, chosen = self:_greeting_swipes(character, greeting, {
-            char = char_name or "",
+            char = require("kt/domain/models").macro_name(
+                character.nickname and character, char_name),
             user = persona_name or "You",
             persona = "",
             vars = vars,
@@ -3504,7 +3505,8 @@ function App:display_regex(msg, text)
         end
     end
     local user = self.state.current_persona and self.state.current_persona.name or ""
-    local char = self.state.current_character or ""
+    local card = self.state.current_character_data
+    local char = card and card.nickname ~= "" and card.nickname or self.state.current_character or ""
     local signature = RE.signature(scripts) .. "\4" .. user .. "\4" .. char
     local memo = self._regex_memo
     if not memo or memo.signature ~= signature or memo.count > 300 then
@@ -6574,7 +6576,9 @@ function App:show_import()
     local _ = require("gettext")
     self:choose_file_path(function(file_path)
         local ext = file_path:lower():match("%.([^%.]+)$")
-        if ext == "png" or ext == "json" then
+        if ext == "charx" then
+            self:import_charx(file_path)
+        elseif ext == "png" or ext == "json" then
             local Storage = require("kt/files/storage")
             local dest_dir = Storage.characters_dir()
             local filename = file_path:match("([^/]+)$")
@@ -6612,11 +6616,27 @@ function App:show_import()
             self:import_chat(file_path)
         else
             UIManager:show(InfoMessage:new{
-                text = _("Unsupported file type. Please use .png, .json or .jsonl"),
+                text = _("Unsupported file type. Please use .png, .json, .charx or .jsonl"),
                 timeout = 3,
             })
         end
     end)
+end
+
+function App:import_charx(file_path)
+    local _ = require("gettext")
+    local dir = Storage.characters_dir()
+    require("libs/libkoreader-lfs").mkdir(dir)
+    local path, err = require("kt/files/charx").import(file_path, dir)
+    if not path then
+        UIManager:show(InfoMessage:new{
+            text = _("Could not parse character card.") .. "\n" .. tostring(err), timeout = 4 })
+        return
+    end
+    self:refresh_characters()
+    self:refresh(true)
+    UIManager:show(InfoMessage:new{ text = _("Character imported!"), timeout = 2 })
+    return path
 end
 
 function App:show_import_chat()

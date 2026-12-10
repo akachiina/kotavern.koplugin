@@ -2368,8 +2368,8 @@ msgstr "Retirer la valeur par défaut"
 msgid "Unsupported chat file. Expected a SillyTavern JSONL chat."
 msgstr "Fichier de discussion non pris en charge. Un fichier JSONL SillyTavern est attendu."
 
-msgid "Unsupported file type. Please use .png, .json or .jsonl"
-msgstr "Type de fichier non pris en charge. Utilisez .png, .json ou .jsonl"
+msgid "Unsupported file type. Please use .png, .json, .charx or .jsonl"
+msgstr "Type de fichier non pris en charge. Utilisez .png, .json, .charx ou .jsonl"
 
 msgid "Untitled"
 msgstr "Sans titre"

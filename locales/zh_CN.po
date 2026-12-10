@@ -2368,8 +2368,8 @@ msgstr "取消默认"
 msgid "Unsupported chat file. Expected a SillyTavern JSONL chat."
 msgstr "不支持的聊天文件。需要 SillyTavern JSONL 聊天文件。"
 
-msgid "Unsupported file type. Please use .png, .json or .jsonl"
-msgstr "不支持此文件类型。请使用 .png、.json 或 .jsonl"
+msgid "Unsupported file type. Please use .png, .json, .charx or .jsonl"
+msgstr "不支持此文件类型。请使用 .png、.json、.charx 或 .jsonl"
 
 msgid "Untitled"
 msgstr "未命名"

@@ -53,7 +53,7 @@ function PromptBuilder.build(spec)
         prefill(messages, srw)
     end
     if type(spec.instruction) == "string" and spec.instruction ~= "" then
-        local name = spec.character and spec.character.name or ""
+        local name = Models.macro_name(spec.character)
         messages[#messages + 1] = { role = "system", content = Models.expand_macros(spec.instruction, {
             char = name,
             user = context.user_name or "You",

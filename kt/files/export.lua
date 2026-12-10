@@ -105,7 +105,8 @@ local function uint32be_str(n)
 end
 
 -- Build a ccv3 card object (SillyTavern "chara_card_v3" spec).
-local function card_data(char)    local function arr(v)
+local function card_data(char)
+    local function arr(v)
         return type(v) == "table" and v or {}
     end
     local function str(v)
@@ -120,7 +121,14 @@ local function card_data(char)    local function arr(v)
             end
         end
     end
-    local out = {
+    -- Fields we do not edit (V3's nickname, assets, source...) go back as read.
+    local out = {}
+    for k, v in pairs(type(char.raw) == "table" and char.raw or {}) do
+        if k ~= "fav" and k ~= "chat" and k ~= "spec" and k ~= "spec_version" and k ~= "data" then
+            out[k] = v
+        end
+    end
+    for k, v in pairs({
         name = str(char.name),
         description = str(char.description),
         personality = str(char.personality),
@@ -135,7 +143,9 @@ local function card_data(char)    local function arr(v)
         tags = arr(char.tags),
         character_version = str(char.character_version) ~= "" and str(char.character_version) or "1.0",
         extensions = ext,
-    }
+    }) do
+        out[k] = v
+    end
     -- Round-trip embedded lorebooks: dropping this destroyed the book on
     -- every card edit/save.
     if type(char.character_book) == "table" then

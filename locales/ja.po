@@ -2368,8 +2368,8 @@ msgstr "デフォルトを解除"
 msgid "Unsupported chat file. Expected a SillyTavern JSONL chat."
 msgstr "未対応のチャットファイルです。SillyTavernのJSONLチャットを指定してください。"
 
-msgid "Unsupported file type. Please use .png, .json or .jsonl"
-msgstr "未対応のファイル形式です。.png、.json、.jsonlを使用してください"
+msgid "Unsupported file type. Please use .png, .json, .charx or .jsonl"
+msgstr "未対応のファイル形式です。.png、.json、.charx、.jsonlを使用してください"
 
 msgid "Untitled"
 msgstr "無題"

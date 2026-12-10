@@ -2368,8 +2368,8 @@ msgstr "Standard entfernen"
 msgid "Unsupported chat file. Expected a SillyTavern JSONL chat."
 msgstr "Nicht unterstützte Chatdatei. Eine SillyTavern-JSONL-Datei wird erwartet."
 
-msgid "Unsupported file type. Please use .png, .json or .jsonl"
-msgstr "Nicht unterstützter Dateityp. Bitte .png, .json oder .jsonl verwenden"
+msgid "Unsupported file type. Please use .png, .json, .charx or .jsonl"
+msgstr "Nicht unterstützter Dateityp. Bitte .png, .json, .charx oder .jsonl verwenden"
 
 msgid "Untitled"
 msgstr "Unbenannt"

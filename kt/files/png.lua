@@ -138,55 +138,15 @@ local function parse_json_file(path)
     return Util.clean_json(data)
 end
 
--- Parse a PNG character card or JSON character file and return a normalized character table
-function Png.parse_character(png_path)
-    if png_path:lower():match("%.json$") then
-        local data, err = parse_json_file(png_path)
-        if not data then
-            return nil, err
-        end
-        local card = data.data or data
-        local name = png_path:match("([^/\\]+)%.json$") or "unknown"
-        return {
-            id = name,
-            name = card.name or data.name or name,
-            description = card.description or "",
-            personality = card.personality or "",
-            scenario = card.scenario or "",
-            first_mes = card.first_mes or "",
-            alternate_greetings = card.alternate_greetings or {},
-            mes_example = card.mes_example or "",
-            system_prompt = card.system_prompt or "",
-            post_history_instructions = card.post_history_instructions or "",
-            creator_notes = card.creator_notes or "",
-            tags = card.tags or {},
-            creator = card.creator or "",
-            character_version = card.character_version or "1.0",
-            extensions = card.extensions or {},
-            -- Preserved so editing+saving a card never destroys embedded lore.
-            character_book = card.character_book,
-            png_path = png_path,
-        }
-    end
-
-    local json_str, err = Png.extract_json(png_path)
-    if not json_str then
-        return nil, err
-    end
-
-    local ok, data = pcall(require("json").decode, json_str)
-    if not ok then
-        return nil, "Failed to parse character JSON"
-    end
-    data = Util.clean_json(data)
-
-    -- Handle both V3 (spec: chara_card_v3, data: {...}) and V2 (flat)
-    local card = data.data or data
-    local name = png_path:match("([^/]+)%.png$") or "unknown"
-
+-- The card as the app uses it. `raw` is the card's own table, so the fields
+-- we do not edit are written back as they came.
+local function normalize(data, name, path)
+    -- Handle both V3/V2 (data: {...}) and V1 (flat)
+    local card = type(data.data) == "table" and data.data or data
     return {
         id = name,
         name = card.name or data.name or name,
+        nickname = card.nickname,
         description = card.description or "",
         personality = card.personality or "",
         scenario = card.scenario or "",
@@ -202,8 +162,36 @@ function Png.parse_character(png_path)
         extensions = card.extensions or {},
         -- Preserved so editing+saving a card never destroys embedded lore.
         character_book = card.character_book,
-        png_path = png_path,
+        raw = card,
+        png_path = path,
     }
+end
+
+function Png.parse_json_card(path, name)
+    local data, err = parse_json_file(path)
+    if type(data) ~= "table" then
+        return nil, err
+    end
+    return normalize(data, name or path:match("([^/\\]+)%.[Jj][Ss][Oo][Nn]$") or "unknown", path)
+end
+
+-- Parse a PNG character card or JSON character file and return a normalized character table
+function Png.parse_character(png_path)
+    if png_path:lower():match("%.json$") then
+        return Png.parse_json_card(png_path)
+    end
+
+    local json_str, err = Png.extract_json(png_path)
+    if not json_str then
+        return nil, err
+    end
+
+    local ok, data = pcall(require("json").decode, json_str)
+    if not ok then
+        return nil, "Failed to parse character JSON"
+    end
+    data = Util.clean_json(data)
+    return normalize(data, png_path:match("([^/]+)%.png$") or "unknown", png_path)
 end
 
 return Png

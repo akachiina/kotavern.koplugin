@@ -2368,8 +2368,8 @@ msgstr "기본값 해제"
 msgid "Unsupported chat file. Expected a SillyTavern JSONL chat."
 msgstr "지원하지 않는 채팅 파일입니다. SillyTavern JSONL 채팅 파일이 필요합니다."
 
-msgid "Unsupported file type. Please use .png, .json or .jsonl"
-msgstr "지원하지 않는 파일 형식입니다. .png, .json 또는 .jsonl을 사용하세요"
+msgid "Unsupported file type. Please use .png, .json, .charx or .jsonl"
+msgstr "지원하지 않는 파일 형식입니다. .png, .json, .charx 또는 .jsonl을 사용하세요"
 
 msgid "Untitled"
 msgstr "제목 없음"

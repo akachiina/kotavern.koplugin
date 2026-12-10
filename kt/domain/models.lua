@@ -334,6 +334,17 @@ local MARKER_CONTENT = {
 }
 Models.MARKERS = MARKER_CONTENT
 
+-- Character Card V3: {{char}} is the nickname when the card has one.
+function Models.macro_name(character, fallback)
+    if type(character) == "table" then
+        if type(character.nickname) == "string" and character.nickname ~= "" then
+            return character.nickname
+        end
+        return character.name or fallback or ""
+    end
+    return fallback or ""
+end
+
 -- Macro expansion context ({{char}}/{{user}}/{{random}}...). Applied to prompt
 -- scaffolding only - never to the user's own history.
 local function macro_context(character, persona_desc, ctx)
@@ -342,7 +353,7 @@ local function macro_context(character, persona_desc, ctx)
     ctx.variables = ctx.variables or {}
     return {
         vars = ctx.variables,
-        char = (type(character) == "table" and character.name) or "",
+        char = Models.macro_name(character),
         user = ctx.user_name or "",
         -- Kept even when the description is placed elsewhere or not sent.
         persona = (ctx and ctx.persona_text) or persona_desc or "",
