@@ -18,5 +18,11 @@ jobs:
             fi
           done
           exit $fail
-      - name: i18n coverage (pt_BR + es)
-        run: python3 tools/check_i18n.py
+      - name: Headless tests
+        run: luajit tests/run.lua
+      - name: i18n coverage
+        run: |
+          python3 tools/check_i18n.py
+          python3 -m unittest tools/test_check_i18n.py
+      - name: Extension manifests
+        run: python3 tools/check_extensions.py
