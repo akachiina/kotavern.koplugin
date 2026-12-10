@@ -1216,6 +1216,9 @@ msgstr "Installato"
 msgid "Installed version"
 msgstr "Versione installata"
 
+msgid "Instruct template"
+msgstr "Modello di istruzione"
+
 msgid "Interval"
 msgstr "Intervallo"
 

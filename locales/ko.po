@@ -1216,6 +1216,9 @@ msgstr "설치됨"
 msgid "Installed version"
 msgstr "설치된 버전"
 
+msgid "Instruct template"
+msgstr "인스트럭트 템플릿"
+
 msgid "Interval"
 msgstr "간격"
 

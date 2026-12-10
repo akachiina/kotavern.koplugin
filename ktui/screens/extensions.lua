@@ -27,10 +27,25 @@ local function schema_form(app, entry)
     for _i, row in ipairs(spec.sections[1].rows) do
         local current = row.get()
         local value = row.kind == "toggle" and (current and _("on") or _("off")) or tostring(current or "")
+        for _oi, option in ipairs(row.kind == "choice" and row.options or {}) do
+            if option.value == current then value = option.label end
+        end
         rows[#rows + 1] = { label = row.text, value = value, on_tap = function()
             if row.kind == "toggle" then
                 row.set(not current)
                 app:refresh(true)
+                return
+            end
+            if row.kind == "choice" then
+                local choices = {}
+                for _oi, option in ipairs(row.options or {}) do
+                    choices[#choices + 1] = { label = option.label, checked = option.value == current,
+                        on_tap = function()
+                            row.set(option.value)
+                            app:refresh(true)
+                        end }
+                end
+                require("ktui/sheets").show(app, { title = row.text, actions = choices })
                 return
             end
             require("ktui/modals").input(row.text, value, row.hint or "", _("Save"), function(text)

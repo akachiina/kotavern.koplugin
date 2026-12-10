@@ -1216,6 +1216,9 @@ msgstr "インストール済み"
 msgid "Installed version"
 msgstr "インストール済みのバージョン"
 
+msgid "Instruct template"
+msgstr "インストラクトテンプレート"
+
 msgid "Interval"
 msgstr "間隔"
 

@@ -1216,6 +1216,9 @@ msgstr "已安装"
 msgid "Installed version"
 msgstr "已安装版本"
 
+msgid "Instruct template"
+msgstr "指令模板"
+
 msgid "Interval"
 msgstr "间隔"
 
