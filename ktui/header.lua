@@ -79,7 +79,7 @@ local function page_title(view)
     elseif page == "prompt_manager" then
         return _("Prompt Manager")
     elseif page == "regex_scripts" then
-        return _("Regex Scripts") .. " (" .. tostring(#(state.settings.regex_scripts or {})) .. ")"
+        return _("Regex Scripts") .. " (" .. tostring(view.app.regex_count and view.app:regex_count() or #(state.settings.regex_scripts or {})) .. ")"
     elseif page == "extension_screen" then
         return require("ktui/screens/extension").title(view.app)
     elseif page == "settings" or page:sub(1, 9) == "settings_"
