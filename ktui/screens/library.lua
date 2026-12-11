@@ -44,7 +44,7 @@ local function rows(app)
           subtitle = _("%d presets"):format(count(Storage.list_presets)),
           on_tap = function() app:navigate("presets") end },
         { icon = "bolt", id = "regex", title = _("Regex Scripts"),
-          subtitle = _("%d scripts"):format(#(app.state.settings.regex_scripts or {})),
+          subtitle = _("%d scripts"):format(app.regex_count and app:regex_count() or #(app.state.settings.regex_scripts or {})),
           on_tap = function() app:navigate("regex_scripts") end },
     }
     local Extensions = require("kt/platform/extensions")

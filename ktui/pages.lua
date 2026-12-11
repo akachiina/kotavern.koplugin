@@ -2326,7 +2326,7 @@ function Pages.settings_behavior(view, bb, x, y, w, h, scroll)
         {
             text = _("Regex scripts"),
             value = function()
-                local n = #(app.state.settings.regex_scripts or {})
+                local n = app.regex_count and app:regex_count() or #(app.state.settings.regex_scripts or {})
                 return n == 0 and _("None") or tostring(n)
             end,
             callback = function() app:navigate("regex_scripts") end,

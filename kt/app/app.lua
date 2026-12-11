@@ -1027,6 +1027,7 @@ function App:close()
     close_step("sheet", function() require("ktui/sheets").drop_snapshot() end)
     -- Release the chat HTML documents and bitmaps before dropping the view.
     close_step("chat cache", function() require("ktui/chat_bubbles").free_all(self) end)
+    close_step("height cache", function() require("ktui/height_cache").flush() end)
     close_step("HTML cache", function() require("ktui/kthtml").free_all(self) end)
 
     -- Like Rakuyomi, close the owned reader and restore FileManager in one
@@ -4719,6 +4720,13 @@ function App:regex_rows()
         end
     end
     return rows
+end
+
+-- How many scripts the Regex page lists: the user's, the active preset's and,
+-- inside a chat, the card's.
+function App:regex_count()
+    local ok, rows = pcall(self.regex_rows, self)
+    return ok and #rows or #(self.state.settings.regex_scripts or {})
 end
 
 -- "12 regex scripts", naming those that cannot run here.
