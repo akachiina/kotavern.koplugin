@@ -1159,8 +1159,11 @@ local function html_layout_for(app, view, content, width, revealed, det_revealed
     local base_px = Theme.scale(Theme.get_base_font_size())
         * (tonumber(resolved.font_scale) or 1)
     base_px = math.max(8, math.floor(base_px + 0.5))
-    local measured = require("ktui/kthtml").measure_body(body, css, base_px,
-        width, nil)
+    -- Heights are remembered (memory + file): a chat that was measured once
+    -- opens without a MuPDF document per message.
+    local measured = require("ktui/height_cache").fetch(body, css, base_px, width, function()
+        return require("ktui/kthtml").measure_body(body, css, base_px, width, nil)
+    end)
     if not measured then
         require("logger").warn("chat html measure failed (too tall): ", content:sub(1, 40))
         return nil
@@ -2570,6 +2573,9 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     -- Re-measure one message into a fresh layout (the slow path; unchanged
     -- messages take the cache fast path in the loop below).
     local function measure_msg(msg, i)
+        -- A reply still streaming changes with every chunk: its heights are
+        -- not worth remembering.
+        require("ktui/height_cache").volatile = msg.is_streaming == true
         local is_user = (msg.role == "user")
         local is_system = (msg.role == "system") or (msg.hidden == true)
         local is_streaming = msg.is_streaming
@@ -2810,6 +2816,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         -- msg_key (plain identity) remains the UI-state identity only.
         layout._paint_id = view._chat_paint_id
         layout_cache[key] = layout
+        require("ktui/height_cache").volatile = false
         return layout
     end
 
