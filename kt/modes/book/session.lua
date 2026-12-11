@@ -520,11 +520,18 @@ function Session.open(app, chat_path)
     }
 
 
+    local t0 = os.clock()
     local html = Book.build(data)
+    local built = os.clock()
     local book_path, err = Book.write(chat_path, html)
     if not book_path then
         return nil, err or "write failed"
     end
+    -- Timings for the debug log: which part of opening a long chat is slow.
+    pcall(function()
+        require("logger").info(("kotavern/book: %d messages, build %d ms, write %d ms"):format(
+            #messages, (built - t0) * 1000, (os.clock() - built) * 1000))
+    end)
 
     -- The reader's per-document settings (font, size, margins) travel with
     -- the generated book: they are written BEFORE the reader opens, so the
@@ -566,7 +573,11 @@ function Session.open(app, chat_path)
     state.reload_token = (state.reload_token or 0) + 1
 
     reader().ensure_emoji_font()
+    local t_open = os.clock()
     local ok_open, open_err = pcall(reader().open, book_path)
+    pcall(function()
+        require("logger").info(("kotavern/book: reader open call took %d ms"):format((os.clock() - t_open) * 1000))
+    end)
     if not ok_open then
         state.active = false
         state.pending = nil

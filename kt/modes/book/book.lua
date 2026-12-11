@@ -976,6 +976,9 @@ end
 
 function Book.write(chat_path, html)
     local path = Book.path_for(chat_path)
+    -- The same bytes are already on disk: leave the file alone (a rewrite is
+    -- flash wear and time on an e-reader for nothing).
+    if Book.read(path) == html then return path end
     local ok, err = Book.save(path, html)
     if not ok then return nil, err end
     return ok
