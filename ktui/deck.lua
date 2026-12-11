@@ -14,7 +14,7 @@
 --
 -- ZenOS reference: modules/filebrowser/patches/home/components/registry.lua
 -- (SIZE_UNITS 1/2/3/4/10, capacityUnits by aspect ratio, gridHeights with
--- floor rounding + remainder redistribution). We keep the núcleo only:
+-- floor rounding + remainder redistribution). We keep the core only:
 -- no presets, no user reordering - our pages call with a fixed list.
 --
 -- Usage (pages):
@@ -179,7 +179,7 @@ function Deck.capacity(view, body)
     return math.max(1, math.floor((bh + gap) / (unit + gap)))
 end
 
--- GridHeights (ZenOS núcleo): given unit counts + a body height, produce
+-- GridHeights (ZenOS core): given unit counts + a body height, produce
 -- per-band pixel heights that fill the body EXACTLY (last band flush),
 -- with floor rounding and remainder distributed to named recipients.
 -- For lists that want px-exact stacking (scroll steps stay honest).

@@ -394,7 +394,7 @@ local function _resolved_impl(app)
         { r = bcol.r, g = bcol.g, b = bcol.b, a = 0.55 }, toward)
     -- Fence/code text sits ON the mask band: hard luminance contrast
     -- either way (the authored text color could match the band - the
-    -- "rosa claro sobre lilás" print report).
+    -- "light pink on lilac" screenshot report).
     colors.mask_text = (ChatTheme.luminance(colors.mask) or 1) < 0.5
         and "#f2f2f2" or "#161616"
     -- One signature for the whole render config: layout caches and HTML

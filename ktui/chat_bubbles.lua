@@ -1955,7 +1955,7 @@ local function block_entries(blocks, width, app, show_inline, view, body_face)
                     -- fall back to canvas if the doc build/blit
                     -- fails on some paint (otherwise the panel bg painted
                     -- right before would ERASE the previous frame's text -
-                    -- the "balões apagados durante a geração" report).
+                    -- the "bubbles blanked during generation" report).
                     fallback = block.text:gsub("<[^>]->", ""),
                 })
             else
@@ -2099,7 +2099,7 @@ local function draw_blocks(view, bb, entries, cx, content_y, width, color, bg, v
                             -- Widget died mid-blit (MuPDF OOM on device, freed
                             -- doc): without fill the panel bg painted right
                             -- above keeps the band empty (fb had the old text
-                            -- overwritten - the "balões apagados" report).
+                            -- overwritten - the "blanked bubbles" report).
                             -- Canvas paragraph fills the band; the next full
                             -- re-measure rebuilds the doc from cache on its own.
                             if entry.fallback and entry.fallback ~= "" then
@@ -2454,7 +2454,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
 
     -- Pass 1: measure every message. The chat content starts one gap below
     -- the top edge: the first panel must NOT sit glued to the header hairline
-    -- (the "balão colado no topo" the user called out).
+    -- (the "bubble stuck to the top" the user called out).
     local layouts = {}
     local total_h = 0
     local cy = y + gap
@@ -2832,7 +2832,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     end
 
     -- Bottom breathing room: the fully-scrolled view must always show a
-    -- strip of paper under the last panel (the "balão cortado" report).
+    -- strip of paper under the last panel (the "clipped bubble" report).
     total_h = total_h + Theme.scale(6)
     -- Footer on: extra breathing under the last message so the bottom line
     -- never reads as "cut behind the status band" (the print reports).

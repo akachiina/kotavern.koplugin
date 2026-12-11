@@ -1247,11 +1247,11 @@ end
 -- (never overwritten: the file is user-owned). The debug sandbox page:
 -- LITERAL html+css rendered by MuPDF, no custom parser anywhere.
 -- Templates {{s:}}/{{c:}}/{{px:}} read live app.state; links use the kt:
--- scheme (nav/back/toggle/input/action). pt-BR (debug page, NOT gettext).
+-- scheme (nav/back/toggle/input/action). English (debug page, NOT gettext).
 
 KtHTML.HTML_SKELETON = [[
 <style>
-/* Autoral: vence a base gerada do Theme (vem depois dela). */
+/* Authored: wins over the base generated from the Theme (it comes after). */
 .hero { background: #e8e8e8; padding: 12px; margin: 0 0 10px 0; }
 .card { border: 1px solid #333333; background: #ffffff; padding: 10px; margin: 0 0 10px 0; }
 .muted { color: #666666; }
@@ -1260,27 +1260,27 @@ KtHTML.HTML_SKELETON = [[
 .tinta { color: #b41e1e; font-size: 20px; }
 .miolo { color: #888888; }
 .metade { width: 50%; }
-/* ERRO DE PROPOSITO: acao voar + esquema unknown aparecem em "HTML problems:" */
+/* ON PURPOSE: the fly action + the unknown scheme show up in "HTML problems:" */
 </style>
 <div class="hero">
-  <h1>HTML + CSS de verdade (MuPDF)</h1>
-  <p class="muted">Este arquivo e themes/pages/html_sandbox.html - edite, salve, toque em Recarregar. Tags reais: div p span h1 h2 h3 img table a br hr. Entidades: &amp; &lt; &gt; &quot;.</p>
+  <h1>Real HTML + CSS (MuPDF)</h1>
+  <p class="muted">This file is themes/pages/html_sandbox.html - edit it, save, tap Reload. Real tags: div p span h1 h2 h3 img table a br hr. Entities: &amp; &lt; &gt; &quot;.</p>
 </div>
 <div class="card">
-  <h2>Tipografia</h2>
-  <h3>h3 pequeno e bold</h3>
-  <p>Paragrafo com <b>negrito</b>, <i>italico</i> e <code>codigo</code> inline de verdade.</p>
-  <p><span class="tinta">span com cor e fonte 20px</span></p>
-  <p class="miolo">classe combinada</p>
+  <h2>Typography</h2>
+  <h3>small bold h3</h3>
+  <p>Paragraph with <b>bold</b>, <i>italic</i> and real inline <code>code</code>.</p>
+  <p><span class="tinta">span with colour and a 20px font</span></p>
+  <p class="miolo">combined class</p>
 </div>
 <div class="card">
-  <h2>Alinhamento (p e span)</h2>
-  <p class="center">paragrafo centralizado</p>
-  <p class="right muted">paragrafo a direita</p>
-  <p class="center"><span>span centralizado</span></p>
+  <h2>Alignment (p and span)</h2>
+  <p class="center">centred paragraph</p>
+  <p class="right muted">right-aligned paragraph</p>
+  <p class="center"><span>centred span</span></p>
 </div>
 <div class="card">
-  <h2>Imagem (sonic animado em tamanhos)</h2>
+  <h2>Image (animated Sonic in several sizes)</h2>
   <table><tr>
     <td style="vertical-align: bottom;"><a class="anim" style="display: inline-block; width: 24px; height: 24px;" href="kt:anim:debug_banner"><img src="debug_banner/frame_1.png" style="width: 24px;"/></a></td>
     <td style="vertical-align: bottom;"><a class="anim" style="display: inline-block; width: 32px; height: 32px;" href="kt:anim:debug_banner"><img src="debug_banner/frame_1.png" style="width: 32px;"/></a></td>
@@ -1288,78 +1288,78 @@ KtHTML.HTML_SKELETON = [[
     <td style="vertical-align: bottom;"><a class="anim" style="display: inline-block; width: 64px; height: 64px;" href="kt:anim:debug_banner"><img src="debug_banner/frame_1.png" style="width: 64px;"/></a></td>
     <td style="vertical-align: bottom;"><a class="anim" style="display: inline-block; width: 80px; height: 80px;" href="kt:anim:debug_banner"><img src="debug_banner/frame_1.png" style="width: 80px;"/></a></td>
   </tr></table>
-  <p class="muted">5 Sonics animados lado a lado (~8fps, base alinhada). O MuPDF pinta o frame 1 parado; o GifAnim desenha os frames por cima no retangulo do link (a caixa explicita no &lt;a&gt; e obrigatoria: link so com imagem colapsa). Toque nao faz nada de proposito.</p>
+  <p class="muted">5 animated Sonics side by side (~8fps, aligned base). MuPDF paints frame 1 still; GifAnim draws the frames on top, in the link's rectangle (the explicit box on the &lt;a&gt; is required: a link with only an image collapses). Tapping does nothing, on purpose.</p>
   <p><img src="sonic_debug.gif" style="width: 200px; height: 60px;"/></p>
-  <p class="muted">Cover: width+height juntos o MuPDF estica (nao corta como o canvas). Observe a diferenca.</p>
+  <p class="muted">Cover: with width and height together MuPDF stretches (it does not crop like the canvas). Note the difference.</p>
   <p><img src="nao_existe.png" style="width: 60px;"/></p>
-  <p class="muted">Ausente vira [image] (marcador do proprio MuPDF).</p>
+  <p class="muted">A missing file becomes [image] (MuPDF's own marker).</p>
 </div>
 <div class="card">
-  <h2>Linha horizontal (tabela)</h2>
-  <table class="fila"><tr><td class="metade"><p class="center muted">50% fixa</p></td><td><p class="center muted">resto divide</p></td></tr></table>
-  <table class="fila"><tr><td><p>sem flexbox: tabela lado a lado</p></td></tr></table>
+  <h2>Horizontal row (table)</h2>
+  <table class="fila"><tr><td class="metade"><p class="center muted">fixed 50%</p></td><td><p class="center muted">the rest is shared</p></td></tr></table>
+  <table class="fila"><tr><td><p>no flexbox: a table, side by side</p></td></tr></table>
 </div>
 <div class="card">
-  <h2>Componentes (pills kt:)</h2>
-  <table class="prow"><tr><td class="pcell primary"><a href="kt:action:shot">Capturar tela</a></td><td class="pcell"><a href="kt:action:reload">Recarregar</a></td></tr></table>
-  <p class="muted">Todos os botoes acima sao pills CSS puras - de proposito. O MuPDF ignora border-radius (provado por probe), entao cantos sao retos aqui, como nos dialogos nativos do KOReader. Existiu um overlay nativo (kt:btn) com capsula real, aposentado por custar timer/hitbox/geometria para zero ganho de comportamento.</p>
+  <h2>Components (kt: pills)</h2>
+  <table class="prow"><tr><td class="pcell primary"><a href="kt:action:shot">Take screenshot</a></td><td class="pcell"><a href="kt:action:reload">Reload</a></td></tr></table>
+  <p class="muted">All the buttons above are plain CSS pills, on purpose. MuPDF ignores border-radius (proved by a probe), so corners are square here, like KOReader's native dialogs. A native overlay (kt:btn) with a real capsule existed; it was retired because it cost a timer, a hitbox and geometry for no gain in behaviour.</p>
   <p><a class="pill {{c:settings.debug_mode:on}}" href="kt:toggle:settings.debug_mode">debug: {{s:settings.debug_mode}}</a></p>
-  <p class="muted">Toggle real (liga/desliga e salva). Avatar: <img src="sonic_debug.gif" style="width: 48px;"/></p>
+  <p class="muted">Real toggle (switches and saves). Avatar: <img src="sonic_debug.gif" style="width: 48px;"/></p>
 </div>
 <div class="card">
-  <h2>Botoes (variantes)</h2>
-  <table class="prow"><tr><td class="pcell primary"><a href="kt:action:shot">Primario</a></td><td class="pcell secondary"><a href="kt:action:reload">Secundario</a></td><td class="pcell ghost"><a href="kt:action:reload">Fantasma</a></td><td class="pcell muted">Desligado</td></tr></table>
-  <p><a class="pill" href="kt:action:shot"><img src="camera.svg" style="width: 14px;"/> Capturar</a></p>
-  <p class="muted">Desligado nao tem href: sem link, intocavel por construcao. Icone SVG embutido: a confirmar no aparelho.</p>
+  <h2>Buttons (variants)</h2>
+  <table class="prow"><tr><td class="pcell primary"><a href="kt:action:shot">Primary</a></td><td class="pcell secondary"><a href="kt:action:reload">Secondary</a></td><td class="pcell ghost"><a href="kt:action:reload">Ghost</a></td><td class="pcell muted">Disabled</td></tr></table>
+  <p><a class="pill" href="kt:action:shot"><img src="camera.svg" style="width: 14px;"/> Capture</a></p>
+  <p class="muted">Disabled has no href: no link, untouchable by construction. Embedded SVG icon: to be confirmed on the device.</p>
 </div>
 <div class="card">
-  <h2>Campo e interruptor</h2>
-  <p><a class="field" href="kt:input:sandbox.nome"><span>{{s:sandbox.nome}}</span><span class="hint">{{e:sandbox.nome:digite seu nome}}</span></a></p>
-  <p><a class="pill {{c:sandbox.sw:on}}" href="kt:toggle:sandbox.sw"><span class="switchstate">{{t:sandbox.sw:LIGADO|desligado}}</span></a></p>
-  <p class="muted">Campo com cara de campo (borda + hint apagado). Switch e pill com texto de estado.</p>
+  <h2>Field and switch</h2>
+  <p><a class="field" href="kt:input:sandbox.nome"><span>{{s:sandbox.nome}}</span><span class="hint">{{e:sandbox.nome:type your name}}</span></a></p>
+  <p><a class="pill {{c:sandbox.sw:on}}" href="kt:toggle:sandbox.sw"><span class="switchstate">{{t:sandbox.sw:ON|off}}</span></a></p>
+  <p class="muted">A field that looks like a field (border + dimmed hint). The switch is a pill with a state text.</p>
 </div>
 <div class="card">
-  <h2>Chips, segmentos, progresso, avatar</h2>
-  <table class="prow"><tr><td class="pcell chipc">humano</td><td class="pcell chipc">mago</td><td class="pcell chipc">1234 tok</td></tr></table>
+  <h2>Chips, segments, progress, avatar</h2>
+  <table class="prow"><tr><td class="pcell chipc">human</td><td class="pcell chipc">mage</td><td class="pcell chipc">1234 tok</td></tr></table>
   <table class="seg"><tr><td class="{{c:sandbox.segA:on}}"><a href="kt:toggle:sandbox.segA">A</a></td><td class="{{c:sandbox.segB:on}}"><a href="kt:toggle:sandbox.segB">B</a></td><td class="{{c:sandbox.segC:on}}"><a href="kt:toggle:sandbox.segC">C</a></td></tr></table>
   <div class="pbar"><div class="pfill" style="width: {{px:sandbox.conta:10}};"></div></div>
-  <p class="muted">Barra ligada no contador do Playground (0..9 vira 0..90%). Avatar: <img class="avatar round" src="sonic_debug.gif"/> (circulo se o MuPDF honrar border-radius).</p>
+  <p class="muted">Bar bound to the Playground counter (0..9 becomes 0..90%). Avatar: <img class="avatar round" src="sonic_debug.gif"/> (a circle if MuPDF honours border-radius).</p>
 </div>
 <div class="card">
-  <h2>Controles (pills + router)</h2>
-  <p><a class="pill {{c:sandbox.sw2:on}}" href="kt:toggle:sandbox.sw2">{{t:sandbox.sw2:LIGADO|desligado}}</a></p>
-  <p><a class="field" href="kt:input:sandbox.campo"><span>{{s:sandbox.campo}}</span><span class="hint">{{e:sandbox.campo:digite algo}}</span></a></p>
-  <p class="muted">Chave e campo sao pills com re-render: sem overlay porque a caixa do link abraca o texto (provado por probe) e ancora so com espaco nem link gera. Overlays existem so onde a geometria e exata: botoes (pill crescida) e animacoes (caixa declarada + imagem).</p>
+  <h2>Controls (pills + router)</h2>
+  <p><a class="pill {{c:sandbox.sw2:on}}" href="kt:toggle:sandbox.sw2">{{t:sandbox.sw2:ON|off}}</a></p>
+  <p><a class="field" href="kt:input:sandbox.campo"><span>{{s:sandbox.campo}}</span><span class="hint">{{e:sandbox.campo:type something}}</span></a></p>
+  <p class="muted">Switch and field are pills with a re-render: no overlay, because the link's box hugs the text (proved by a probe) and an anchor with only a space does not even make a link. Overlays exist only where the geometry is exact: buttons (grown pill) and animations (declared box + image).</p>
 </div>
 <div class="card">
-  <h2>Playground (estado vivo)</h2>
-  <p><a class="pill {{c:sandbox.ligado:on}}" href="kt:toggle:sandbox.ligado">Lampada (troca de cor no toque)</a></p>
-  <p class="muted">Apagado = contorno, aceso = solido.</p>
+  <h2>Playground (live state)</h2>
+  <p><a class="pill {{c:sandbox.ligado:on}}" href="kt:toggle:sandbox.ligado">Lamp (changes colour on tap)</a></p>
+  <p class="muted">Off = outline, on = solid.</p>
   <table class="prow"><tr><td class="pcell"><a href="kt:action:step:-1">-1</a></td><td class="plain"><b>{{s:sandbox.conta}}</b></td><td class="pcell"><a href="kt:action:step:1">+1</a></td></tr></table>
-  <p class="muted">Contador com trava 0..9.</p>
-  <table class="prow"><tr><td class="pcell"><a href="kt:action:move:-1">esq</a></td><td class="pcell"><a href="kt:action:move:1">dir</a></td></tr></table>
+  <p class="muted">Counter clamped to 0..9.</p>
+  <table class="prow"><tr><td class="pcell"><a href="kt:action:move:-1">left</a></td><td class="pcell"><a href="kt:action:move:1">right</a></td></tr></table>
   <p><img src="sonic_debug.gif" style="width: 40px; margin-left: {{px:sandbox.pos:24}};"/></p>
-  <p class="muted">esq/dir movem o sonic (margin-left calculado em Lua). Sem animacao aqui: estado discreto por toque.</p>
+  <p class="muted">left/right move the Sonic (margin-left computed in Lua). No animation here: a discrete state per tap.</p>
 </div>
 <div class="card">
-  <h2>Entrada de texto (input + echo)</h2>
-  <p><a class="pill" href="kt:input:sandbox.nome">digite seu nome</a></p>
-  <p class="muted">Voce digitou:</p>
+  <h2>Text input (input + echo)</h2>
+  <p><a class="pill" href="kt:input:sandbox.nome">type your name</a></p>
+  <p class="muted">You typed:</p>
   <p><b>{{s:sandbox.nome}}</b></p>
-  <p class="muted">Sem input nativo no MuPDF: o link abre o teclado e o echo mostra na hora.</p>
+  <p class="muted">MuPDF has no native input: the link opens the keyboard and the echo shows it at once.</p>
 </div>
 <hr/>
 <div class="card">
-  <h2>Acoes (kt:action)</h2>
-  <table class="prow"><tr><td class="pcell"><a href="kt:action:reload">Recarregar</a></td><td class="pcell"><a href="kt:action:shot">Capturar tela</a></td><td class="pcell"><a href="kt:action:voar">Erro (vira erro)</a></td></tr></table>
-  <p><a class="pill" href="kt:unknown:coisa">Esquema inexistente (vira erro)</a></p>
+  <h2>Actions (kt:action)</h2>
+  <table class="prow"><tr><td class="pcell"><a href="kt:action:reload">Reload</a></td><td class="pcell"><a href="kt:action:shot">Take screenshot</a></td><td class="pcell"><a href="kt:action:voar">Error (becomes an error)</a></td></tr></table>
+  <p><a class="pill" href="kt:unknown:coisa">Unknown scheme (becomes an error)</a></p>
 </div>
 <br/>
 <div class="card">
-  <h2>Erros visiveis</h2>
-  <p>A acao voar e o esquema unknown aparecem em "HTML problems:" (o MuPDF silencia tudo; o lint e Lua).</p>
+  <h2>Visible errors</h2>
+  <p>The fly action and the unknown scheme appear under "HTML problems:" (MuPDF silences everything; the lint is Lua).</p>
 </div>
-<p class="center muted">html_sandbox.html - <a href="kt:action:reload">recarregar</a></p>
+<p class="center muted">html_sandbox.html - <a href="kt:action:reload">reload</a></p>
 ]]
 
 return KtHTML
