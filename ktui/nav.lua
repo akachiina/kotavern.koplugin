@@ -67,13 +67,6 @@ function Nav.rail_w()
     return widest + Theme.scale(56)
 end
 
-local function draw_badge(bb, count, x, y)
-    local size = Theme.scale(24)
-    P.box(bb, x, y, size, size, { border = false, background = Theme.ink, radius = math.floor(size / 2) })
-    P.center_text_box(bb, count < 100 and tostring(count) or "99", x, y, size, size, "tiny",
-        { color = Theme.bg })
-end
-
 function Nav.draw(view, bb, x, y, w, h)
     -- Spread the floor remainder 1px over the first tabs instead of
     -- dumping it all on the last tab (which came out visibly wider).
@@ -98,14 +91,6 @@ function Nav.draw(view, bb, x, y, w, h)
         end
         P.hit(view, ix, y, iw, h, function() open(view, item) end, "nav:" .. item.id)
 
-        -- Chats badge: chats modified since the list was last opened.
-        if item.id == "chats" and view.app.chats_unseen_count then
-            local unseen = view.app:chats_unseen_count()
-            if unseen > 0 then
-                draw_badge(bb, unseen, math.min(lx + lw + Theme.scale(4), ix + iw - Theme.scale(26)),
-                    y + rule_h + Theme.scale(4))
-            end
-        end
         ix = ix + iw
     end
 end
@@ -132,12 +117,6 @@ function Nav.draw_rail(view, bb, x, y, w, h)
             P.rect(bb, x + pad, ly + lh + Theme.scale(2), lw, Theme.scale(3), Theme.ink)
         end
         P.hit(view, x, iy, w - line * 4, item_h, function() open(view, item) end, "nav:" .. item.id)
-        if item.id == "chats" and view.app.chats_unseen_count then
-            local unseen = view.app:chats_unseen_count()
-            if unseen > 0 then
-                draw_badge(bb, unseen, x + w - Theme.scale(34), iy + math.floor((item_h - Theme.scale(24)) / 2))
-            end
-        end
         iy = iy + item_h
     end
 end

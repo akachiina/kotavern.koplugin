@@ -70,7 +70,6 @@ local SETTINGS_DEFAULTS = {
     api_retries = 1,           -- automatic retries for HTTP 429/5xx
     dashboard_view = "list",   -- list | grid
     dashboard_sort = "name_asc",
-    last_seen_chats = 0,       -- epoch; nav badge counts chats newer than this
     -- Dashboard customization (Fase I)
     dashboard_columns = 3,        -- 2 | 3 | 4
     dashboard_card_h = "normal",  -- short | normal | tall
@@ -1402,27 +1401,6 @@ function App:show_chats_sort()
         })
     end
     Sheets.show(self, { title = _("Sort chats"), actions = actions })
-end
-
--- Chats modified since the Chats page was last opened (nav badge). First run
--- (last_seen == 0) stays silent so the whole history doesn't badge at once.
-function App:chats_unseen_count()
-    local last_seen = tonumber(self.state.settings.last_seen_chats) or 0
-    if last_seen <= 0 then
-        return 0
-    end
-    local lfs_ok, lfs = pcall(require, "libs/libkoreader-lfs")
-    if not lfs_ok then
-        return 0
-    end
-    local count = 0
-    for _, chat in ipairs(self.state.chats_index or {}) do
-        local ok, mt = pcall(lfs.attributes, chat.path, "modification")
-        if ok and tonumber(mt) and tonumber(mt) > last_seen then
-            count = count + 1
-        end
-    end
-    return count
 end
 
 -- Chats rows after the query filter + chosen sort. Shared by Pages.chats and
@@ -6636,8 +6614,8 @@ function App:_refresh_streaming()
         -- "partial", not "ui": on Kindle "ui" resolves to GC16_FAST - a
         -- heavy grayscale waveform designed for one-shot UI updates - and
         -- it fired every stream tick over the whole chat, where the repeated
-        -- waves degraded the already-frozen bubbles' text (the "balões
-        -- apagados só no Kindle" report; the PC/SDL build keeps identical
+        -- waves degraded the already-frozen bubbles' text (the "blanked
+        -- bubbles only on the Kindle" report; the PC/SDL build keeps identical
         -- pixels either way). The device's own partial lane (REAGL/GL16_FAST)
         -- is what its reader pages use for fast, protected redraws;
         -- code-identical dialog painting still rides "ui".
@@ -8878,9 +8856,6 @@ end
 
 function App:show_chats()
     self:refresh_chats_index()
-    -- Mark everything as seen for the nav badge (chats_unseen_count).
-    self.state.settings.last_seen_chats = os.time()
-    Storage.save_settings(self.state.settings)
     self:navigate("chats")
 end
 
