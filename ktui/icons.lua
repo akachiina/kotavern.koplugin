@@ -146,6 +146,18 @@ local function want_invert(opts)
     if opts and opts.invert ~= nil then
         return opts.invert
     end
+    -- An explicit ink decides: icons are black bitmaps, so a light ink (the
+    -- header of a dark chat theme inside a light app) must flip them, and a
+    -- dark ink must not flip them on the inverted app theme.
+    local color = opts and opts.color
+    if type(color) == "cdata" then
+        local okc, r, g, b = pcall(function()
+            return color:getR(), color:getG(), color:getB()
+        end)
+        if okc and r and g and b and not rawequal(color, Theme.muted) then
+            return (r * 299 + g * 587 + b * 114) / 1000 > 128
+        end
+    end
     return Theme.get_theme() == "inverted"
 end
 

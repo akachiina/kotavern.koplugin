@@ -46,10 +46,47 @@ local function active_id(app, kind)
     return global, "global"
 end
 
+-- Transparent word-wrapped text (a TextBoxWidget with a colored bgcolor
+-- flattens to gray, so the colored panels of a look get plain lines).
+local function wrapped(bb, value, x, y, w, role, color, max_lines)
+    local lines, current = {}, ""
+    for word in tostring(value):gmatch("%S+") do
+        local try = current == "" and word or (current .. " " .. word)
+        if current ~= "" and P.text_size(try, w * 2, role).w > w then
+            lines[#lines + 1] = current
+            current = word
+        else
+            current = try
+        end
+    end
+    if current ~= "" then lines[#lines + 1] = current end
+    local line_h = Theme.line_h(role)
+    local shown = math.min(#lines, max_lines or #lines)
+    for i = 1, shown do
+        P.text(bb, lines[i], x, y + (i - 1) * line_h, w, role, { color = color })
+    end
+    return shown * line_h
+end
+
 -- A small page drawn with the look's choices: layout of the speakers for the
 -- chat, structure and margins for the book.
 local function preview(app, bb, x, y, w, h, kind, theme)
-    P.border(bb, x, y, w, h, math.max(1, u(1)), Theme.ink)
+    -- The look's own colors (chat themes only): surface, text and the panels.
+    local colors = (kind == "chat" and theme.colors) or {}
+    local function tint(hex, fallback)
+        if type(hex) ~= "string" or hex == "" then return fallback end
+        -- Translucent panels (rgba) are flattened over the surface first.
+        local ChatTheme = require("ktui/chat_theme")
+        local parsed = ChatTheme.parse_color(hex)
+        if parsed and parsed.a and parsed.a < 1 then
+            hex = ChatTheme.composite(parsed, colors.surface ~= "" and colors.surface or "#ffffff")
+        end
+        local okc, c = pcall(require("ffi/blitbuffer").colorFromString, hex)
+        return okc and c or fallback
+    end
+    local ink = tint(colors.text, Theme.ink)
+    local surface = tint(colors.surface, Theme.panel)
+    P.border(bb, x, y, w, h, math.max(1, u(1)), Theme.ink, nil, surface)
     local pad = u(16)
     local inner_x, inner_w = x + pad, w - pad * 2
     local line = Theme.line_h("serif")
@@ -59,6 +96,12 @@ local function preview(app, bb, x, y, w, h, kind, theme)
     local function text(value, tx, tw, role, opts)
         local height = line * 2
         if not fits(line) then return end
+        opts = opts or {}
+        if kind == "chat" then
+            cy = cy + wrapped(bb, value, tx, cy, tw, role, ink, 2)
+            return
+        end
+        opts.color = opts.color or ink
         local size = P.paragraph(bb, value, tx, cy, tw, math.min(height, bottom - cy), role, opts)
         cy = cy + size.h
     end
@@ -92,16 +135,18 @@ local function preview(app, bb, x, y, w, h, kind, theme)
 
     local function speaker(label, sx, sw)
         if not fits(Theme.line_h("label")) then return end
-        Kit.caps(bb, label, sx, cy, sw)
+        Kit.caps(bb, label, sx, cy, sw, ink)
         cy = cy + Theme.line_h("label") + u(4)
     end
     if theme.style == "bubbles" then
         local width = math.floor(inner_w * 0.78)
-        for _i, bubble in ipairs({ { reply, inner_x }, { mine, inner_x + inner_w - width } }) do
+        for _i, bubble in ipairs({ { reply, inner_x, "ai" }, { mine, inner_x + inner_w - width, "mine" } }) do
             local height = line * 2 + u(16)
             if not fits(height) then break end
-            P.border(bb, bubble[2], cy, width, height, math.max(1, u(2)), Theme.ink, u(14))
-            P.paragraph(bb, bubble[1], bubble[2] + u(10), cy + u(8), width - u(20), line * 2, "serif")
+            local panel = bubble[3] == "mine" and colors.user_panel or colors.ai_panel
+            P.border(bb, bubble[2], cy, width, height, math.max(1, u(2)),
+                tint(colors.border, Theme.ink), u(14), tint(panel, surface))
+            wrapped(bb, bubble[1], bubble[2] + u(10), cy + u(8), width - u(20), "serif", ink, 2)
             cy = cy + height + u(10)
         end
         return
@@ -196,7 +241,16 @@ local function look_tab(view, bb, x, y, w, h, kind)
     local rows = {
         { id = "adjust", title = kind == "book" and _("Font, margins and cover")
               or _("Width, font and colors"),
-          on_tap = function() app:appearance_open_editor(kind, scope) end },
+          on_tap = function()
+              -- Edit the look that is picked, not the one still in effect:
+              -- a pending pick is applied first so the editor opens on it.
+              local pending = app.state.appearance_draft[kind]
+              if pending then
+                  app:appearance_apply(kind, pending, scope)
+                  app.state.appearance_draft[kind] = nil
+              end
+              app:appearance_open_editor(kind, scope)
+          end },
         { id = "all_looks", title = _("All themes"), value = summary.name, on_tap = function()
               app.state.appearance_scope = scope
               require("ktui/pages").appearance_look_sheet(app, kind)

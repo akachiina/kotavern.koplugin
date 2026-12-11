@@ -380,9 +380,14 @@ local function _resolved_impl(app)
         ai_panel = pick(t.colors.ai_panel, Theme.chat_panel),
         user_panel = pick(t.colors.user_panel, Theme.chat_panel_user),
         border = pick(t.colors.border, Theme.soft),
-        italics = pick(t.colors.italics, Theme.ink),
+        italics = pick(t.colors.italics, nil),
         quote = pick(t.colors.quote, Theme.muted),
     }
+    -- Emphasis follows the text color unless the theme sets its own: with a
+    -- dark chat inside a light app the app ink would be black on black.
+    if t.colors.italics == nil or t.colors.italics == "" then
+        colors.italics = colors.text
+    end
     -- The spoiler mask / fence band must CONTRAST the surface whatever the
     -- palette: on a dark chat a near-black border would vanish. Lighten
     -- toward white on dark surfaces, darken toward black on light ones.
