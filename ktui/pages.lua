@@ -2631,6 +2631,11 @@ function Pages.settings_debug(view, bb, x, y, w, h, scroll)
           subtext = _("Plugin and device usage beside the title dots"),
           value = function() return app.state.settings.debug_header_stats == true end,
           callback = function() app:toggle_setting("debug_header_stats") end },
+        { text = _("Session report"), icon = "info-circle",
+          subtext = _("Version, memory and how the last session ended"),
+          callback = function()
+              require("ktui/modals").info(require("kt/platform/diag").report())
+          end },
         { section = true, text = _("Danger zone") },
         { text = _("Debug Mode"), icon = "wrench", toggle = true,
           subtext = _("Turning it off hides this category and the CSS overlay."),

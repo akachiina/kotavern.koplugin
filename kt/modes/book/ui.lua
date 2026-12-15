@@ -439,6 +439,9 @@ function BookUI.preview_is_open()
     return preview.widget ~= nil
 end
 
+-- Test hook: the live preview state (widget, scroll, text).
+function BookUI._preview_state() return preview end
+
 function BookUI.preview_close()
     if not preview.widget then return end
     local widget = preview.widget
@@ -505,9 +508,10 @@ function BookUI.preview_open()
             scroll_by_pan = true,
         }
         -- ScrollTextWidget refreshes through `dialog` when the text moves; with
-        -- none it raised inside updateScrollBar and the expanded view never
-        -- repainted (the text stayed as it was when the panel opened).
-        scroll.dialog = scroll
+        -- none it raised inside updateScrollBar (a touch scroll killed KOReader
+        -- on a Kindle). The target must be the widget on the window stack, or
+        -- UIManager:setDirty flags nothing and the scroll never repaints.
+        scroll.dialog = overlay
         local frame = FrameContainer:new{
             background = Blitbuffer.COLOR_WHITE,
             color = Blitbuffer.COLOR_BLACK,

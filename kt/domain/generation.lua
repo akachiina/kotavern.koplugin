@@ -272,7 +272,7 @@ function Generation:_request(job)
     else
         local function request()
             if self.job ~= job then return end
-            job.client:chat_completion(job.messages, job.connection, job.preset,
+            local _r, _e, abort_request = job.client:chat_completion(job.messages, job.connection, job.preset,
                 function(content, err, choices, reasoning, usage, finish, calls)
                     if content then
                         self:_reply(job, tools, { status = "done", text = content, choices = choices,
@@ -281,6 +281,7 @@ function Generation:_request(job)
                         self:finish(job, { status = "failed", error = err })
                     end
                 end, job.backend, tools)
+            job.abort_request = abort_request
         end
         -- A short delay lets the screen show the waiting state first.
         if job.schedule then job.schedule(0.1, request) else request() end
@@ -291,6 +292,7 @@ local function abort(self, status)
     local job = self.job
     if not job then return false end
     if job.stream_id then job.client:abort_stream(job.stream_id) end
+    if job.abort_request then pcall(job.abort_request) end
     self:finish(job, { status = status })
     return true
 end

@@ -87,6 +87,8 @@ end
 function KOTavern:onFlushSettings()
     local app = Launcher.get()
     if app then app:save_partial() end
+    require("kt/platform/diag").note("flush")
+    require("kt/platform/diag").flush(true)
 end
 KOTavern.onSuspend = KOTavern.onFlushSettings
 

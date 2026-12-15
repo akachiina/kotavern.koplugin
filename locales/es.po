@@ -3453,3 +3453,10 @@ msgstr "Tus datos no se han modificado."
 
 msgid "Cancel test"
 msgstr "Cancelar prueba"
+
+msgid "Session report"
+msgstr "Informe de sesión"
+
+msgid "Version, memory and how the last session ended"
+msgstr "Versión, memoria y cómo terminó la última sesión"
+

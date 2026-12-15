@@ -3378,3 +3378,10 @@ msgstr "データは変更されていません。"
 
 msgid "Cancel test"
 msgstr "テストをキャンセル"
+
+msgid "Session report"
+msgstr "セッションレポート"
+
+msgid "Version, memory and how the last session ended"
+msgstr "バージョン、メモリ、前回のセッションの終了状況"
+
