@@ -107,6 +107,11 @@ function Thumbs.generate(path)
         if scaled.free then
             pcall(function() scaled:free() end)
         end
+        -- The full decode (a 768x1280 card is ~4 MB native) is invisible to
+        -- the Lua GC pacing: free it now instead of waiting for a finalizer.
+        if bb ~= scaled and bb.free then
+            pcall(function() bb:free() end)
+        end
         if not wok then
             error(werr)
         end
