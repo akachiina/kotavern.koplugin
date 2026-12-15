@@ -3174,3 +3174,18 @@ msgstr "프리셋 %d개"
 
 msgid "%d scripts"
 msgstr "스크립트 %d개"
+
+msgid "Experimental Lua Themes (API v3)"
+msgstr "실험용 Lua 테마 (API v3)"
+
+msgid "Messenger"
+msgstr "메신저"
+
+msgid "Manuscript"
+msgstr "원고"
+
+msgid "IRC"
+msgstr "IRC"
+
+msgid "RPG Journal"
+msgstr "RPG 모험 일지"

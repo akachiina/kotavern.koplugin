@@ -1,0 +1,90 @@
+-- Experimental API v3 examples. Positions are in canvas design units.
+return function(api)
+    local _ = api.t
+    -- Declarative layouts: data only, compiled to the same recorder.
+    api.themes.register{
+        id = "irc", name = _("IRC"),
+        list = { grid = {
+            gap = 6, pad = 0,
+            cols = { "auto", "auto", "1fr" },
+            areas = { { "time", "speaker", "body" } },
+            when = { { max_w = 320, cols = { "1fr" },
+                areas = { { "speaker" }, { "body" } } } },
+        } },
+    }
+
+    api.themes.register{
+        id = "minimal", name = _("Minimal"),
+        list = { grid = { pad = 4, cols = { "1fr" }, areas = { { "body" } } } },
+    }
+
+    -- Overlap needs arithmetic, so this one stays a Lua callback: the portrait
+    -- straddles the frame, on opposite sides per role.
+    api.themes.register{
+        id = "messenger", name = _("Messenger"),
+        list = { message = function(m)
+            if m.w < 210 then return m.body(0, 4, m.w) + 8 end
+            local w = math.floor(m.w * 0.82)
+            local inset = m.show_avatars and 20 or 0
+            local x = m.is_user and m.w - w - inset or inset
+            local inner = w - 24
+            local header = math.max(40, m.label_h + 10)
+            local h = m.measure_body(inner)
+            m.frame(x, 4, w, header + h + 12, "ink")
+            -- The portrait straddles the frame, on opposite sides per role.
+            m.avatar(m.is_user and x + w - 20 or 0, 0, 40)
+            local left = x + (m.show_avatars and not m.is_user and 28 or 12)
+            local clock = m.time and w >= 240 and 72 or 0
+            m.speaker(left, 10, w - 40 - clock)
+            if clock > 0 then m.timestamp(left + w - 40 - clock, 10, clock) end
+            m.body(x + 12, 4 + header, inner)
+            return 4 + header + h + 12
+        end },
+    }
+
+    -- A grid plus logic: the same callback shape, with the Memory summary
+    -- added below the last turn (a Lua-only concern, so not part of the grid).
+    local journal = api.themes.grid{
+        pad = 6, gap = 4, frame = true,
+        cols = { "1fr" }, areas = { { "speaker" }, { "body" } },
+        role = { user = { width = "88%", align = "right" } },
+    }
+    api.themes.register{
+        id = "journal", name = _("RPG Journal"),
+        list = { message = function(m)
+            local y = journal(m)
+            -- Reading Memory may copy the history. Ask once at the tail,
+            -- never per turn or on every streamed token.
+            if m.is_last and not m.is_streaming then
+                local memory = api.services.require("memory", 1)
+                local summary = memory and memory.summary()
+                if summary and summary ~= "" then
+                    y = y + 12
+                    local top = y
+                    y = y + 6 + m.text(_("Memory"), 8, y + 6, m.w - 16, "small", "center")
+                    y = y + m.text(summary:gsub("%s+", " "), 8, y, m.w - 16, "small") + 8
+                    m.frame(0, top, m.w, y - top, "ink")
+                end
+            end
+            return y + 6
+        end },
+    }
+
+    api.themes.register{
+        id = "manuscript", name = _("Manuscript"),
+        book = {
+            css = [[
+                .manuscript { margin-top: 1em; }
+                .byline { text-align: center; font-weight: bold; }
+                .dialogue { margin-left: 1.5em; font-style: italic; }
+            ]],
+            message = function(m)
+                if m.role == "user" then
+                    return '<div class="dialogue">' .. m.body_html .. '</div>'
+                end
+                return '<div class="manuscript"><p class="byline">&#10087; '
+                    .. m.speaker_html .. '</p>' .. m.body_html .. '</div>'
+            end,
+        },
+    }
+end

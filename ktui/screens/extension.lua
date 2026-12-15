@@ -5,7 +5,7 @@
 local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
 local Kit = require("ktui/kit")
-local Widgets = require("ktui/widgets")
+local Canvas = require("ktui/canvas")
 local Scroll = require("ktui/scroll")
 local Extensions = require("kt/platform/extensions")
 local Spec = require("ktui/ext_spec")
@@ -34,30 +34,18 @@ function Screen.title(app)
     return spec and tostring(spec.title or "") or _("Extension")
 end
 
--- Tokens an extension may paint with.
-local function token(name)
-    if name == "paper" then return Theme.bg end
-    if name == "soft" then return Theme.soft end
-    if name == "muted" then return Theme.muted end
-    return Theme.ink
-end
-
 -- Drawing surface for ui.canvas; coordinates are design units.
 local function painter(view, bb, ox, oy, w, h)
-    local scale = u(100) / 100
-    local function px(n) return math.floor(n * scale + 0.5) end
+    local scale, px = Canvas.units()
     local self = { w = math.floor(w / scale), h = math.floor(h / scale) }
     function self.rect(x, y, rw, rh, color)
-        P.rect(bb, ox + px(x), oy + px(y), px(rw), px(rh), token(color))
+        P.rect(bb, ox + px(x), oy + px(y), px(rw), px(rh), Canvas.token(color))
     end
     function self.frame(x, y, rw, rh, color)
-        P.stroke(bb, ox + px(x), oy + px(y), px(rw), px(rh), math.max(1, px(1)), token(color))
+        Canvas.frame(bb, ox + px(x), oy + px(y), px(rw), px(rh), Canvas.token(color))
     end
     function self.text(str, x, y, tw, role, align)
-        local text = Widgets.fit_text(Widgets.sanitize(tostring(str)), px(tw), role or "default")
-        local width = P.text_size(text, nil, role or "default").w
-        local shift = align == "center" and math.floor((px(tw) - width) / 2) or 0
-        P.text(bb, text, ox + px(x) + shift, oy + px(y), px(tw) - shift, role or "default")
+        Canvas.text(bb, str, ox + px(x), oy + px(y), px(tw), role, align)
     end
     function self.paragraph(str, x, y, tw, th, role)
         P.paragraph(bb, tostring(str), ox + px(x), oy + px(y), px(tw), px(th), role or "serif")

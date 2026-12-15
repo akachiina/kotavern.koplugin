@@ -1,0 +1,8 @@
+{
+    "name": "Lua Themes",
+    "version": "0.1.0",
+    "api": 3,
+    "entry": "init.lua",
+    "default_enabled": true,
+    "author": "KOTavern"
+}

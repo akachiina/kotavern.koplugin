@@ -1,0 +1,274 @@
+-- Declarative message layout for themes: a small grid of named slots that
+-- compiles to the SAME callback an extension could write by hand
+-- (`function(m) return height end`), so data themes and Lua themes share one
+-- recorder, one painter and one cache (ktui/theme_composer.lua).
+--
+-- Closed vocabulary, on purpose. The grid describes WHERE slots go; it has no
+-- variables, expressions, loops or inheritance. Anything that needs logic is
+-- a Lua callback. A new capability lands in the context `m` first and is
+-- exposed here only when two real themes need it.
+--
+--   spec = {
+--     pad = 8, gap = 6,                     design units
+--     width = "82%", align = "right",       box inside the message width
+--     cols = { 40, "1fr", "auto" },         number | "N%" | "auto" | "Nfr"
+--     areas = { {"avatar","speaker","time"}, {"avatar","body","body"} },
+--     frame = true,                         ink frame around the box
+--     role = { user = { <overrides> } },    "user" | "assistant"
+--     when = { { max_w = 360, <overrides> } }, first match wins
+--   }
+-- Slots: avatar, speaker, time, body. "." is an empty cell.
+-- Overrides may replace pad, gap, width, align, cols, areas, frame.
+
+local Grid = {}
+
+local SLOTS = { avatar = true, speaker = true, time = true, body = true }
+local KEYS = { "pad", "gap", "width", "align", "cols", "areas", "frame" }
+local ALIGNS = { left = true, center = true, right = true }
+local MAX_ROWS, MAX_COLS = 8, 6
+
+local function size_of(value)
+    if type(value) == "number" then
+        return value >= 0 and value <= 4096 and { kind = "px", n = value } or nil
+    end
+    if type(value) ~= "string" then return nil end
+    if value == "auto" then return { kind = "auto" } end
+    local pct = value:match("^(%d+%.?%d*)%%$")
+    if pct then return { kind = "pct", n = math.min(100, tonumber(pct)) } end
+    local fr = value:match("^(%d*%.?%d*)fr$")
+    if fr then return { kind = "fr", n = fr == "" and 1 or tonumber(fr) } end
+    return nil
+end
+
+-- Returns an error string or nil. Specs are untrusted data.
+local function check_layer(spec, label)
+    if type(spec.cols) ~= "table" or #spec.cols < 1 or #spec.cols > MAX_COLS then
+        return label .. ": cols needs 1.." .. MAX_COLS .. " entries"
+    end
+    for i = 1, #spec.cols do
+        if not size_of(spec.cols[i]) then return label .. ": bad column " .. i end
+    end
+    if type(spec.areas) ~= "table" or #spec.areas < 1 or #spec.areas > MAX_ROWS then
+        return label .. ": areas needs 1.." .. MAX_ROWS .. " rows"
+    end
+    local seen = {}
+    for r = 1, #spec.areas do
+        local row = spec.areas[r]
+        if type(row) ~= "table" or #row ~= #spec.cols then
+            return label .. ": row " .. r .. " must have one name per column"
+        end
+        for c = 1, #row do
+            local name = row[c]
+            if name ~= "." and not SLOTS[name] then
+                return label .. ": unknown slot " .. tostring(name)
+            end
+            if name ~= "." then
+                local s = seen[name]
+                if not s then
+                    seen[name] = { r1 = r, r2 = r, c1 = c, c2 = c, n = 1 }
+                else
+                    s.r1, s.r2 = math.min(s.r1, r), math.max(s.r2, r)
+                    s.c1, s.c2 = math.min(s.c1, c), math.max(s.c2, c)
+                    s.n = s.n + 1
+                end
+            end
+        end
+    end
+    for name, s in pairs(seen) do
+        if (s.r2 - s.r1 + 1) * (s.c2 - s.c1 + 1) ~= s.n then
+            return label .. ": slot " .. name .. " must be a rectangle"
+        end
+    end
+    if not seen.body then return label .. ": a body slot is required" end
+    if spec.align ~= nil and not ALIGNS[spec.align] then return label .. ": bad align" end
+    if spec.width ~= nil and not size_of(spec.width) then return label .. ": bad width" end
+    return nil
+end
+
+local function merged(base, over)
+    local out = {}
+    for i = 1, #KEYS do out[KEYS[i]] = base[KEYS[i]] end
+    for i = 1, #KEYS do
+        if over and over[KEYS[i]] ~= nil then out[KEYS[i]] = over[KEYS[i]] end
+    end
+    return out
+end
+
+function Grid.validate(spec)
+    if type(spec) ~= "table" then return "grid spec must be a table" end
+    local err = check_layer(merged(spec), "base")
+    if err then return err end
+    for role, over in pairs(spec.role or {}) do
+        if role ~= "user" and role ~= "assistant" then return "unknown role " .. tostring(role) end
+        err = check_layer(merged(spec, over), "role " .. role)
+        if err then return err end
+    end
+    for i, over in ipairs(spec.when or {}) do
+        err = check_layer(merged(spec, over), "when " .. i)
+        if err then return err end
+    end
+    return nil
+end
+
+-- The effective layer for one message: base, then role, then first `when`.
+function Grid.select(spec, m)
+    local layer = merged(spec)
+    local role = m.is_user and "user" or "assistant"
+    if spec.role and spec.role[role] then layer = merged(layer, spec.role[role]) end
+    for _i, rule in ipairs(spec.when or {}) do
+        if (not rule.min_w or m.w >= rule.min_w) and (not rule.max_w or m.w <= rule.max_w)
+            and (rule.landscape == nil or rule.landscape == (m.landscape == true)) then
+            layer = merged(layer, rule)
+            break
+        end
+    end
+    return layer
+end
+
+local function span_of(areas, name)
+    local s
+    for r = 1, #areas do
+        for c = 1, #areas[r] do
+            if areas[r][c] == name then
+                if not s then s = { r1 = r, r2 = r, c1 = c, c2 = c }
+                else
+                    s.r2, s.c2 = math.max(s.r2, r), math.max(s.c2, c)
+                end
+            end
+        end
+    end
+    return s
+end
+
+-- Pure geometry: returns { slots = { name = {x,y,w,h} }, height, box_x, box_w }.
+-- `natural(name, col_w)` gives the natural width of a slot for "auto" columns
+-- (0 when the slot is absent); `heights(name, w)` gives the height a slot
+-- needs at a width (0 when absent).
+function Grid.resolve(layer, width, natural, heights)
+    local pad, gap = layer.pad or 0, layer.gap or 0
+    local box_w = width
+    local wsize = layer.width and size_of(layer.width)
+    if wsize then
+        box_w = wsize.kind == "pct" and math.floor(width * wsize.n / 100) or math.min(width, wsize.n)
+    end
+    box_w = math.max(1, box_w)
+    local box_x = 0
+    if layer.align == "right" then box_x = width - box_w
+    elseif layer.align == "center" then box_x = math.floor((width - box_w) / 2) end
+
+    local inner = math.max(1, box_w - pad * 2)
+    local ncols = #layer.cols
+    local gaps = gap * (ncols - 1)
+    local widths, fr_total, used = {}, 0, gaps
+    for c = 1, ncols do
+        local s = size_of(layer.cols[c])
+        if s.kind == "px" then widths[c] = s.n
+        elseif s.kind == "pct" then widths[c] = math.floor(inner * s.n / 100)
+        elseif s.kind == "auto" then
+            local w = 0
+            for r = 1, #layer.areas do
+                local name = layer.areas[r][c]
+                local sp = name ~= "." and span_of(layer.areas, name)
+                if sp and sp.c1 == sp.c2 then w = math.max(w, natural(name)) end
+            end
+            widths[c] = w
+        else
+            widths[c] = false
+            fr_total = fr_total + s.n
+        end
+        if widths[c] then used = used + widths[c] end
+    end
+    local rest = math.max(0, inner - used)
+    for c = 1, ncols do
+        if widths[c] == false then
+            widths[c] = fr_total > 0 and math.floor(rest * size_of(layer.cols[c]).n / fr_total) or 0
+        end
+    end
+    local col_x, x = {}, 0
+    for c = 1, ncols do
+        col_x[c] = x
+        x = x + widths[c] + gap
+    end
+
+    local function span_w(sp)
+        local w = 0
+        for c = sp.c1, sp.c2 do w = w + widths[c] end
+        return w + gap * (sp.c2 - sp.c1)
+    end
+
+    local nrows = #layer.areas
+    local row_h = {}
+    for r = 1, nrows do row_h[r] = 0 end
+    local names, spans = {}, {}
+    for r = 1, nrows do
+        for c = 1, ncols do
+            local name = layer.areas[r][c]
+            if name ~= "." and not spans[name] then
+                spans[name] = span_of(layer.areas, name)
+                names[#names + 1] = name
+            end
+        end
+    end
+    local need = {}
+    for _i, name in ipairs(names) do
+        local sp = spans[name]
+        need[name] = heights(name, span_w(sp))
+        if sp.r1 == sp.r2 then row_h[sp.r1] = math.max(row_h[sp.r1], need[name]) end
+    end
+    for _i, name in ipairs(names) do
+        local sp = spans[name]
+        if sp.r1 ~= sp.r2 then
+            local have = 0
+            for r = sp.r1, sp.r2 do have = have + row_h[r] end
+            have = have + gap * (sp.r2 - sp.r1)
+            if need[name] > have then row_h[sp.r2] = row_h[sp.r2] + need[name] - have end
+        end
+    end
+    local row_y, y, first = {}, 0, true
+    for r = 1, nrows do
+        if row_h[r] > 0 and not first then y = y + gap end
+        if row_h[r] > 0 then first = false end
+        row_y[r] = y
+        y = y + row_h[r]
+    end
+
+    local slots = {}
+    for _i, name in ipairs(names) do
+        local sp = spans[name]
+        if need[name] > 0 then
+            slots[name] = {
+                x = box_x + pad + col_x[sp.c1], y = pad + row_y[sp.r1],
+                w = span_w(sp), h = need[name],
+            }
+        end
+    end
+    return { slots = slots, height = y + pad * 2, box_x = box_x, box_w = box_w }
+end
+
+-- Compile a validated spec into a message callback over the context `m`
+-- (see ktui/theme_composer.lua for what `m` offers).
+function Grid.compile(spec)
+    return function(m)
+        local layer = Grid.select(spec, m)
+        local plan = Grid.resolve(layer, m.w, function(name)
+            if name == "speaker" then return m.text_width(m.name, "small") end
+            if name == "time" then return m.time and m.text_width(m.time, "tiny") or 0 end
+            if name == "avatar" then return m.show_avatars and (m.avatar_size or 40) or 0 end
+            return 0
+        end, function(name, w)
+            if name == "body" then return m.measure_body(w) end
+            if name == "avatar" then return m.show_avatars and w or 0 end
+            if name == "time" then return m.time and m.label_h or 0 end
+            return m.label_h
+        end)
+        if layer.frame then m.frame(plan.box_x, 0, plan.box_w, plan.height, "ink") end
+        local s = plan.slots
+        if s.avatar then m.avatar(s.avatar.x, s.avatar.y, s.avatar.w) end
+        if s.speaker then m.speaker(s.speaker.x, s.speaker.y, s.speaker.w) end
+        if s.time then m.timestamp(s.time.x, s.time.y, s.time.w) end
+        if s.body then m.body(s.body.x, s.body.y, s.body.w) end
+        return plan.height
+    end
+end
+
+return Grid

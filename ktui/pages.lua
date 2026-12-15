@@ -2632,10 +2632,20 @@ function Pages.data_storage(view, bb, x, y, w, h, scroll)
 end
 
 -- === Debug Mode ===
--- Experimental options + the CSS sandbox. Only reachable with debug_mode.
--- Debug category: the KtHTML sandbox with install/reset, pagination mode
--- and the Debug Mode master switch. Older native_test stays in code with
--- no row: frozen, not deleted.
+local function lua_theme_row(app, mode, title)
+    local key = "lua_" .. mode .. "_theme"
+    local current = _("Default")
+    local options = { { label = current, value = "" } }
+    for _i, spec in ipairs(require("kt/platform/ext_api").registry("themes"):list()) do
+        if spec[mode] then
+            options[#options + 1] = { label = spec.name, value = spec.id }
+            if app.state.settings[key] == spec.id then current = spec.name end
+        end
+    end
+    return { text = title, icon = "sort", value = function() return current end,
+        callback = function() app:choose_setting(key, title, options) end }
+end
+
 function Pages.settings_debug(view, bb, x, y, w, h, scroll)
     local app = view.app
     local rows = {
@@ -2666,6 +2676,15 @@ function Pages.settings_debug(view, bb, x, y, w, h, scroll)
           value = function() return app.state.settings.debug_mode == true end,
           callback = function() app:toggle_debug_mode() end },
     }
+    table.insert(rows, 3, {
+        text = _("Experimental Lua Themes (API v3)"), icon = "wrench", toggle = true,
+        value = function() return app.state.settings.experimental_lua_themes == true end,
+        callback = function() app:toggle_setting("experimental_lua_themes") end,
+    })
+    if app.state.settings.experimental_lua_themes then
+        table.insert(rows, 4, lua_theme_row(app, "list", _("List")))
+        table.insert(rows, 5, lua_theme_row(app, "book", _("Book")))
+    end
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 end
 

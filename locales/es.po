@@ -3249,3 +3249,18 @@ msgstr "%d preajustes"
 
 msgid "%d scripts"
 msgstr "%d scripts"
+
+msgid "Experimental Lua Themes (API v3)"
+msgstr "Temas Lua experimentales (API v3)"
+
+msgid "Messenger"
+msgstr "Mensajero"
+
+msgid "Manuscript"
+msgstr "Manuscrito"
+
+msgid "IRC"
+msgstr "IRC"
+
+msgid "RPG Journal"
+msgstr "Diario de rol"

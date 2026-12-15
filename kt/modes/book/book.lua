@@ -702,7 +702,18 @@ local function message_html(msg, index, data, theme, labels, prev)
         ('<img class="avatar" src="' .. esc(avatar_src) .. '" width="' .. avatar_px
             .. '" height="' .. avatar_px .. '">') or nil
 
-    if kind ~= "none" or avatar_html then
+    local content = data.display and data.display(msg, msg.content) or msg.content
+    local body = render_body(content, data, tostring(index) .. ":")
+    -- Only replace the visible title and body. The section, TOC, disclosures,
+    -- reasoning and actions still belong to the reader.
+    local fragment
+    if data.lua_theme and (role == "assistant" or (role == "user" and theme.user_style ~= "hidden")) then
+        local ok, result = require("kt/platform/events").guard(data.lua_theme, "book.message", {
+            role = role, index = index, speaker_html = esc(speaker), body_html = body,
+        })
+        if ok and type(result) == "string" and result:find("%S") then fragment = result end
+    end
+    if not fragment and (kind ~= "none" or avatar_html) then
         local merged = false
         if theme.merge_speakers and prev and prev.role == role
             and speaker_for(prev, data, labels) == speaker then
@@ -730,9 +741,9 @@ local function message_html(msg, index, data, theme, labels, prev)
         end
     end
 
-    local content = data.display and data.display(msg, msg.content) or msg.content
-    local body = render_body(content, data, tostring(index) .. ":")
-    if role == "user" then
+    if fragment then
+        out[#out + 1] = fragment
+    elseif role == "user" then
         if theme.user_style ~= "hidden" then
             out[#out + 1] = "<blockquote>" .. body .. "</blockquote>"
         end
@@ -799,7 +810,9 @@ function Book.build(data)
         out[#out + 1] = '<meta name="author" content="'
             .. esc(data.character_name) .. '">'
     end
-    out[#out + 1] = "<style>" .. stylesheet(theme) .. "</style>"
+    local css = stylesheet(theme)
+    if data.lua_theme then css = css .. "\n" .. data.lua_theme.css end
+    out[#out + 1] = "<style>" .. css .. "</style>"
     out[#out + 1] = "</head>"
     out[#out + 1] = "<body>"
 
@@ -903,6 +916,14 @@ function Book.build(data)
     local prev = nil
     for index, msg in ipairs(messages) do
         local html = message_html(msg, index, data, theme, labels, prev)
+        if data.lua_theme and require("kt/platform/events").disabled(data.lua_theme) then
+            -- Discard the whole failed document, including its stylesheet.
+            local native = {}
+            for k, v in pairs(data) do
+                if k ~= "lua_theme" then native[k] = v end
+            end
+            return Book.build(native)
+        end
         prev = msg
         if html ~= "" then
             if theme.separator == "ornament" and index > 1 then

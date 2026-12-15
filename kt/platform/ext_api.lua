@@ -20,6 +20,7 @@ ExtApi.FEATURES = {
     ["events"] = true, ["hooks"] = true, ["chat"] = true, ["store"] = true,
     ["generate"] = true, ["macros"] = true, ["actions"] = true, ["screens"] = true,
     ["modes"] = true, ["providers"] = true, ["services"] = true, ["ui.canvas"] = true,
+    themes = true,
 }
 
 local contributions
@@ -31,6 +32,7 @@ function ExtApi.reset()
         macros = Registry.new("macros"),
         services = Registry.new("services"),
         tools = Registry.new("tools"),
+        themes = Registry.new("themes"),
     }
 end
 ExtApi.reset()
@@ -64,6 +66,15 @@ end
 
 function ExtApi.registry(kind)
     return contributions[kind]
+end
+
+-- Experimental compositions sit on top of the selected native look. Never
+-- persist callbacks or replace the global/per-chat look when switching them.
+function ExtApi.theme(settings, mode)
+    if not settings or not settings.debug_mode or settings.experimental_lua_themes ~= true then return end
+    local spec = contributions.themes:get(settings["lua_" .. mode .. "_theme"])
+    local renderer = spec and spec[mode]
+    if renderer and not Events.disabled(renderer) then return renderer end
 end
 
 -- Everything an extension registered goes away with it.
@@ -333,6 +344,40 @@ function ExtApi.build(app, entry)
                 parameters = spec.parameters or { type = "object" },
                 run = spec.run,
             }, id)
+        end,
+    }
+    api.themes = {
+        -- Compile a grid spec to a message callback, to call from your own
+        -- callback and add more on top of the same recorder.
+        grid = function(spec)
+            local Grid = require("kt/platform/theme_grid")
+            local err = Grid.validate(spec)
+            assert(not err, err)
+            return Grid.compile(spec)
+        end,
+        register = function(spec)
+            assert(type(spec.name) == "string" and spec.name ~= "", "theme name required")
+            assert(spec.list or spec.book, "theme renderer required")
+            local item = { name = spec.name }
+            for _i, mode in ipairs({ "list", "book" }) do
+                local renderer = spec[mode]
+                if renderer then
+                    -- One recorder, two doors: a hand-written callback or a
+                    -- declarative grid compiled to the same callback.
+                    local fn = renderer.message
+                    if renderer.grid ~= nil then
+                        assert(mode == "list" and fn == nil, "grid is a list layout, not combined with message")
+                        local Grid = require("kt/platform/theme_grid")
+                        local err = Grid.validate(renderer.grid)
+                        assert(not err, err)
+                        fn = Grid.compile(renderer.grid)
+                    end
+                    assert(type(fn) == "function", "message callback or grid required")
+                    item[mode] = { owner = id, fn = fn, failures = 0,
+                        css = type(renderer.css) == "string" and renderer.css or "" }
+                end
+            end
+            contributions.themes:register(own(spec.id), item, id)
         end,
     }
     api.actions = {

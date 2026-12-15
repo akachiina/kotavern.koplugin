@@ -33,6 +33,9 @@ local SETTINGS_DEFAULTS = {
     -- Debug Mode (hidden until triple-tapping "Installed" on the Updates
     -- page; experimental features, CSS sandbox). Not exposed in pickers.
     debug_mode = false,
+    experimental_lua_themes = false,
+    lua_list_theme = "",
+    lua_book_theme = "",
     show_inline_images = true, -- render message images inline (ST media)
     show_avatars = true,
     show_covers = true,

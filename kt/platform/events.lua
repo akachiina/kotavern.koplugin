@@ -19,9 +19,13 @@ local function copy(value)
     return out
 end
 
+function Events.disabled(entry)
+    return entry.failures >= MAX_FAILURES
+end
+
 -- Runs one callback; returns ok plus its results.
 local function guard(entry, name, ...)
-    if entry.failures >= MAX_FAILURES then return false end
+    if Events.disabled(entry) then return false end
     local ok, result = pcall(entry.fn, ...)
     if ok then return true, result end
     entry.failures = entry.failures + 1
@@ -32,6 +36,9 @@ local function guard(entry, name, ...)
     end
     return false
 end
+
+-- Theme renderers use the same owner-scoped error budget as hooks.
+Events.guard = guard
 
 function Events.on(name, fn, owner)
     listeners[name] = listeners[name] or {}

@@ -3174,3 +3174,18 @@ msgstr "%d 个预设"
 
 msgid "%d scripts"
 msgstr "%d 个脚本"
+
+msgid "Experimental Lua Themes (API v3)"
+msgstr "实验性 Lua 主题 (API v3)"
+
+msgid "Messenger"
+msgstr "即时通讯"
+
+msgid "Manuscript"
+msgstr "手稿"
+
+msgid "IRC"
+msgstr "IRC"
+
+msgid "RPG Journal"
+msgstr "RPG 冒险日志"

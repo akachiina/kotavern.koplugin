@@ -3174,3 +3174,18 @@ msgstr "%d preset"
 
 msgid "%d scripts"
 msgstr "%d script"
+
+msgid "Experimental Lua Themes (API v3)"
+msgstr "Temi Lua sperimentali (API v3)"
+
+msgid "Messenger"
+msgstr "Messaggistica"
+
+msgid "Manuscript"
+msgstr "Manoscritto"
+
+msgid "IRC"
+msgstr "IRC"
+
+msgid "RPG Journal"
+msgstr "Diario GdR"

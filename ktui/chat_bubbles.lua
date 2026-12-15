@@ -16,6 +16,7 @@
 
 local P = require("ktui/primitives")
 local Kit = require("ktui/kit")
+local Composer = require("ktui/theme_composer")
 local Theme = require("ktui/theme")
 local Icons = require("ktui/icons")
 local Md = require("ktui/md")
@@ -1442,6 +1443,7 @@ function ChatBubbles.free_all(app)
         -- The layout cache holds the same widget objects (plus the parsed
         -- blocks): drop it too, or the widgets stay referenced.
         view._chat_layout_cache = nil
+        view._chat_lua_theme = nil
         view._chat_layout_sig = nil
         view._chat_reasoning_cache = nil
         view._chat_layouts = nil
@@ -2274,7 +2276,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local function flag(key, default)
         return ChatBubbles.theme_flag(theme_live, settings, key, default)
     end
-    local show_avatars = flag("show_avatars", true)
+    local avatar_preference = flag("show_avatars", true)
     local show_inline = settings.show_inline_images ~= false
     local outline_user = flag("outline_user_bubbles", false)
     local show_timestamps = flag("show_timestamps", false)
@@ -2286,7 +2288,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local style = effective_style(Theme.get_bubble_style())
     local script = (style == "script")
     -- A script page has no portraits: the speaker label carries the turn.
-    if script then show_avatars = false end
+    local show_avatars = avatar_preference and not script
     local boxed = (style == "st")
     local panel_mode = (style == "bubbles")
     local radius = boxed and Theme.scale(STYLE_RADIUS[Theme.get_bubble_style()] or 12) or 0
@@ -2408,11 +2410,13 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     -- per message key and re-measured only when their validity signature
     -- changes; y positions are recomputed every paint from cached heights.
     local layout_cache = rawget(view, "_chat_layout_cache")
+    local lua_theme = settings.experimental_lua_themes
+        and require("kt/platform/ext_api").theme(settings, "list") or nil
     -- Chat-level inputs shared by every entry: style, metrics, settings and
     -- the chat itself. Any change rebuilds the cache from scratch.
     local chat_sig = table.concat({
         style, tostring(dens), tostring(pad), tostring(gap),
-        tostring(avatar_size), tostring(avatar_w), tostring(show_avatars), tostring(show_inline),
+        tostring(avatar_size), tostring(avatar_w), tostring(avatar_preference), tostring(show_inline),
         tostring(outline_user), tostring(show_timestamps), tostring(show_tokens),
         tostring(boxed), tostring(panel_mode), tostring(radius),
         tostring(dens), -- global density: pad/gap/metrics scale with it
@@ -2429,7 +2433,9 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             and require("ktui/chat_theme").sig(view.app.state.chat_theme_applied) or ""),
         tostring(view.app and view.app.state and view.app.state.current_chat_path),
     }, "|")
-    if not layout_cache or chat_sig ~= rawget(view, "_chat_layout_sig") then
+    if not layout_cache or chat_sig ~= rawget(view, "_chat_layout_sig")
+            or view._chat_lua_theme ~= lua_theme then
+        view._chat_lua_theme = lua_theme
         layout_cache = {}
         view._chat_layout_cache = layout_cache
         view._chat_layout_sig = chat_sig
@@ -2589,6 +2595,13 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         -- would repaint one message's row at another's position).
         local msg_key = tostring(msg.send_date) .. ":" .. tostring(msg.name) .. ":" .. #content_text
         local key = msg_key .. ":" .. content_text:sub(1, 48) .. ":" .. content_text:sub(-48)
+        -- Replace the previous recording in place on every streaming chunk.
+        -- The signature still checks identity and contents before reuse.
+        local slot = lua_theme and i or key
+        if lua_theme then
+            key = (is_system and "system" or msg._thinking and "pulse" or msg.role or "assistant")
+                .. ":" .. key
+        end
         local reasoning = message_reasoning(msg)
 
         -- Auto-parse inline reasoning tags (configurable prefix/suffix).
@@ -2613,8 +2626,9 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         -- positions (y/bubble_y/idx) are refreshed. Content, reasoning,
         -- stream state, last-message status, reasoning toggles or parse
         -- settings changes fall through to the full measure.
-        local cached = layout_cache[key]
-        if cached and cached._sig == full_sig(msg, key, msg_key, content_text, reasoning,
+        local cached = layout_cache[slot]
+        if cached and (not lua_theme or cached.source == content_text)
+                and cached._sig == full_sig(msg, key, msg_key, content_text, reasoning,
                 i == #(messages or {}), i) then
             local rh = cached.row_h or cached.h or 0
             -- A dead html widget forces the full re-measure (rebuild) - but
@@ -2646,6 +2660,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
 
         local layout = {
             idx = i,
+            source = lua_theme and signature_content or nil,
             -- Stable per-message identity for UI state (reasoning open flag):
             -- keying by array index reattaches state to the wrong message
             -- after delete/move. The layout cache keys on `key` (content-
@@ -2710,11 +2725,22 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             end
             local msg_w = text_w
             if script and is_user then msg_w = math.max(8, text_w - indent) end
-            local entries, content_h, block_gap = block_entries(blocks, msg_w, view.app, show_inline, view, body_face)
+            -- The native fold occupies its own band above the recorded turn.
+            -- Only the synthetic pulse bypasses the theme.
+            local composed_h
+            if lua_theme and not msg._thinking then
+                layout.is_last = i == #messages
+                composed_h = Composer.record(lua_theme, layout, panel_right - panel_x,
+                    avatar_preference, show_timestamps and format_time(msg.send_date), function(width)
+                        return block_entries(blocks, width, view.app, show_inline, view, body_face)
+                    end)
+            end
             layout.kind = boxed and "boxed" or style
-            layout.entries = entries
-            layout.content_h = content_h
-            layout.block_gap = block_gap
+            if not composed_h then
+                layout.entries, layout.content_h, layout.block_gap =
+                    block_entries(blocks, msg_w, view.app, show_inline, view, body_face)
+            end
+            local content_h = layout.content_h
 
             -- Reasoning (collapsible)
             layout.reasoning = reasoning
@@ -2725,7 +2751,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 -- panel and glued to its edges). Text is measured at the SAME
                 -- width it is drawn at (text column minus the rule gutter).
                 if reasoning_open[layout.msg_key] then
-                    local rtw = math.max(8, msg_w - Theme.scale(8))
+                    local rtw = math.max(8, (composed_h and (panel_right - panel_x) or msg_w) - Theme.scale(8))
                     local rentries, rh = measure_reasoning(reasoning, rtw, show_inline, msg_key)
                     layout.reasoning_entries = rentries
                     layout.reasoning_tw = rtw
@@ -2743,7 +2769,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                         layout.reasoning_clamped = true
                         layout.reasoning_h = math.max(head_pad + hint_h, cap)
                     end
-                elseif not script then
+                elseif composed_h or not script then
                     -- A script shows the fold on the speaker's line instead.
                     layout.reasoning_h = Theme.line_h("tiny") + Theme.scale(6)
                 end
@@ -2763,7 +2789,13 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 layout.swipes_h = swipe_row_h
             end
 
-            if script then
+            if composed_h then
+                layout.cx = panel_x
+                layout.bubble_w = panel_right - panel_x
+                layout.row_h = layout.reasoning_h + composed_h + layout.swipes_h + gap
+                cy = cy + layout.row_h
+                total_h = total_h + layout.row_h
+            elseif script then
                 layout.bubble_y = cy + name_row_h + layout.reasoning_h
                 layout.bubble_h = content_h
                 layout.bubble_w = msg_w
@@ -2812,10 +2844,9 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         end
 
         layout._sig = full_sig(msg, key, msg_key, signature_content, reasoning, i == #(messages or {}), i)
-        -- Store under the SAME key the fast path looks up (content-sampled);
         -- msg_key (plain identity) remains the UI-state identity only.
         layout._paint_id = view._chat_paint_id
-        layout_cache[key] = layout
+        layout_cache[slot] = layout
         require("ktui/height_cache").volatile = false
         return layout
     end
@@ -2838,6 +2869,9 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         end
     end
 
+    if lua_theme then
+        for i = #layout_cache, #layouts + 1, -1 do layout_cache[i] = nil end
+    end
     -- Bottom breathing room: the fully-scrolled view must always show a
     -- strip of paper under the last panel (the "clipped bubble" report).
     total_h = total_h + Theme.scale(6)
@@ -2916,240 +2950,252 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 local srow_y = top
                 local name_off = panel_mode and pn_pad or 0
                 local panel_color = l.is_user and Theme.chat_panel_user or Theme.chat_panel
-                local reasoning_y = srow_y + name_off + name_row_h
-                local bubble_y = l.bubble_y - scroll
+                local reasoning_y = l.ops and top or (srow_y + name_off + name_row_h)
+                local bubble_y = l.bubble_y and (l.bubble_y - scroll)
+                if l.ops then
+                    local start = math.max(top, y)
+                    P.hit_hold(view, l.cx, start, l.bubble_w, math.min(bottom, y + h) - start, function()
+                        if view.app.show_message_actions then view.app:show_message_actions(l.idx) end
+                    end, "msghold_" .. l.idx)
+                    local image = l.speaker_image or char_image
+                    if l.is_user then image = user_image end
+                    Composer.paint(view, clip_bb, l, top + l.reasoning_h, y, y + h, image, draw_blocks)
+                    local sy = bottom - gap - l.swipes_h
+                    if l.swipes_h > 0 and sy >= y and sy + l.swipes_h <= y + h then
+                        draw_reply_row(view, bb, l, l.cx, sy, l.bubble_w)
+                    end
+                else
+                    -- ST bubbles: rounded panel behind the WHOLE message (avatar
+                    -- + name + text). Square edges when clipped by the viewport.
+                    if panel_mode and not l.is_thinking then
+                        local pb_color = (l.is_streaming and Theme.chat_ink) or Theme.chat_border
+                        local pb_size = l.is_streaming and 2 or 1
+                        -- The FULL rounded box paints through a viewport clamped
+                        -- to the messages band: a bubble grown past the viewport
+                        -- (expanding a reasoning block used to flip every corner
+                        -- square AND drop the top border - the "balao fica
+                        -- quadrado/torto" report) keeps its rounded visible
+                        -- corners and the whole border ring; the off-band part is
+                        -- clipped away safely (probe-verified: viewport painting
+                        -- clamps - no overflow writes, no crash, negative y ok).
+                        local framed = skin and require("ktui/theme_pack").frame(clip_bb, l.bx, bubble_y,
+                            l.bubble_w, l.bubble_h, (l.is_user and skin.user or skin.assistant).frame)
+                        if not framed then
+                            P.box(clip_bb, l.bx, bubble_y, l.bubble_w, l.bubble_h, {
+                                border_color = pb_color, border_size = pb_size,
+                                background = panel_color, radius = Theme.bubble_radius_px(),
+                            })
+                        end
+                    end
 
-                -- ST bubbles: rounded panel behind the WHOLE message (avatar
-                -- + name + text). Square edges when clipped by the viewport.
-                if panel_mode and not l.is_thinking then
-                    local pb_color = (l.is_streaming and Theme.chat_ink) or Theme.chat_border
-                    local pb_size = l.is_streaming and 2 or 1
-                    -- The FULL rounded box paints through a viewport clamped
-                    -- to the messages band: a bubble grown past the viewport
-                    -- (expanding a reasoning block used to flip every corner
-                    -- square AND drop the top border - the "balao fica
-                    -- quadrado/torto" report) keeps its rounded visible
-                    -- corners and the whole border ring; the off-band part is
-                    -- clipped away safely (probe-verified: viewport painting
-                    -- clamps - no overflow writes, no crash, negative y ok).
-                    local framed = skin and require("ktui/theme_pack").frame(clip_bb, l.bx, bubble_y,
-                        l.bubble_w, l.bubble_h, (l.is_user and skin.user or skin.assistant).frame)
-                    if not framed then
-                        P.box(clip_bb, l.bx, bubble_y, l.bubble_w, l.bubble_h, {
-                            border_color = pb_color, border_size = pb_size,
-                            background = panel_color, radius = Theme.bubble_radius_px(),
+                    -- Sender row.
+                    -- Flat/bubbles: avatar is a top-aligned COLUMN at the far
+                    -- left; the name (bold, ST ch_name) sits beside it with a
+                    -- muted timestamp after. Boxed: legacy inline row.
+                    local name_drawn = false
+                    -- Avatar tap target (filled below when a real photo paints;
+                    -- the initial fallback stays untappable). Emitted after the
+                    -- hold zone + kebab so the disc wins taps.
+                    local av_hit = nil
+                    if script then
+                        draw_script_head(view, bb, l, srow_y, {
+                            y = y, h = h, name_row_h = name_row_h, panel_right = panel_right,
+                            reasoning_open = reasoning_open, show_tokens = show_tokens,
+                            timestamp = show_timestamps and format_time(l.send_date) or nil,
+                            msg_id = show_msg_ids and l.idx or nil,
                         })
+                    elseif srow_y >= y - name_row_h - name_off and srow_y < y + h then
+                        local sender_str = l.display_name or ""
+                        if skin and (l.is_user and skin.user or skin.assistant).name == "hidden" then
+                            sender_str = ""
+                        end
+                        local timestamp = show_timestamps and format_time(l.send_date) or nil
+                        if flat and not l.is_thinking then
+                            -- The name stays in the column (and in the panel),
+                            -- with or without a portrait beside it.
+                            local carve = panel_mode and panel_color or Theme.chat_bg
+                            -- NOTE: `a and b or c` falls through to c when b is nil:
+                            -- with no persona avatar the user must get the initial
+                            -- fallback (draw_avatar handles nil), never char_image.
+                            local av_img = l.is_user and user_image or nil
+                            if not l.is_user then
+                                av_img = char_image
+                                if l.speaker_name then av_img = l.speaker_image end
+                            end
+                            if show_avatars then
+                                draw_avatar(view, bb, inner_left, srow_y + name_off, avatar_size,
+                                    av_img,
+                                    l.is_user and user or l.speaker_name or char_name, carve)
+                            end
+                            if show_avatars and av_img and av_img ~= "" then
+                                av_hit = { x = inner_left, y = srow_y + name_off, img = av_img }
+                            end
+                            local ny = srow_y + name_off + math.floor((name_row_h - name_h) / 2)
+                            local nx = col_text_x
+                            -- Message ID (ST mesIDDisplay): tiny muted "#N" before
+                            -- the name, from its own draw (never bold like the
+                            -- name itself).
+                            if show_msg_ids then
+                                local id_str = "#" .. tostring(l.idx or "?")
+                                local idw = P.text_size(id_str, nil, "tiny").w
+                                -- +2px nudge: the tiny face centers on the
+                                -- small-face box but reads a touch high next to
+                                -- the bold name (the "#3 sobe" print note).
+                                P.text(bb, id_str, nx, ny + math.floor((name_h - Theme.line_h("tiny")) / 2) + 2,
+                                    idw + 2, "tiny", { color = Theme.chat_muted })
+                                nx = nx + idw + Theme.scale(6)
+                            end
+                            -- Generation timer (ST timer_enabled): duration of
+                            -- the reply, recorded at finalize time.
+                            if show_gen_timer and l.gen_ms then
+                                local secs = math.floor((l.gen_ms or 0) / 100 + 0.5) / 10
+                                l.gen_timer_str = tostring(secs) .. "s"
+                            end
+                            -- End the sender budget where the ⋯ kebab hit starts
+                            -- (kebab_x - 8): a long name used to run under the dots
+                            -- and the timestamp overprinted them.
+                            local nw = math.max(1, inner_right - kebab_w - Theme.scale(8) - nx)
+                            if sender_str ~= "" then
+                                P.text(bb, sender_str, nx, ny, nw,
+                                    "small", { bold = true, color = Theme.chat_ink })
+                                local after_w = P.text_size(sender_str, nw, "small", { bold = true })
+                                local tx = nx + math.min(after_w.w, nw) + Theme.scale(6)
+                                if timestamp then
+                                    local tsize = P.text_size(timestamp, math.max(1, inner_right - kebab_w - Theme.scale(8) - tx), "tiny")
+                                    local ty = ny + math.max(0, after_w.h - tsize.h)
+                                    P.text(bb, timestamp, tx, ty,
+                                        math.max(1, inner_right - kebab_w - Theme.scale(8) - tx), "tiny", { color = Theme.chat_muted })
+                                    tx = tx + math.min(tsize.w, inner_right - kebab_w - Theme.scale(8) - tx) + Theme.scale(6)
+                                end
+                                -- Gen timer trails the timestamp (ST shows the
+                                -- duration in the timestamp row).
+                                if l.gen_timer_str then
+                                    P.text(bb, l.gen_timer_str, tx, ny + math.max(0, after_w.h - Theme.line_h("tiny")),
+                                        math.max(1, inner_right - kebab_w - Theme.scale(8) - tx), "tiny", { color = Theme.chat_muted })
+                                end
+                            end
+                            name_drawn = true
+                        elseif l.is_user then
+                            local boxed_str = sender_str .. (timestamp and ((sender_str ~= "" and "  " or "") .. timestamp) or "")
+                            local av_x = content_right - pad - avatar_w
+                            if show_avatars then
+                                draw_avatar(view, bb, av_x, srow_y + av_dy, avatar_size, user_image, user, Theme.chat_panel)
+                                if user_image and user_image ~= "" then
+                                    av_hit = { x = av_x, y = srow_y + av_dy, img = user_image }
+                                end
+                            end
+                            local name_right = av_x - Theme.scale(4)
+                            local name_w = math.max(1, name_right - (x + pad))
+                            local size = P.text_size(boxed_str, name_w, "tiny")
+                            P.text(bb, boxed_str, name_right - math.min(size.w, name_w),
+                                srow_y + math.floor((name_row_h - name_h) / 2), math.min(size.w, name_w),
+                                "tiny", { color = Theme.chat_muted })
+                            name_drawn = true
+                        else
+                            local boxed_str = sender_str .. (timestamp and ((sender_str ~= "" and "  " or "") .. timestamp) or "")
+                            local av_x = x + pad
+                            if show_avatars and not l.is_thinking then
+                                local who = char_image
+                                if l.speaker_name then who = l.speaker_image end
+                                draw_avatar(view, bb, av_x, srow_y + av_dy, avatar_size, who,
+                                    l.speaker_name or char_name, Theme.chat_panel)
+                                if who and who ~= "" then
+                                    av_hit = { x = av_x, y = srow_y + av_dy, img = who }
+                                end
+                            end
+                            local name_x = show_avatars and (av_x + avatar_w + Theme.scale(4)) or av_x
+                            local name_w = math.max(1, content_right - pad - name_x)
+                            if boxed_str ~= "" then
+                                P.text(bb, boxed_str, name_x,
+                                    srow_y + math.floor((name_row_h - name_h) / 2), name_w,
+                                    "tiny", { bold = true, color = Theme.chat_ink })
+                            end
+                            name_drawn = true
+                        end
+                        -- Token estimate right of the name (legacy boxed only;
+                        -- flat/bubbles draw it next to the kebab below).
+                        if not flat and show_tokens and name_drawn and l.tokens and l.tokens > 0 then
+                            local tok = "~" .. tostring(l.tokens) .. " " .. _("tok")
+                            local tw = P.text_size(tok, nil, "tiny").w
+                            P.text(bb, tok, inner_right - tw,
+                                srow_y + math.floor((name_row_h - name_h) / 2),
+                                math.min(tw, col_text_w), "tiny", { color = Theme.chat_muted })
+                        end
                     end
-                end
 
-                -- Sender row.
-                -- Flat/bubbles: avatar is a top-aligned COLUMN at the far
-                -- left; the name (bold, ST ch_name) sits beside it with a
-                -- muted timestamp after. Boxed: legacy inline row.
-                local name_drawn = false
-                -- Avatar tap target (filled below when a real photo paints;
-                -- the initial fallback stays untappable). Emitted after the
-                -- hold zone + kebab so the disc wins taps.
-                local av_hit = nil
-                if script then
-                    draw_script_head(view, bb, l, srow_y, {
-                        y = y, h = h, name_row_h = name_row_h, panel_right = panel_right,
-                        reasoning_open = reasoning_open, show_tokens = show_tokens,
-                        timestamp = show_timestamps and format_time(l.send_date) or nil,
-                        msg_id = show_msg_ids and l.idx or nil,
-                    })
-                elseif srow_y >= y - name_row_h - name_off and srow_y < y + h then
-                    local sender_str = l.display_name or ""
-                    if skin and (l.is_user and skin.user or skin.assistant).name == "hidden" then
-                        sender_str = ""
+                    -- Message hold zone (clamped to the visible area): actions open
+                    -- on long-press or via the ⋯ kebab - never on tap. Registered
+                    -- BEFORE the reasoning/swipe hits below so the narrower bands
+                    -- win their taps (hitboxes are checked in reverse order);
+                    -- onHoldKotavern only fires boxes that declare on_hold.
+                    -- The zone spans the NARROWED panel bounds (chat_width): a
+                    -- full-width origin left it inset px off the bubble column.
+                    if not l.is_thinking then
+                        local hy = math.max(top, y)
+                        local hh = math.min(bottom, y + h) - hy
+                        if hh > 0 then
+                            P.hit_hold(view, panel_x, hy, panel_right - panel_x, hh, function()
+                                if view.app.show_message_actions then
+                                    view.app:show_message_actions(l.idx)
+                                end
+                            end, "msghold_" .. l.idx)
+                        end
                     end
-                    local timestamp = show_timestamps and format_time(l.send_date) or nil
-                    if flat and not l.is_thinking then
-                        -- The name stays in the column (and in the panel),
-                        -- with or without a portrait beside it.
-                        local carve = panel_mode and panel_color or Theme.chat_bg
-                        -- NOTE: `a and b or c` falls through to c when b is nil:
-                        -- with no persona avatar the user must get the initial
-                        -- fallback (draw_avatar handles nil), never char_image.
-                        local av_img = l.is_user and user_image or nil
-                        if not l.is_user then
-                            av_img = char_image
-                            if l.speaker_name then av_img = l.speaker_image end
-                        end
-                        if show_avatars then
-                            draw_avatar(view, bb, inner_left, srow_y + name_off, avatar_size,
-                                av_img,
-                                l.is_user and user or l.speaker_name or char_name, carve)
-                        end
-                        if show_avatars and av_img and av_img ~= "" then
-                            av_hit = { x = inner_left, y = srow_y + name_off, img = av_img }
-                        end
-                        local ny = srow_y + name_off + math.floor((name_row_h - name_h) / 2)
-                        local nx = col_text_x
-                        -- Message ID (ST mesIDDisplay): tiny muted "#N" before
-                        -- the name, from its own draw (never bold like the
-                        -- name itself).
-                        if show_msg_ids then
-                            local id_str = "#" .. tostring(l.idx or "?")
-                            local idw = P.text_size(id_str, nil, "tiny").w
-                            -- +2px nudge: the tiny face centers on the
-                            -- small-face box but reads a touch high next to
-                            -- the bold name (the "#3 sobe" print note).
-                            P.text(bb, id_str, nx, ny + math.floor((name_h - Theme.line_h("tiny")) / 2) + 2,
-                                idw + 2, "tiny", { color = Theme.chat_muted })
-                            nx = nx + idw + Theme.scale(6)
-                        end
-                        -- Generation timer (ST timer_enabled): duration of
-                        -- the reply, recorded at finalize time.
-                        if show_gen_timer and l.gen_ms then
-                            local secs = math.floor((l.gen_ms or 0) / 100 + 0.5) / 10
-                            l.gen_timer_str = tostring(secs) .. "s"
-                        end
-                        -- End the sender budget where the ⋯ kebab hit starts
-                        -- (kebab_x - 8): a long name used to run under the dots
-                        -- and the timestamp overprinted them.
-                        local nw = math.max(1, inner_right - kebab_w - Theme.scale(8) - nx)
-                        if sender_str ~= "" then
-                            P.text(bb, sender_str, nx, ny, nw,
-                                "small", { bold = true, color = Theme.chat_ink })
-                            local after_w = P.text_size(sender_str, nw, "small", { bold = true })
-                            local tx = nx + math.min(after_w.w, nw) + Theme.scale(6)
-                            if timestamp then
-                                local tsize = P.text_size(timestamp, math.max(1, inner_right - kebab_w - Theme.scale(8) - tx), "tiny")
-                                local ty = ny + math.max(0, after_w.h - tsize.h)
-                                P.text(bb, timestamp, tx, ty,
-                                    math.max(1, inner_right - kebab_w - Theme.scale(8) - tx), "tiny", { color = Theme.chat_muted })
-                                tx = tx + math.min(tsize.w, inner_right - kebab_w - Theme.scale(8) - tx) + Theme.scale(6)
-                            end
-                            -- Gen timer trails the timestamp (ST shows the
-                            -- duration in the timestamp row).
-                            if l.gen_timer_str then
-                                P.text(bb, l.gen_timer_str, tx, ny + math.max(0, after_w.h - Theme.line_h("tiny")),
-                                    math.max(1, inner_right - kebab_w - Theme.scale(8) - tx), "tiny", { color = Theme.chat_muted })
-                            end
-                        end
-                        name_drawn = true
-                    elseif l.is_user then
-                        local boxed_str = sender_str .. (timestamp and ((sender_str ~= "" and "  " or "") .. timestamp) or "")
-                        local av_x = content_right - pad - avatar_w
-                        if show_avatars then
-                            draw_avatar(view, bb, av_x, srow_y + av_dy, avatar_size, user_image, user, Theme.chat_panel)
-                            if user_image and user_image ~= "" then
-                                av_hit = { x = av_x, y = srow_y + av_dy, img = user_image }
-                            end
-                        end
-                        local name_right = av_x - Theme.scale(4)
-                        local name_w = math.max(1, name_right - (x + pad))
-                        local size = P.text_size(boxed_str, name_w, "tiny")
-                        P.text(bb, boxed_str, name_right - math.min(size.w, name_w),
-                            srow_y + math.floor((name_row_h - name_h) / 2), math.min(size.w, name_w),
-                            "tiny", { color = Theme.chat_muted })
-                        name_drawn = true
-                    else
-                        local boxed_str = sender_str .. (timestamp and ((sender_str ~= "" and "  " or "") .. timestamp) or "")
-                        local av_x = x + pad
-                        if show_avatars and not l.is_thinking then
-                            local who = char_image
-                            if l.speaker_name then who = l.speaker_image end
-                            draw_avatar(view, bb, av_x, srow_y + av_dy, avatar_size, who,
-                                l.speaker_name or char_name, Theme.chat_panel)
-                            if who and who ~= "" then
-                                av_hit = { x = av_x, y = srow_y + av_dy, img = who }
-                            end
-                        end
-                        local name_x = show_avatars and (av_x + avatar_w + Theme.scale(4)) or av_x
-                        local name_w = math.max(1, content_right - pad - name_x)
-                        if boxed_str ~= "" then
-                            P.text(bb, boxed_str, name_x,
-                                srow_y + math.floor((name_row_h - name_h) / 2), name_w,
-                                "tiny", { bold = true, color = Theme.chat_ink })
-                        end
-                        name_drawn = true
-                    end
-                    -- Token estimate right of the name (legacy boxed only;
-                    -- flat/bubbles draw it next to the kebab below).
-                    if not flat and show_tokens and name_drawn and l.tokens and l.tokens > 0 then
-                        local tok = "~" .. tostring(l.tokens) .. " " .. _("tok")
-                        local tw = P.text_size(tok, nil, "tiny").w
-                        P.text(bb, tok, inner_right - tw,
-                            srow_y + math.floor((name_row_h - name_h) / 2),
-                            math.min(tw, col_text_w), "tiny", { color = Theme.chat_muted })
-                    end
-                end
 
-                -- Message hold zone (clamped to the visible area): actions open
-                -- on long-press or via the ⋯ kebab - never on tap. Registered
-                -- BEFORE the reasoning/swipe hits below so the narrower bands
-                -- win their taps (hitboxes are checked in reverse order);
-                -- onHoldKotavern only fires boxes that declare on_hold.
-                -- The zone spans the NARROWED panel bounds (chat_width): a
-                -- full-width origin left it inset px off the bubble column.
-                if not l.is_thinking then
-                    local hy = math.max(top, y)
-                    local hh = math.min(bottom, y + h) - hy
-                    if hh > 0 then
-                        P.hit_hold(view, panel_x, hy, panel_right - panel_x, hh, function()
+                    -- Name-row right side: token estimate + ⋯ kebab (ST message
+                    -- actions). Registered AFTER the message hitbox so the kebab
+                    -- wins its taps (reverse-order hitbox checking).
+                    if flat and name_drawn and not l.is_thinking then
+                        local row_y0 = srow_y + name_off
+                        local kebab_x = inner_right - kebab_w
+                        if show_tokens and l.tokens and l.tokens > 0 then
+                            local tok = (l.tokens_real and tostring(l.tokens) or ("~" .. tostring(l.tokens))) .. " " .. _("tok")
+                            local tw = P.text_size(tok, nil, "tiny").w
+                            P.text(bb, tok, kebab_x - Theme.scale(8) - tw,
+                                row_y0 + math.floor((name_row_h - Theme.line_h("tiny")) / 2),
+                                tw + 2, "tiny", { color = Theme.chat_muted })
+                        end
+                        local dot_cy = row_y0 + math.floor(name_row_h / 2)
+                        for k = 0, 2 do
+                            P.circle(bb, kebab_x + kebab_r + k * (kebab_r * 2 + kebab_gap), dot_cy, kebab_r, Theme.chat_muted)
+                        end
+                        P.hit(view, kebab_x - Theme.scale(8), row_y0, kebab_w + Theme.scale(16), name_row_h, function()
                             if view.app.show_message_actions then
                                 view.app:show_message_actions(l.idx)
                             end
-                        end, "msghold_" .. l.idx)
+                        end, "kebab_" .. l.idx)
                     end
-                end
 
-                -- Name-row right side: token estimate + ⋯ kebab (ST message
-                -- actions). Registered AFTER the message hitbox so the kebab
-                -- wins its taps (reverse-order hitbox checking).
-                if flat and name_drawn and not l.is_thinking then
-                    local row_y0 = srow_y + name_off
-                    local kebab_x = inner_right - kebab_w
-                    if show_tokens and l.tokens and l.tokens > 0 then
-                        local tok = (l.tokens_real and tostring(l.tokens) or ("~" .. tostring(l.tokens))) .. " " .. _("tok")
-                        local tw = P.text_size(tok, nil, "tiny").w
-                        P.text(bb, tok, kebab_x - Theme.scale(8) - tw,
-                            row_y0 + math.floor((name_row_h - Theme.line_h("tiny")) / 2),
-                            tw + 2, "tiny", { color = Theme.chat_muted })
-                    end
-                    local dot_cy = row_y0 + math.floor(name_row_h / 2)
-                    for k = 0, 2 do
-                        P.circle(bb, kebab_x + kebab_r + k * (kebab_r * 2 + kebab_gap), dot_cy, kebab_r, Theme.chat_muted)
-                    end
-                    P.hit(view, kebab_x - Theme.scale(8), row_y0, kebab_w + Theme.scale(16), name_row_h, function()
-                        if view.app.show_message_actions then
-                            view.app:show_message_actions(l.idx)
+                    -- Script: tapping the speaker's line opens the actions; the
+                    -- reasoning fold sits on the same line and wins its own zone.
+                    if script and not l.is_thinking and srow_y >= y and srow_y + name_row_h <= y + h then
+                        P.hit(view, l.cx, srow_y, math.max(1, panel_right - l.cx), name_row_h, function()
+                            if view.app.show_message_actions then
+                                view.app:show_message_actions(l.idx)
+                            end
+                        end, "kebab_" .. l.idx)
+                        if l.reasoning and l.fold_x then
+                            P.hit(view, l.fold_x - Theme.scale(10), srow_y, panel_right - l.fold_x + Theme.scale(10),
+                                name_row_h, function()
+                                    reasoning_open[l.msg_key] = not reasoning_open[l.msg_key] or nil
+                                    reasoning_full[l.msg_key] = nil
+                                    view:refresh()
+                                end, "reasoning_" .. l.msg_key)
                         end
-                    end, "kebab_" .. l.idx)
-                end
-
-                -- Script: tapping the speaker's line opens the actions; the
-                -- reasoning fold sits on the same line and wins its own zone.
-                if script and not l.is_thinking and srow_y >= y and srow_y + name_row_h <= y + h then
-                    P.hit(view, l.cx, srow_y, math.max(1, panel_right - l.cx), name_row_h, function()
-                        if view.app.show_message_actions then
-                            view.app:show_message_actions(l.idx)
-                        end
-                    end, "kebab_" .. l.idx)
-                    if l.reasoning and l.fold_x then
-                        P.hit(view, l.fold_x - Theme.scale(10), srow_y, panel_right - l.fold_x + Theme.scale(10),
-                            name_row_h, function()
-                                reasoning_open[l.msg_key] = not reasoning_open[l.msg_key] or nil
-                                reasoning_full[l.msg_key] = nil
-                                view:refresh()
-                            end, "reasoning_" .. l.msg_key)
                     end
-                end
 
-                -- Avatar tap: fullscreen photo (lists parity). Registered
-                -- after hold + kebab (reverse order wins the disc); hold and
-                -- kebab keep working everywhere else.
-                if av_hit and view.app.show_character_image_fullscreen then
-                    local ah = av_hit
-                    P.hit(view, ah.x, ah.y, avatar_w, avatar_size, function()
-                        view.app:show_character_image_fullscreen(ah.img)
-                    end, "chat_avatar_" .. l.idx)
-                end
+                    -- Avatar tap: fullscreen photo (lists parity). Registered
+                    -- after hold + kebab (reverse order wins the disc); hold and
+                    -- kebab keep working everywhere else.
+                    if av_hit and view.app.show_character_image_fullscreen then
+                        local ah = av_hit
+                        P.hit(view, ah.x, ah.y, avatar_w, avatar_size, function()
+                            view.app:show_character_image_fullscreen(ah.img)
+                        end, "chat_avatar_" .. l.idx)
+                    end
 
-                -- Reasoning (collapsible): muted section with a left rule
-                -- (quote-style indent), chevron fold marker, no nested box.
+                end
+                -- Native disclosure and interaction for both kinds of layout.
                 if l.reasoning and l.reasoning_h > 0
                         and reasoning_y + l.reasoning_h >= y and reasoning_y <= y + h then
                     local icon_size = Theme.scale(10)
@@ -3161,7 +3207,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     -- Rule at cx-8: the reasoning TEXT (cx+8) aligns with
                     -- the reply text (cx) - the old cx/cx+8 stagger read as
                     -- a misaligned block in the print reports.
-                    local rul_x = script and l.cx or (l.cx - Theme.scale(8))
+                    local rul_x = (l.ops or script) and l.cx or (l.cx - Theme.scale(8))
                     local rul_y0 = head_y
                     local rul_y1 = reasoning_y + l.reasoning_h - Theme.scale(2)
                     if reasoning_open[l.msg_key] then
@@ -3190,7 +3236,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                             end
                         end
                         draw_blocks(view, bb, l.reasoning_entries, rul_x + Theme.scale(8), ry,
-                            rtw, Theme.chat_muted, panel_mode and panel_color or Theme.chat_bg,
+                            rtw, Theme.chat_muted, not l.ops and panel_mode and panel_color or Theme.chat_bg,
                             math.max(ry, y), body_bottom,
                             -- hit_ctx: reasoning taps resolve under the "|r"
                             -- namespace (own spoiler/details numbering).
@@ -3222,92 +3268,94 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     end
                 end
 
-                -- Bubble box (boxed style) / subtle user band (flat ST-DEFAULT)
-                local bg = l.is_user and (outline_user and Theme.panel or Theme.soft) or Theme.panel
-                local text_color = Theme.chat_ink
-                local border_color = (l.is_streaming and Theme.chat_ink) or Theme.chat_muted
-                local border_size = (l.is_streaming or (l.is_user and outline_user)) and 2 or 1
+                if not l.ops then
+                    -- Bubble box (boxed style) / subtle user band (flat ST-DEFAULT)
+                    local bg = l.is_user and (outline_user and Theme.panel or Theme.soft) or Theme.panel
+                    local text_color = Theme.chat_ink
+                    local border_color = (l.is_streaming and Theme.chat_ink) or Theme.chat_muted
+                    local border_size = (l.is_streaming or (l.is_user and outline_user)) and 2 or 1
 
-                local vis_top = math.max(bubble_y, y)
-                local vis_bottom = math.min(bubble_y + l.bubble_h, y + h)
+                    local vis_top = math.max(bubble_y, y)
+                    local vis_bottom = math.min(bubble_y + l.bubble_h, y + h)
 
-                if boxed then
-                    -- Full rounded box through the band viewport (same fix as
-                    -- the bubbles panel): clipped bottoms used to square-cut
-                    -- every corner and drop the top border.
-                    P.box(clip_bb, l.bx, bubble_y, l.bubble_w, l.bubble_h, {
-                        border_color = border_color,
-                        border_size = border_size,
-                        background = bg,
-                        radius = radius,
-                    })
-                    if l.is_streaming then
-                        local ind_h = vis_bottom - vis_top
-                        if ind_h > 0 then
-                            P.rect(bb, l.bx, vis_top, Theme.scale(3), ind_h, Theme.chat_ink)
-                        end
-                    end
-                elseif style == "flat" and not l.is_thinking then
-                    if l.is_user then
-                        -- ST-DEFAULT user band: subtle full-width strip behind
-                        -- the text (rounded when fully visible, square when
-                        -- clipped at a viewport edge).
-                        local vis_h = vis_bottom - vis_top
-                        if vis_h > 0 then
-                            if bubble_y >= y and vis_bottom >= bubble_y + l.bubble_h then
-                                P.box(bb, l.bx, bubble_y, l.bubble_w, l.bubble_h,
-                                    { border = false, background = Theme.chat_panel_user, radius = Theme.scale(6) })
-                            else
-                                P.rect(bb, l.bx, vis_top, l.bubble_w, vis_h, Theme.chat_panel_user)
+                    if boxed then
+                        -- Full rounded box through the band viewport (same fix as
+                        -- the bubbles panel): clipped bottoms used to square-cut
+                        -- every corner and drop the top border.
+                        P.box(clip_bb, l.bx, bubble_y, l.bubble_w, l.bubble_h, {
+                            border_color = border_color,
+                            border_size = border_size,
+                            background = bg,
+                            radius = radius,
+                        })
+                        if l.is_streaming then
+                            local ind_h = vis_bottom - vis_top
+                            if ind_h > 0 then
+                                P.rect(bb, l.bx, vis_top, Theme.scale(3), ind_h, Theme.chat_ink)
                             end
                         end
-                    elseif l.is_streaming then
-                        -- Flat streaming: no side rule (too heavy next to
-                        -- full-width text) - the ▌ text caret is the indicator.
+                    elseif style == "flat" and not l.is_thinking then
+                        if l.is_user then
+                            -- ST-DEFAULT user band: subtle full-width strip behind
+                            -- the text (rounded when fully visible, square when
+                            -- clipped at a viewport edge).
+                            local vis_h = vis_bottom - vis_top
+                            if vis_h > 0 then
+                                if bubble_y >= y and vis_bottom >= bubble_y + l.bubble_h then
+                                    P.box(bb, l.bx, bubble_y, l.bubble_w, l.bubble_h,
+                                        { border = false, background = Theme.chat_panel_user, radius = Theme.scale(6) })
+                                else
+                                    P.rect(bb, l.bx, vis_top, l.bubble_w, vis_h, Theme.chat_panel_user)
+                                end
+                            end
+                        elseif l.is_streaming then
+                            -- Flat streaming: no side rule (too heavy next to
+                            -- full-width text) - the ▌ text caret is the indicator.
+                        end
                     end
-                end
 
-                -- Content
-                local content_y
-                if panel_mode and not l.is_thinking then
-                    content_y = bubble_y + pn_pad + name_row_h + (l.reasoning_h or 0)
-                elseif script then
-                    content_y = bubble_y
-                else
-                    content_y = bubble_y + pad
-                end
-                -- Thinking has no panel behind it - its text bg must be the
-                -- chat surface, not the panel color (white box on paper).
-                local content_bg = (panel_mode and not l.is_thinking) and panel_color
-                    or ((l.is_user and not script) and Theme.chat_panel_user or Theme.chat_bg)
-                if script and l.is_user then
-                    local bar_top = math.max(srow_y, y)
-                    local bar_bottom = math.min(content_y + l.content_h, y + h)
-                    if bar_bottom > bar_top then
-                        P.rect(bb, l.cx - Theme.scale(22), bar_top, Theme.scale(4), bar_bottom - bar_top,
-                            Theme.chat_ink)
+                    -- Content
+                    local content_y
+                    if panel_mode and not l.is_thinking then
+                        content_y = bubble_y + pn_pad + name_row_h + (l.reasoning_h or 0)
+                    elseif script then
+                        content_y = bubble_y
+                    else
+                        content_y = bubble_y + pad
                     end
-                end
-                if boxed then
-                    draw_blocks(view, bb, l.entries, l.cx, content_y,
-                        l.text_w, text_color, bg, vis_top, vis_bottom,
-                        { msg_key = l.msg_key })
-                else
-                    draw_blocks(view, bb, l.entries, l.cx, content_y,
-                        l.text_w, Theme.chat_ink, content_bg,
-                        math.max(content_y, y), math.min(content_y + l.content_h + pad, y + h),
-                        { msg_key = l.msg_key })
-                end
+                    -- Thinking has no panel behind it - its text bg must be the
+                    -- chat surface, not the panel color (white box on paper).
+                    local content_bg = (panel_mode and not l.is_thinking) and panel_color
+                        or ((l.is_user and not script) and Theme.chat_panel_user or Theme.chat_bg)
+                    if script and l.is_user then
+                        local bar_top = math.max(srow_y, y)
+                        local bar_bottom = math.min(content_y + l.content_h, y + h)
+                        if bar_bottom > bar_top then
+                            P.rect(bb, l.cx - Theme.scale(22), bar_top, Theme.scale(4), bar_bottom - bar_top,
+                                Theme.chat_ink)
+                        end
+                    end
+                    if boxed then
+                        draw_blocks(view, bb, l.entries, l.cx, content_y,
+                            l.text_w, text_color, bg, vis_top, vis_bottom,
+                            { msg_key = l.msg_key })
+                    else
+                        draw_blocks(view, bb, l.entries, l.cx, content_y,
+                            l.text_w, Theme.chat_ink, content_bg,
+                            math.max(content_y, y), math.min(content_y + l.content_h + pad, y + h),
+                            { msg_key = l.msg_key })
+                    end
 
-                if l.swipes_h and l.swipes_h > 0 and l.swipes_n then
-                    -- Bubbles keep the row inside the panel; the others put it
-                    -- right under the text.
-                    local sy = panel_mode
-                        and (bubble_y + l.bubble_h - pn_pad - l.swipes_h)
-                        or (bubble_y + l.bubble_h)
-                    if sy + l.swipes_h <= y + h and sy >= y - Theme.scale(20) then
-                        local right = script and panel_right or (l.cx + l.text_w)
-                        draw_reply_row(view, bb, l, l.cx, sy, math.max(1, right - l.cx))
+                    if l.swipes_h and l.swipes_h > 0 and l.swipes_n then
+                        -- Bubbles keep the row inside the panel; the others put it
+                        -- right under the text.
+                        local sy = panel_mode
+                            and (bubble_y + l.bubble_h - pn_pad - l.swipes_h)
+                            or (bubble_y + l.bubble_h)
+                        if sy + l.swipes_h <= y + h and sy >= y - Theme.scale(20) then
+                            local right = script and panel_right or (l.cx + l.text_w)
+                            draw_reply_row(view, bb, l, l.cx, sy, math.max(1, right - l.cx))
+                        end
                     end
                 end
             end
