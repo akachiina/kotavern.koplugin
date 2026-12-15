@@ -2265,6 +2265,9 @@ function ChatBubbles.theme_flag(theme, settings, key, default)
     return default
 end
 
+-- Chats with more messages than this measure on demand (see ChatBubbles.draw).
+ChatBubbles.LAZY_MIN = 40
+
 function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_generating, user_name, char_image, thinking_frame)
     -- Paint epoch: html docs built during THIS paint must survive its own
     -- prune pass (their layouts were just measured above and pass 2 below
@@ -2447,6 +2450,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         view._chat_layout_cache = layout_cache
         view._chat_layout_sig = chat_sig
         view._chat_reasoning_cache = nil
+        view._chat_est = nil
     end
     -- Display-side regex scripts signature (busts per-msg parse caches when
     -- scripts are added/edited/disabled).
@@ -2597,6 +2601,53 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             .. (lua_theme and (":" .. neighbour_sig(i)) or "")
     end
 
+    -- === On-demand measurement ===
+    -- A long chat used to measure EVERY message on its first paint (MuPDF,
+    -- ~1.5 ms each on a PC, 10-25x that on an e-reader). Now only the window
+    -- around the viewport (plus the last messages and any streaming one) is
+    -- measured; the rest carries an ESTIMATED height (a placeholder that is
+    -- never painted and never cached) and is measured when it comes within
+    -- reach. The estimate is calibrated by the messages already measured.
+    -- Chats under LAZY_MIN messages and chats under an experimental Lua
+    -- theme keep the eager path.
+    -- (all of it lives in ONE table: measure_msg is already near Lua's limit
+    -- of 60 upvalues per function)
+    local lz = { n = #(messages or {}), want = {}, pending = {}, SAMPLES = 8 }
+    lz.lazy = (not lua_theme) and lz.n > ChatBubbles.LAZY_MIN
+    -- The estimate is calibrated from the first measured messages only and then
+    -- frozen: positions of unmeasured messages must not move between paints
+    -- (the scroll offset is a pixel position in that coordinate system).
+    lz.est = view._chat_est or { chrome = nil, lh = nil, n = 0, ver = 0 }
+    view._chat_est = lz.est
+    local est_cache = rawget(view, "_chat_est_lines")
+    local est_reset = false
+    if not est_cache or view._chat_est_sig ~= chat_sig then
+        est_reset = true
+        est_cache, view._chat_est_lines, view._chat_est_sig = {}, {}, chat_sig
+        est_cache = view._chat_est_lines
+    end
+    lz.places = rawget(view, "_chat_est_places")
+    if not lz.places or est_reset then lz.places = {} view._chat_est_places = lz.places end
+    local cpl
+    function lz.lines(text, key)
+        local cached_lines = est_cache[key]
+        if cached_lines then return cached_lines end
+        cpl = cpl or math.max(8, math.floor(text_w / (P.text_size(string.rep("n", 24), nil, "default").w / 24)))
+        local lines = 0
+        for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+            lines = lines + math.max(1, math.ceil(#line / cpl))
+        end
+        est_cache[key] = lines
+        return lines
+    end
+    function lz.row(msg, key, is_system, i)
+        local lines = lz.lines(msg.content or "", key)
+        if is_system then return math.min(lines, 6) * Theme.line_h("small") + gap end
+        local row = (lz.est.chrome or (name_row_h + pad * 2 + gap)) + lines * (lz.est.lh or Theme.line_h("default"))
+        if i == lz.n then row = row + swipe_row_h end
+        return math.floor(row)
+    end
+
     -- Re-measure one message into a fresh layout (the slow path; unchanged
     -- messages take the cache fast path in the loop below).
     local function measure_msg(msg, i)
@@ -2677,6 +2728,26 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 return cached
             end
             -- else fall through to the full measure below
+        end
+
+        -- Outside the measured window: an estimated placeholder (never cached,
+        -- never painted: the window loop below measures it before it can show).
+        if lz.lazy and not lz.want[i] and not msg.is_streaming and not msg._thinking
+                and i < lz.n - 1 then
+            local row = lz.row(msg, key, is_system, i)
+            local ph = lz.places[key]
+            if not ph or ph.row_h ~= row or ph.est_ver ~= lz.est.ver then
+                ph = { idx = i, estimated = true, kind = "pending", row_h = row, h = row,
+                    entries = {}, content_h = 0, msg_key = msg_key, is_user = is_user,
+                    is_system = is_system, role = is_system and "system" or msg.role or "assistant",
+                    est_ver = lz.est.ver }
+                lz.places[key] = ph
+            end
+            ph.y, ph.idx = cy, i
+            cy = cy + row
+            total_h = total_h + row
+            layouts[i] = ph
+            return ph
         end
 
         local layout = {
@@ -2893,6 +2964,16 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             layouts[i] = layout
         end
 
+        if lz.lazy and lz.est.n + #lz.pending < lz.SAMPLES and not is_system and not is_streaming
+                and (layout.reasoning_h or 0) == 0 and (layout.content_h or 0) > 0 then
+            -- A sample for the calibration (applied between passes, never
+            -- while a pass is positioning messages).
+            local chrome = (layout.row_h or 0) - layout.content_h - (layout.swipes_h or 0)
+            if chrome > 0 then
+                lz.pending[#lz.pending + 1] = { chrome = chrome,
+                    per_line = layout.content_h / lz.lines(msg.content or "", key) }
+            end
+        end
         layout._sig = full_sig(msg, key, msg_key, signature_content, reasoning, i == #(messages or {}), i)
         -- msg_key (plain identity) remains the UI-state identity only.
         layout._paint_id = view._chat_paint_id
@@ -2901,52 +2982,116 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         return layout
     end
 
-    for i, msg in ipairs(messages or {}) do
-        measure_msg(msg, i)
+    -- A search result asks for one message at the top of the view.
+    local jump = view.app and view.app.state and view.app.state.chat_jump
+    if jump then
+        view.app.state.chat_jump = nil
+        lz.want[jump] = true
     end
 
-    -- Thinking bubble (non-streaming generation indicator): a synthetic
-    -- streaming message through the same measure path (cached on its own
-    -- frame-varying content, so it re-measures per pulse frame).
-    if thinking_text then
-        local tl = measure_msg({
-            role = "assistant", name = nil, send_date = nil,
-            content = thinking_text, is_streaming = true, _thinking = true,
-        }, #layouts + 1)
-        if tl then
-            tl.is_thinking = true
-            if not script then tl.display_name = nil end
+    local function run_pass1()
+        layouts, total_h, cy = {}, 0, y + gap
+        for i, msg in ipairs(messages or {}) do
+            measure_msg(msg, i)
+        end
+
+        -- Thinking bubble (non-streaming generation indicator): a synthetic
+        -- streaming message through the same measure path (cached on its own
+        -- frame-varying content, so it re-measures per pulse frame).
+        if thinking_text then
+            local tl = measure_msg({
+                role = "assistant", name = nil, send_date = nil,
+                content = thinking_text, is_streaming = true, _thinking = true,
+            }, #layouts + 1)
+            if tl then
+                tl.is_thinking = true
+                if not script then tl.display_name = nil end
+            end
+        end
+
+        if lua_theme then
+            for i = #layout_cache, #layouts + 1, -1 do layout_cache[i] = nil end
+        end
+        -- Bottom breathing room: the fully-scrolled view must always show a
+        -- strip of paper under the last panel (the "clipped bubble" report).
+        total_h = total_h + Theme.scale(6)
+        -- Footer on: extra breathing under the last message so the bottom line
+        -- never reads as "cut behind the status band" (the print reports).
+        if (settings.chat_footer == true) and view.app and view.app.state
+            and view.app.state.page == "chat" then
+            total_h = total_h + Theme.line_h("default")
         end
     end
 
-    if lua_theme then
-        for i = #layout_cache, #layouts + 1, -1 do layout_cache[i] = nil end
-    end
-    -- Bottom breathing room: the fully-scrolled view must always show a
-    -- strip of paper under the last panel (the "clipped bubble" report).
-    total_h = total_h + Theme.scale(6)
-    -- Footer on: extra breathing under the last message so the bottom line
-    -- never reads as "cut behind the status band" (the print reports).
-    if (settings.chat_footer == true) and view.app and view.app.state
-        and view.app.state.page == "chat" then
-        total_h = total_h + Theme.line_h("default")
+    -- Where the view starts for the CURRENT layouts: the requested scroll (a
+    -- search jump puts its message at the top), clamped to the content.
+    local function resolve_scroll()
+        local wanted = scroll
+        if jump and layouts[jump] then
+            wanted = layouts[jump].y - (y + gap)
+        end
+        return math.max(0, math.min(wanted or 0, math.max(0, total_h - h))), wanted
     end
 
-    -- A search result asks for one message at the top of the view.
-    local jump = view.app and view.app.state and view.app.state.chat_jump
-    if jump and layouts[jump] then
-        view.app.state.chat_jump = nil
-        scroll = layouts[jump].y - (y + gap)
-        view.app.state.scroll[view.app:scroll_key()] = scroll
+    -- Fold the samples into the estimate; true when the estimate moved (the
+    -- placeholders then need one more pass).
+    local function calibrate()
+        local est = lz.est
+        if #lz.pending == 0 then return false end
+        local n, chrome, lh = est.n, (est.chrome or 0) * est.n, (est.lh or 0) * est.n
+        for _i, sample in ipairs(lz.pending) do
+            n, chrome, lh = n + 1, chrome + sample.chrome, lh + sample.per_line
+        end
+        lz.pending = {}
+        est.n, est.chrome, est.lh = n, math.floor(chrome / n), lh / n
+        est.ver = est.ver + 1
+        return true
     end
 
-    -- Clamp scroll before drawing (auto-scroll 999999 on first paint)
-    local max_scroll = math.max(0, total_h - h)
-    local clamped = math.max(0, math.min(scroll or 0, max_scroll))
-    if clamped ~= (scroll or 0) and view.app and view.app.state then
+    run_pass1()
+    local clamped, wanted = resolve_scroll()
+    if lz.lazy then
+        -- Measure what the viewport (plus half a screen each way) will show,
+        -- then settle: every round turns at least one placeholder into a real
+        -- layout, so this ends. The message at the top of the VIEW stays where
+        -- it was while the heights above it change from estimate to measure.
+        local anchor, anchor_dy
+        for _round = 1, lz.n + 2 do
+            local lo, hi = clamped - h * 0.5, clamped + h * 1.5
+            local missing = false
+            for li = 1, #layouts do
+                local l = layouts[li]
+                if l.estimated and l.y + l.row_h > lo and l.y < hi then
+                    lz.want[li] = true
+                    missing = true
+                end
+            end
+            local recalibrated = calibrate()
+            if not missing and not recalibrated then break end
+            if not anchor and clamped < math.max(0, total_h - h) then
+                for li = 1, #layouts do
+                    local l = layouts[li]
+                    if l.y + l.row_h > clamped then
+                        anchor, anchor_dy = li, clamped - l.y
+                        break
+                    end
+                end
+            end
+            run_pass1()
+            clamped, wanted = resolve_scroll()
+            if anchor and layouts[anchor] and not (jump and layouts[jump]) then
+                local moved = layouts[anchor].y + anchor_dy
+                clamped = math.max(0, math.min(moved, math.max(0, total_h - h)))
+            end
+        end
+    end
+    if clamped ~= (wanted or 0) and view.app and view.app.state then
+        view.app.state.scroll[view.app:scroll_key()] = clamped
+    elseif jump and view.app and view.app.state then
         view.app.state.scroll[view.app:scroll_key()] = clamped
     end
     scroll = clamped
+    local max_scroll = math.max(0, total_h - h)
 
     -- Pass 1.5: release the HTML docs of OFFSCREEN messages. The doc-cache
     -- prune alone could not: the fast path re-stamps _paint_id on every
@@ -2987,7 +3132,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     for _i, l in ipairs(layouts) do
         local top = l.y - scroll
         local bottom = top + (l.row_h or l.h)
-        if bottom >= y and top <= y + h then
+        -- (an estimated placeholder is measured before it can reach the band)
+        if bottom >= y and top <= y + h and not l.estimated then
             if l.kind == "system" then
                 -- Centered muted line
                 draw_blocks(view, bb, l.entries, x + pad, top, area,
