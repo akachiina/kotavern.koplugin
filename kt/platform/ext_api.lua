@@ -70,6 +70,10 @@ end
 
 -- Experimental compositions sit on top of the selected native look. Never
 -- persist callbacks or replace the global/per-chat look when switching them.
+-- Bumped by api.themes.invalidate(): recorded layouts that read data outside
+-- the message (an extension's state) are rebuilt on the next paint.
+ExtApi.theme_epoch = 0
+
 function ExtApi.theme(settings, mode)
     if not settings or not settings.debug_mode or settings.experimental_lua_themes ~= true then return end
     local spec = contributions.themes:get(settings["lua_" .. mode .. "_theme"])
@@ -347,6 +351,11 @@ function ExtApi.build(app, entry)
         end,
     }
     api.themes = {
+        -- The data a theme reads outside the message changed: recompose.
+        invalidate = function()
+            ExtApi.theme_epoch = ExtApi.theme_epoch + 1
+            if app.refresh then app:refresh(true) end
+        end,
         -- Compile a grid spec to a message callback, to call from your own
         -- callback and add more on top of the same recorder.
         grid = function(spec)

@@ -15,6 +15,10 @@ function Composer.record(renderer, l, width, show_avatars, time, measure)
         is_user = l.is_user, time = time, show_avatars = show_avatars,
         is_last = l.is_last, is_streaming = l.is_streaming == true,
         name = l.display_name or "", index = l.idx,
+        -- "user" | "assistant" | "system" (narrator and hidden lines), the
+        -- raw send date, and the neighbours as small read-only summaries.
+        role = l.role or (l.is_user and "user" or "assistant"), date = l.send_date_raw,
+        prev = l.prev, next = l.next,
         landscape = require("device").screen:getWidth() > require("device").screen:getHeight(),
         avatar_size = 40 }
     function m.text_width(str, role)

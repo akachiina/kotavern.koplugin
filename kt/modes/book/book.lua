@@ -645,7 +645,7 @@ end
 
 -- One message section. The theme owns the title block, the user/system
 -- styles, the reasoning and the action link.
-local function message_html(msg, index, data, theme, labels, prev)
+local function message_html(msg, index, data, theme, labels, prev, nxt, total)
     local role = msg.role or "assistant"
     local classes = { "msg", "msg-" .. tostring(role) }
     if msg.hidden == true then
@@ -710,6 +710,13 @@ local function message_html(msg, index, data, theme, labels, prev)
     if data.lua_theme and (role == "assistant" or (role == "user" and theme.user_style ~= "hidden")) then
         local ok, result = require("kt/platform/events").guard(data.lua_theme, "book.message", {
             role = role, index = index, speaker_html = esc(speaker), body_html = body,
+            -- The same facts a List composition gets, as plain read-only data.
+            speaker = speaker, time = timestamp, date = msg.send_date,
+            total = total, is_last = index == total,
+            prev = prev and { role = prev.role == "system" and "system" or prev.role or "assistant",
+                name = prev.name, date = prev.send_date } or nil,
+            next = nxt and { role = nxt.role == "system" and "system" or nxt.role or "assistant",
+                name = nxt.name, date = nxt.send_date } or nil,
         })
         if ok and type(result) == "string" and result:find("%S") then fragment = result end
     end
@@ -915,7 +922,7 @@ function Book.build(data)
     -- Messages stay in chat order, without generated turn/chapter boundaries.
     local prev = nil
     for index, msg in ipairs(messages) do
-        local html = message_html(msg, index, data, theme, labels, prev)
+        local html = message_html(msg, index, data, theme, labels, prev, messages[index + 1], #messages)
         if data.lua_theme and require("kt/platform/events").disabled(data.lua_theme) then
             -- Discard the whole failed document, including its stylesheet.
             local native = {}

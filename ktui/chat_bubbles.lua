@@ -2435,9 +2435,12 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             and require("ktui/chat_theme").sig(view.app.state.chat_theme_applied) or ""),
         tostring(view.app and view.app.state and view.app.state.current_chat_path),
     }, "|")
+    local theme_epoch = require("kt/platform/ext_api").theme_epoch
     if not layout_cache or chat_sig ~= rawget(view, "_chat_layout_sig")
-            or view._chat_lua_theme ~= lua_theme then
+            or view._chat_lua_theme ~= lua_theme
+            or (lua_theme and view._chat_theme_epoch ~= theme_epoch) then
         view._chat_lua_theme = lua_theme
+        view._chat_theme_epoch = theme_epoch
         layout_cache = {}
         view._chat_layout_cache = layout_cache
         view._chat_layout_sig = chat_sig
@@ -2567,6 +2570,19 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             tostring(reasoning_open[msg_key] == true) .. ":" ..
             tostring(reasoning_full[msg_key] == true)
     end
+    -- What a composition may read about the lines around a message. Part of
+    -- the signature only while a composition is active.
+    local function neighbour(i)
+        local other = (messages or {})[i]
+        if not other then return nil end
+        return { role = (other.role == "system" or other.hidden == true) and "system"
+                or other.role or "assistant", name = other.name, date = other.send_date }
+    end
+    local function neighbour_sig(i)
+        local a, b = neighbour(i - 1), neighbour(i + 1)
+        return (a and (a.role .. "/" .. tostring(a.name) .. "/" .. tostring(a.date)) or "-") .. ">"
+            .. (b and (b.role .. "/" .. tostring(b.name) .. "/" .. tostring(b.date)) or "-")
+    end
     -- Regex scripts participate in every message's signature: an edited
     -- script changes rendered text (and often heights) without touching the
     -- raw content identity.
@@ -2576,6 +2592,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         return sig_msg(msg, key, msg_key, content_text, reasoning, is_last) .. ":" .. regex_sig
             .. ":" .. spoiler_sig(view.app, msg_key)
             .. ":" .. details_sig(view.app, msg_key) .. ":" .. depth
+            .. (lua_theme and (":" .. neighbour_sig(i)) or "")
     end
 
     -- Re-measure one message into a fresh layout (the slow path; unchanged
@@ -2683,7 +2700,12 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 and view.app:speaker_image(msg.speaker_id) or nil,
             gen_ms = tonumber(msg.gen_ms) or nil,
             y = cy,
+            role = is_system and "system" or msg.role or "assistant",
+            send_date_raw = msg.send_date,
         }
+        if lua_theme then
+            layout.prev, layout.next = neighbour(i - 1), neighbour(i + 1)
+        end
 
         if is_system then
             -- Hidden / narrator messages: centered muted line, no bubble.
@@ -2693,8 +2715,32 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             layout.h = lines * line_h + gap
             layout.entries = { { kind = "text", text = text, role = "small", opts = {}, h = lines * line_h, line_h = line_h, pad = 0, offset = 0 } }
             layout.content_h = lines * line_h
-            total_h = total_h + layout.h
-            cy = cy + layout.h
+            -- A composition may style the narrator too; without a body in its
+            -- recording the line keeps the native look.
+            local composed_h
+            if lua_theme then
+                local native_entries, native_h = layout.entries, layout.content_h
+                layout.is_last = i == #messages
+                composed_h = Composer.record(lua_theme, layout, panel_right - panel_x, false,
+                    show_timestamps and format_time(msg.send_date), function(width)
+                        local n, line = P.paragraph_metrics(text, width, "small")
+                        return { { kind = "text", text = text, role = "small", opts = {}, h = n * line,
+                            line_h = line, pad = 0, offset = 0 } }, n * line
+                    end)
+                if not composed_h then layout.entries, layout.content_h = native_entries, native_h end
+            end
+            if composed_h then
+                layout.kind = boxed and "boxed" or style
+                layout.reasoning_h, layout.swipes_h = 0, 0
+                layout.cx = panel_x
+                layout.bubble_w = panel_right - panel_x
+                layout.row_h = composed_h + gap
+                cy = cy + layout.row_h
+                total_h = total_h + layout.row_h
+            else
+                total_h = total_h + layout.h
+                cy = cy + layout.h
+            end
             layouts[i] = layout
         else
             local blocks
