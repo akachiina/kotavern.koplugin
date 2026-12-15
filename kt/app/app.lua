@@ -6995,14 +6995,31 @@ App.PROVIDER_PRESETS = require("kt/providers/presets")
 
 -- One tap fills the address (and the name when empty); the chips of the editor
 -- and the full provider list share it.
+-- After a provider is chosen the next empty thing is the key: go straight to
+-- it instead of handing the user back to the list (local servers need none).
+function App:_after_provider_pick(needs_key)
+    local draft = self.state.editing_connection
+    self:refresh(true)
+    if draft and needs_key and (draft.api_key == nil or draft.api_key == "") then
+        require("ui/uimanager"):scheduleIn(0.1, function() self:edit_connection_field("api_key") end)
+    end
+end
+
+local function preset_needs_key(p)
+    local name = p.name or ""
+    return not (name:find("(local)", 1, true) or name:find("(free)", 1, true))
+end
+
 function App:apply_provider_preset(p)
     local draft = self.state.editing_connection
     if not draft then return end
     draft.base_url, draft.provider = p.url, nil
-    if not draft.name or draft.name == "" then draft.name = p.name end
-    self:refresh(true)
+    if not draft.name or draft.name == "" then draft.name = (p.name:gsub(" %(.-%)", "")) end
+    self:_after_provider_pick(preset_needs_key(p))
 end
 
+-- One place to choose the provider: grouped by where the model runs, with
+-- the fact that decides (does it need a key?).
 function App:pick_provider()
     local Sheets = require("ktui/sheets")
     local _ = require("gettext")
@@ -7011,31 +7028,41 @@ function App:pick_provider()
     if not draft then return end
     local self_ref = self
     local Client = require("kt/providers/client")
-    local items = {}
+    local cloud, localhost = {}, {}
+    local function entry(label, key_needed, checked, on_tap)
+        return { label = label, value = key_needed and _("needs a key") or _("no key"), checked = checked, on_tap = on_tap }
+    end
     -- Providers with an API of their own come with their address.
     for _i, spec in ipairs(require("kt/providers/registry").list()) do
         if spec.id ~= "openai" and spec.base_url then
-            items[#items + 1] = {
-                label = (spec.title or spec.id) .. "  -  " .. spec.base_url,
-                checked = draft.provider == spec.id,
-                on_tap = function()
-                    draft.base_url, draft.provider = spec.base_url, spec.id
-                    if not draft.name or draft.name == "" then draft.name = spec.title or spec.id end
-                    self_ref:refresh(true)
-                end,
-            }
+            cloud[#cloud + 1] = entry(spec.title or spec.id, true, draft.provider == spec.id, function()
+                draft.base_url, draft.provider = spec.base_url, spec.id
+                if not draft.name or draft.name == "" then draft.name = spec.title or spec.id end
+                self_ref:_after_provider_pick(true)
+            end)
         end
     end
-    for _, p in ipairs(App.PROVIDER_PRESETS) do
-        table.insert(items, {
-            label = p.name .. "  -  " .. p.url,
+    for _i, p in ipairs(App.PROVIDER_PRESETS) do
+        local needs_key = preset_needs_key(p)
+        local list = (p.url:find("localhost", 1, true) or p.url:find("127.0.0.1", 1, true)) and localhost or cloud
+        list[#list + 1] = entry((p.name:gsub(" %(.-%)", "")), needs_key,
             -- Normalized so a hand-typed URL (trailing slash, pasted
             -- /chat/completions) still shows its preset as checked.
-            checked = not draft.provider and Client.provider_name(draft.base_url) == p.name,
-            on_tap = function() self_ref:apply_provider_preset(p) end,
-        })
+            not draft.provider and Client.provider_name(draft.base_url) == p.name,
+            function() self_ref:apply_provider_preset(p) end)
     end
-    Sheets.show(self, { title = _("Choose provider"), actions = items })
+    local items = { { header = true, label = _("In the cloud") } }
+    for _i, item in ipairs(cloud) do items[#items + 1] = item end
+    items[#items + 1] = { header = true, label = _("On your computer or network") }
+    for _i, item in ipairs(localhost) do items[#items + 1] = item end
+    items[#items + 1] = { header = true, label = _("Other") }
+    items[#items + 1] = { label = _("Custom address"), value = _("any OpenAI-compatible API"), chevron = true,
+        on_tap = function()
+            draft.provider = nil
+            self_ref:refresh(true)
+            require("ui/uimanager"):scheduleIn(0.1, function() self_ref:edit_connection_field("base_url") end)
+        end }
+    Sheets.show(self, { title = _("Providers"), actions = items })
 end
 
 -- A draft of a saved connection. Every field is kept, including the ones this

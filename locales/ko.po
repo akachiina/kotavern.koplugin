@@ -3427,3 +3427,39 @@ msgstr "마지막"
 
 msgid "yours"
 msgstr "내 메시지"
+
+msgid "Change model"
+msgstr "모델 변경"
+
+msgid "Check address"
+msgstr "주소 확인"
+
+msgid "Custom address"
+msgstr "직접 입력한 주소"
+
+msgid "Edit key"
+msgstr "키 편집"
+
+msgid "In the cloud"
+msgstr "클라우드"
+
+msgid "On your computer or network"
+msgstr "내 컴퓨터 또는 네트워크"
+
+msgid "Providers"
+msgstr "제공자"
+
+msgid "Testing…"
+msgstr "테스트 중…"
+
+msgid "any OpenAI-compatible API"
+msgstr "OpenAI 호환 API 모두"
+
+msgid "needs a key"
+msgstr "키 필요"
+
+msgid "no key"
+msgstr "키 불필요"
+
+msgid "up to %d s"
+msgstr "최대 %d초"

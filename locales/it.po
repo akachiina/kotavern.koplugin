@@ -3427,3 +3427,39 @@ msgstr "ultima"
 
 msgid "yours"
 msgstr "tuoi"
+
+msgid "Change model"
+msgstr "Cambia modello"
+
+msgid "Check address"
+msgstr "Controlla indirizzo"
+
+msgid "Custom address"
+msgstr "Indirizzo personalizzato"
+
+msgid "Edit key"
+msgstr "Modifica chiave"
+
+msgid "In the cloud"
+msgstr "Nel cloud"
+
+msgid "On your computer or network"
+msgstr "Sul tuo computer o rete"
+
+msgid "Providers"
+msgstr "Provider"
+
+msgid "Testing…"
+msgstr "Test in corso…"
+
+msgid "any OpenAI-compatible API"
+msgstr "qualsiasi API compatibile con OpenAI"
+
+msgid "needs a key"
+msgstr "richiede chiave"
+
+msgid "no key"
+msgstr "senza chiave"
+
+msgid "up to %d s"
+msgstr "fino a %d s"

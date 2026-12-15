@@ -3427,3 +3427,39 @@ msgstr "最終"
 
 msgid "yours"
 msgstr "あなた"
+
+msgid "Change model"
+msgstr "モデルを変更"
+
+msgid "Check address"
+msgstr "アドレスを確認"
+
+msgid "Custom address"
+msgstr "独自のアドレス"
+
+msgid "Edit key"
+msgstr "キーを編集"
+
+msgid "In the cloud"
+msgstr "クラウド"
+
+msgid "On your computer or network"
+msgstr "お使いのPCまたはネットワーク"
+
+msgid "Providers"
+msgstr "プロバイダー"
+
+msgid "Testing…"
+msgstr "テスト中…"
+
+msgid "any OpenAI-compatible API"
+msgstr "OpenAI互換のAPIならどれでも"
+
+msgid "needs a key"
+msgstr "キーが必要"
+
+msgid "no key"
+msgstr "キー不要"
+
+msgid "up to %d s"
+msgstr "最大 %d 秒"

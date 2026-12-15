@@ -3427,3 +3427,39 @@ msgstr "最近"
 
 msgid "yours"
 msgstr "你的"
+
+msgid "Change model"
+msgstr "更换模型"
+
+msgid "Check address"
+msgstr "检查地址"
+
+msgid "Custom address"
+msgstr "自定义地址"
+
+msgid "Edit key"
+msgstr "编辑密钥"
+
+msgid "In the cloud"
+msgstr "云端"
+
+msgid "On your computer or network"
+msgstr "在你的电脑或网络上"
+
+msgid "Providers"
+msgstr "提供商"
+
+msgid "Testing…"
+msgstr "测试中…"
+
+msgid "any OpenAI-compatible API"
+msgstr "任何兼容 OpenAI 的 API"
+
+msgid "needs a key"
+msgstr "需要密钥"
+
+msgid "no key"
+msgstr "无需密钥"
+
+msgid "up to %d s"
+msgstr "最多 %d 秒"

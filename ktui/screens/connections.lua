@@ -19,18 +19,28 @@ local u = Kit.u
 
 -- A short, translated reason for a failed test. The raw provider text stays in
 -- the detailed report; the list only needs the class of the problem.
-function Connections.reason(err)
+function Connections.reason_kind(err)
     local text = tostring(err or "")
     local code = tonumber(text:match("HTTP (%d+)"))
-    if code == 401 or code == 403 then return _("key rejected") end
-    if code == 404 then return _("endpoint or model not found") end
-    if code == 429 then return _("rate limit or quota") end
-    if code and code >= 500 then return _("provider error") end
+    if code == 401 or code == 403 then return "key" end
+    if code == 404 then return "notfound" end
+    if code == 429 then return "quota" end
+    if code and code >= 500 then return "provider" end
     local lower = text:lower()
     if lower:find("timeout", 1, true) or lower:find("resolve", 1, true)
         or lower:find("connect", 1, true) or lower:find("network", 1, true) then
-        return _("server unreachable")
+        return "unreachable"
     end
+    return "failed"
+end
+
+function Connections.reason(err)
+    local kind = Connections.reason_kind(err)
+    if kind == "key" then return _("key rejected") end
+    if kind == "notfound" then return _("endpoint or model not found") end
+    if kind == "quota" then return _("rate limit or quota") end
+    if kind == "provider" then return _("provider error") end
+    if kind == "unreachable" then return _("server unreachable") end
     return _("request failed")
 end
 
@@ -73,7 +83,8 @@ local function test_connection(view, conn)
         local seconds = os.time() - started
         Diag.note(string.format("conn_test:%s %ds", ok and "ok" or "fail", seconds))
         if not app._opened or not app.view then return end
-        app.state.conn_tests[conn.id] = { ok = ok, reason = (not ok) and Connections.reason(result) or nil }
+        app.state.conn_tests[conn.id] = { ok = ok, reason = (not ok) and Connections.reason(result) or nil,
+            kind = (not ok) and Connections.reason_kind(result) or nil }
         view:refresh(true)
         if ok then
             Notify.toast(_("Connection works.") .. " " .. string.format(_("It answered in %d s."), math.max(1, seconds)), "done")
