@@ -5,6 +5,11 @@ local Widgets = require("ktui/widgets")
 local Canvas = {}
 
 function Canvas.token(name)
+    -- "#rgb" / "#rrggbb" are accepted too (theme decorations).
+    if type(name) == "string" and name:match("^#%x%x%x$") or type(name) == "string" and name:match("^#%x%x%x%x%x%x$") then
+        local ok, color = pcall(require("ffi/blitbuffer").colorFromString, name)
+        if ok and color then return color end
+    end
     if name == "paper" then return Theme.bg end
     if name == "soft" then return Theme.soft end
     if name == "muted" then return Theme.muted end

@@ -3195,3 +3195,9 @@ msgstr "Portrait"
 
 msgid "Floating write"
 msgstr "Écriture flottante"
+
+msgid "Scrapbook"
+msgstr "Album de collage"
+
+msgid "Dreamscape"
+msgstr "Paysage onirique"

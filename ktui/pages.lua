@@ -4837,6 +4837,7 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
     -- default page, and without a composer region the host draws its own
     -- floating write button, so writing is always reachable.
     local shell = require("ktui/theme_shell").resolve(view, x, y, w, h)
+    if shell then require("ktui/theme_shell").paint_decor(view, bb, shell) end
     local mx, mw = x, w
     local cx, cw = x, w
     local floating_write = false

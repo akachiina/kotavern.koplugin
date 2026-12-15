@@ -393,8 +393,12 @@ function ExtApi.build(app, entry)
                     local shell
                     if renderer.shell ~= nil then
                         assert(mode == "list", "shell is a list layout")
-                        local err = require("kt/platform/theme_grid").validate_shell(renderer.shell)
-                        assert(not err, err)
+                        -- A table is data; a function computes the same table
+                        -- from the page (w, h, landscape) and is checked at use.
+                        if type(renderer.shell) ~= "function" then
+                            local err = require("kt/platform/theme_grid").validate_shell(renderer.shell)
+                            assert(not err, err)
+                        end
                         shell = renderer.shell
                     end
                     assert(type(fn) == "function" or shell, "message callback, grid or shell required")
@@ -403,7 +407,7 @@ function ExtApi.build(app, entry)
                     -- look stays under the composition.
                     local look = renderer.look
                     assert(look == nil or (mode == "list" and type(look) == "table"), "look is a list table")
-                    item[mode] = { owner = id, fn = fn, failures = 0, shell = shell, look = look,
+                    item[mode] = { owner = id, fn = fn, failures = 0, shell = shell, look = look, dir = entry.dir,
                         css = type(renderer.css) == "string" and renderer.css or "" }
                 end
             end

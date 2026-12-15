@@ -67,6 +67,21 @@ function Composer.record(renderer, l, width, show_avatars, time, measure)
     function m.frame(x, y, w, h, color)
         return add("frame", x, y, px(w), px(h), color)
     end
+    -- Filled rectangle (a band behind the speaker, a plate, a rule). Drawn in
+    -- call order, so put it BEFORE what sits on it. The message body is an
+    -- opaque bitmap on the chat surface: a fill cannot show through it.
+    function m.rect(x, y, w, h, color)
+        return add("rect", x, y, px(w), px(h), color)
+    end
+    -- An image file of the theme's own folder (relative path, no "..").
+    function m.image(rel, x, y, w, h)
+        rel = tostring(rel or "")
+        assert(renderer.dir and rel ~= "" and not rel:find("..", 1, true)
+            and rel:sub(1, 1) ~= "/" and not rel:find("\\", 1, true), "bad image path")
+        add("image", x, y, px(w), px(h))
+        ops[#ops].file = renderer.dir .. "/" .. rel
+        return h
+    end
     local ok, height = Events.guard(renderer, "list.message", m)
     if not ok or not placed or type(height) ~= "number" or not (height > 0 and px(height) <= 131072) then
         return
@@ -87,6 +102,10 @@ function Composer.paint(view, bb, l, top, first, last, image, draw_blocks)
                     math.max(first, y), math.min(last, stop), { msg_key = l.msg_key })
             elseif op.kind == "text" then
                 Canvas.text(bb, op.text, x, y, op.w, op.role, op.align, Theme.chat_ink)
+            elseif op.kind == "rect" then
+                P.rect(bb, x, y, op.w, op.h, Canvas.token(op.color))
+            elseif op.kind == "image" then
+                if P.image(bb, op.file, x, y, op.w, op.h, { cover = true }) then view.dithered = true end
             elseif op.kind == "frame" then
                 local ink = op.color == "ink" and Theme.chat_ink or Canvas.token(op.color)
                 Canvas.frame(bb, x, y, op.w, op.h, ink)

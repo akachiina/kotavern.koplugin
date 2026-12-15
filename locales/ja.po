@@ -3195,3 +3195,9 @@ msgstr "ポートレート"
 
 msgid "Floating write"
 msgstr "フローティング入力"
+
+msgid "Scrapbook"
+msgstr "スクラップブック"
+
+msgid "Dreamscape"
+msgstr "ドリームスケープ"

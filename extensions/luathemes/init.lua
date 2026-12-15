@@ -100,6 +100,57 @@ return function(api)
             shell = { cols = { "1fr" }, rows = { "1fr" }, areas = { { "messages" } } } },
     }
 
+    -- Scrapbook: arithmetic on the turn index (a zigzag), a filled plate behind
+    -- the speaker, a frame and a tape image that overlaps the frame's edge.
+    -- Exercises m.index, m.rect, m.image, m.frame and the per-turn recording.
+    api.themes.register{
+        id = "scrapbook", name = _("Scrapbook"),
+        list = { look = { style = "flat", show_avatars = false, show_timestamps = true,
+            colors = { surface = "#efe6d2", text = "#2f2a22", ai_panel = "#efe6d2",
+                user_panel = "#efe6d2", border = "#8c7f66" } },
+            message = function(m)
+                if m.w < 200 then return m.body(0, 4, m.w) + 8 end
+                local inset = (m.index % 2 == 0) and 22 or 0
+                local w, x = m.w - 22, inset
+                local head = m.label_h + 8
+                local inner = w - 20
+                local y = 14
+                m.rect(x, y, w, head, "soft")
+                m.speaker(x + 10, y + 4, inner - 56)
+                if m.time then m.timestamp(x + w - 66, y + 4, 56) end
+                local h = m.measure_body(inner)
+                m.frame(x, y, w, head + h + 14, "ink")
+                m.body(x + 10, y + head + 6, inner)
+                m.image("assets/tape.png", x + (m.is_user and 6 or w - 42), 0, 36, 18)
+                return y + head + h + 14 + 8
+            end },
+    }
+
+    -- Dreamscape: the page is recomposed by a Lua function (a table the host
+    -- validates), with a caption band, a portrait region that is the scene
+    -- and no composer, so the host draws its floating write button.
+    api.themes.register{
+        id = "dreamscape", name = _("Dreamscape"),
+        list = { look = { style = "flat", show_avatars = false,
+            colors = { surface = "#14161f", text = "#eceff6", ai_panel = "#14161f",
+                user_panel = "#14161f", border = "#6a7390", italics = "#b9c2dd" } },
+            shell = function(s)
+                if s.landscape then
+                    return { cols = { "40%", "1fr" }, rows = { "1fr" },
+                        areas = { { "portrait", "messages" } },
+                        decor = { { kind = "rect", x = 0, y = 0, w = 6, h = s.h, color = "#6a7390" } } }
+                end
+                local band = math.floor(s.h * 0.44)
+                return { cols = { "1fr" }, rows = { "44%", 30, "1fr" },
+                    areas = { { "portrait" }, { "." }, { "messages" } },
+                    decor = {
+                        { kind = "rect", x = 0, y = band, w = s.w, h = 30, color = "#6a7390" },
+                        { kind = "text", text = s.name, x = 0, y = band + 5, w = s.w,
+                            role = "small", align = "center", color = "paper" },
+                    } }
+            end },
+    }
+
     api.themes.register{
         id = "manuscript", name = _("Manuscript"),
         book = {

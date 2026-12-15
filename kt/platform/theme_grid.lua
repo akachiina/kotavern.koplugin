@@ -339,9 +339,30 @@ local function check_shell_layer(layer, label)
     return nil
 end
 
+local DECOR = { rect = true, image = true, text = true }
+local function check_decor(list)
+    if list == nil then return nil end
+    if type(list) ~= "table" or #list > 12 then return "decor needs at most 12 items" end
+    for i, item in ipairs(list) do
+        if type(item) ~= "table" or not DECOR[item.kind] then return "decor " .. i .. ": bad kind" end
+        for _k, key in ipairs({ "x", "y", "w", "h" }) do
+            local n = item[key]
+            if (key == "w" or key == "h") and item.kind == "text" and key == "h" then n = n or 0 end
+            if type(n) ~= "number" or n < 0 or n > 4096 then return "decor " .. i .. ": bad " .. key end
+        end
+        if item.kind == "image" and (type(item.file) ~= "string" or item.file == "") then
+            return "decor " .. i .. ": image needs a file"
+        end
+        if item.kind == "text" and type(item.text) ~= "string" then return "decor " .. i .. ": text needs a string" end
+    end
+    return nil
+end
+
 function Grid.validate_shell(spec)
     if type(spec) ~= "table" then return "shell spec must be a table" end
-    local err = check_shell_layer(shell_layer(spec), "base")
+    local err = check_decor(spec.decor)
+    if err then return err end
+    err = check_shell_layer(shell_layer(spec), "base")
     if err then return err end
     for i, over in ipairs(spec.when or {}) do
         err = check_shell_layer(shell_layer(spec, over), "when " .. i)
@@ -401,7 +422,12 @@ function Grid.shell(spec, w, h, px, ctx)
     if not m or m.w < px(120) or m.h < px(120) then return nil end
     local c = rects.composer
     if c and (c.h < px(40) or c.w < px(160)) then return nil end
-    return rects
+    local decor = {}
+    for i, item in ipairs(spec.decor or {}) do
+        decor[i] = { kind = item.kind, x = px(item.x), y = px(item.y), w = px(item.w), h = px(item.h or 0),
+            color = item.color, file = item.file, text = item.text, role = item.role, align = item.align }
+    end
+    return rects, decor
 end
 
 return Grid

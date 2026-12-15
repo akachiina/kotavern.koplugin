@@ -3195,3 +3195,9 @@ msgstr "Ritratto"
 
 msgid "Floating write"
 msgstr "Scrittura flottante"
+
+msgid "Scrapbook"
+msgstr "Album di ritagli"
+
+msgid "Dreamscape"
+msgstr "Paesaggio onirico"

@@ -16,14 +16,46 @@ function Shell.resolve(view, x, y, w, h)
     local renderer = ExtApi.theme(settings, "list")
     local spec = renderer and renderer.shell
     if not spec then return nil end
-    local _scale, px = Canvas.units()
-    local ok, rects = pcall(require("kt/platform/theme_grid").shell, spec, w, h, px,
-        { landscape = w > h })
+    local scale, px = Canvas.units()
+    local Grid = require("kt/platform/theme_grid")
+    if type(spec) == "function" then
+        -- Lua door: the callback returns the same data a table would hold.
+        if (renderer.shell_failures or 0) >= 3 then return nil end
+        local ok, out = pcall(spec, { w = math.floor(w / scale), h = math.floor(h / scale),
+            landscape = w > h, dir = renderer.dir,
+            name = view.app.state.current_character or "" })
+        if not ok or Grid.validate_shell(out) then
+            renderer.shell_failures = (renderer.shell_failures or 0) + 1
+            return nil
+        end
+        spec = out
+    end
+    local ok, rects, decor = pcall(Grid.shell, spec, w, h, px, { landscape = w > h })
     if not ok or not rects then return nil end
     for _name, r in pairs(rects) do
         r.x, r.y = r.x + x, r.y + y
     end
-    return { rects = rects }
+    for _i, item in ipairs(decor or {}) do
+        item.x, item.y = item.x + x, item.y + y
+        if item.file then item.file = renderer.dir .. "/" .. item.file end
+    end
+    return { rects = rects, decor = decor }
+end
+
+-- Decorations of the shell (rects, images, text), painted behind the list.
+function Shell.paint_decor(view, bb, shell)
+    for _i, item in ipairs(shell.decor or {}) do
+        if item.kind == "rect" then
+            P.rect(bb, item.x, item.y, item.w, item.h, Canvas.token(item.color))
+        elseif item.kind == "image" then
+            if P.image(bb, item.file, item.x, item.y, item.w, item.h, { cover = true }) then
+                view.dithered = true
+            end
+        else
+            Canvas.text(bb, item.text, item.x, item.y, item.w, item.role, item.align,
+                item.color and Canvas.token(item.color) or Theme.chat_ink)
+        end
+    end
 end
 
 -- The character portrait region: the card image, cropped to fill, tappable.
@@ -34,6 +66,14 @@ function Shell.paint_portrait(view, bb, shell)
     local image = (state.current_character_data and state.current_character_data.png_path)
         or state.current_character_file
     P.rect(bb, r.x, r.y, r.w, r.h, Theme.chat_bg)
+    if not image or image == "" then
+        local size = math.min(r.w, r.h) - Theme.scale(16)
+        if size > 0 then
+            require("ktui/widgets").avatar(bb, r.x + math.floor((r.w - size) / 2),
+                r.y + math.floor((r.h - size) / 2), size, nil,
+                view.app.state.current_character or "?", Theme.chat_bg, "square")
+        end
+    end
     if image and image ~= "" and P.image(bb, image, r.x, r.y, r.w, r.h, { cover = true }) then
         view.dithered = true
         if view.app.show_character_image_fullscreen then
