@@ -272,14 +272,15 @@ function Pages.settings(view, bb, x, y, w, h, scroll)
           callback = function() app:navigate("connections") end },
         { text = _("Behavior"), callback = function() app:navigate("settings_behavior") end },
         { text = _("Appearance"), callback = function() app:navigate("settings_appearance") end },
-        { section = true, text = _("Extend") },
-        -- SillyTavern's split: Settings holds the app's own options, extension
-        -- panels live behind their own entry.
-        { text = _("Extensions"), callback = function() app:navigate("settings_extensions") end },
         { section = true, text = _("Application") },
         { text = _("Language"), callback = function() app:navigate("settings_language") end },
         { text = _("Data"), callback = function() app:navigate("settings_data") end },
-        { text = _("Updates"), callback = function() app:navigate("settings_updates") end },
+        { text = _("Updates"), chevron = true, value = function() return "v" .. require("kt/core/constants").VERSION end,
+          callback = function() app:navigate("settings_updates") end },
+        { section = true, text = _("Advanced") },
+        -- SillyTavern's split: Settings holds the app's own options, extension
+        -- panels live behind their own entry.
+        { text = _("Extensions"), callback = function() app:navigate("settings_extensions") end },
         { text = _("Network"), callback = function() app:navigate("settings_network") end },
     }
     -- Debug Mode category: only exists while the mode is armed (triple-tap
