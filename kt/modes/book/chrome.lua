@@ -1,0 +1,136 @@
+-- The Book's native parts (action bar, generation panel) as recorded
+-- surfaces. The host owns what each slot MEANS (an action, the status line,
+-- the live preview); a theme places and skins them through the same Surface
+-- the List messages use, as data (a region spec) or as a Lua callback.
+--
+-- Only active with the experimental themes on AND a Book theme that defines
+-- the part; otherwise the original painters in bar.lua / ui.lua run untouched.
+local Canvas = require("ktui/canvas")
+local Events = require("kt/platform/events")
+local Grid = require("kt/platform/theme_grid")
+local Surface = require("ktui/surface")
+local Theme = require("ktui/theme")
+
+local Chrome = {}
+
+-- The native bar written as data lives with the grid (Grid.DEFAULT_BAR): the
+-- same geometry as bar.lua. Chrome.default hands out a copy to start from.
+function Chrome.default(kind)
+    return Grid.default(kind)
+end
+
+-- The reader is white paper: "ink"/"paper" are black/white here, not the
+-- plugin palette (which may be dark while the book is not).
+function Chrome.token(name)
+    local Blitbuffer = require("ffi/blitbuffer")
+    if name == "ink" then return Blitbuffer.COLOR_BLACK end
+    if name == "paper" then return Blitbuffer.COLOR_WHITE end
+    if name == "soft" then return Blitbuffer.COLOR_LIGHT_GRAY end
+    if name == "muted" then return Blitbuffer.COLOR_DARK_GRAY end
+    return Canvas.token(name)
+end
+
+-- The registered holder ({ fn, height, dir, failures, owner }) of the active
+-- Book theme for a part, or nil: flag off, no theme, part not defined, or the
+-- theme was disabled after repeated failures.
+function Chrome.holder(kind)
+    local ok, Session = pcall(require, "kt/modes/book/session")
+    local app = ok and Session and Session.app and Session.app() or nil
+    local settings = app and app.state and app.state.settings
+    if not settings then return nil end
+    local renderer = require("kt/platform/ext_api").theme(settings, "book")
+    local holder = renderer and renderer[kind]
+    if holder and not Events.disabled(holder) then return holder end
+end
+
+function Chrome.bar_height_units()
+    local holder = Chrome.holder("bar")
+    return holder and holder.height or nil
+end
+
+local function text_h(role, scale)
+    return math.ceil(Theme.line_h(role) / scale)
+end
+-- Offset that centres a line in a slot, never above its top edge.
+local function centred(h, role, scale)
+    return math.max(0, math.floor((h - text_h(role, scale)) / 2))
+end
+
+-- One native slot drawn in a rect, with the host's meaning and the theme's skin.
+local function bar_slot(b, name, x, y, w, h, st)
+    st = st or {}
+    local scale = b._scale
+    if name == "status_left" or name == "status_right" then
+        local text = b[name]
+        if text == nil or text == "" then return end
+        local role = st.role or "small"
+        local inset = st.inset or 0
+        b.text(text, x + inset, y + centred(h, role, scale), w - 2 * inset, role,
+            st.align or (name == "status_right" and "right" or "left"), st.color, st.bold)
+        return
+    end
+    local enabled = b.enabled(name)
+    if st.fill then b.rect(x, y, w, h, st.fill) end
+    local edge, line = st.edge, 1
+    if edge == "left" then b.rect(x, y, line, h, "ink")
+    elseif edge == "right" then b.rect(x + w - line, y, line, h, "ink")
+    elseif edge == "top" then b.rect(x, y, w, line, "ink")
+    elseif edge == "bottom" then b.rect(x, y + h - line, w, line, "ink")
+    elseif edge == "frame" then b.frame(x, y, w, h, "ink") end
+    local role = st.role or "default"
+    local inset = st.inset or 0
+    b.text(st.label or b.label(name), x + inset, y + centred(h, role, scale), w - 2 * inset,
+        role, st.align or "center", enabled and (st.color or "ink") or "muted", st.bold)
+    b.action(name, x, y, w, h)
+end
+
+-- Record one part. `spec` = { w, h (pixels), landscape, fields..., enabled(id),
+-- label(id) }; fields (status_left, page, swipe...) are copied into the context.
+-- Returns { ops, actions, w, h } or nil when the theme failed or left out an
+-- action the host requires (the caller then draws the native part).
+function Chrome.record(kind, holder, spec)
+    local scale = Canvas.units()
+    local S = Surface.new{ width = spec.w, height = spec.h, dir = holder.dir }
+    local b = { _scale = scale, w = math.floor(spec.w / scale), h = math.floor(spec.h / scale) }
+    for k, v in pairs(spec) do
+        if k ~= "w" and k ~= "h" then b[k] = v end
+    end
+    for name, verb in pairs(S.verbs) do b[name] = verb end
+    local actions, has = {}, {}
+    function b.action(id, x, y, w, h)
+        assert(Grid.VOCAB[kind].names[id], "unknown action")
+        if not b.enabled(id) then return end
+        local px = S.px
+        actions[#actions + 1] = { id = id, x = px(x), y = px(y), w = px(w), h = px(h) }
+        has[id] = true
+    end
+    function b.slot(name, x, y, w, h, st)
+        assert(Grid.VOCAB[kind].names[name], "unknown slot")
+        if kind == "bar" then bar_slot(b, name, x, y, w, h, st) end
+    end
+    local ok = Events.guard(holder, kind .. ".draw", b)
+    if not ok then return nil end
+    for _i, id in ipairs(Grid.VOCAB[kind].required) do
+        -- write and menu are always enabled, so a missing one is a theme bug.
+        if kind == "bar" and not has[id] then
+            holder.failures = holder.failures + 1
+            return nil
+        end
+    end
+    return { ops = S.ops, actions = actions, w = spec.w, h = spec.h }
+end
+
+function Chrome.paint(bb, rec, x, y)
+    local ctx = { ink = Chrome.token("ink"), token = Chrome.token }
+    for _i, op in ipairs(rec.ops) do
+        Surface.paint(bb, op, x + op.x, y + op.y, ctx)
+    end
+end
+
+function Chrome.hit(rec, px_x, px_y)
+    for _i, a in ipairs(rec.actions) do
+        if px_x >= a.x and px_x < a.x + a.w and px_y >= a.y and px_y < a.y + a.h then return a.id end
+    end
+end
+
+return Chrome

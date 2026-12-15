@@ -21,13 +21,15 @@ local STATUS, CELLS, RULE = 26, 56, 6
 
 function Bar.height()
     local Screen = require("device").screen
-    return Screen:scaleBySize(STATUS + CELLS + RULE)
+    -- An experimental theme may size its own bar (see chrome.lua).
+    local units = require("kt/modes/book/chrome").bar_height_units()
+    return Screen:scaleBySize(units or (STATUS + CELLS + RULE))
 end
 
 -- The reader's bottom margin that keeps the text clear of the bar, in the
 -- unscaled units crengine's margins use.
 function Bar.margin_units()
-    return STATUS + CELLS + RULE + 4
+    return (require("kt/modes/book/chrome").bar_height_units() or (STATUS + CELLS + RULE)) + 4
 end
 
 -- Horizontal cells for a bar `w` wide: four quarters, the second one split in
@@ -108,7 +110,49 @@ function Bar.region(ui)
         w = Screen:getWidth(), h = h }
 end
 
+-- The translated default label of an action (what the native bar shows).
+local function default_label(id, busy)
+    local labels = {
+        write = busy and ("■ " .. _("Stop")) or _("Write"),
+        previous = "‹", another = _("Another"), next = "›",
+        continue = _("Continue"), menu = _("Menu") .. " ≡",
+    }
+    return labels[id]
+end
+
+-- A theme's own bar: record it and keep the recording for the taps. Returns
+-- true when it painted; false keeps the native bar for this paint.
+local function paint_themed(ui, app, bb)
+    local Chrome = require("kt/modes/book/chrome")
+    local holder = Chrome.holder("bar")
+    ui._kt_bar_rec = nil
+    if not holder then return false end
+    local Screen = require("device").screen
+    local r = Bar.region(ui)
+    local page, pages = ui.document:getCurrentPage(), ui.document:getPageCount()
+    local left, right = Bar.status(app, page, pages)
+    local msg = last_message(app)
+    local swipe
+    if msg and msg.role == "assistant" and type(msg.swipes) == "table" and #msg.swipes > 1 then
+        swipe = { n = tonumber(msg.swipe_id) or 1, of = #msg.swipes }
+    end
+    local busy = app.state.is_generating == true
+    local rec = Chrome.record("bar", holder, {
+        w = r.w, h = r.h, landscape = Screen:getWidth() > Screen:getHeight(),
+        busy = busy, page = page, pages = pages, swipe = swipe,
+        status_left = left, status_right = right,
+        enabled = function(id) return not busy or id == "write" or id == "menu" end,
+        label = function(id) return default_label(id, busy) end,
+    })
+    if not rec then return false end
+    ui._kt_bar_rec = rec
+    bb:paintRect(r.x, r.y, r.w, r.h, require("ffi/blitbuffer").COLOR_WHITE)
+    Chrome.paint(bb, rec, r.x, r.y)
+    return true
+end
+
 local function paint(ui, app, bb)
+    if paint_themed(ui, app, bb) then return end
     local Blitbuffer = require("ffi/blitbuffer")
     local TextWidget = require("ui/widget/textwidget")
     local Font = require("ui/font")
@@ -177,6 +221,13 @@ function Bar.install(ui, app)
         },
         overrides = OVERRIDES,
         handler = function(ges)
+            local rec = ui._kt_bar_rec
+            if rec then
+                local region = Bar.region(ui)
+                local id = require("kt/modes/book/chrome").hit(rec, ges.pos.x - region.x, ges.pos.y - region.y)
+                if id then Bar.run(app, id) end
+                return true
+            end
             for _i, cell in ipairs(Bar.layout(Screen:getWidth(), r.h).cells) do
                 if ges.pos.x >= cell.x and ges.pos.x < cell.x + cell.w then
                     Bar.run(app, cell.id)

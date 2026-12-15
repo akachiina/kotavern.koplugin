@@ -351,6 +351,11 @@ function ExtApi.build(app, entry)
         end,
     }
     api.themes = {
+        -- The native Book bar written as data: start from a copy and change
+        -- what you want (the host's own default is this exact spec).
+        defaults = function(kind)
+            return require("kt/platform/theme_grid").default(kind)
+        end,
         -- The data a theme reads outside the message changed: recompose.
         invalidate = function()
             ExtApi.theme_epoch = ExtApi.theme_epoch + 1
@@ -410,13 +415,37 @@ function ExtApi.build(app, entry)
                         end
                         shell = renderer.shell
                     end
-                    assert(type(fn) == "function" or shell, "message callback, grid or shell required")
+                    -- The Book's native parts: a region spec (data) or a draw
+                    -- callback (Lua), on the same recorder as the messages.
+                    local parts = {}
+                    for _k, kind in ipairs({ "bar", "hud" }) do
+                        local part = renderer[kind]
+                        if part ~= nil then
+                            assert(mode == "book" and type(part) == "table", kind .. " is a book part (a table)")
+                            local Grid = require("kt/platform/theme_grid")
+                            local draw, bounds = part.draw, Grid.VOCAB[kind].height
+                            if draw == nil then
+                                local err = Grid.validate_surface(part, kind)
+                                assert(not err, err)
+                                draw = Grid.compile_surface(part, kind)
+                            else
+                                assert(type(draw) == "function", kind .. ".draw must be a function")
+                                assert(part.height == nil or (type(part.height) == "number"
+                                    and part.height >= bounds[1] and part.height <= bounds[2]), "bad " .. kind .. " height")
+                            end
+                            parts[kind] = { owner = id, fn = draw, failures = 0, dir = entry.dir,
+                                height = part.height or (kind == "bar" and 88 or 120) }
+                        end
+                    end
+                    assert(type(fn) == "function" or shell or parts.bar or parts.hud,
+                        "message callback, grid, shell, bar or hud required")
                     -- Optional chat look (colors, fonts, avatars...: the same
                     -- schema as a chat theme). Without one the selected native
                     -- look stays under the composition.
                     local look = renderer.look
                     assert(look == nil or (mode == "list" and type(look) == "table"), "look is a list table")
                     item[mode] = { owner = id, fn = fn, failures = 0, shell = shell, look = look, dir = entry.dir,
+                        bar = parts.bar, hud = parts.hud,
                         css = type(renderer.css) == "string" and renderer.css or "" }
                 end
             end

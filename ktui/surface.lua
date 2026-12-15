@@ -7,12 +7,13 @@
 -- host adds its OWN verbs on top with `add` (a message body, a bar action):
 -- those carry the host's meaning, the theme only places and skins them.
 --
---   Surface.new{ width, dir, max_ops } -> S
+--   Surface.new{ width, height?, dir, max_ops } -> S   (height bounds the drawing
+--       when the surface is a fixed rectangle, e.g. the Book's action bar)
 --   S.add(kind, x, y, w_px, h_px, color) -> height in design units
 --   S.verbs   rect / frame / text / image (copy them into the context)
 --   S.ops, S.bottom()   what was recorded and how far down it reaches
 --   Surface.paint(bb, op, x, y, ctx) -> true when `op` is one of the shared
---       kinds; ctx = { ink, view }
+--       kinds; ctx = { ink, view, token(name) -> color }
 local Canvas = require("ktui/canvas")
 local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
@@ -31,7 +32,8 @@ function Surface.new(spec)
     function S.add(kind, x, y, w, h, color)
         x, y = px(x), px(y)
         assert(#S.ops < max_ops and x >= 0 and y >= 0 and w > 0 and h > 0
-            and x + w <= spec.width + 1 and y + h <= Surface.MAX_H, "invalid theme geometry")
+            and x + w <= spec.width + 1 and y + h <= (spec.height and spec.height + 1 or Surface.MAX_H),
+            "invalid theme geometry")
         S.ops[#S.ops + 1] = { kind = kind, x = x, y = y, w = w, h = h, color = color }
         bottom = math.max(bottom, y + h)
         return math.ceil(h / scale)
@@ -42,11 +44,11 @@ function Surface.new(spec)
     function v.frame(x, y, w, h, color) return S.add("frame", x, y, px(w), px(h), color) end
     -- Filled rectangle, drawn in call order: put it BEFORE what sits on it.
     function v.rect(x, y, w, h, color) return S.add("rect", x, y, px(w), px(h), color) end
-    function v.text(str, x, y, w, role, align)
+    function v.text(str, x, y, w, role, align, color, bold)
         role = role or "default"
         local height = S.add("text", x, y, px(w), Theme.line_h(role))
         local op = S.ops[#S.ops]
-        op.text, op.role, op.align = tostring(str), role, align
+        op.text, op.role, op.align, op.color, op.bold = tostring(str), role, align, color, bold == true
         return height
     end
     -- An image file of the theme's own folder (relative path, no "..").
@@ -64,16 +66,18 @@ end
 
 function Surface.paint(bb, op, x, y, ctx)
     local kind = op.kind
+    local token = ctx.token or Canvas.token
     if kind == "text" then
-        Canvas.text(bb, op.text, x, y, op.w, op.role, op.align, ctx.ink)
+        Canvas.text(bb, op.text, x, y, op.w, op.role, op.align,
+            op.color and token(op.color) or ctx.ink, op.bold)
     elseif kind == "rect" then
-        P.rect(bb, x, y, op.w, op.h, Canvas.token(op.color))
+        P.rect(bb, x, y, op.w, op.h, token(op.color))
     elseif kind == "image" then
         if P.image(bb, op.file, x, y, op.w, op.h, { cover = true }) and ctx.view then
             ctx.view.dithered = true
         end
     elseif kind == "frame" then
-        Canvas.frame(bb, x, y, op.w, op.h, op.color == "ink" and ctx.ink or Canvas.token(op.color))
+        Canvas.frame(bb, x, y, op.w, op.h, op.color == "ink" and ctx.ink or token(op.color))
     else
         return false
     end

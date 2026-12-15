@@ -25,11 +25,13 @@ function Canvas.frame(bb, x, y, w, h, color)
     P.stroke(bb, x, y, w, h, math.max(1, Theme.scale(1)), color)
 end
 
-function Canvas.text(bb, str, x, y, w, role, align, color)
+function Canvas.text(bb, str, x, y, w, role, align, color, bold)
     local text = Widgets.fit_text(Widgets.sanitize(tostring(str)), w, role or "default")
-    local width = P.text_size(text, nil, role or "default").w
-    local shift = align == "center" and math.floor((w - width) / 2) or 0
-    P.text(bb, text, x + shift, y, w - shift, role or "default", { color = color })
+    local width = P.text_size(text, nil, role or "default", { bold = bold }).w
+    local shift = 0
+    if align == "center" then shift = math.floor((w - width) / 2)
+    elseif align == "right" then shift = math.max(0, w - width) end
+    P.text(bb, text, x + shift, y, w - shift, role or "default", { color = color, bold = bold })
 end
 
 return Canvas

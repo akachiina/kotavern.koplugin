@@ -282,7 +282,20 @@ end
 --     cols = { "30%", "1fr" }, rows = { "1fr", 72 },
 --     areas = { { "portrait", "messages" }, { "portrait", "composer" } },
 --     when = { { max_w = 520, cols = { "1fr" }, areas = { { "messages" }, { "composer" } } } } }
+-- === Region surfaces =====================================================
+-- One resolver, several vocabularies: the page shell (messages, composer,
+-- portrait) and the Book's native parts (action bar, generation panel). The
+-- host owns what each name MEANS; the spec only places and skins it.
 local REGIONS = { messages = true, composer = true, portrait = true }
+local VOCAB = {
+    page = { names = REGIONS, required = { "messages" } },
+    bar = { names = { write = true, previous = true, another = true, next = true,
+        continue = true, menu = true, status_left = true, status_right = true },
+        required = { "write", "menu" }, height = { 40, 160 } },
+    hud = { names = { status = true, preview = true, stop = true, expand = true },
+        required = { "preview", "stop" }, height = { 60, 320 } },
+}
+Grid.VOCAB = VOCAB
 local SHELL_KEYS = { "pad", "gap", "cols", "rows", "areas" }
 
 local function shell_layer(spec, over)
@@ -294,7 +307,7 @@ local function shell_layer(spec, over)
     return out
 end
 
-local function check_shell_layer(layer, label)
+local function check_shell_layer(layer, label, vocab)
     for _i, key in ipairs({ "cols", "rows" }) do
         local list = layer[key]
         if type(list) ~= "table" or #list < 1 or #list > MAX_COLS then
@@ -316,7 +329,7 @@ local function check_shell_layer(layer, label)
         end
         for c = 1, #row do
             local name = row[c]
-            if name ~= "." and not REGIONS[name] then
+            if name ~= "." and not vocab.names[name] then
                 return label .. ": unknown region " .. tostring(name)
             end
             if name ~= "." then
@@ -335,7 +348,9 @@ local function check_shell_layer(layer, label)
             return label .. ": region " .. name .. " must be a rectangle"
         end
     end
-    if not seen.messages then return label .. ": a messages region is required" end
+    for _i, name in ipairs(vocab.required) do
+        if not seen[name] then return label .. ": a " .. name .. " region is required" end
+    end
     return nil
 end
 
@@ -348,6 +363,11 @@ local function check_decor(list)
         for _k, key in ipairs({ "x", "y", "w", "h" }) do
             local n = item[key]
             if (key == "w" or key == "h") and item.kind == "text" and key == "h" then n = n or 0 end
+            -- A number is design units; "N%" is a share of the surface.
+            if type(n) == "string" then
+                local pct = tonumber(n:match("^(%d+%.?%d*)%%$"))
+                n = pct and pct <= 100 and pct or nil
+            end
             if type(n) ~= "number" or n < 0 or n > 4096 then return "decor " .. i .. ": bad " .. key end
         end
         if item.kind == "image" and (type(item.file) ~= "string" or item.file == "") then
@@ -358,23 +378,56 @@ local function check_decor(list)
     return nil
 end
 
-function Grid.validate_shell(spec)
-    if type(spec) ~= "table" then return "shell spec must be a table" end
-    local err = check_decor(spec.decor)
+-- How a host-owned part LOOKS, per slot: the skin of a native component. A
+-- closed list on purpose; anything that needs logic is the Lua door.
+local STYLE_KEYS = { fill = "string", color = "string", bold = "boolean", label = "string",
+    align = "string", edge = "string", role = "string", inset = "number" }
+local EDGES = { left = true, right = true, top = true, bottom = true, frame = true }
+local ROLES = { default = true, small = true, tiny = true }
+local function check_style(styles, vocab)
+    if styles == nil then return nil end
+    if type(styles) ~= "table" then return "style must be a table" end
+    for name, st in pairs(styles) do
+        if not vocab.names[name] then return "style: unknown slot " .. tostring(name) end
+        if type(st) ~= "table" then return "style " .. name .. " must be a table" end
+        for key, value in pairs(st) do
+            if not STYLE_KEYS[key] or type(value) ~= STYLE_KEYS[key] then
+                return "style " .. name .. ": bad " .. tostring(key)
+            end
+        end
+        if st.align and not ALIGNS[st.align] then return "style " .. name .. ": bad align" end
+        if st.edge and not EDGES[st.edge] then return "style " .. name .. ": bad edge" end
+        if st.role and not ROLES[st.role] then return "style " .. name .. ": bad role" end
+        if st.label and #st.label > 32 then return "style " .. name .. ": label too long" end
+    end
+    return nil
+end
+
+local function validate_regions(spec, vocab)
+    if type(spec) ~= "table" then return "spec must be a table" end
+    local err = check_decor(spec.decor) or check_style(spec.style, vocab)
     if err then return err end
-    err = check_shell_layer(shell_layer(spec), "base")
+    if vocab.height then
+        local h = spec.height
+        if h ~= nil and (type(h) ~= "number" or h < vocab.height[1] or h > vocab.height[2]) then
+            return "height must be " .. vocab.height[1] .. ".." .. vocab.height[2]
+        end
+    end
+    err = check_shell_layer(shell_layer(spec), "base", vocab)
     if err then return err end
     for i, over in ipairs(spec.when or {}) do
-        err = check_shell_layer(shell_layer(spec, over), "when " .. i)
+        err = check_shell_layer(shell_layer(spec, over), "when " .. i, vocab)
         if err then return err end
     end
     return nil
 end
 
--- Rects by region for a page of w x h pixels. `px` converts design units
--- (numbers in the spec) to pixels; ctx = { landscape = bool }.
--- Returns nil when the result is unusable, so the caller keeps the default page.
-function Grid.shell(spec, w, h, px, ctx)
+function Grid.validate_shell(spec) return validate_regions(spec, VOCAB.page) end
+function Grid.validate_surface(spec, kind) return validate_regions(spec, assert(VOCAB[kind], "unknown surface")) end
+
+-- Rects by region name for w x h. `px` converts the spec's design units to
+-- the result's unit (pass an identity to stay in design units).
+local function region_rects(spec, w, h, px, ctx, vocab)
     local layer = shell_layer(spec)
     for _i, rule in ipairs(spec.when or {}) do
         if (not rule.min_w or w >= rule.min_w) and (not rule.max_w or w <= rule.max_w)
@@ -406,7 +459,7 @@ function Grid.shell(spec, w, h, px, ctx)
     local cw, cx = axis(layer.cols, w)
     local rh, ry = axis(layer.rows, h)
     local rects = {}
-    for name in pairs(REGIONS) do
+    for name in pairs(vocab.names) do
         local sp = span_of(layer.areas, name)
         if sp then
             local width, height = 0, 0
@@ -417,17 +470,100 @@ function Grid.shell(spec, w, h, px, ctx)
             rects[name] = { x = cx[sp.c1], y = ry[sp.r1], w = width, h = height }
         end
     end
+    local function dim(value, total)
+        if type(value) == "string" then return math.floor(total * tonumber(value:match("^(%d+%.?%d*)%%$")) / 100) end
+        return px(value)
+    end
+    local decor = {}
+    for i, item in ipairs(spec.decor or {}) do
+        decor[i] = { kind = item.kind, x = dim(item.x, w), y = dim(item.y, h), w = dim(item.w, w), h = dim(item.h or 0, h),
+            color = item.color, file = item.file, text = item.text, role = item.role, align = item.align }
+    end
+    return rects, decor
+end
+
+-- Rects by region for a page of w x h pixels. `px` converts design units
+-- (numbers in the spec) to pixels; ctx = { landscape = bool }.
+-- Returns nil when the result is unusable, so the caller keeps the default page.
+function Grid.shell(spec, w, h, px, ctx)
+    local rects, decor = region_rects(spec, w, h, px, ctx, VOCAB.page)
     -- The list must stay usable: a tiny messages region means a bad spec.
     local m = rects.messages
     if not m or m.w < px(120) or m.h < px(120) then return nil end
     local c = rects.composer
     if c and (c.h < px(40) or c.w < px(160)) then return nil end
-    local decor = {}
-    for i, item in ipairs(spec.decor or {}) do
-        decor[i] = { kind = item.kind, x = px(item.x), y = px(item.y), w = px(item.w), h = px(item.h or 0),
-            color = item.color, file = item.file, text = item.text, role = item.role, align = item.align }
-    end
     return rects, decor
+end
+
+-- Rects for a native part (kind = "bar" | "hud"), in the unit `px` returns.
+function Grid.surface(spec, kind, w, h, px, ctx)
+    return region_rects(spec, w, h, px, ctx, assert(VOCAB[kind], "unknown surface"))
+end
+
+-- The native Book bar written in the vocabulary themes use: the same geometry
+-- as the original painter (four quarters, the second split in previous /
+-- another / next). A theme starts from a copy and changes what it wants.
+Grid.DEFAULT_BAR = {
+    height = 88,
+    cols = { "25%", "7%", "11%", "7%", "25%", "25%" },
+    rows = { 6, 26, "1fr" },
+    areas = {
+        { ".", ".", ".", ".", ".", "." },
+        { "status_left", "status_left", "status_left", "status_left", "status_right", "status_right" },
+        { "write", "previous", "another", "next", "continue", "menu" },
+    },
+    decor = {
+        { kind = "rect", x = 0, y = 0, w = "100%", h = 1, color = "ink" },
+        { kind = "rect", x = 0, y = 3, w = "100%", h = 1, color = "ink" },
+        { kind = "rect", x = 0, y = 32, w = "100%", h = 1, color = "ink" },
+    },
+    style = {
+        status_left = { role = "tiny", inset = 20 },
+        status_right = { role = "tiny", inset = 20 },
+        write = { role = "tiny", fill = "ink", color = "paper", bold = true },
+        previous = { role = "tiny", edge = "left" },
+        another = { role = "tiny" },
+        next = { role = "tiny" },
+        continue = { role = "tiny", edge = "left" },
+        menu = { role = "tiny", edge = "left" },
+    },
+}
+
+local function deep_copy(value)
+    if type(value) ~= "table" then return value end
+    local out = {}
+    for k, v in pairs(value) do out[k] = deep_copy(v) end
+    return out
+end
+-- A copy of the host's default spec for a part ("bar"), or nil.
+function Grid.default(kind)
+    return kind == "bar" and deep_copy(Grid.DEFAULT_BAR) or nil
+end
+
+-- The data door of a native part: compiles the spec to the same callback a
+-- Lua theme writes. `b` is the host's context: its verbs (rect, text, image,
+-- slot) draw; `slot(name, x, y, w, h, style)` is the host drawing the real
+-- thing (an action button, the status line, the live preview) in a rect.
+local ORDER = {
+    bar = { "status_left", "status_right", "write", "previous", "another", "next", "continue", "menu" },
+    hud = { "status", "preview", "stop", "expand" },
+}
+local function identity(n) return n end
+function Grid.compile_surface(spec, kind)
+    local vocab, order = assert(VOCAB[kind], "unknown surface"), ORDER[kind]
+    return function(b)
+        local rects, decor = region_rects(spec, b.w, b.h, identity, { landscape = b.landscape }, vocab)
+        for _i, item in ipairs(decor) do
+            if item.kind == "rect" then b.rect(item.x, item.y, item.w, item.h, item.color)
+            elseif item.kind == "image" then b.image(item.file, item.x, item.y, item.w, item.h)
+            else b.text(item.text, item.x, item.y, item.w, item.role, item.align) end
+        end
+        local styles = spec.style or {}
+        for _i, name in ipairs(order) do
+            local r = rects[name]
+            if r then b.slot(name, r.x, r.y, r.w, r.h, styles[name]) end
+        end
+    end
 end
 
 return Grid

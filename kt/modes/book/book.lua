@@ -707,7 +707,7 @@ local function message_html(msg, index, data, theme, labels, prev, nxt, total)
     -- Only replace the visible title and body. The section, TOC, disclosures,
     -- reasoning and actions still belong to the reader.
     local fragment
-    if data.lua_theme and (role == "assistant" or (role == "user" and theme.user_style ~= "hidden")) then
+    if data.lua_theme and data.lua_theme.fn and (role == "assistant" or (role == "user" and theme.user_style ~= "hidden")) then
         local ok, result = require("kt/platform/events").guard(data.lua_theme, "book.message", {
             role = role, index = index, speaker_html = esc(speaker), body_html = body,
             -- The same facts a List composition gets, as plain read-only data.
@@ -818,7 +818,12 @@ function Book.build(data)
             .. esc(data.character_name) .. '">'
     end
     local css = stylesheet(theme)
-    if data.lua_theme then css = css .. "\n" .. data.lua_theme.css end
+    if data.lua_theme then css = css .. "\n" .. (data.lua_theme.css or "") end
+    -- The bar's height sets the reader's bottom margin (per document): when a
+    -- theme changes it, the bytes change and the book reloads with it.
+    if data.lua_theme and data.lua_theme.bar then
+        out[#out + 1] = '<meta name="kotavern-bar-height" content="' .. tostring(data.lua_theme.bar.height) .. '">'
+    end
     out[#out + 1] = "<style>" .. css .. "</style>"
     out[#out + 1] = "</head>"
     out[#out + 1] = "<body>"
