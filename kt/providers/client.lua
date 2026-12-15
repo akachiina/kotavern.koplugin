@@ -12,6 +12,7 @@ local ok_https, https = pcall(require, "ssl.https")
 local ok_socketutil, socketutil = pcall(require, "socketutil")
 
 local Client = {}
+Client.TEST_SECONDS = 30 -- a connection test fails after this long
 
 Client.extended_sampler_caps = OpenAI.extended_sampler_caps
 Client.parse_reasoning_delta = OpenAI.parse_reasoning_delta
@@ -302,7 +303,7 @@ function Client:chat_completion(messages, connection, preset, callback, backend,
     backend = backend or "curl_bg"
 
     if backend ~= "http_sync" then
-        return curl_completion(url, headers, encoded, callback, backend, provider)
+        return curl_completion(url, headers, encoded, callback, backend, provider, preset._max_time)
     end
 
     headers["Content-Length"] = tostring(#encoded)
@@ -432,7 +433,7 @@ end
 -- curl_sync: blocks until curl finishes (io.popen).
 -- curl_bg:   spawns curl in background, polls for the HTTP code, fires the
 --            callback asynchronously so the UI never freezes.
-curl_completion = function(url, headers, encoded, callback, backend, provider)
+curl_completion = function(url, headers, encoded, callback, backend, provider, max_time)
     local req_file = os.tmpname()
     local resp_file = os.tmpname()
     local status_file = os.tmpname()
@@ -445,7 +446,8 @@ curl_completion = function(url, headers, encoded, callback, backend, provider)
     f:write(encoded)
     f:close()
 
-    local cmd = 'curl -s --max-time ' .. tostring(math.floor(SYNC_TIMEOUT * 4)) .. ' -X POST -w "%{http_code}"'
+    max_time = max_time or math.floor(SYNC_TIMEOUT * 4)
+    local cmd = 'curl -s --max-time ' .. tostring(max_time) .. ' -X POST -w "%{http_code}"'
     local headers_file = header_config(headers)
     if not headers_file then
         os.remove(req_file)
@@ -533,7 +535,7 @@ curl_completion = function(url, headers, encoded, callback, backend, provider)
                 return
             end
         end
-        if socket.gettime() - start_time > DEFAULT_TIMEOUT * 4 then
+        if socket.gettime() - start_time > max_time + 5 then
             os.execute("kill " .. tostring(pid) .. " 2>/dev/null")
             cleanup()
             if callback then callback(nil, "Request timed out") end
@@ -992,7 +994,9 @@ function Client:test_connection_bg(connection, on_result)
     local test_msgs = {
         { role = "user", content = "Reply with just 'ok'" },
     }
-    return self:chat_completion(test_msgs, connection, {}, function(content, err)
+    -- A test gives its answer within TEST_SECONDS or fails: a silent wait of
+    -- minutes is the worst feedback on a screen that does not move.
+    return self:chat_completion(test_msgs, connection, { _max_time = Client.TEST_SECONDS }, function(content, err)
         if content then
             if on_result then on_result(true, content) end
         else

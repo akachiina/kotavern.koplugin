@@ -3385,3 +3385,27 @@ msgstr "세션 보고서"
 msgid "Version, memory and how the last session ended"
 msgstr "버전, 메모리, 지난 세션의 종료 방식"
 
+
+msgid "A test is already running."
+msgstr "이미 테스트가 진행 중입니다."
+
+msgid "Testing connection…"
+msgstr "연결 테스트 중…"
+
+msgid "It stops by itself after %d s."
+msgstr "%d초 후 자동으로 중지됩니다."
+
+msgid "Connection works."
+msgstr "연결이 정상입니다."
+
+msgid "It answered in %d s."
+msgstr "%d초 만에 응답했습니다."
+
+msgid "Your connection was not changed."
+msgstr "연결은 변경되지 않았습니다."
+
+msgid "Check the address, the key and the model, then test again."
+msgstr "주소, 키, 모델을 확인한 후 다시 테스트하세요."
+
+msgid "Test cancelled."
+msgstr "테스트가 취소되었습니다."

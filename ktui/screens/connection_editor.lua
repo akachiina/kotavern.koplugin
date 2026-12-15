@@ -112,9 +112,14 @@ function Editor.draw(view, bb, x, y, w, h, scroll)
     local chips_h = Kit.chips(view, bb, { x = x + Kit.pad(), y = top + Kit.u(6), w = w - Kit.pad() * 2, items = chips })
     top = top + chips_h + Kit.u(14)
     -- The verdict of the last test sits under the bar, not in a popup.
-    local status_h = Theme.line_h("support") + Kit.u(10)
-    P.text(bb, Connections.status_text(app, draft), x + Kit.pad(), top + Kit.u(4), w - Kit.pad() * 2,
-        "support", { color = Theme.muted })
+    local status_h = Theme.line_h("control_bold") + Kit.u(10)
+    -- Prominent while a test runs or after it failed; quiet when nothing happened.
+    local verdict = Connections.status_text(app, draft)
+    local loud = app.state.testing_conn_id == draft.id
+        or (app.state.conn_tests and app.state.conn_tests[draft.id] ~= nil)
+    P.text(bb, Widgets.fit_text(verdict, w - Kit.pad() * 2, loud and "control_bold" or "support", { bold = loud }),
+        x + Kit.pad(), top + Kit.u(4), w - Kit.pad() * 2, loud and "control_bold" or "support",
+        { color = loud and Theme.ink or Theme.muted, bold = loud })
     top = top + status_h
 
     local rows = Editor.rows(app, draft, app.state.conn_advanced_open == true)

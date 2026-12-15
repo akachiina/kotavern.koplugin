@@ -3385,3 +3385,27 @@ msgstr "セッションレポート"
 msgid "Version, memory and how the last session ended"
 msgstr "バージョン、メモリ、前回のセッションの終了状況"
 
+
+msgid "A test is already running."
+msgstr "テストはすでに実行中です。"
+
+msgid "Testing connection…"
+msgstr "接続をテスト中…"
+
+msgid "It stops by itself after %d s."
+msgstr "%d秒後に自動的に停止します。"
+
+msgid "Connection works."
+msgstr "接続は正常です。"
+
+msgid "It answered in %d s."
+msgstr "%d秒で応答しました。"
+
+msgid "Your connection was not changed."
+msgstr "接続は変更されていません。"
+
+msgid "Check the address, the key and the model, then test again."
+msgstr "アドレス、キー、モデルを確認して、もう一度テストしてください。"
+
+msgid "Test cancelled."
+msgstr "テストをキャンセルしました。"

@@ -51,29 +51,42 @@ end
 
 local function test_connection(view, conn)
     local app = view.app
+    local Notify = require("ktui/notify")
+    local Diag = require("kt/platform/diag")
     if app.state.testing_conn_id ~= nil then
-        UIManager:show(InfoMessage:new{ text = _("Testing connection..."), timeout = 2 })
+        Notify.toast(_("A test is already running."), "notice")
         return
     end
     app.state.testing_conn_id = conn.id
+    app.state.conn_tests = app.state.conn_tests or {}
+    app.state.conn_tests[conn.id] = nil
     view:refresh(true)
+    -- The start is announced: the screen otherwise shows nothing for seconds.
+    Notify.toast(_("Testing connection…") .. "\n" .. string.format(_("It stops by itself after %d s."),
+        require("kt/providers/client").TEST_SECONDS), "notice")
+    Diag.note("conn_test:start")
+    local started = os.time()
     local _r, _s, abort = require("kt/providers/client"):new():test_connection_bg(conn, function(ok, result)
         if app.state.testing_conn_id == conn.id then
             app.state.testing_conn_id, app.state.testing_abort = nil, nil
         end
+        local seconds = os.time() - started
+        Diag.note(string.format("conn_test:%s %ds", ok and "ok" or "fail", seconds))
         if not app._opened or not app.view then return end
-        app.state.conn_tests = app.state.conn_tests or {}
         app.state.conn_tests[conn.id] = { ok = ok, reason = (not ok) and Connections.reason(result) or nil }
         view:refresh(true)
-        if not ok then
-            -- The detailed report (provider text, model, backend) for the details.
-            UIManager:show(InfoMessage:new{
-                text = app:report_api_error{
+        if ok then
+            Notify.toast(_("Connection works.") .. " " .. string.format(_("It answered in %d s."), math.max(1, seconds)), "done")
+        else
+            -- What happened (provider text, model, backend), what was kept, what to do.
+            Notify.problem{
+                what = app:report_api_error{
                     prefix = _("Failed: "), connection = conn, model = conn.model_id,
                     backend = "curl_bg(test)", message = tostring(result),
                 },
-                timeout = 4,
-            })
+                kept = _("Your connection was not changed."),
+                next_step = _("Check the address, the key and the model, then test again."),
+            }
         end
     end)
     app.state.testing_abort = abort
@@ -86,7 +99,9 @@ local function cancel_test(view)
     local abort = app.state.testing_abort
     app.state.testing_conn_id, app.state.testing_abort = nil, nil
     if type(abort) == "function" then pcall(abort) end
+    require("kt/platform/diag").note("conn_test:cancel")
     view:refresh(true)
+    require("ktui/notify").toast(_("Test cancelled."), "notice")
 end
 Connections.cancel_test = cancel_test
 

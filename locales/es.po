@@ -3460,3 +3460,27 @@ msgstr "Informe de sesión"
 msgid "Version, memory and how the last session ended"
 msgstr "Versión, memoria y cómo terminó la última sesión"
 
+
+msgid "A test is already running."
+msgstr "Ya hay una prueba en curso."
+
+msgid "Testing connection…"
+msgstr "Probando la conexión…"
+
+msgid "It stops by itself after %d s."
+msgstr "Se detiene solo tras %d s."
+
+msgid "Connection works."
+msgstr "La conexión funciona."
+
+msgid "It answered in %d s."
+msgstr "Respondió en %d s."
+
+msgid "Your connection was not changed."
+msgstr "Tu conexión no se ha modificado."
+
+msgid "Check the address, the key and the model, then test again."
+msgstr "Revisa la dirección, la clave y el modelo, y vuelve a probar."
+
+msgid "Test cancelled."
+msgstr "Prueba cancelada."
