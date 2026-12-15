@@ -3220,7 +3220,8 @@ function App:_maybe_auto_continue(target, opts, chat_path)
         timeout = 2,
     })
     UIManager:scheduleIn(0.3, function()
-        if self_ref.state.is_generating
+        -- Closed in the meantime: a reply must not start on a dead app.
+        if not self_ref._opened or self_ref.state.is_generating
             or self_ref.state.current_chat_path ~= (chat_path or self_ref.state.current_chat_path) then
             return
         end
