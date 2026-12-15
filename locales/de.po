@@ -3258,3 +3258,15 @@ msgstr "Anfrage fehlgeschlagen"
 
 msgid "server unreachable"
 msgstr "Server nicht erreichbar"
+
+msgid "(required)"
+msgstr "(erforderlich)"
+
+msgid "fallback when the preset has none"
+msgstr "gilt, wenn das Preset nichts festlegt"
+
+msgid "API URL"
+msgstr "API-URL"
+
+msgid "API Key"
+msgstr "API-Schlüssel"

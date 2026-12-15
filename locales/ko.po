@@ -3258,3 +3258,15 @@ msgstr "요청 실패"
 
 msgid "server unreachable"
 msgstr "서버에 연결할 수 없음"
+
+msgid "(required)"
+msgstr "(필수)"
+
+msgid "fallback when the preset has none"
+msgstr "프리셋에 없을 때 사용"
+
+msgid "API URL"
+msgstr "API URL"
+
+msgid "API Key"
+msgstr "API 키"

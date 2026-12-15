@@ -3258,3 +3258,15 @@ msgstr "请求失败"
 
 msgid "server unreachable"
 msgstr "无法连接服务器"
+
+msgid "(required)"
+msgstr "(必填)"
+
+msgid "fallback when the preset has none"
+msgstr "预设未设置时使用"
+
+msgid "API URL"
+msgstr "API 地址"
+
+msgid "API Key"
+msgstr "API 密钥"

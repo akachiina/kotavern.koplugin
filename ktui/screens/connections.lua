@@ -137,6 +137,9 @@ local function actions(view, conn)
     })
 end
 
+Connections.test = test_connection
+Connections.status_text = status_text
+
 function Connections.draw(view, bb, x, y, w, h, scroll)
     P.rect(bb, x, y, w, h, Theme.bg)
     local app = view.app

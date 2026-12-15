@@ -4400,79 +4400,7 @@ end
 -- "Search Model" row that hits the endpoint's GET /models (SillyTavern parity:
 -- dropdown when available, manual ID otherwise).
 function Pages.connection_editor(view, bb, x, y, w, h, scroll)
-    local draft = view.app.state.editing_connection
-    if not draft then
-        P.rect(bb, x, y, w, h, Theme.bg)
-        Widgets.empty_state(view, bb, {
-            x = x, y = y, w = w, h = h,
-            icon = "plug", text = _("Nothing to edit."),
-        })
-        Scroll.set_list_bounds(view, x, y, w, h, h)
-        return 0
-    end
-
-    local rows = {}
-    -- Provider quick-add: one tap fills the URL (SillyTavern source list).
-    -- The preview names the matched preset (or the custom URL), so the row
-    -- never reads "(empty)" with a provider configured.
-    do
-        local Client = require("kt/providers/client")
-        local pname = Client.provider_name(draft.base_url)
-        table.insert(rows, {
-            title = _("Provider"),
-            preview = pname or draft.base_url or "",
-            on_tap = function() view.app:pick_provider() end,
-        })
-    end
-    -- Model search: the endpoint list is the fast path on e-ink; the
-    -- manual ID row below stays available for endpoints without /models.
-    table.insert(rows, {
-        title = _("Search Model"),
-        preview = (draft.model_id and draft.model_id ~= "") and draft.model_id or "",
-        on_tap = function() view.app:search_connection_model() end,
-    })
-    do
-        local Providers = require("kt/providers/registry")
-        if #Providers.list() > 1 then
-            local spec = Providers.for_connection(draft)
-            table.insert(rows, {
-                title = _("API type"),
-                preview = spec.title or _("OpenAI-compatible"),
-                on_tap = function() view.app:pick_api_type() end,
-            })
-        end
-    end
-    local fields = view.app.CONNECTION_FIELDS
-    if not fields then
-        -- The App class owns the field list; fall back for callers without it
-        -- (headless harness fake apps).
-        local ok_app, App = pcall(require, "kt/app/app")
-        fields = (ok_app and App.CONNECTION_FIELDS) or {}
-    end
-    for _i, field in ipairs(fields) do
-        local v = draft[field.key]
-        local preview
-        if field.boolean then
-            preview = v == true and _("True") or (v == false and _("False") or _("Default"))
-        elseif v == nil or v == "" then
-            preview = ""
-        elseif field.key == "api_key" then
-            -- Mask the key in the row preview (still editable in the dialog).
-            preview = "***" .. tostring(v):sub(-4)
-        else
-            preview = tostring(v)
-        end
-        table.insert(rows, {
-            title = _(field.title),
-            preview = preview,
-            on_tap = function() view.app:edit_connection_field(field.key) end,
-        })
-    end
-    return draw_editor_page(view, bb, x, y, w, h, scroll, {
-        title = _("Edit Connection"),
-        rows = rows,
-        on_save = function() view.app:save_connection_edit() end,
-    })
+    return require("ktui/screens/connection_editor").draw(view, bb, x, y, w, h, scroll)
 end
 
 -- Model picker (full page): header count + filter value, rows for every
@@ -4505,8 +4433,8 @@ function Pages.model_picker(view, bb, x, y, w, h, scroll)
     local m = Theme.metrics()
     local pad = m.pad
     P.rect(bb, x, y, w, h, Theme.bg)
-    local row_h = math.max(Theme.metrics().touch_min, Theme.line_h("default") + Theme.scale(14))
-    local gap = Theme.scale(6)
+    local row_h = Kit.row_h(false)
+    local gap = 0
 
     local bar_h = Widgets.page_bar(view, bb, {
         x = x, y = y, w = w,
@@ -4534,10 +4462,10 @@ function Pages.model_picker(view, bb, x, y, w, h, scroll)
     local list_h = h - (list_top - y)
     local function draw_item(row, cy, scrollable)
         local row_w = w - pad * 2 - (scrollable and Theme.scrollbar_w() or 0)
-        Widgets.row(view, bb, {
-            x = x + pad, y = cy, w = row_w, h = row_h,
-            title = row.label,
-            check = row.checked,
+        Kit.row(view, bb, {
+            x = x + Kit.pad(), y = cy, w = w - Kit.pad() * 2 - (scrollable and Theme.scrollbar_w() or 0),
+            h = row_h, title = row.label, value = row.checked and "✓" or nil,
+            id = "model:" .. row.label,
             on_tap = function() app:pick_model(row.label) end,
         })
     end

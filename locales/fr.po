@@ -3258,3 +3258,15 @@ msgstr "la requête a échoué"
 
 msgid "server unreachable"
 msgstr "serveur injoignable"
+
+msgid "(required)"
+msgstr "(obligatoire)"
+
+msgid "fallback when the preset has none"
+msgstr "utilisé si le préréglage n'en définit pas"
+
+msgid "API URL"
+msgstr "URL de l'API"
+
+msgid "API Key"
+msgstr "Clé API"

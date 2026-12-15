@@ -3258,3 +3258,15 @@ msgstr "リクエスト失敗"
 
 msgid "server unreachable"
 msgstr "サーバーに接続できません"
+
+msgid "(required)"
+msgstr "(必須)"
+
+msgid "fallback when the preset has none"
+msgstr "プリセットに無い場合に使用"
+
+msgid "API URL"
+msgstr "API URL"
+
+msgid "API Key"
+msgstr "APIキー"

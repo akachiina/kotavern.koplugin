@@ -3333,3 +3333,15 @@ msgstr "a requisição falhou"
 
 msgid "server unreachable"
 msgstr "servidor inacessível"
+
+msgid "(required)"
+msgstr "(obrigatório)"
+
+msgid "fallback when the preset has none"
+msgstr "usado se o preset não definir"
+
+msgid "API URL"
+msgstr "URL da API"
+
+msgid "API Key"
+msgstr "Chave da API"
