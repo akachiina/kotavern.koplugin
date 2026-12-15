@@ -2679,7 +2679,7 @@ function Pages.settings_debug(view, bb, x, y, w, h, scroll)
           callback = function() app:toggle_debug_mode() end },
     }
     table.insert(rows, 3, {
-        text = _("Experimental Lua Themes (API v3)"), icon = "wrench", toggle = true,
+        text = _("Experimental Themes (API v3)"), icon = "wrench", toggle = true,
         value = function() return app.state.settings.experimental_lua_themes == true end,
         callback = function()
             app:toggle_setting("experimental_lua_themes")
@@ -4832,7 +4832,7 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
     end
     deck_rows[#deck_rows + 1] = Deck.px("composer", Theme.btn_h() + Theme.scale(34))
     local rects = Deck.layout(view, deck_rows, { x = x, y = y, w = w, h = h })
-    -- Experimental page shell (Debug > Experimental Lua Themes): the theme
+    -- Experimental page shell (Debug > Experimental Themes): the theme
     -- re-places the regions the host owns. Anything unusable keeps the
     -- default page, and without a composer region the host draws its own
     -- floating write button, so writing is always reachable.

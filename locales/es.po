@@ -3250,8 +3250,8 @@ msgstr "%d preajustes"
 msgid "%d scripts"
 msgstr "%d scripts"
 
-msgid "Experimental Lua Themes (API v3)"
-msgstr "Temas Lua experimentales (API v3)"
+msgid "Experimental Themes (API v3)"
+msgstr "Temas experimentales (API v3)"
 
 msgid "Messenger"
 msgstr "Mensajero"
@@ -3285,3 +3285,18 @@ msgstr "Romance"
 
 msgid "Theatre"
 msgstr "Teatro"
+
+msgid "Journal"
+msgstr "Diario"
+
+msgid "Screenplay"
+msgstr "Guion"
+
+msgid "File"
+msgstr "Ficha"
+
+msgid "Records"
+msgstr "Registros"
+
+msgid "ACT"
+msgstr "ACTO"

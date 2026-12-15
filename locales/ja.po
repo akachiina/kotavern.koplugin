@@ -3175,8 +3175,8 @@ msgstr "プリセット%d件"
 msgid "%d scripts"
 msgstr "スクリプト%d件"
 
-msgid "Experimental Lua Themes (API v3)"
-msgstr "実験的な Lua テーマ (API v3)"
+msgid "Experimental Themes (API v3)"
+msgstr "実験的なテーマ (API v3)"
 
 msgid "Messenger"
 msgstr "メッセンジャー"
@@ -3210,3 +3210,18 @@ msgstr "ロマンス"
 
 msgid "Theatre"
 msgstr "演劇"
+
+msgid "Journal"
+msgstr "日誌"
+
+msgid "Screenplay"
+msgstr "脚本"
+
+msgid "File"
+msgstr "ファイル"
+
+msgid "Records"
+msgstr "記録"
+
+msgid "ACT"
+msgstr "幕"

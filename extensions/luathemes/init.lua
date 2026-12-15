@@ -17,12 +17,6 @@ return function(api)
         } },
     }
 
-    api.themes.register{
-        id = "minimal", name = _("Minimal"),
-        list = { look = { style = "flat", show_avatars = false, show_timestamps = false },
-            grid = { pad = 4, cols = { "1fr" }, areas = { { "body" } } } },
-    }
-
     -- Overlap needs arithmetic, so this one stays a Lua callback: the portrait
     -- straddles the frame, on opposite sides per role.
     api.themes.register{
@@ -49,105 +43,67 @@ return function(api)
         end },
     }
 
-    -- A grid plus logic: the same callback shape, with the Memory summary
-    -- added below the last turn (a Lua-only concern, so not part of the grid).
-    local journal = api.themes.grid{
-        pad = 6, gap = 4, frame = true,
-        cols = { "1fr" }, areas = { { "speaker" }, { "body" } },
-        role = { user = { width = "88%", align = "right" } },
-    }
+    -- Diário: the chat as a campaign log. A margin column (time, entry number),
+    -- a bar on the user's entries, the narrator as a centred ornament.
     api.themes.register{
-        id = "journal", name = _("RPG Journal"),
-        list = { look = { style = "flat", show_avatars = false,
-            colors = { surface = "#f1e8d0", text = "#3b2f1e", border = "#7a6a4a", ai_panel = "#f1e8d0", user_panel = "#f1e8d0", italics = "#5a4630" } },
-            message = function(m)
-            local y = journal(m)
-            -- Reading Memory may copy the history. Ask once at the tail,
-            -- never per turn or on every streamed token.
-            if m.is_last and not m.is_streaming then
-                local memory = api.services.require("memory", 1)
-                local summary = memory and memory.summary()
-                if summary and summary ~= "" then
-                    y = y + 12
-                    local top = y
-                    y = y + 6 + m.text(_("Memory"), 8, y + 6, m.w - 16, "small", "center")
-                    y = y + m.text(summary:gsub("%s+", " "), 8, y, m.w - 16, "small") + 8
-                    m.frame(0, top, m.w, y - top, "ink")
-                end
-            end
-            return y + 6
-        end },
-    }
-
-    -- Page shells: the theme only says where the regions go. Messages stay
-    -- native; the host keeps the composer (or a floating write button when
-    -- the shell has none), so writing is always reachable.
-    api.themes.register{
-        id = "portrait", name = _("Portrait"),
-        list = { look = { style = "flat", show_avatars = false,
-            colors = { surface = "#1b2230", text = "#e8ecf4", ai_panel = "#1b2230", user_panel = "#1b2230", border = "#55607a", italics = "#c9d2e6" } },
-            shell = {
-            cols = { "1fr" }, rows = { 90, "1fr", 72 },
-            areas = { { "portrait" }, { "messages" }, { "composer" } },
-            when = { { landscape = true, cols = { "32%", "1fr" }, rows = { "1fr", 72 },
-                areas = { { "portrait", "messages" }, { "portrait", "composer" } } } },
-        } },
-    }
-    api.themes.register{
-        id = "floating", name = _("Floating write"),
-        list = { look = { style = "flat", show_avatars = false,
-            colors = { surface = "#f6f1e7", text = "#222222", ai_panel = "#f6f1e7", user_panel = "#f6f1e7", border = "#8a8270" } },
-            shell = { cols = { "1fr" }, rows = { "1fr" }, areas = { { "messages" } } } },
-    }
-
-    -- Scrapbook: arithmetic on the turn index (a zigzag), a filled plate behind
-    -- the speaker, a frame and a tape image that overlaps the frame's edge.
-    -- Exercises m.index, m.rect, m.image, m.frame and the per-turn recording.
-    api.themes.register{
-        id = "scrapbook", name = _("Scrapbook"),
+        id = "diario", name = _("Journal"),
         list = { look = { style = "flat", show_avatars = false, show_timestamps = true,
-            colors = { surface = "#efe6d2", text = "#2f2a22", ai_panel = "#efe6d2",
-                user_panel = "#efe6d2", border = "#8c7f66" } },
+            colors = { surface = "#f4efe3", text = "#2b2418", ai_panel = "#f4efe3", user_panel = "#f4efe3",
+                border = "#8a7f66", italics = "#5a4e38" } },
+            shell = function(s)
+                local rows = s.landscape and { 28, "1fr", 72 } or { 34, "1fr", 72 }
+                return { cols = { "1fr" }, rows = rows,
+                    areas = { { "." }, { "messages" }, { "composer" } },
+                    decor = {
+                        { kind = "text", text = (s.name or ""):upper(), x = 0, y = 6, w = s.w,
+                            role = "small", align = "center", color = "ink" },
+                        { kind = "rect", x = 0, y = rows[1] - 2, w = s.w, h = 2, color = "ink" },
+                    } }
+            end,
             message = function(m)
-                if m.w < 200 then return m.body(0, 4, m.w) + 8 end
-                local inset = (m.index % 2 == 0) and 22 or 0
-                local w, x = m.w - 22, inset
-                local head = m.label_h + 8
-                local inner = w - 20
-                local y = 14
-                m.rect(x, y, w, head, "soft")
-                m.speaker(x + 10, y + 4, inner - 56)
-                if m.time then m.timestamp(x + w - 66, y + 4, 56) end
+                if m.role == "system" then
+                    local h = m.text("\194\183  \194\183  \194\183", 0, 8, m.w, "small", "center")
+                    return 8 + h + m.body(12, 8 + h, m.w - 24) + 8
+                end
+                if m.w < 220 then return m.body(0, 4, m.w) + 8 end
+                local margin = 54
+                local x = margin + 8
+                local inner = m.w - x - 4
+                local head = m.label_h + 4
                 local h = m.measure_body(inner)
-                m.frame(x, y, w, head + h + 14, "ink")
-                m.body(x + 10, y + head + 6, inner)
-                m.image("assets/tape.png", x + (m.is_user and 6 or w - 42), 0, 36, 18)
-                return y + head + h + 14 + 8
+                if m.time then m.timestamp(0, 6, margin) end
+                m.text(string.format("n\194\186 %d", m.index), 0, 6 + m.label_h, margin, "tiny")
+                if m.is_user then m.rect(margin + 2, 4, 3, head + h + 4, "ink") end
+                m.speaker(x, 4, inner)
+                m.body(x, 4 + head, inner)
+                m.rect(0, 4 + head + h + 6, m.w, 1, "soft")
+                return 4 + head + h + 10
             end },
     }
 
-    -- Dreamscape: the page is recomposed by a Lua function (a table the host
-    -- validates), with a caption band, a portrait region that is the scene
-    -- and no composer, so the host draws its floating write button.
+    -- Roteiro: the screenplay sheet. The speaker in capitals, centred over a
+    -- narrow column of dialogue, a line number in the margin. The grid cannot
+    -- uppercase, so the name is a Lua concern on top of the same recorder.
     api.themes.register{
-        id = "dreamscape", name = _("Dreamscape"),
-        list = { look = { style = "flat", show_avatars = false,
-            colors = { surface = "#14161f", text = "#eceff6", ai_panel = "#14161f",
-                user_panel = "#14161f", border = "#6a7390", italics = "#b9c2dd" } },
-            shell = function(s)
-                if s.landscape then
-                    return { cols = { "40%", "1fr" }, rows = { "1fr" },
-                        areas = { { "portrait", "messages" } },
-                        decor = { { kind = "rect", x = 0, y = 0, w = 6, h = s.h, color = "#6a7390" } } }
+        id = "roteiro", name = _("Screenplay"),
+        list = { look = { style = "flat", show_avatars = false, show_timestamps = false,
+            colors = { surface = "#fbfaf6", text = "#111111", ai_panel = "#fbfaf6", user_panel = "#fbfaf6",
+                border = "#999999", italics = "#333333" } },
+            shell = { cols = { "1fr" }, rows = { 30, "1fr", 72 },
+                areas = { { "." }, { "messages" }, { "composer" } },
+                decor = { { kind = "rect", x = 0, y = 28, w = "100%", h = 1, color = "ink" } } },
+            message = function(m)
+                if m.w < 220 then return m.body(0, 4, m.w) + 8 end
+                local col = math.floor(m.w * 0.64)
+                local x = math.floor((m.w - col) / 2)
+                local y = 8
+                m.text(tostring(m.index), 0, y, 36, "tiny", "right")
+                if m.role ~= "system" then
+                    y = y + m.text((m.name or ""):upper(), x, y, col, "small", "center", nil, true)
                 end
-                local band = math.floor(s.h * 0.44)
-                return { cols = { "1fr" }, rows = { "44%", 30, "1fr" },
-                    areas = { { "portrait" }, { "." }, { "messages" } },
-                    decor = {
-                        { kind = "rect", x = 0, y = band, w = s.w, h = 30, color = "#6a7390" },
-                        { kind = "text", text = s.name, x = 0, y = band + 5, w = s.w,
-                            role = "small", align = "center", color = "paper" },
-                    } }
+                local h = m.measure_body(col)
+                m.body(x, y, col)
+                return y + h + 10
             end },
     }
 
@@ -176,16 +132,17 @@ return function(api)
         book = {
             look = { cover_model = "page", cover_title = "character", cover_image = "character",
                 cover_ornament = "ornament", message_title = "speaker_time", separator = "none",
-                drop_cap = true, paragraph_spacing = "airy", user_style = "panel" },
+                drop_cap = true, paragraph_spacing = "airy", user_style = "panel", page_break = false },
             css = [[
-                .rom-cover { text-align: center; margin-top: 3em; }
+                .rom-cover { text-align: center; margin: 3em 1em 0; padding: 1.5em .5em; border: 3px double black; }
+                .rom-orn { font-size: 1.4em; margin: .5em 0; }
                 .rom-title { font-size: 1.8em; font-weight: bold; }
                 .rom-sub { font-style: italic; margin-top: .6em; }
-                .rom-sep { text-align: center; margin: 1.2em 0; }
-                .rom-chap { text-align: center; font-variant: small-caps; margin: 1.5em 0 .3em; }
+                .rom-sep { text-align: center; margin: 1.2em 0; page-break-after: avoid; }
+                .rom-chap { text-align: center; font-variant: small-caps; margin: 1.5em 0 .3em; page-break-after: avoid; }
             ]],
             cover = function(c)
-                local html = { '<div class="rom-cover"><p class="rom-title">', esc(c.title or ""), "</p>" }
+                local html = { '<div class="rom-cover"><p class="rom-title">', esc(c.title or ""), '</p><p class="rom-orn">&#10087;</p>' }
                 local who = {}
                 if c.character then who[#who + 1] = esc(c.character) end
                 if c.persona then who[#who + 1] = esc(c.persona) end
@@ -195,6 +152,10 @@ return function(api)
             end,
             -- A new chapter when the speaker changes, a quiet mark otherwise.
             separator = function(m)
+                local gap = (tonumber(m.date) or 0) - (tonumber(m.prev and m.prev.date) or 0)
+                if m.prev and gap > 3600 then
+                    return '<p class="rom-sep">&#8258;</p>'
+                end
                 if m.prev and m.prev.role ~= m.role then
                     return '<p class="rom-chap">' .. esc(m.speaker or "") .. "</p>"
                 end
@@ -207,7 +168,26 @@ return function(api)
     api.themes.register{
         id = "teatro", name = _("Theatre"),
         book = {
-            look = { cover_model = "minimal", message_title = "speaker", separator = "none", user_style = "plain" },
+            look = { cover_model = "minimal", message_title = "speaker", separator = "none", user_style = "plain", page_break = false },
+            css = [[
+                .tt-line { width: 100%; margin: .3em 0; border-collapse: collapse; }
+                .tt-name { width: 22%; text-align: right; font-variant: small-caps; vertical-align: top; padding-right: .6em; border-right: 1px solid black; }
+                .tt-say { padding-left: .6em; }
+                .tt-act { page-break-after: avoid; text-align: center; font-weight: bold; letter-spacing: .15em; margin: 1.6em 0 .6em; }
+            ]],
+            -- One row per line of dialogue: speaker | speech.
+            message = function(m)
+                return '<table class="tt-line"><tr><td class="tt-name">' .. m.speaker_html
+                    .. '</td><td class="tt-say">' .. m.body_html .. "</td></tr></table>"
+            end,
+            -- A new act when the day changes.
+            separator = function(m)
+                local a, b = tonumber(m.date), tonumber(m.prev and m.prev.date)
+                if a and b and os.date("%Y-%m-%d", a) ~= os.date("%Y-%m-%d", b) then
+                    return '<p class="tt-act">' .. esc(_("ACT")) .. " &#8212; " .. os.date("%Y-%m-%d", a) .. "</p>"
+                end
+                return ""
+            end,
             -- Start from the host's own bar and change only what the play needs.
             bar = (function()
                 local bar = api.themes.defaults("bar")
@@ -256,7 +236,42 @@ return function(api)
     api.themes.register{
         id = "dossie", name = _("Dossier"),
         book = {
-            look = { cover_model = "minimal", message_title = "number", separator = "none", user_style = "panel" },
+            look = { cover_model = "minimal", message_title = "number", separator = "none", user_style = "panel", page_break = false },
+            css = [[
+                .ds-file { width: 100%; border-collapse: collapse; margin: 1em 0; }
+                .ds-file td { border: 1px solid black; padding: .25em .5em; }
+                .ds-key { width: 28%; font-variant: small-caps; }
+                .ds-day { page-break-after: avoid; text-align: center; border-top: 1px solid black; border-bottom: 1px solid black; margin: 1em 0; font-variant: small-caps; }
+            ]],
+            -- A record: number, speaker, text, and the send time as a footnote the
+            -- reader can open in place (the theme writes its own notes).
+            message = function(m)
+                local note = os.date("%Y-%m-%d %H:%M", tonumber(m.date) or 0)
+                return '<div class="ds-rec"><p class="ds-head">#' .. m.index .. " " .. m.speaker_html
+                    .. '<a epub:type="noteref" href="#ds-fn' .. m.index .. '">*</a></p>' .. m.body_html
+                    .. '<aside epub:type="footnote" id="ds-fn' .. m.index .. '">' .. esc(note) .. "</aside></div>"
+            end,
+            -- The campaign file before the records: what the host knows (title,
+            -- count) and what the Memory extension knows.
+            cover = function(c)
+                local rows = { { _("File"), c.title }, { _("Records"), tostring(c.count or 0) } }
+                local memory = api.services.require("memory", 1)
+                local summary = memory and memory.summary()
+                if summary and summary ~= "" then rows[#rows + 1] = { _("Memory"), summary } end
+                local html = { '<table class="ds-file">' }
+                for _i, row in ipairs(rows) do
+                    html[#html + 1] = '<tr><td class="ds-key">' .. esc(row[1]) .. "</td><td>" .. esc(row[2] or "") .. "</td></tr>"
+                end
+                html[#html + 1] = "</table>"
+                return table.concat(html)
+            end,
+            separator = function(m)
+                local a, b = tonumber(m.date), tonumber(m.prev and m.prev.date)
+                if a and b and os.date("%Y-%m-%d", a) ~= os.date("%Y-%m-%d", b) then
+                    return '<p class="ds-day">' .. os.date("%Y-%m-%d", a) .. "</p>"
+                end
+                return ""
+            end,
             bar = { height = 108, draw = function(b)
                 b.rect(0, 0, b.w, 2, "ink")
                 local f = b.facts or {}

@@ -3175,8 +3175,8 @@ msgstr "%d 个预设"
 msgid "%d scripts"
 msgstr "%d 个脚本"
 
-msgid "Experimental Lua Themes (API v3)"
-msgstr "实验性 Lua 主题 (API v3)"
+msgid "Experimental Themes (API v3)"
+msgstr "实验性主题 (API v3)"
 
 msgid "Messenger"
 msgstr "即时通讯"
@@ -3210,3 +3210,18 @@ msgstr "爱情小说"
 
 msgid "Theatre"
 msgstr "戏剧"
+
+msgid "Journal"
+msgstr "日志"
+
+msgid "Screenplay"
+msgstr "剧本"
+
+msgid "File"
+msgstr "档案"
+
+msgid "Records"
+msgstr "记录"
+
+msgid "ACT"
+msgstr "幕"

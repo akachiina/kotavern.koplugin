@@ -3175,8 +3175,8 @@ msgstr "프리셋 %d개"
 msgid "%d scripts"
 msgstr "스크립트 %d개"
 
-msgid "Experimental Lua Themes (API v3)"
-msgstr "실험용 Lua 테마 (API v3)"
+msgid "Experimental Themes (API v3)"
+msgstr "실험용 테마 (API v3)"
 
 msgid "Messenger"
 msgstr "메신저"
@@ -3210,3 +3210,18 @@ msgstr "로맨스"
 
 msgid "Theatre"
 msgstr "연극"
+
+msgid "Journal"
+msgstr "일지"
+
+msgid "Screenplay"
+msgstr "시나리오"
+
+msgid "File"
+msgstr "파일"
+
+msgid "Records"
+msgstr "기록"
+
+msgid "ACT"
+msgstr "막"
