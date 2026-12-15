@@ -155,6 +155,19 @@ end
 -- === Settings ===
 -- Generic settings page: rows (with compact section headers, toggles, values
 -- and chevrons) in a variable-height scrolled list.
+-- Rows that show a value AND open something advertise it with a chevron
+-- (Network, Data, Updates): a value alone reads as plain text on e-ink.
+function Pages.drill_rows(rows)
+    for index = 1, #rows do
+        local row = rows[index]
+        if row.value and row.callback and not row.toggle and not row.stepper
+            and row.chevron == nil then
+            row.chevron = true
+        end
+    end
+    return rows
+end
+
 function Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
     local m = Theme.metrics()
     local pad = m.pad
@@ -2369,7 +2382,7 @@ function Pages.settings_network(view, bb, x, y, w, h, scroll)
             end,
         },
     }
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+    return Pages.settings_section(view, bb, x, y, w, h, scroll, Pages.drill_rows(rows))
 end
 
 -- A face with CJK coverage for the language preview quote (ja/zh/ko render
@@ -2497,7 +2510,7 @@ function Pages.settings_data(view, bb, x, y, w, h, scroll)
             end,
             callback = function() app:navigate("data_storage") end },
     }
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+    return Pages.settings_section(view, bb, x, y, w, h, scroll, Pages.drill_rows(rows))
 end
 
 -- Storage usage: per-category bars (bytes + share + file count) plus
@@ -2808,9 +2821,11 @@ function Pages.settings_updates(view, bb, x, y, w, h, scroll)
                 -- Triple-tap arms Debug Mode (1.5s window, see kt/app/app).
                 app:_debug_triple_tap()
             end },
-        { text = _("Status"), icon = "bolt",
-            value = function() return tostring(view.app.state.update_status or "-") end,
-            callback = function() end },
+        -- The Status row exists only once a check has left something to say.
+        view.app.state.update_status and { text = _("Status"), icon = "bolt",
+            value = function() return tostring(view.app.state.update_status) end,
+            callback = function() end,
+            chevron = false } or false,
         { text = _("What's new"), icon = "info-circle",
             value = function()
                 -- When something newer exists the row says so: the page then
@@ -2834,9 +2849,10 @@ function Pages.settings_updates(view, bb, x, y, w, h, scroll)
                         return _("Update available")
                     end
                 end
-                local installed = Update.installed_build(app.state.settings.installed_build)
-                return Update.about_title(installed)
+                -- Nothing newer: the Installed row already shows the version.
+                return nil
             end,
+            chevron = true,
             callback = function() app:show_release_notes() end },
         { text = _("Check for updates automatically"), icon = "refresh", toggle = true,
             value = function() return app.state.settings.update_auto_check ~= false end,
@@ -2849,7 +2865,11 @@ function Pages.settings_updates(view, bb, x, y, w, h, scroll)
         { text = _("Check for updates"), icon = "download",
             callback = function() app:check_updates_now() end },
     }
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+        local list = {}
+    for index = 1, #rows do
+        if rows[index] then list[#list + 1] = rows[index] end
+    end
+    return Pages.settings_section(view, bb, x, y, w, h, scroll, Pages.drill_rows(list))
 end
 
 -- The pixel offset INSIDE a block that is half scrolled out: the page scroll
