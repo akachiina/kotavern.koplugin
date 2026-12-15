@@ -3621,8 +3621,7 @@ function Pages.character_view(view, bb, x, y, w, h, scroll)
     end
     local card = profile.card
     local app = view.app
-    local m = Theme.metrics()
-    local pad = m.pad
+    local pad = Kit.pad()
 
     -- Page bar: Past Chats + actions menu + primary Start Chat
     local bar_h = Widgets.page_bar(view, bb, {
@@ -3674,7 +3673,8 @@ function Pages.character_view(view, bb, x, y, w, h, scroll)
     local av_y = top + Theme.scale(4)
     local col_x = av_x + av_s + Theme.scale(10)
     local col_w = math.max(8, x + w - pad - col_x)
-    local head_text_h = label_lh
+    local name_lh = Theme.line_h("heading")
+    local head_text_h = name_lh
     local creator = tostring(card.creator or "")
     if creator ~= "" then
         head_text_h = head_text_h + Theme.scale(2) + Theme.line_h("tiny")
@@ -3764,9 +3764,9 @@ function Pages.character_view(view, bb, x, y, w, h, scroll)
             view.app:show_character_image_fullscreen(profile.path)
         end, "cv_avatar")
         local ny = av_y
-        P.text(bb, Widgets.fit_text(card.name or "?", col_w, "default", { bold = true }),
-            col_x, ny, col_w, "default", { bold = true })
-        ny = ny + label_lh + Theme.scale(2)
+        P.text(bb, Widgets.fit_text(card.name or "?", col_w, "heading", { bold = true }),
+            col_x, ny, col_w, "heading", { bold = true })
+        ny = ny + name_lh + Theme.scale(2)
         if creator ~= "" then
             P.text(bb, Widgets.fit_text(creator, col_w, "tiny"), col_x, ny, col_w, "tiny",
                 { color = Theme.muted })
@@ -3820,8 +3820,7 @@ function Pages.character_view(view, bb, x, y, w, h, scroll)
                 end, "cvsec:" .. tostring(sec.id))
             end
             local label_top = y_top
-            P.text(bb, sec.label, sec_x, label_top, content_w - chev_s - Theme.scale(4),
-                "small", { bold = true, color = Theme.muted })
+            Kit.caps(bb, sec.label, sec_x, label_top, content_w - chev_s - Theme.scale(4))
             Icons.center(bb, is_open and "chev-down" or "chev-right",
                 sec_x + content_w - chev_s, label_top, chev_s, label_lh, Theme.scale(8))
             if is_open then
@@ -3862,6 +3861,10 @@ function Pages.character_view(view, bb, x, y, w, h, scroll)
                     end
                 end
             end
+        end
+        local rule_y = cy + block_h[i] + math.floor(section_gap / 2)
+        if rule_y > view_top and rule_y < view_top + avail then
+            Kit.rule(bb, sec_x, rule_y, content_w)
         end
         cy = cy + block_h[i] + section_gap
     end
