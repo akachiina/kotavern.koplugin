@@ -181,7 +181,8 @@ function Connections.draw(view, bb, x, y, w, h, scroll)
             title = Widgets.sanitize(conn.name or "?"), subtitle = sub,
             id = "conn:" .. tostring(conn.id),
             on_tap = function() actions(view, conn) end,
-            trailing = (not testing) and { text = _("Test"), on_tap = function() test_connection(view, conn) end } or nil,
+            trailing = testing and { text = _("Cancel"), on_tap = function() cancel_test(view) end }
+                or { text = _("Test"), on_tap = function() test_connection(view, conn) end },
             leading = function(target, lx, ly, size)
                 Icons.center(target, "plug", lx, ly, size, size, u(12), { color = Theme.ink })
             end,
