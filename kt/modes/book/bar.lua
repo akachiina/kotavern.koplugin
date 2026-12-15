@@ -140,7 +140,7 @@ local function paint_themed(ui, app, bb)
     local rec = Chrome.record("bar", holder, {
         w = r.w, h = r.h, landscape = Screen:getWidth() > Screen:getHeight(),
         busy = busy, page = page, pages = pages, swipe = swipe,
-        status_left = left, status_right = right,
+        status_left = left, status_right = right, facts = Chrome.facts(app),
         enabled = function(id) return not busy or id == "write" or id == "menu" end,
         label = function(id) return default_label(id, busy) end,
     })

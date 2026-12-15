@@ -3201,3 +3201,12 @@ msgstr "スクラップブック"
 
 msgid "Dreamscape"
 msgstr "ドリームスケープ"
+
+msgid "Dossier"
+msgstr "ドシエ"
+
+msgid "Romance"
+msgstr "ロマンス"
+
+msgid "Theatre"
+msgstr "演劇"

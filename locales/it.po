@@ -3201,3 +3201,12 @@ msgstr "Album di ritagli"
 
 msgid "Dreamscape"
 msgstr "Paesaggio onirico"
+
+msgid "Dossier"
+msgstr "Dossier"
+
+msgid "Romance"
+msgstr "Romanzo"
+
+msgid "Theatre"
+msgstr "Teatro"

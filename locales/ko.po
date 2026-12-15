@@ -3201,3 +3201,12 @@ msgstr "스크랩북"
 
 msgid "Dreamscape"
 msgstr "드림스케이프"
+
+msgid "Dossier"
+msgstr "자료철"
+
+msgid "Romance"
+msgstr "로맨스"
+
+msgid "Theatre"
+msgstr "연극"

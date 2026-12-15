@@ -3201,3 +3201,12 @@ msgstr "Album de collage"
 
 msgid "Dreamscape"
 msgstr "Paysage onirique"
+
+msgid "Dossier"
+msgstr "Dossier"
+
+msgid "Romance"
+msgstr "Roman"
+
+msgid "Theatre"
+msgstr "Théâtre"

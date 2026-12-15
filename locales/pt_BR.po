@@ -3276,3 +3276,12 @@ msgstr "Álbum de recortes"
 
 msgid "Dreamscape"
 msgstr "Paisagem onírica"
+
+msgid "Dossier"
+msgstr "Dossiê"
+
+msgid "Romance"
+msgstr "Romance"
+
+msgid "Theatre"
+msgstr "Teatro"

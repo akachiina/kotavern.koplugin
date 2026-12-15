@@ -107,6 +107,11 @@ end
 
 -- The look of the streaming panel is a book-theme section, read from the
 -- settings every time (the HUD is never painted from the theme editor).
+local function hud_app()
+    local ok, Session = pcall(require, "kt/modes/book/session")
+    return ok and Session and Session.app and Session.app() or nil
+end
+
 local function hud_settings()
     local ok, Session = pcall(require, "kt/modes/book/session")
     if not ok or not Session or not Session.app then return nil end
@@ -236,6 +241,7 @@ local function build_themed_hud(ui, status, text, reasoning, holder, theme)
     local rec = Chrome.record("hud", holder, {
         w = w, h = h, landscape = Screen:getWidth() > Screen:getHeight(),
         state = status, chars = hud.chars, buttons = buttons, status_text = status_text,
+        facts = Chrome.facts(hud_app()),
         enabled = function() return buttons end,
         hidden = function() return not buttons end,
         label = function(id)

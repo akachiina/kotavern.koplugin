@@ -189,6 +189,15 @@ end
 
 -- Validate/coerce a raw table into the schema shape. Unknown keys are
 -- dropped, values are clamped, and the function never throws.
+-- The user's look with a theme's own keys on top (an experimental Book theme's
+-- `look`). Pure; the result is normalized, so a bad key falls back.
+function BookTheme.overlay(theme, look)
+    local merged = {}
+    for k, v in pairs(theme or {}) do merged[k] = v end
+    for k, v in pairs(look or {}) do merged[k] = v end
+    return BookTheme.normalize(merged)
+end
+
 function BookTheme.normalize(raw)
     local ok, result = pcall(function()
         raw = type(raw) == "table" and raw or {}

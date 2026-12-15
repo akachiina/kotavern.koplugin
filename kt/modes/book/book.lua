@@ -643,6 +643,21 @@ local function drop_cap_html(html)
         .. html:sub(pos + 1)
 end
 
+-- What a theme may know about a message: the same facts the List gives its
+-- compositions, as plain read-only data.
+local function message_context(msg, index, data, labels, prev, nxt, total)
+    local function brief(other)
+        if not other then return nil end
+        return { role = other.role == "system" and "system" or other.role or "assistant",
+            name = other.name, date = other.send_date }
+    end
+    return {
+        role = msg.role or "assistant", index = index, speaker = speaker_for(msg, data, labels),
+        time = format_time(msg.send_date), date = msg.send_date, total = total, is_last = index == total,
+        prev = brief(prev), next = brief(nxt),
+    }
+end
+
 -- One message section. The theme owns the title block, the user/system
 -- styles, the reasoning and the action link.
 local function message_html(msg, index, data, theme, labels, prev, nxt, total)
@@ -708,16 +723,9 @@ local function message_html(msg, index, data, theme, labels, prev, nxt, total)
     -- reasoning and actions still belong to the reader.
     local fragment
     if data.lua_theme and data.lua_theme.fn and (role == "assistant" or (role == "user" and theme.user_style ~= "hidden")) then
-        local ok, result = require("kt/platform/events").guard(data.lua_theme, "book.message", {
-            role = role, index = index, speaker_html = esc(speaker), body_html = body,
-            -- The same facts a List composition gets, as plain read-only data.
-            speaker = speaker, time = timestamp, date = msg.send_date,
-            total = total, is_last = index == total,
-            prev = prev and { role = prev.role == "system" and "system" or prev.role or "assistant",
-                name = prev.name, date = prev.send_date } or nil,
-            next = nxt and { role = nxt.role == "system" and "system" or nxt.role or "assistant",
-                name = nxt.name, date = nxt.send_date } or nil,
-        })
+        local m = message_context(msg, index, data, labels, prev, nxt, total)
+        m.speaker_html, m.body_html = esc(speaker), body
+        local ok, result = require("kt/platform/events").guard(data.lua_theme, "book.message", m)
         if ok and type(result) == "string" and result:find("%S") then fragment = result end
     end
     if not fragment and (kind ~= "none" or avatar_html) then
@@ -840,88 +848,105 @@ function Book.build(data)
         elseif theme.cover_title == "custom" and theme.cover_title_text ~= "" then
             cover_title = theme.cover_title_text
         end
-        local classes = { "cover", "cover-" .. model,
-            "cover-title-" .. (theme.cover_title_size or "large") }
-        if page_cover then classes[#classes + 1] = "cover-page" end
-        if theme.cover_align == "left" then classes[#classes + 1] = "cover-left" end
-        if theme.cover_uppercase then classes[#classes + 1] = "cover-upper" end
-        out[#out + 1] = '<div class="' .. table.concat(classes, " ") .. '">'
-        out[#out + 1] = '<div class="book-title">' .. esc(cover_title) .. "</div>"
-        if theme.cover_ornament == "line" then
-            out[#out + 1] = '<hr class="cover-rule"/>'
-        elseif theme.cover_ornament == "ornament" then
-            out[#out + 1] = '<p class="cover-ornament">&#10087;</p>'
-        end
-        -- Subtitle: the speaker names, each one optional (the title source
-        -- is skipped so the same name never appears twice).
-        if theme.cover_subtitle ~= "none" then
-            local subtitle = {}
-            local want_char = (theme.cover_subtitle == "character"
-                or theme.cover_subtitle == "both")
-            local want_persona = (theme.cover_subtitle == "persona"
-                or theme.cover_subtitle == "both")
-            if want_char and data.character_name and theme.cover_title ~= "character" then
-                table.insert(subtitle, esc(data.character_name))
-            end
-            if want_persona and data.persona_name then
-                table.insert(subtitle, esc(data.persona_name))
-            end
-            if #subtitle > 0 then
-                out[#out + 1] = '<div class="book-sub">' .. table.concat(subtitle, " · ") .. "</div>"
+        -- A theme may draw the whole cover (HTML); the native one stays when it
+        -- answers nothing or fails.
+        local custom_cover = false
+        local cover_hook = data.lua_theme and data.lua_theme.cover
+        if cover_hook then
+            local ok, result = require("kt/platform/events").guard(cover_hook, "book.cover", {
+                title = cover_title, character = data.character_name, persona = data.persona_name,
+                count = #messages, date = data.created_at,
+                image = rel_img_src(data.character_image), persona_image = rel_img_src(data.persona_image),
+            })
+            if ok and type(result) == "string" and result:find("%S") then
+                custom_cover = true
+                out[#out + 1] = '<div class="cover cover-page">' .. result .. "</div>"
             end
         end
-        -- The cover art: the user's own image, or the character card and/or
-        -- the persona avatar. Minimal hides the art (title and subtitle only).
-        if model ~= "minimal" and theme.cover_image ~= "none" then
-            local cover_imgs = {}
-            if theme.cover_image == "custom" then
-                cover_imgs[#cover_imgs + 1] = theme.cover_image_custom
-            else
-                if (theme.cover_image == "character" or theme.cover_image == "both") then
-                    cover_imgs[#cover_imgs + 1] = data.character_image
+        if not custom_cover then
+            local classes = { "cover", "cover-" .. model,
+                "cover-title-" .. (theme.cover_title_size or "large") }
+            if page_cover then classes[#classes + 1] = "cover-page" end
+            if theme.cover_align == "left" then classes[#classes + 1] = "cover-left" end
+            if theme.cover_uppercase then classes[#classes + 1] = "cover-upper" end
+            out[#out + 1] = '<div class="' .. table.concat(classes, " ") .. '">'
+            out[#out + 1] = '<div class="book-title">' .. esc(cover_title) .. "</div>"
+            if theme.cover_ornament == "line" then
+                out[#out + 1] = '<hr class="cover-rule"/>'
+            elseif theme.cover_ornament == "ornament" then
+                out[#out + 1] = '<p class="cover-ornament">&#10087;</p>'
+            end
+            -- Subtitle: the speaker names, each one optional (the title source
+            -- is skipped so the same name never appears twice).
+            if theme.cover_subtitle ~= "none" then
+                local subtitle = {}
+                local want_char = (theme.cover_subtitle == "character"
+                    or theme.cover_subtitle == "both")
+                local want_persona = (theme.cover_subtitle == "persona"
+                    or theme.cover_subtitle == "both")
+                if want_char and data.character_name and theme.cover_title ~= "character" then
+                    table.insert(subtitle, esc(data.character_name))
                 end
-                if (theme.cover_image == "persona" or theme.cover_image == "both") then
-                    cover_imgs[#cover_imgs + 1] = data.persona_image
+                if want_persona and data.persona_name then
+                    table.insert(subtitle, esc(data.persona_name))
+                end
+                if #subtitle > 0 then
+                    out[#out + 1] = '<div class="book-sub">' .. table.concat(subtitle, " · ") .. "</div>"
                 end
             end
-            local width = math.max(40, math.min(100, tonumber(theme.cover_art_width) or 70))
-            local frame = theme.cover_art_frame or "none"
-            local emitted = false
-            for _ci, im in ipairs(cover_imgs) do
-                local src = rel_img_src(im)
-                if src then
-                    if not emitted then
-                        out[#out + 1] = '<div class="cover-art cover-art-' .. frame .. '">'
-                        emitted = true
+            -- The cover art: the user's own image, or the character card and/or
+            -- the persona avatar. Minimal hides the art (title and subtitle only).
+            if model ~= "minimal" and theme.cover_image ~= "none" then
+                local cover_imgs = {}
+                if theme.cover_image == "custom" then
+                    cover_imgs[#cover_imgs + 1] = theme.cover_image_custom
+                else
+                    if (theme.cover_image == "character" or theme.cover_image == "both") then
+                        cover_imgs[#cover_imgs + 1] = data.character_image
                     end
-                    out[#out + 1] = '<img class="cover-img" src="' .. esc(src)
-                        .. '" width="' .. tostring(width) .. '%">'
+                    if (theme.cover_image == "persona" or theme.cover_image == "both") then
+                        cover_imgs[#cover_imgs + 1] = data.persona_image
+                    end
+                end
+                local width = math.max(40, math.min(100, tonumber(theme.cover_art_width) or 70))
+                local frame = theme.cover_art_frame or "none"
+                local emitted = false
+                for _ci, im in ipairs(cover_imgs) do
+                    local src = rel_img_src(im)
+                    if src then
+                        if not emitted then
+                            out[#out + 1] = '<div class="cover-art cover-art-' .. frame .. '">'
+                            emitted = true
+                        end
+                        out[#out + 1] = '<img class="cover-img" src="' .. esc(src)
+                            .. '" width="' .. tostring(width) .. '%">'
+                    end
+                end
+                if emitted then out[#out + 1] = "</div>" end
+            end
+            if theme.cover_dedication ~= "" then
+                out[#out + 1] = '<p class="cover-dedication">'
+                    .. esc(theme.cover_dedication) .. "</p>"
+            end
+            if model ~= "minimal" then
+                local meta = {}
+                if theme.cover_date and data.created_at then
+                    table.insert(meta, esc(os.date("%Y-%m-%d", tonumber(data.created_at) or os.time())))
+                end
+                if theme.cover_count then
+                    table.insert(meta, _("Messages") .. ": " .. tostring(#messages))
+                end
+                if #meta > 0 then
+                    out[#out + 1] = '<div class="book-meta">'
+                        .. table.concat(meta, " · ") .. "</div>"
                 end
             end
-            if emitted then out[#out + 1] = "</div>" end
-        end
-        if theme.cover_dedication ~= "" then
-            out[#out + 1] = '<p class="cover-dedication">'
-                .. esc(theme.cover_dedication) .. "</p>"
-        end
-        if model ~= "minimal" then
-            local meta = {}
-            if theme.cover_date and data.created_at then
-                table.insert(meta, esc(os.date("%Y-%m-%d", tonumber(data.created_at) or os.time())))
+            if theme.cover_actions and model ~= "minimal" then
+                out[#out + 1] = '<p class="actions"><a href="kt:end">'
+                    .. L("go_end", _("Go to the end")) .. "</a></p>"
             end
-            if theme.cover_count then
-                table.insert(meta, _("Messages") .. ": " .. tostring(#messages))
-            end
-            if #meta > 0 then
-                out[#out + 1] = '<div class="book-meta">'
-                    .. table.concat(meta, " · ") .. "</div>"
-            end
+            out[#out + 1] = "</div>"
         end
-        if theme.cover_actions and model ~= "minimal" then
-            out[#out + 1] = '<p class="actions"><a href="kt:end">'
-                .. L("go_end", _("Go to the end")) .. "</a></p>"
-        end
-        out[#out + 1] = "</div>"
     end
 
     -- Messages stay in chat order, without generated turn/chapter boundaries.
@@ -938,7 +963,18 @@ function Book.build(data)
         end
         prev = msg
         if html ~= "" then
-            if theme.separator == "ornament" and index > 1 then
+            -- A theme may draw the break between two messages itself ("" is
+            -- none); no answer keeps the native separator.
+            local separator = data.lua_theme and data.lua_theme.separator
+            local custom
+            if separator and index > 1 then
+                local ok, result = require("kt/platform/events").guard(separator, "book.separator",
+                    message_context(msg, index, data, labels, messages[index - 1], messages[index + 1], #messages))
+                if ok and type(result) == "string" then custom = result end
+            end
+            if custom then
+                out[#out + 1] = custom
+            elseif theme.separator == "ornament" and index > 1 then
                 out[#out + 1] = '<p class="kt-ornament">&#10087;</p>'
             end
             out[#out + 1] = html

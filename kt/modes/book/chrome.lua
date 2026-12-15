@@ -43,6 +43,23 @@ function Chrome.holder(kind)
     if holder and not Events.disabled(holder) then return holder end
 end
 
+-- What the host knows about the conversation, for a part that wants to show it
+-- (a status strip): the connection and model in use (never its key) and the
+-- tokens of the last reply. Plain read-only values.
+function Chrome.facts(app)
+    local state = app and app.state or {}
+    local connection = state.current_connection or {}
+    local messages = state.messages or {}
+    local tokens
+    for i = #messages, 1, -1 do
+        if messages[i].role == "assistant" then
+            tokens = tonumber(messages[i].completion_tokens)
+            break
+        end
+    end
+    return { connection = connection.name, model = connection.model, tokens = tokens, messages = #messages }
+end
+
 function Chrome.bar_height_units()
     local holder = Chrome.holder("bar")
     return holder and holder.height or nil

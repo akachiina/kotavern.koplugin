@@ -76,12 +76,20 @@ end
 -- the global default or the live one).
 function Session.theme()
     local app = state.app
+    local theme
     if app and app.book_theme then
-        local ok, theme = pcall(app.book_theme, app)
-        if ok and theme then return theme end
+        local ok, found = pcall(app.book_theme, app)
+        if ok and found then theme = found end
     end
+    if not theme then
+        local st = app_state()
+        theme = BookTheme.from_settings(st and st.settings or {})
+    end
+    -- An experimental Book theme may bring its own look on top (nothing saved).
     local st = app_state()
-    return BookTheme.from_settings(st and st.settings or {})
+    local renderer = st and require("kt/platform/ext_api").theme(st.settings, "book")
+    if renderer and renderer.look then return BookTheme.overlay(theme, renderer.look) end
+    return theme
 end
 
 -- Header metadata, mtime-cached by kt/files/storage (cheap enough for every build).

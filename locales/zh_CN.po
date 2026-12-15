@@ -3201,3 +3201,12 @@ msgstr "剪贴簿"
 
 msgid "Dreamscape"
 msgstr "梦境"
+
+msgid "Dossier"
+msgstr "档案"
+
+msgid "Romance"
+msgstr "爱情小说"
+
+msgid "Theatre"
+msgstr "戏剧"

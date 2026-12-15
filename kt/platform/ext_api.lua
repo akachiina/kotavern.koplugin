@@ -437,15 +437,23 @@ function ExtApi.build(app, entry)
                                 height = part.height or (kind == "bar" and 88 or 120) }
                         end
                     end
-                    assert(type(fn) == "function" or shell or parts.bar or parts.hud,
-                        "message callback, grid, shell, bar or hud required")
+                    -- Document hooks (Book): the cover and the separator between
+                    -- messages return HTML, with their own error budget.
+                    for _k, hook in ipairs({ "cover", "separator" }) do
+                        if renderer[hook] ~= nil then
+                            assert(mode == "book" and type(renderer[hook]) == "function", hook .. " is a book function")
+                            parts[hook] = { owner = id, fn = renderer[hook], failures = 0 }
+                        end
+                    end
+                    assert(type(fn) == "function" or shell or parts.bar or parts.hud or parts.cover or parts.separator,
+                        "message callback, grid, shell, bar, hud, cover or separator required")
                     -- Optional chat look (colors, fonts, avatars...: the same
                     -- schema as a chat theme). Without one the selected native
                     -- look stays under the composition.
                     local look = renderer.look
-                    assert(look == nil or (mode == "list" and type(look) == "table"), "look is a list table")
+                    assert(look == nil or type(look) == "table", "look must be a table")
                     item[mode] = { owner = id, fn = fn, failures = 0, shell = shell, look = look, dir = entry.dir,
-                        bar = parts.bar, hud = parts.hud,
+                        bar = parts.bar, hud = parts.hud, cover = parts.cover, separator = parts.separator,
                         css = type(renderer.css) == "string" and renderer.css or "" }
                 end
             end
