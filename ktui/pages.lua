@@ -3185,7 +3185,7 @@ end
 local function draw_editor_page(view, bb, x, y, w, h, scroll, opts)
     P.rect(bb, x, y, w, h, Theme.bg)
     local m = Theme.metrics()
-    local pad = m.pad
+    local pad = Kit.pad()
     local gutter = Theme.scrollbar_w()
 
     local bar_h = Widgets.page_bar(view, bb, {
@@ -3389,7 +3389,7 @@ end
 function Pages.character_greetings(view, bb, x, y, w, h, scroll)
     P.rect(bb, x, y, w, h, Theme.bg)
     local m = Theme.metrics()
-    local pad = m.pad
+    local pad = Kit.pad()
     local gutter = Theme.scrollbar_w()
     local editing = view.app.state.editing_character
     if not editing or not editing.card then

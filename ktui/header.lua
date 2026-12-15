@@ -377,12 +377,13 @@ local function draw_toolbar(view, bb, x, y, w)
         return total
     end
 
-    local labeled = widths(left, true) + widths(right, true) + gap <= w
+    local pad = Kit.pad()
+    local labeled = widths(left, true) + widths(right, true) + gap <= w - pad * 2
 
     -- ZenPM centers the controls in the toolbar band (toolbar_y), never
     -- top-sticks them: pill row is vertically balanced with equal margins.
     local py = y + math.floor((toolbar_h() - Theme.btn_h()) / 2)
-    local cx = x + m.pad
+    local cx = x + pad
     for _, b in ipairs(left) do
         -- NOTE: `labeled and nil or X` would ALWAYS yield X (Lua and/or trap);
         -- build the opts explicitly.
@@ -395,7 +396,7 @@ local function draw_toolbar(view, bb, x, y, w)
         cx = cx + draw_pill(view, bb, opts) + gap
     end
     -- Right cluster: right-to-left so the LAST spec entry is rightmost.
-    local rx = x + w - m.pad
+    local rx = x + w - pad
     for i = #right, 1, -1 do
         local b = right[i]
         local bw = labeled and pill_width(b.label, b.icon) or Theme.scale(PILL_ICON) + Theme.scale(20)

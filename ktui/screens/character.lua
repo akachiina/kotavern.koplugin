@@ -164,10 +164,11 @@ function Character.draw(view, bb, x, y, w, h, scroll)
         local bw = left_w - pad * 2
         Kit.button(view, bb, { x = x + pad, y = iy, w = bw, h = bh, label = info and _("Back to the chat") or _("Start Chat"), kind = "primary", id = "cv:start", on_tap = start })
         iy = iy + bh + u(8)
-        local half = math.floor((bw - u(8)) / 2)
-        Kit.button(view, bb, { x = x + pad, y = iy, w = half, h = bh, label = chats_label, kind = "secondary",
+        -- The narrow column stacks the three actions, each as wide as it.
+        Kit.button(view, bb, { x = x + pad, y = iy, w = bw, h = bh, label = chats_label, kind = "secondary",
             enabled = chats > 0, id = "cv:chats", on_tap = open_chats })
-        Kit.button(view, bb, { x = x + pad + half + u(8), y = iy, w = bw - half - u(8), h = bh, label = "⋯",
+        iy = iy + bh + u(8)
+        Kit.button(view, bb, { x = x + pad, y = iy, w = bw, h = bh, label = "⋯",
             kind = "secondary", id = "cv:actions", on_tap = actions })
         P.rect(bb, x + left_w - math.max(1, u(1)), y, math.max(1, u(1)), h, Theme.ink)
         body_x, body_w, body_top = x + left_w, w - left_w, y
@@ -243,10 +244,14 @@ function Character.draw(view, bb, x, y, w, h, scroll)
         return 0
     end
     local cy2 = top + u(12)
-    local lines = 4
     local lh = Theme.line_h("default")
+    -- Every block gets a share of the room: as many lines as fit (2 to 4),
+    -- so a short screen shows all of them instead of dropping the last one.
+    local overhead = Theme.line_h("label") + u(6) + u(10)
+    local share = (y + h - cy2) / #blocks
+    local lines = math.max(2, math.min(4, math.floor((share - overhead) / lh)))
     for _i, f in ipairs(blocks) do
-        local block_h = Theme.line_h("label") + u(6) + lines * lh + u(10)
+        local block_h = overhead + lines * lh
         if cy2 + block_h > y + h then break end
         Kit.caps(bb, f.label, x + pad, cy2, w - pad * 2)
         local text = (f.text:gsub("[#*>_`]", ""):gsub("%s+", " "):gsub("^ ", ""))
