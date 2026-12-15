@@ -3312,3 +3312,9 @@ msgstr "在主页打开角色卡并开始聊天。"
 
 msgid "Select a conversation"
 msgstr "选择一个聊天"
+
+msgid "All providers"
+msgstr "所有提供商"
+
+msgid "Use as model ID"
+msgstr "用作模型 ID"

@@ -52,7 +52,7 @@ function Editor.rows(app, draft, adv_open)
     end
     rows[#rows + 1] = { section = _("Connection") }
     local Client = require("kt/providers/client")
-    rows[#rows + 1] = { title = _("Provider"), id = "provider", action = "provider",
+    rows[#rows + 1] = { title = _("All providers"), id = "provider", action = "provider",
         value = Client.provider_name(draft.base_url) or draft.base_url or "" }
     field_row("name", _("Name"))
     field_row("base_url", _("API URL"))
@@ -97,6 +97,18 @@ function Editor.draw(view, bb, x, y, w, h, scroll)
         },
     })
     local top = y + bar_h
+    -- The common providers are one tap: they fill address and name.
+    local Client = require("kt/providers/client")
+    local current = Client.provider_name(draft.base_url)
+    local chips = {}
+    for _i, p in ipairs(app.PROVIDER_PRESETS or require("kt/providers/presets")) do
+        if #chips < 4 then
+            chips[#chips + 1] = { label = p.name:gsub(" %(.-%)", ""), active = current == p.name,
+                id = "conn_editor:chip:" .. p.name, on_tap = function() app:apply_provider_preset(p) end }
+        end
+    end
+    local chips_h = Kit.chips(view, bb, { x = x + Kit.pad(), y = top + Kit.u(6), w = w - Kit.pad() * 2, items = chips })
+    top = top + chips_h + Kit.u(14)
     -- The verdict of the last test sits under the bar, not in a popup.
     local status_h = Theme.line_h("support") + Kit.u(10)
     P.text(bb, Connections.status_text(app, draft), x + Kit.pad(), top + Kit.u(4), w - Kit.pad() * 2,

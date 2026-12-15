@@ -3312,3 +3312,9 @@ msgstr "Ouvrez une fiche de personnage dans l'accueil et lancez une discussion."
 
 msgid "Select a conversation"
 msgstr "Sélectionnez une discussion"
+
+msgid "All providers"
+msgstr "Tous les fournisseurs"
+
+msgid "Use as model ID"
+msgstr "Utiliser comme ID de modèle"

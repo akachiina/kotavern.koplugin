@@ -3312,3 +3312,9 @@ msgstr "ホームでキャラクターカードを開いてチャットを始め
 
 msgid "Select a conversation"
 msgstr "チャットを選択"
+
+msgid "All providers"
+msgstr "すべてのプロバイダー"
+
+msgid "Use as model ID"
+msgstr "モデルIDとして使う"

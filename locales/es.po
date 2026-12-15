@@ -3387,3 +3387,9 @@ msgstr "Abre una tarjeta de personaje en Inicio y empieza un chat."
 
 msgid "Select a conversation"
 msgstr "Selecciona un chat"
+
+msgid "All providers"
+msgstr "Todos los proveedores"
+
+msgid "Use as model ID"
+msgstr "Usar como ID del modelo"

@@ -221,6 +221,40 @@ function Kit.pager(view, bb, o)
     return h
 end
 
+function Kit.chip_h()
+    return math.max(u(40), Theme.line_h("control") + u(16))
+end
+
+-- Short choices that wrap onto as many lines as they need. The chosen one is
+-- drawn with a heavy ink border and bold text (state as shape + text, never
+-- colour). o = { x, y, w, items = { { label, active, on_tap, id } } } -> height
+function Kit.chips(view, bb, o)
+    local h, gap = Kit.chip_h(), u(8)
+    local cx, cy = o.x, o.y
+    for _i, item in ipairs(o.items) do
+        local role = item.active and "control_bold" or "control"
+        local width = P.text_size(item.label, nil, role).w + u(28)
+        if cx > o.x and cx + width > o.x + o.w then cx, cy = o.x, cy + h + gap end
+        P.box(bb, cx, cy, width, h, { border = true, border_size = item.active and u(3) or px(),
+            border_color = Theme.ink, background = Theme.bg, radius = u(6) })
+        P.center_text_box(bb, item.label, cx, cy, width, h, role, { color = Theme.ink })
+        P.hit(view, cx, cy, width, h, item.on_tap, item.id or ("chip:" .. item.label))
+        cx = cx + width + gap
+    end
+    return cy + h - o.y
+end
+
+function Kit.chips_h(w, items)
+    local h, gap = Kit.chip_h(), u(8)
+    local cx, rows = 0, 1
+    for _i, item in ipairs(items) do
+        local width = P.text_size(item.label, nil, item.active and "control_bold" or "control").w + u(28)
+        if cx > 0 and cx + width > w then cx, rows = 0, rows + 1 end
+        cx = cx + width + gap
+    end
+    return rows * h + (rows - 1) * gap
+end
+
 -- A paged list of uniform rows: as many as fit, then "page X of Y". The scroll
 -- offset is the page number in list heights (swipes and page keys turn pages
 -- without knowing about them), exactly as Home does it.

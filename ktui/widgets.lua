@@ -413,7 +413,7 @@ function W.page_bar(view, bb, o)
 
     -- Buttons end at the page padding (never flush with the screen edge -
     -- that reads as "cut off" next to the header's inset close button).
-    local right = o.x + o.w - m.pad
+    local right = o.x + o.w - Theme.scale(26) -- the screen margin (Kit.pad)
     local actions = o.actions or {}
     for i = #actions, 1, -1 do
         local a = actions[i]
@@ -429,9 +429,9 @@ function W.page_bar(view, bb, o)
     end
 
     if o.title and o.title ~= "" then
-        local title_w = right - o.x - Theme.scale(4)
+        local title_w = right - o.x - Theme.scale(26) - Theme.scale(4)
         if title_w > Theme.scale(40) then
-            P.vcenter_text(bb, W.sanitize(o.title), o.x + Theme.scale(2), by, title_w, Theme.btn_h(), "heading", { bold = true })
+            P.vcenter_text(bb, W.sanitize(o.title), o.x + Theme.scale(26), by, title_w, Theme.btn_h(), "heading", { bold = true })
         end
     end
     return h

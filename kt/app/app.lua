@@ -6934,6 +6934,16 @@ App.CONNECTION_FIELDS = {
 
 App.PROVIDER_PRESETS = require("kt/providers/presets")
 
+-- One tap fills the address (and the name when empty); the chips of the editor
+-- and the full provider list share it.
+function App:apply_provider_preset(p)
+    local draft = self.state.editing_connection
+    if not draft then return end
+    draft.base_url, draft.provider = p.url, nil
+    if not draft.name or draft.name == "" then draft.name = p.name end
+    self:refresh(true)
+end
+
 function App:pick_provider()
     local Sheets = require("ktui/sheets")
     local _ = require("gettext")
@@ -6963,13 +6973,7 @@ function App:pick_provider()
             -- Normalized so a hand-typed URL (trailing slash, pasted
             -- /chat/completions) still shows its preset as checked.
             checked = not draft.provider and Client.provider_name(draft.base_url) == p.name,
-            on_tap = function()
-                draft.base_url, draft.provider = p.url, nil
-                if not draft.name or draft.name == "" then
-                    draft.name = p.name
-                end
-                self_ref:refresh(true)
-            end,
+            on_tap = function() self_ref:apply_provider_preset(p) end,
         })
     end
     Sheets.show(self, { title = _("Choose provider"), actions = items })

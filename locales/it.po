@@ -3312,3 +3312,9 @@ msgstr "Apri una scheda personaggio nella Home e inizia una chat."
 
 msgid "Select a conversation"
 msgstr "Seleziona una chat"
+
+msgid "All providers"
+msgstr "Tutti i provider"
+
+msgid "Use as model ID"
+msgstr "Usa come ID del modello"
