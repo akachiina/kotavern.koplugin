@@ -354,7 +354,7 @@ local function check_shell_layer(layer, label, vocab)
     return nil
 end
 
-local DECOR = { rect = true, image = true, text = true }
+local DECOR = { rect = true, frame = true, image = true, text = true }
 local function check_decor(list)
     if list == nil then return nil end
     if type(list) ~= "table" or #list > 12 then return "decor needs at most 12 items" end
@@ -529,15 +529,33 @@ Grid.DEFAULT_BAR = {
     },
 }
 
+-- The native generation panel as data: a frame, the status line, the live
+-- preview and the Stop / Expand buttons.
+Grid.DEFAULT_HUD = {
+    height = 104,
+    pad = 6, gap = 4,
+    cols = { "1fr", "1fr" },
+    rows = { 22, "1fr", 34 },
+    areas = { { "status", "status" }, { "preview", "preview" }, { "stop", "expand" } },
+    decor = { { kind = "frame", x = 0, y = 0, w = "100%", h = "100%", color = "ink" } },
+    style = {
+        status = { role = "tiny", bold = true },
+        preview = { role = "tiny" },
+        stop = { role = "tiny", edge = "frame" },
+        expand = { role = "tiny", edge = "frame" },
+    },
+}
+
 local function deep_copy(value)
     if type(value) ~= "table" then return value end
     local out = {}
     for k, v in pairs(value) do out[k] = deep_copy(v) end
     return out
 end
--- A copy of the host's default spec for a part ("bar"), or nil.
+-- A copy of the host's default spec for a part ("bar" | "hud"), or nil.
 function Grid.default(kind)
-    return kind == "bar" and deep_copy(Grid.DEFAULT_BAR) or nil
+    if kind == "bar" then return deep_copy(Grid.DEFAULT_BAR) end
+    if kind == "hud" then return deep_copy(Grid.DEFAULT_HUD) end
 end
 
 -- The data door of a native part: compiles the spec to the same callback a
@@ -555,6 +573,7 @@ function Grid.compile_surface(spec, kind)
         local rects, decor = region_rects(spec, b.w, b.h, identity, { landscape = b.landscape }, vocab)
         for _i, item in ipairs(decor) do
             if item.kind == "rect" then b.rect(item.x, item.y, item.w, item.h, item.color)
+            elseif item.kind == "frame" then b.frame(item.x, item.y, item.w, item.h, item.color)
             elseif item.kind == "image" then b.image(item.file, item.x, item.y, item.w, item.h)
             else b.text(item.text, item.x, item.y, item.w, item.role, item.align) end
         end

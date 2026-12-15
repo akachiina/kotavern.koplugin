@@ -56,19 +56,10 @@ local function centred(h, role, scale)
     return math.max(0, math.floor((h - text_h(role, scale)) / 2))
 end
 
--- One native slot drawn in a rect, with the host's meaning and the theme's skin.
-local function bar_slot(b, name, x, y, w, h, st)
-    st = st or {}
+-- An action button: the host's meaning (a hit region while it is enabled), the
+-- theme's skin (fill, edge, colour, label, role).
+local function button(b, name, x, y, w, h, st)
     local scale = b._scale
-    if name == "status_left" or name == "status_right" then
-        local text = b[name]
-        if text == nil or text == "" then return end
-        local role = st.role or "small"
-        local inset = st.inset or 0
-        b.text(text, x + inset, y + centred(h, role, scale), w - 2 * inset, role,
-            st.align or (name == "status_right" and "right" or "left"), st.color, st.bold)
-        return
-    end
     local enabled = b.enabled(name)
     if st.fill then b.rect(x, y, w, h, st.fill) end
     local edge, line = st.edge, 1
@@ -84,10 +75,36 @@ local function bar_slot(b, name, x, y, w, h, st)
     b.action(name, x, y, w, h)
 end
 
+-- One native slot drawn in a rect. Static text (the bar's status) is a plain
+-- text op; the HUD's status line and preview are LIVE: the host paints them
+-- from the current generation, so the recording is built once and a tick
+-- only changes strings.
+local function slot(kind, b, name, x, y, w, h, st)
+    st = st or {}
+    local scale = b._scale
+    if kind == "bar" and (name == "status_left" or name == "status_right") then
+        local text = b[name]
+        if text == nil or text == "" then return end
+        local role = st.role or "small"
+        local inset = st.inset or 0
+        b.text(text, x + inset, y + centred(h, role, scale), w - 2 * inset, role,
+            st.align or (name == "status_right" and "right" or "left"), st.color, st.bold)
+    elseif kind == "hud" and (name == "status" or name == "preview") then
+        if st.fill then b.rect(x, y, w, h, st.fill) end
+        local inset = st.inset or 0
+        local live = b._live(name == "status" and "live_status" or "live_preview", x + inset, y, w - 2 * inset, h)
+        live.role, live.align, live.color, live.bold = st.role or "tiny", st.align, st.color or "ink", st.bold
+        live.fill = st.fill
+    elseif not (b.hidden and b.hidden(name)) then
+        button(b, name, x, y, w, h, st)
+    end
+end
+
 -- Record one part. `spec` = { w, h (pixels), landscape, fields..., enabled(id),
--- label(id) }; fields (status_left, page, swipe...) are copied into the context.
--- Returns { ops, actions, w, h } or nil when the theme failed or left out an
--- action the host requires (the caller then draws the native part).
+-- label(id), hidden(id)? }; fields (status_left, page, swipe...) are copied
+-- into the context. Returns { ops, actions, w, h } or nil when the theme failed
+-- or left out an action the host requires (the caller then draws the native
+-- part).
 function Chrome.record(kind, holder, spec)
     local scale = Canvas.units()
     local S = Surface.new{ width = spec.w, height = spec.h, dir = holder.dir }
@@ -104,15 +121,21 @@ function Chrome.record(kind, holder, spec)
         actions[#actions + 1] = { id = id, x = px(x), y = px(y), w = px(w), h = px(h) }
         has[id] = true
     end
+    function b._live(op_kind, x, y, w, h)
+        S.add(op_kind, x, y, S.px(w), S.px(h))
+        return S.ops[#S.ops]
+    end
     function b.slot(name, x, y, w, h, st)
         assert(Grid.VOCAB[kind].names[name], "unknown slot")
-        if kind == "bar" then bar_slot(b, name, x, y, w, h, st) end
+        slot(kind, b, name, x, y, w, h, st)
     end
     local ok = Events.guard(holder, kind .. ".draw", b)
     if not ok then return nil end
-    for _i, id in ipairs(Grid.VOCAB[kind].required) do
-        -- write and menu are always enabled, so a missing one is a theme bug.
-        if kind == "bar" and not has[id] then
+    -- The host's way out must stay in the theme: write and menu on the bar,
+    -- stop on the panel (unless the user turned its buttons off).
+    local needed = kind == "bar" and { "write", "menu" } or { "stop" }
+    for _i, id in ipairs(needed) do
+        if not has[id] and not (b.hidden and b.hidden(id)) then
             holder.failures = holder.failures + 1
             return nil
         end

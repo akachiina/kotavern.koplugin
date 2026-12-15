@@ -47,6 +47,8 @@ function Shell.paint_decor(view, bb, shell)
     for _i, item in ipairs(shell.decor or {}) do
         if item.kind == "rect" then
             P.rect(bb, item.x, item.y, item.w, item.h, Canvas.token(item.color))
+        elseif item.kind == "frame" then
+            Canvas.frame(bb, item.x, item.y, item.w, item.h, Canvas.token(item.color))
         elseif item.kind == "image" then
             if P.image(bb, item.file, item.x, item.y, item.w, item.h, { cover = true }) then
                 view.dithered = true

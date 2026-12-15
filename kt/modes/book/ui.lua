@@ -204,9 +204,66 @@ local function header_height(ui)
     return (ok and tonumber(height)) or 0
 end
 
+-- Where the panel sits: centred, at the bottom above the bar or at the top
+-- under the reader's status bar (shared by the native and the themed panel).
+local function place_hud(ui, theme, w, h, margin)
+    local x = math.floor((Screen:getWidth() - w) / 2)
+    if x < margin then x = margin end
+    local y
+    if theme and theme.hud_position == "top" then
+        y = header_height(ui) + margin
+        if y + h > Screen:getHeight() then
+            y = math.max(0, Screen:getHeight() - h)
+        end
+    else
+        local bar = (not theme or theme.bar ~= false) and require("kt/modes/book/bar").height() or 0
+        y = Screen:getHeight() - footer_height(ui) - bar - h - margin
+        if y < 0 then y = 0 end
+    end
+    return x, y
+end
+
+-- The panel when a theme composes it (see chrome.lua / hud_widget.lua). nil
+-- keeps the native panel: the theme failed or left out the Stop action.
+local function build_themed_hud(ui, status, text, reasoning, holder, theme)
+    local Geom = require("ui/geometry")
+    local Chrome = require("kt/modes/book/chrome")
+    local margin = Screen:scaleBySize(8)
+    local w = Screen:getWidth() - 2 * margin
+    local h = Screen:scaleBySize(holder.height)
+    local buttons = theme == nil or theme.hud_buttons ~= false
+    local status_text = hud_line(theme, status, hud.chars)
+    local rec = Chrome.record("hud", holder, {
+        w = w, h = h, landscape = Screen:getWidth() > Screen:getHeight(),
+        state = status, chars = hud.chars, buttons = buttons, status_text = status_text,
+        enabled = function() return buttons end,
+        hidden = function() return not buttons end,
+        label = function(id)
+            if id == "stop" then return hud_label("hud_stop", _("Stop")) end
+            return hud_label("hud_expand", _("Expand"))
+        end,
+    })
+    if not rec then return nil end
+    local widget = require("kt/modes/book/hud_widget"):new{
+        rec = rec, status_text = status_text, preview_text = hud_body(theme, text, reasoning),
+        on_action = function(id)
+            if id == "stop" then BookUI.hud_stop() elseif id == "expand" then BookUI.preview_open() end
+        end,
+    }
+    local x, y = place_hud(ui, theme, w, h, margin)
+    return { frame = widget, status_widget = widget.status_widget, preview_widget = widget.preview_widget,
+        x = x, y = y, region = Geom:new{ x = x, y = y, w = w, h = h } }
+end
+
 local function build_hud(ui, status, text, reasoning)
     local theme = hud_theme()
     if theme and theme.hud == false then return nil end
+
+    local themed = require("kt/modes/book/chrome").holder("hud")
+    if themed then
+        local built = build_themed_hud(ui, status, text, reasoning, themed, theme)
+        if built then return built end
+    end
 
     local Blitbuffer = require("ffi/blitbuffer")
     local FrameContainer = require("ui/widget/container/framecontainer")
@@ -275,19 +332,7 @@ local function build_hud(ui, status, text, reasoning)
         VerticalGroup:new(children),
     }
     local frame_size = frame:getSize()
-    local x = math.floor((Screen:getWidth() - frame_size.w) / 2)
-    if x < margin then x = margin end
-    local y
-    if theme and theme.hud_position == "top" then
-        y = header_height(ui) + margin
-        if y + frame_size.h > Screen:getHeight() then
-            y = math.max(0, Screen:getHeight() - frame_size.h)
-        end
-    else
-        local bar = (not theme or theme.bar ~= false) and require("kt/modes/book/bar").height() or 0
-        y = Screen:getHeight() - footer_height(ui) - bar - frame_size.h - margin
-        if y < 0 then y = 0 end
-    end
+    local x, y = place_hud(ui, theme, frame_size.w, frame_size.h, margin)
     return {
         frame = frame,
         status_widget = status_widget,
