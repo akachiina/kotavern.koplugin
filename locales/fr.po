@@ -3409,3 +3409,21 @@ msgstr "Vérifiez l'adresse, la clé et le modèle, puis testez à nouveau."
 
 msgid "Test cancelled."
 msgstr "Test annulé."
+
+msgid "Back to the chat"
+msgstr "Retour à la conversation"
+
+msgid "Started"
+msgstr "Commencée"
+
+msgid "View the character definition"
+msgstr "Voir la définition du personnage"
+
+msgid "You are"
+msgstr "Vous êtes"
+
+msgid "last"
+msgstr "dernière"
+
+msgid "yours"
+msgstr "les vôtres"

@@ -1881,6 +1881,24 @@ function App:view_character(item)
             end
         end
     end
+    -- Opened from the chat of THIS card: the page answers "who am I talking
+    -- to and how", counted once per visit from the messages already loaded.
+    if self.state.page == "chat" and self.state.current_chat_path
+        and self.state.current_character_file == path then
+        local total, mine, first, last = 0, 0, nil, nil
+        for _i, msg in ipairs(self.state.messages or {}) do
+            if msg.role ~= "system" then
+                total = total + 1
+                if msg.role == "user" then mine = mine + 1 end
+                local ts = tonumber(msg.send_date)
+                if ts then first = first or ts last = ts end
+            end
+        end
+        self.state.viewing_character.chat_info = { total = total, mine = mine, first = first, last = last }
+        self.state.character_tab = "chat"
+    elseif self.state.character_tab == "chat" then
+        self.state.character_tab = nil
+    end
     -- Collapsed sections reset per visit (all closed).
     self.state.character_view_open = nil
     self:navigate("character_view")

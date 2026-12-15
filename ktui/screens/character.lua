@@ -45,6 +45,44 @@ local function read_field(app, profile, field)
     UIManager:show(dialog)
 end
 
+-- "This chat": the facts of the open conversation, each row leading to the
+-- picker that already exists (no new editing surface).
+function Character.draw_chat(view, bb, x, y, w, h, info, profile)
+    local app = view.app
+    local pad = Kit.pad()
+    local function day(ts) return ts and os.date("%d/%m", ts) or "-" end
+    local started = day(info.first)
+    if info.last and info.last ~= info.first then
+        started = started .. "  ·  " .. _("last") .. " " .. os.date("%d/%m %H:%M", info.last)
+    end
+    local connection = app.state.current_connection
+    local preset = app:active_preset()
+    local persona = app:_active_persona()
+    local model = connection and (connection.name or connection.model_id) or _("None")
+    if preset and preset.name then model = model .. " · " .. preset.name end
+    local lore = app:_active_lorebook_name()
+    local rows = {
+        { title = _("Messages"), value = tostring(info.total) .. (info.mine > 0 and (" (" .. info.mine .. " " .. _("yours") .. ")") or "") },
+        { title = _("Started"), value = started },
+        { title = _("You are"), value = persona and persona.name or _("None"), chevron = true,
+            on_tap = function() app:choose_chat_persona() end },
+        { title = _("Model"), value = model, chevron = true, on_tap = function() app:choose_connection() end },
+        { title = _("Lorebook"), value = lore or _("None"), chevron = true, on_tap = function() app:show_lorebooks() end },
+        { title = _("View the character definition"), chevron = true, on_tap = function()
+            app.state.character_tab = "definition" app.state.scroll[app:scroll_key()] = 0 app:refresh(true) end },
+    }
+    local row_h = Kit.row_h()
+    local cy = y + u(6)
+    for index, row in ipairs(rows) do
+        if cy + row_h > y + h then break end
+        Kit.row(view, bb, { x = x + pad, y = cy, w = w - pad * 2, h = row_h, title = row.title, value = row.value,
+            chevron = row.chevron, id = "cv:chat:" .. index, on_tap = row.on_tap })
+        cy = cy + row_h
+    end
+    Scroll.set_list_bounds(view, x, y, w, h, h)
+    return 0
+end
+
 function Character.draw(view, bb, x, y, w, h, scroll)
     P.rect(bb, x, y, w, h, Theme.bg)
     local app = view.app
@@ -101,7 +139,10 @@ function Character.draw(view, bb, x, y, w, h, scroll)
     end
     local bh = Kit.row_h() - u(8)
     local chats_label = _("Chats") .. " (" .. chats .. ")"
-    local function start() app:start_new_chat(profile.path, name) end
+    local info = profile.chat_info
+    local function start()
+        if info then app:go_back() else app:start_new_chat(profile.path, name) end
+    end
     local function open_chats()
         app.state.current_character = name
         app.state.current_character_file = profile.path
@@ -113,7 +154,7 @@ function Character.draw(view, bb, x, y, w, h, scroll)
     if landscape then
         local iy = identity(x + pad, top, left_w - pad * 2, true) + u(8)
         local bw = left_w - pad * 2
-        Kit.button(view, bb, { x = x + pad, y = iy, w = bw, h = bh, label = _("Start Chat"), kind = "primary", id = "cv:start", on_tap = start })
+        Kit.button(view, bb, { x = x + pad, y = iy, w = bw, h = bh, label = info and _("Back to the chat") or _("Start Chat"), kind = "primary", id = "cv:start", on_tap = start })
         iy = iy + bh + u(8)
         local half = math.floor((bw - u(8)) / 2)
         Kit.button(view, bb, { x = x + pad, y = iy, w = half, h = bh, label = chats_label, kind = "secondary",
@@ -127,7 +168,7 @@ function Character.draw(view, bb, x, y, w, h, scroll)
         local more_w = Kit.button_w("⋯") + u(10)
         local chats_w = Kit.button_w(chats_label)
         local start_w = w - pad * 2 - chats_w - more_w - u(16)
-        Kit.button(view, bb, { x = x + pad, y = top, w = start_w, h = bh, label = _("Start Chat"), kind = "primary", id = "cv:start", on_tap = start })
+        Kit.button(view, bb, { x = x + pad, y = top, w = start_w, h = bh, label = info and _("Back to the chat") or _("Start Chat"), kind = "primary", id = "cv:start", on_tap = start })
         Kit.button(view, bb, { x = x + pad + start_w + u(8), y = top, w = chats_w, h = bh, label = chats_label,
             kind = "secondary", enabled = chats > 0, id = "cv:chats", on_tap = open_chats })
         Kit.button(view, bb, { x = x + w - pad - more_w, y = top, w = more_w, h = bh, label = "⋯", kind = "secondary",
@@ -135,19 +176,31 @@ function Character.draw(view, bb, x, y, w, h, scroll)
         body_x, body_w, body_top = x, w, top + bh + u(10)
     end
 
-    local tab = app.state.character_tab == "definition" and "definition" or "summary"
-    local tabs_h = Kit.tabs(view, bb, { x = body_x, y = body_top, w = body_w, items = {
+    local tab = app.state.character_tab
+    if tab ~= "definition" and not (tab == "chat" and info) then tab = "summary" end
+    local function open_tab(id)
+        return function() app.state.character_tab = id app.state.scroll[app:scroll_key()] = 0 app:refresh(true) end
+    end
+    local tab_items = {
         { label = _("Summary"), active = tab == "summary", id = "cv:tab:summary",
           on_tap = function() app.state.character_tab = "summary" app.state.scroll[app:scroll_key()] = 0 app:refresh(true) end },
         { label = _("Definition"), active = tab == "definition", id = "cv:tab:definition",
           on_tap = function() app.state.character_tab = "definition" app.state.scroll[app:scroll_key()] = 0 app:refresh(true) end },
-    } })
+    }
+    if info then
+        table.insert(tab_items, 1, { label = _("This chat"), active = tab == "chat", id = "cv:tab:chat", on_tap = open_tab("chat") })
+        tab_items[2].active = tab == "summary"
+    end
+    local tabs_h = Kit.tabs(view, bb, { x = body_x, y = body_top, w = body_w, items = tab_items })
     top = body_top + tabs_h
     local body_h = y + h - top
     -- From here on the content lives in the body column.
     x, w = body_x, body_w
 
     local fields = Character.fields(card)
+    if tab == "chat" then
+        return Character.draw_chat(view, bb, x, top, w, body_h, info, profile)
+    end
     if tab == "definition" then
         if #fields == 0 then
             Widgets.empty_state(view, bb, { x = x, y = top, w = w, h = body_h, icon = "edit",

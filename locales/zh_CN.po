@@ -3409,3 +3409,21 @@ msgstr "请检查地址、密钥和模型，然后重新测试。"
 
 msgid "Test cancelled."
 msgstr "测试已取消。"
+
+msgid "Back to the chat"
+msgstr "返回对话"
+
+msgid "Started"
+msgstr "开始于"
+
+msgid "View the character definition"
+msgstr "查看角色定义"
+
+msgid "You are"
+msgstr "你是"
+
+msgid "last"
+msgstr "最近"
+
+msgid "yours"
+msgstr "你的"

@@ -3409,3 +3409,21 @@ msgstr "アドレス、キー、モデルを確認して、もう一度テスト
 
 msgid "Test cancelled."
 msgstr "テストをキャンセルしました。"
+
+msgid "Back to the chat"
+msgstr "チャットに戻る"
+
+msgid "Started"
+msgstr "開始"
+
+msgid "View the character definition"
+msgstr "キャラクターの定義を見る"
+
+msgid "You are"
+msgstr "あなたは"
+
+msgid "last"
+msgstr "最終"
+
+msgid "yours"
+msgstr "あなた"

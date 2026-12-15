@@ -3409,3 +3409,21 @@ msgstr "주소, 키, 모델을 확인한 후 다시 테스트하세요."
 
 msgid "Test cancelled."
 msgstr "테스트가 취소되었습니다."
+
+msgid "Back to the chat"
+msgstr "대화로 돌아가기"
+
+msgid "Started"
+msgstr "시작"
+
+msgid "View the character definition"
+msgstr "캐릭터 정의 보기"
+
+msgid "You are"
+msgstr "당신은"
+
+msgid "last"
+msgstr "마지막"
+
+msgid "yours"
+msgstr "내 메시지"

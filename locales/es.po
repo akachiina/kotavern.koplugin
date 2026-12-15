@@ -3484,3 +3484,21 @@ msgstr "Revisa la dirección, la clave y el modelo, y vuelve a probar."
 
 msgid "Test cancelled."
 msgstr "Prueba cancelada."
+
+msgid "Back to the chat"
+msgstr "Volver a la conversación"
+
+msgid "Started"
+msgstr "Empezó"
+
+msgid "View the character definition"
+msgstr "Ver la definición del personaje"
+
+msgid "You are"
+msgstr "Tú eres"
+
+msgid "last"
+msgstr "última"
+
+msgid "yours"
+msgstr "tuyos"
