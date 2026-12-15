@@ -982,6 +982,7 @@ function App:show()
     -- background network call; it must never delay the screen).
     self._opened = true
     self:_diag_begin()
+    require("kt/platform/diag").mark("app:open")
     self:_start_build_notice()
     self:_schedule_update_check()
 end
@@ -1009,6 +1010,7 @@ local function close_step(name, action)
 end
 
 function App:close()
+    require("kt/platform/diag").mark("app:close")
     require("kt/platform/diag").finish()
     -- Invalidate pending work before returning to the host UI.
     close_step("generation", function() self:_cancel_generation() end)
@@ -2901,6 +2903,7 @@ function App:open_chat(char_name, chat_path, connection)
     end
 
     Events.emit("chat.opened", { path = self.state.current_chat_path })
+    require("kt/platform/diag").mark("chat:open (" .. #(self.state.messages or {}) .. " msgs)")
 
     -- A reader mode leaves the canvas underneath, back when the reader closes.
     -- force_list is the explicit "open in list view" escape hatch.
@@ -2910,7 +2913,7 @@ end
 -- Open a chat as a "book" in the native reader (crengine).
 function App:open_book(chat_path)
     if not chat_path then return end
-    require("kt/platform/diag").note("book:open")
+    require("kt/platform/diag").mark("book:open")
     require("kt/platform/diag").set("book", true)
     if self.state.current_chat_path ~= chat_path or not self.state.messages then
         if not self:_load_chat_state(nil, chat_path, self.state.current_connection) then
@@ -2940,7 +2943,7 @@ end
 
 -- Close the book reader (if open).
 function App:close_book_reader()
-    require("kt/platform/diag").note("book:close")
+    require("kt/platform/diag").mark("book:close")
     require("kt/platform/diag").set("book", false)
     require("kt/modes/book/session").close()
 end

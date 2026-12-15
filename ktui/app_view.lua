@@ -661,6 +661,12 @@ function AppView:paintTo(bb, x, y)
 
     -- Plugin CPU accounting for the debug header stats (ktui/debug_stats).
     require("ktui/debug_stats").note_paint(t0)
+    -- A paint that takes noticeably long leaves a trace for the Session
+    -- report (the numbers of a real device, where the PC cannot predict them).
+    local took = (os.clock() - t0) * 1000
+    if took > 250 then
+        require("kt/platform/diag").note(string.format("slow paint %s %d ms", tostring(self.app.state.page), took))
+    end
 end
 
 function AppView:draw_content(bb, x, y, w, h)

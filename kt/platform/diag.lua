@@ -139,6 +139,14 @@ function Diag.note(text)
     if S.started and now() - S.last_write >= WRITE_GAP then write(false) end
 end
 
+-- A note with the memory of the moment: the KOReader process (rss) and the
+-- Lua heap alone, so the report tells native memory from Lua tables.
+function Diag.mark(text)
+    local mem = read_memory()
+    Diag.note(string.format("%s | rss %s MB, lua %d MB, free %s MB", text,
+        tostring(mem.rss_mb or "?"), math.floor(collectgarbage("count") / 1024), tostring(mem.avail_mb or "?")))
+end
+
 -- Update a volatile fact (page, generating, chat mode...).
 function Diag.set(key, value)
     if S.state[key] == value then return end
