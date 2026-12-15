@@ -1031,6 +1031,7 @@ function App:close()
     -- A connection test in flight must not block the next session.
     self.state.testing_conn_id = nil
     close_step("update", function() require("kt/update/update").cancel_bg() end)
+    close_step("images", function() require("ktui/images").abort_all() end)
     close_step("animation", function() require("ktui/gifanim").stop_all(self) end)
     close_step("sheet", function() require("ktui/sheets").drop_snapshot() end)
     -- Release the chat HTML documents and bitmaps before dropping the view.

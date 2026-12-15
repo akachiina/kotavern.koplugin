@@ -1,9 +1,10 @@
 -- Shared image cache (chat inline images).
 --
 -- Design notes:
---   * Downloads use socket.http for http:// and CURL for https:// - LuaSec
---     (ssl.https) is unavailable in KOReader device builds, so socket-based
---     HTTPS silently produced zero images on the Kindle (v2 fix).
+--   * Downloads are detached curl processes (kt/platform/bgcurl.lua) polled
+--     from the UI loop, so the UI never waits on the network. They serve
+--     http and https alike (LuaSec is unavailable in KOReader device builds,
+--     so socket-based HTTPS silently produced zero images on the Kindle).
 --   * Cache file EXTENSION is inferred from magic bytes: the KOReader
 --     ImageWidget picks its decoder via DocumentRegistry:isImageFile(),
 --     which is extension-based - extensionless files never rendered even
@@ -14,7 +15,6 @@
 --     5-minute cooldown after a final failure.
 
 local lfs_ok, lfs = pcall(require, "libs/libkoreader-lfs")
-local http = require("socket.http")
 
 local Storage = require("kt/files/storage")
 
@@ -28,6 +28,7 @@ local TIMEOUT = 20
 local MAX_INFLIGHT = 2
 local BACKOFF_STEPS = { 1.5, 8, 30 }
 local COOLDOWN = 300
+local USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 
 local queue = {
     count = 0,          -- in-flight fetches
@@ -36,6 +37,7 @@ local queue = {
     inflight = {},      -- url -> task
     attempts = {},      -- url -> next backoff index
     last_fail = {},     -- url -> os.time() of final failure
+    handles = {},       -- url -> BgCurl handle (abortable)
 }
 
 -- 64-bit-ish URL hash (two 32-bit djb2 lanes, different seeds).
@@ -93,115 +95,80 @@ function Images.cached_path(url)
     return nil
 end
 
-local function write_cache(url, body)
+-- Move a finished download into the cache (extension from the magic bytes).
+-- Renaming keeps megabytes out of Lua strings; across filesystems it falls
+-- back to a chunked copy. Returns the cache path or nil + error.
+local function install_cache(url, body_file)
     local dir = cache_dir()
-    if lfs_ok then
-        local attr = lfs.attributes(dir, "mode")
-        if attr ~= "directory" then
-            pcall(function() lfs.mkdir(dir) end)
-        end
+    if lfs_ok and lfs.attributes(dir, "mode") ~= "directory" then
+        pcall(function() lfs.mkdir(dir) end)
     end
-    local ext = sniff_ext(body) or "bin"
+    local source = io.open(body_file, "rb")
+    if not source then return nil, "cannot read download" end
+    local ext = sniff_ext(source:read(12))
+    source:close()
+    if not ext then return nil, "not an image" end
     local path = Images.path_for(url) .. "." .. ext
-    local file = io.open(path, "wb")
-    if not file then
+    if os.rename(body_file, path) then return path end
+    source = io.open(body_file, "rb")
+    local target = source and io.open(path, "wb")
+    if not target then
+        if source then source:close() end
         return nil, "cannot write cache"
     end
-    file:write(body)
-    file:close()
+    for chunk in function() return source:read(65536) end do target:write(chunk) end
+    source:close()
+    target:close()
     return path
 end
 
--- shell escape for curl args
-local function shell_escape(s)
-    return "'" .. tostring(s or ""):gsub("'", "'\\''") .. "'"
-end
+-- Queue epoch: abort_all() bumps it so timers scheduled before it (backoff,
+-- repaint) do nothing after the app closed.
+local epoch = 0
 
--- curl_sync fetch: blocking, used for https (and as http fallback). Returns
--- body string, http_code, err.
-local function curl_sync(url, timeout)
-    local resp_file = os.tmpname()
-    local cmd = "curl -s -L --max-time " .. tostring(timeout or TIMEOUT)
-        .. " --connect-timeout 10 --max-filesize " .. tostring(MAX_BYTES)
-        .. " -w \"%{http_code}\""
-        .. " -A " .. shell_escape("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36")
-        .. " " .. shell_escape(url)
-        .. " -o " .. shell_escape(resp_file)
-    local p = io.popen(cmd .. " 2>/dev/null", "r")
-    if not p then
-        os.remove(resp_file)
-        return nil, nil, "failed to spawn curl"
+-- Settle one url after an attempt: retry with backoff, or finish and repaint.
+local pump
+local function settle(url, task, path, err)
+    queue.count = queue.count - 1
+    queue.inflight[url] = nil
+    queue.handles[url] = nil
+    local UIManager = require("ui/uimanager")
+    local mine = epoch
+    if not path then
+        -- Backoff on the SAME url (edge cache friendly).
+        local step = queue.attempts[url] or 1
+        queue.attempts[url] = step + 1
+        if step <= #BACKOFF_STEPS then
+            UIManager:scheduleIn(BACKOFF_STEPS[step], function()
+                if mine ~= epoch then return end
+                table.insert(queue.order, url)
+                queue.pending[url] = task
+                pump()
+            end)
+            pump()
+            return
+        end
+        queue.last_fail[url] = os.time()
     end
-    -- Read the pipe to EOF: p:close() alone does not wait for the process.
-    local code_str = p:read("*a")
-    p:close()
-    local http_code = tonumber(code_str and code_str:match("(%d%d%d)"))
-    local fr = io.open(resp_file, "rb")
-    local body = fr and fr:read("*a") or ""
-    if fr then fr:close() end
-    os.remove(resp_file)
-    return body, http_code
-end
-
--- socket_sync fetch for http:// urls (socket.http + ltn12 sink). Returns
--- body string, http_code, err.
-local function socket_sync(url)
-    local sink = {}
-    local bytes = 0
-    local too_big = false
-    local ok_req, status_code = pcall(function()
-        local a, b = http.request{
-            url = url,
-            headers = { ["Accept"] = "image/*" },
-            sink = function(chunk)
-                if chunk then
-                    bytes = bytes + #chunk
-                    if bytes > MAX_BYTES then
-                        too_big = true
-                        return nil -- aborts the ltn12 chain
-                    end
-                    table.insert(sink, chunk)
-                end
-                return true
-            end,
-        }
-        return b or a
+    queue.attempts[url] = nil
+    if task.on_done then pcall(task.on_done, path, err) end
+    -- One repaint after the attempt settles (success or failure), scoped to
+    -- the content area under the header (a full-dim repaint per image would
+    -- re-waveform the whole screen).
+    UIManager:scheduleIn(0.05, function()
+        if mine ~= epoch then return end
+        local view = task.app and task.app.view
+        if view and view.refresh then
+            local region = view.content_region
+            pcall(function() if region then view:refresh(nil, region) else view:refresh() end end)
+        end
     end)
-    local body = table.concat(sink)
-    local code = tonumber(status_code)
-    if too_big then
-        return nil, code, "too large"
-    end
-    if not ok_req or not code or code < 200 or code >= 300 or #body == 0 then
-        return nil, code, "socket.http failed"
-    end
-    return body, code
+    pump()
 end
 
--- Blocking fetch of one url (runs inside the paced queue task).
--- Returns cached path on success, nil + error otherwise.
-function Images.fetch(url)
-    if not url or url == "" then
-        return nil, "empty url"
-    end
-    local cached = Images.cached_path(url)
-    if cached then
-        return cached
-    end
-    local body, code, err
-    if url:match("^https://") then
-        body, code, err = curl_sync(url)
-    else
-        body, code, err = socket_sync(url)
-    end
-    if not body or #body == 0 or (code and code >= 400) or (not code and err) then
-        return nil, "download failed (" .. tostring(err or code or "?") .. ")"
-    end
-    return write_cache(url, body)
-end
-
--- Queue drain: start pending fetches while slots are free.
-local function pump()
+-- Queue drain: start pending downloads while slots are free. Each one is a
+-- detached curl (BgCurl): the UI thread never waits on the network.
+pump = function()
     while queue.count < MAX_INFLIGHT and #queue.order > 0 do
         local url = table.remove(queue.order, 1)
         local task = queue.pending[url]
@@ -209,52 +176,30 @@ local function pump()
         if task then
             queue.count = queue.count + 1
             queue.inflight[url] = task
-            local UIManager = require("ui/uimanager")
-            UIManager:scheduleIn(0, function()
-                local ok_task, res, res_err = pcall(Images.fetch, url)
-                queue.count = queue.count - 1
-                queue.inflight[url] = nil
-                local done = ok_task and res ~= nil
-                if not done then
-                    -- Backoff on the SAME url (edge cache friendly).
-                    local step = queue.attempts[url] or 1
-                    queue.attempts[url] = step + 1
-                    if step <= #BACKOFF_STEPS then
-                        local UIManager2 = require("ui/uimanager")
-                        UIManager2:scheduleIn(BACKOFF_STEPS[step], function()
-                            table.insert(queue.order, url)
-                            queue.pending[url] = task
-                            pump()
-                        end)
-                        pump()
-                        return
-                    end
-                    queue.last_fail[url] = os.time()
-                    queue.attempts[url] = nil
-                else
-                    queue.attempts[url] = nil
-                end
-                if task.on_done then
-                    pcall(task.on_done, done and res or nil, res_err)
-                end
-                -- One repaint after the attempt settles (success or failure).
-                -- Scoped to the content area under the header (a full-dim
-                -- repaint per image would re-waveform the whole screen).
-                local UIManager3 = require("ui/uimanager")
-                UIManager3:scheduleIn(0.05, function()
-                    if task.app and task.app.view and task.app.view.refresh then
-                        local region = task.app.view.content_region
-                        if region then
-                            pcall(function() task.app.view:refresh(nil, region) end)
-                        else
-                            pcall(function() task.app.view:refresh() end)
-                        end
-                    end
-                end)
-                pump()
-            end)
+            local handle, spawn_err = require("kt/platform/bgcurl").get(url, {
+                max_time = TIMEOUT, max_bytes = MAX_BYTES, user_agent = USER_AGENT,
+                on_done = function(body_file, _code, err)
+                    local path, install_err
+                    if body_file then path, install_err = install_cache(url, body_file) end
+                    settle(url, task, path, install_err or err)
+                end,
+            })
+            if handle then
+                queue.handles[url] = handle
+            else
+                settle(url, task, nil, spawn_err)
+            end
         end
     end
+end
+
+-- Stop everything in flight (the app is closing): kill the curls, drop the
+-- waiting urls and invalidate pending timers. Cached files stay.
+function Images.abort_all()
+    epoch = epoch + 1
+    for _url, handle in pairs(queue.handles) do pcall(handle.abort) end
+    queue.count, queue.pending, queue.order = 0, {}, {}
+    queue.inflight, queue.handles, queue.attempts = {}, {}, {}
 end
 
 -- Repaint-safe enqueue: returns the cached path when present; otherwise
@@ -303,6 +248,7 @@ end
 
 -- Test hook: wipe the pacing state (harness).
 function Images._reset_queue()
+    queue.handles = {}
     queue.count = 0
     queue.pending = {}
     queue.order = {}
