@@ -19,14 +19,17 @@ return function(api)
 
     api.themes.register{
         id = "minimal", name = _("Minimal"),
-        list = { grid = { pad = 4, cols = { "1fr" }, areas = { { "body" } } } },
+        list = { look = { style = "flat", show_avatars = false, show_timestamps = false },
+            grid = { pad = 4, cols = { "1fr" }, areas = { { "body" } } } },
     }
 
     -- Overlap needs arithmetic, so this one stays a Lua callback: the portrait
     -- straddles the frame, on opposite sides per role.
     api.themes.register{
         id = "messenger", name = _("Messenger"),
-        list = { message = function(m)
+        list = { look = { style = "bubbles", show_avatars = true, show_timestamps = true,
+            colors = { surface = "#e4e9f0", text = "#111111", border = "#222222" } },
+            message = function(m)
             if m.w < 210 then return m.body(0, 4, m.w) + 8 end
             local w = math.floor(m.w * 0.82)
             local inset = m.show_avatars and 20 or 0
@@ -55,7 +58,9 @@ return function(api)
     }
     api.themes.register{
         id = "journal", name = _("RPG Journal"),
-        list = { message = function(m)
+        list = { look = { style = "flat", show_avatars = false,
+            colors = { surface = "#f1e8d0", text = "#3b2f1e", border = "#7a6a4a", ai_panel = "#f1e8d0", user_panel = "#f1e8d0", italics = "#5a4630" } },
+            message = function(m)
             local y = journal(m)
             -- Reading Memory may copy the history. Ask once at the tail,
             -- never per turn or on every streamed token.
@@ -79,16 +84,20 @@ return function(api)
     -- the shell has none), so writing is always reachable.
     api.themes.register{
         id = "portrait", name = _("Portrait"),
-        list = { shell = {
-            cols = { "1fr" }, rows = { "1fr", 72 },
-            areas = { { "messages" }, { "composer" } },
-            when = { { landscape = true, cols = { "32%", "1fr" },
+        list = { look = { style = "flat", show_avatars = false,
+            colors = { surface = "#1b2230", text = "#e8ecf4", ai_panel = "#1b2230", user_panel = "#1b2230", border = "#55607a", italics = "#c9d2e6" } },
+            shell = {
+            cols = { "1fr" }, rows = { 90, "1fr", 72 },
+            areas = { { "portrait" }, { "messages" }, { "composer" } },
+            when = { { landscape = true, cols = { "32%", "1fr" }, rows = { "1fr", 72 },
                 areas = { { "portrait", "messages" }, { "portrait", "composer" } } } },
         } },
     }
     api.themes.register{
         id = "floating", name = _("Floating write"),
-        list = { shell = { cols = { "1fr" }, rows = { "1fr" }, areas = { { "messages" } } } },
+        list = { look = { style = "flat", show_avatars = false,
+            colors = { surface = "#f6f1e7", text = "#222222", ai_panel = "#f6f1e7", user_panel = "#f6f1e7", border = "#8a8270" } },
+            shell = { cols = { "1fr" }, rows = { "1fr" }, areas = { { "messages" } } } },
     }
 
     api.themes.register{

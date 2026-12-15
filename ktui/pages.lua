@@ -2638,8 +2638,8 @@ local function lua_theme_row(app, mode, title)
     local options = { { label = current, value = "" } }
     for _i, spec in ipairs(require("kt/platform/ext_api").registry("themes"):list()) do
         if spec[mode] then
-            options[#options + 1] = { label = spec.name, value = spec.id }
-            if app.state.settings[key] == spec.id then current = spec.name end
+            options[#options + 1] = { label = _(spec.name), value = spec.id }
+            if app.state.settings[key] == spec.id then current = _(spec.name) end
         end
     end
     return { text = title, icon = "sort", value = function() return current end,
