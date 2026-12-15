@@ -274,6 +274,7 @@ function Modals.actions(title, rows, options)
             text = row.icon and Icons.inline_label(row.icon, row.text) or row.text,
             align = row.align or options.align,
             checked_func = row.checked_func,
+            enabled = row.enabled ~= false,
             callback = function()
                 UIManager:nextTick(function()
                     UIManager:close(dialog)

@@ -1507,13 +1507,18 @@ function BookUI.global_actions(app)
     rows[#rows + 1] = { buttons = {
         { text = _("New"), callback = function()
             in_list(function()
+                -- Same rule as the list menu: a group starts its own chat.
+                if st.current_group then
+                    require("kt/app/groups").new_chat(app, st.current_group)
+                    return
+                end
                 app:start_new_chat(st.current_character_file, st.current_character)
             end)
         end },
         { text = _("History"), callback = function()
             in_list(function() app:show_past_chats() end)
         end },
-        { text = _("Branch"), callback = function()
+        { text = _("Branch"), enabled = #(st.messages or {}) > 0, callback = function()
             app:branch_from(#(st.messages or {}))
         end },
         { text = label(app, "impersonate", _("Impersonate")), callback = function() app:impersonate() end },

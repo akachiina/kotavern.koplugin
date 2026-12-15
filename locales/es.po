@@ -3435,3 +3435,21 @@ msgstr "Respuestas"
 
 msgid "Show the reply as it is written"
 msgstr "Muestra la respuesta mientras se escribe"
+
+msgid "The previous version of the file is unchanged."
+msgstr "La versión anterior del archivo no se ha modificado."
+
+msgid "Check the free space on the device and try again."
+msgstr "Comprueba el espacio libre del dispositivo e inténtalo de nuevo."
+
+msgid "Your current data was not changed."
+msgstr "Tus datos actuales no se han modificado."
+
+msgid "Your current data was restored."
+msgstr "Tus datos actuales se han restaurado."
+
+msgid "Your data was not changed."
+msgstr "Tus datos no se han modificado."
+
+msgid "Cancel test"
+msgstr "Cancelar prueba"

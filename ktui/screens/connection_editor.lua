@@ -91,8 +91,10 @@ function Editor.draw(view, bb, x, y, w, h, scroll)
     local bar_h = Widgets.page_bar(view, bb, {
         x = x, y = y, w = w, title = _("Edit Connection"),
         actions = {
-            { label = _("Test"), icon = "bolt", enabled = draft.base_url and draft.base_url ~= "",
-              on_tap = function() Connections.test(view, draft) end },
+            draft.id ~= nil and app.state.testing_conn_id == draft.id
+                and { label = _("Cancel test"), icon = "ban", on_tap = function() Connections.cancel_test(view) end }
+                or { label = _("Test"), icon = "bolt", enabled = draft.base_url and draft.base_url ~= "",
+                    on_tap = function() Connections.test(view, draft) end },
             { label = _("Save"), icon = "save", kind = "primary", on_tap = function() app:save_connection_edit() end },
         },
     })

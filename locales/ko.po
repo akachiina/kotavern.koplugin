@@ -3360,3 +3360,21 @@ msgstr "답변"
 
 msgid "Show the reply as it is written"
 msgstr "답변을 작성되는 대로 표시합니다"
+
+msgid "The previous version of the file is unchanged."
+msgstr "파일의 이전 버전은 변경되지 않았습니다."
+
+msgid "Check the free space on the device and try again."
+msgstr "기기의 여유 공간을 확인한 후 다시 시도하세요."
+
+msgid "Your current data was not changed."
+msgstr "현재 데이터는 변경되지 않았습니다."
+
+msgid "Your current data was restored."
+msgstr "현재 데이터가 복원되었습니다."
+
+msgid "Your data was not changed."
+msgstr "데이터는 변경되지 않았습니다."
+
+msgid "Cancel test"
+msgstr "테스트 취소"

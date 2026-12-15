@@ -3360,3 +3360,21 @@ msgstr "返信"
 
 msgid "Show the reply as it is written"
 msgstr "返信を書かれながら表示します"
+
+msgid "The previous version of the file is unchanged."
+msgstr "ファイルの以前のバージョンは変更されていません。"
+
+msgid "Check the free space on the device and try again."
+msgstr "デバイスの空き容量を確認して、もう一度お試しください。"
+
+msgid "Your current data was not changed."
+msgstr "現在のデータは変更されていません。"
+
+msgid "Your current data was restored."
+msgstr "現在のデータは復元されました。"
+
+msgid "Your data was not changed."
+msgstr "データは変更されていません。"
+
+msgid "Cancel test"
+msgstr "テストをキャンセル"

@@ -57,8 +57,10 @@ local function test_connection(view, conn)
     end
     app.state.testing_conn_id = conn.id
     view:refresh(true)
-    require("kt/providers/client"):new():test_connection_bg(conn, function(ok, result)
-        if app.state.testing_conn_id == conn.id then app.state.testing_conn_id = nil end
+    local _r, _s, abort = require("kt/providers/client"):new():test_connection_bg(conn, function(ok, result)
+        if app.state.testing_conn_id == conn.id then
+            app.state.testing_conn_id, app.state.testing_abort = nil, nil
+        end
         if not app._opened or not app.view then return end
         app.state.conn_tests = app.state.conn_tests or {}
         app.state.conn_tests[conn.id] = { ok = ok, reason = (not ok) and Connections.reason(result) or nil }
@@ -74,7 +76,19 @@ local function test_connection(view, conn)
             })
         end
     end)
+    app.state.testing_abort = abort
 end
+
+-- A test runs in the background and can be stopped: the request is killed and
+-- the row goes back to "Not tested".
+local function cancel_test(view)
+    local app = view.app
+    local abort = app.state.testing_abort
+    app.state.testing_conn_id, app.state.testing_abort = nil, nil
+    if type(abort) == "function" then pcall(abort) end
+    view:refresh(true)
+end
+Connections.cancel_test = cancel_test
 
 local function move(view, conn, delta)
     local Storage = require("kt/files/storage")
@@ -104,7 +118,9 @@ local function actions(view, conn)
         title = conn.name or _("Connection"),
         actions = {
             { label = _("Edit"), icon = "edit", on_tap = function() app:edit_connection(conn) end },
-            { label = _("Test"), icon = "bolt", on_tap = function() test_connection(view, conn) end },
+            conn.id ~= nil and app.state.testing_conn_id == conn.id
+                and { label = _("Cancel test"), icon = "ban", on_tap = function() cancel_test(view) end }
+                or { label = _("Test"), icon = "bolt", on_tap = function() test_connection(view, conn) end },
             { label = _("Duplicate"), icon = "copy", on_tap = function()
                 local i = index_of(conn)
                 if not i then return end

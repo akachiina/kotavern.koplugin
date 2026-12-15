@@ -3360,3 +3360,21 @@ msgstr "回复"
 
 msgid "Show the reply as it is written"
 msgstr "边生成边显示回复"
+
+msgid "The previous version of the file is unchanged."
+msgstr "文件的先前版本未被更改。"
+
+msgid "Check the free space on the device and try again."
+msgstr "请检查设备的可用空间后重试。"
+
+msgid "Your current data was not changed."
+msgstr "您当前的数据未被更改。"
+
+msgid "Your current data was restored."
+msgstr "您当前的数据已恢复。"
+
+msgid "Your data was not changed."
+msgstr "您的数据未被更改。"
+
+msgid "Cancel test"
+msgstr "取消测试"

@@ -87,7 +87,7 @@ function Manager.actions(app, entry, problem)
             Sheets.confirm(app, {
                 title = _("Remove extension"),
                 text = _("The extension and its settings are removed."),
-                ok_label = _("Remove"),
+                ok_label = _("Remove"), danger = true,
                 on_ok = function() app:remove_extension(entry.id) end,
             })
         end }

@@ -22,6 +22,7 @@ local I18n = require("kt/core/i18n")
 local Constants = require("kt/core/constants")
 local Util = require("kt/core/util")
 local Groups = require("kt/app/groups")
+local Notify = require("ktui/notify")
 
 local App = {}
 
@@ -526,8 +527,7 @@ function App:install_chat_font()
     self:choose_file_path(function(file_path)
         local ext = tostring(file_path):lower():match("%.(%w+)$") or ""
         if ext ~= "ttf" and ext ~= "otf" and ext ~= "ttc" then
-            UIManager:show(InfoMessage:new{
-                text = _("Please select a .ttf or .otf font file."), timeout = 3 })
+            Notify.toast(_("Please select a .ttf or .otf font file."), "notice")
             return
         end
         local dir = Storage.fonts_dir()
@@ -544,9 +544,7 @@ function App:install_chat_font()
             out:close()
         end)
         if not okc then
-            UIManager:show(InfoMessage:new{
-                text = _("Could not copy the font file.") .. " (" .. tostring(cerr) .. ")",
-                timeout = 3 })
+            Notify.toast(_("Could not copy the font file.") .. " (" .. tostring(cerr) .. ")", "notice")
             return
         end
         pcall(function()
@@ -556,8 +554,7 @@ function App:install_chat_font()
         self_ref:edit_chat_theme_key("font_file", dest)
         self_ref.state.chat_font_cache = nil
         self_ref:refresh(true)
-        UIManager:show(InfoMessage:new{
-            text = _("Font installed") .. ": " .. fname, timeout = 3 })
+        Notify.toast(_("Font installed") .. ": " .. fname, "notice")
     end)
 end
 
@@ -789,10 +786,7 @@ function App:enable_debug_mode()
     Storage.save_settings(self.state.settings)
     local InfoMessage = require("ui/widget/infomessage")
     local _ = require("gettext")
-    UIManager:show(InfoMessage:new{
-        text = _("Debug Mode activated"),
-        timeout = 3,
-    })
+    Notify.toast(_("Debug Mode activated"), "notice")
     self:refresh(true)
 end
 
@@ -819,8 +813,7 @@ function App:toggle_debug_mode()
         self:disable_debug_mode()
         local InfoMessage = require("ui/widget/infomessage")
         local _ = require("gettext")
-        UIManager:show(InfoMessage:new{
-            text = _("Debug Mode disabled"), timeout = 3 })
+        Notify.toast(_("Debug Mode disabled"), "notice")
     else
         self:enable_debug_mode()
     end
@@ -859,26 +852,21 @@ function App:install_html_sandbox_file()
         end)
         local ok = KtHTML.install_sandbox(true)
         if ok then
-            UIManager:show(InfoMessage:new{
-                text = _("html_sandbox.html reset (backup kept)"), timeout = 3 })
+            Notify.toast(_("html_sandbox.html reset (backup kept)"), "notice")
             self:navigate("html_test")
         else
-            UIManager:show(InfoMessage:new{
-                text = _("Could not write html_sandbox.html"), timeout = 3 })
+            Notify.toast(_("Could not write html_sandbox.html"), "notice")
         end
         return
     end
     local ok, errcode = KtHTML.install_sandbox()
     if ok then
-        UIManager:show(InfoMessage:new{
-            text = _("html_sandbox.html created in themes/pages/"), timeout = 3 })
+        Notify.toast(_("html_sandbox.html created in themes/pages/"), "notice")
         self:navigate("html_test")
     elseif errcode == "exists" then
-        UIManager:show(InfoMessage:new{
-            text = _("html_sandbox.html already exists"), timeout = 3 })
+        Notify.toast(_("html_sandbox.html already exists"), "notice")
     else
-        UIManager:show(InfoMessage:new{
-            text = _("Could not write html_sandbox.html"), timeout = 3 })
+        Notify.toast(_("Could not write html_sandbox.html"), "notice")
     end
 end
 
@@ -893,12 +881,10 @@ function App:debug_page_shot()
         self:refresh(true)
         local InfoMessage = require("ui/widget/infomessage")
         local _ = require("gettext")
-        UIManager:show(InfoMessage:new{
-            text = _("Screenshot saved"), timeout = 2 })
+        Notify.toast(_("Screenshot saved"), "done")
     else
         local InfoMessage = require("ui/widget/infomessage")
-        UIManager:show(InfoMessage:new{
-            text = _("Could not save the screenshot"), timeout = 3 })
+        Notify.toast(_("Could not save the screenshot"), "notice")
     end
 end
 
@@ -956,9 +942,11 @@ end
 -- carry on as if the data were safe.
 function App:_watch_storage()
     Storage.on_write_error = function(path, err)
-        UIManager:show(InfoMessage:new{
-            text = _("Could not save: ") .. tostring(path) .. "\n" .. tostring(err),
-        })
+        Notify.problem{
+            what = _("Could not save: ") .. tostring(path) .. "\n" .. tostring(err),
+            kept = _("The previous version of the file is unchanged."),
+            next_step = _("Check the free space on the device and try again."),
+        }
     end
     local corrupted = Storage.take_corrupted()
     if #corrupted > 0 then
@@ -1850,7 +1838,7 @@ function App:view_character(item)
     local path = item.path
     local ok, card = pcall(require("kt/files/png").parse_character, path)
     if not ok or type(card) ~= "table" then
-        UIManager:show(InfoMessage:new{ text = _("Could not read this character card."), timeout = 3 })
+        Notify.toast(_("Could not read this character card."), "notice")
         return
     end
     self.state.viewing_character = {
@@ -1887,7 +1875,7 @@ function App:show_character_image_fullscreen(path)
     local RenderImage = require("ui/renderimage")
     local ok, bb = pcall(RenderImage.renderImageFile, RenderImage, path)
     if not ok or not bb then
-        UIManager:show(InfoMessage:new{ text = _("Could not load the image."), timeout = 3 })
+        Notify.toast(_("Could not load the image."), "notice")
         return
     end
     -- NOTE: the buffer is a raw FFI BlitBuffer struct: never assign custom
@@ -1910,7 +1898,7 @@ function App:show_character_editor(item)
     if not card then
         local ok, parsed = pcall(require("kt/files/png").parse_character, path)
         if not ok or type(parsed) ~= "table" then
-            UIManager:show(InfoMessage:new{ text = _("Could not read this character card."), timeout = 3 })
+            Notify.toast(_("Could not read this character card."), "notice")
             return
         end
         card = parsed
@@ -2042,7 +2030,7 @@ function App:edit_character_greeting(index)
         text = text or ""
         text = text:gsub("^%s+", ""):gsub("%s+$", "")
         if text == "" then
-            UIManager:show(InfoMessage:new{ text = _("Greeting must not be empty."), timeout = 3 })
+            Notify.toast(_("Greeting must not be empty."), "notice")
             return
         end
         greetings[index] = text
@@ -2077,7 +2065,7 @@ function App:save_character_edit()
     if not editing or not editing.card then return end
     local ok, err = pcall(require("kt/files/export").rewrite_png_card, editing.path, editing.card)
     if not ok or not err then
-        UIManager:show(InfoMessage:new{ text = _("Failed to save: ") .. tostring(err or "error"), timeout = 4 })
+        Notify.toast(_("Failed to save: ") .. tostring(err or "error"), "problem")
         return
     end
     if self.state._card_cache and self.state._card_cache[editing.path] then
@@ -2086,7 +2074,7 @@ function App:save_character_edit()
     self.state.editing_character = nil
     self:refresh_characters()
     self:go_back()
-    UIManager:show(InfoMessage:new{ text = _("Character card saved!"), timeout = 2 })
+    Notify.toast(_("Character card saved!"), "done")
 end
 
 function App:duplicate_character(item)
@@ -2098,12 +2086,12 @@ function App:duplicate_character(item)
     local dest = Storage.unique_path(Storage.characters_dir(), Util.safe_filename(base), ext)
     local ok, err = pcall(require("kt/files/export").copy_file, path, dest)
     if not ok or not err then
-        UIManager:show(InfoMessage:new{ text = _("Failed to duplicate: ") .. tostring(err or "error"), timeout = 4 })
+        Notify.toast(_("Failed to duplicate: ") .. tostring(err or "error"), "problem")
         return
     end
     self:refresh_characters()
     self:refresh(true)
-    UIManager:show(InfoMessage:new{ text = _("Character duplicated!"), timeout = 2 })
+    Notify.toast(_("Character duplicated!"), "done")
 end
 
 function App:delete_character(item)
@@ -2140,7 +2128,7 @@ function App:delete_character(item)
     end
     self:refresh_characters()
     self:refresh(true)
-    UIManager:show(InfoMessage:new{ text = _("Character deleted."), timeout = 2 })
+    Notify.toast(_("Character deleted."), "done")
 end
 
 -- === Personas ===
@@ -2273,23 +2261,20 @@ function App:set_persona_image(persona)
     self:choose_file_path(function(file_path)
         local ext = (file_path:lower():match("%.([^%.]+)$") or "")
         if ext ~= "png" and ext ~= "jpg" and ext ~= "jpeg" and ext ~= "webp" then
-            UIManager:show(InfoMessage:new{
-                text = _("Please select an image file (.png, .jpg, .webp)."),
-                timeout = 3,
-            })
+            Notify.toast(_("Please select an image file (.png, .jpg, .webp)."), "notice")
             return
         end
         local dest = Storage.personas_images_dir() .. "/" .. (persona.id or "persona") .. "." .. ext
         local f = io.open(file_path, "rb")
         if not f then
-            UIManager:show(InfoMessage:new{ text = _("Could not read the image."), timeout = 3 })
+            Notify.toast(_("Could not read the image."), "notice")
             return
         end
         local content = f:read("*a")
         f:close()
         local out = io.open(dest, "wb")
         if not out then
-            UIManager:show(InfoMessage:new{ text = _("Could not save the image."), timeout = 3 })
+            Notify.toast(_("Could not save the image."), "notice")
             return
         end
         out:write(content)
@@ -2463,7 +2448,7 @@ function App:export_chat(path)
         local Export = require("kt/files/export")
         local ok, res = Export.copy_file(path, dir .. "/" .. fname)
         if ok then
-            UIManager:show(InfoMessage:new{ text = _("Chat exported to ") .. res, timeout = 3 })
+            Notify.toast(_("Chat exported to ") .. res, "notice")
         else
             UIManager:show(InfoMessage:new{ text = _("Export failed: ") .. tostring(res) })
         end
@@ -2477,7 +2462,7 @@ function App:export_character(item)
     local Png = require("kt/files/png")
     local character, parse_err = Png.parse_character(item.path)
     if not character then
-        UIManager:show(InfoMessage:new{ text = _("Could not parse character card.") .. (parse_err and ("\n" .. tostring(parse_err)) or ""), timeout = 3 })
+        Notify.toast(_("Could not parse character card.") .. (parse_err and ("\n" .. tostring(parse_err)) or ""), "notice")
         return
     end
     local char_name = item.display_name or Storage.character_name_from_path(item.path)
@@ -2490,7 +2475,7 @@ function App:export_character(item)
                     local ok, res = Export.character_to_png(character,
                         dir .. "/" .. fname_base .. ".png", item.path)
                     if ok then
-                        UIManager:show(InfoMessage:new{ text = _("Card exported to ") .. res, timeout = 3 })
+                        Notify.toast(_("Card exported to ") .. res, "notice")
                     else
                         UIManager:show(InfoMessage:new{ text = _("Export failed: ") .. tostring(res) })
                     end
@@ -2502,7 +2487,7 @@ function App:export_character(item)
                     local Export = require("kt/files/export")
                     local ok, res = Export.character_to_json(character, dir .. "/" .. fname_base .. ".json")
                     if ok then
-                        UIManager:show(InfoMessage:new{ text = _("Card exported to ") .. res, timeout = 3 })
+                        Notify.toast(_("Card exported to ") .. res, "notice")
                     else
                         UIManager:show(InfoMessage:new{ text = _("Export failed: ") .. tostring(res) })
                     end
@@ -2520,17 +2505,14 @@ function App:import_chat(file_path)
     -- Detect SillyTavern chat: first line is a header with chat_metadata
     local f = io.open(file_path, "rb")
     if not f then
-        UIManager:show(InfoMessage:new{ text = _("Could not open file."), timeout = 2 })
+        Notify.toast(_("Could not open file."), "done")
         return
     end
     local first_line = f:read("*l")
     f:close()
     local ok, header = pcall(Util.decode_json, first_line or "")
     if not ok or type(header) ~= "table" or type(header.chat_metadata) ~= "table" then
-        UIManager:show(InfoMessage:new{
-            text = _("Unsupported chat file. Expected a SillyTavern JSONL chat."),
-            timeout = 3,
-        })
+        Notify.toast(_("Unsupported chat file. Expected a SillyTavern JSONL chat."), "notice")
         return
     end
     local meta = header.chat_metadata
@@ -2556,7 +2538,7 @@ function App:import_chat(file_path)
         end
         self:refresh_chats_index()
         self:refresh(true)
-        UIManager:show(InfoMessage:new{ text = _("Chat imported!") .. "\n" .. dest, timeout = 3 })
+        Notify.toast(_("Chat imported!") .. "\n" .. dest, "notice")
     end
 
     -- Our own exports carry character_name in chat_metadata → import directly
@@ -2593,10 +2575,7 @@ function App:start_new_chat(char_path, char_name)
     -- Step 1: Get connections
     local connections = Storage.list_connections()
     if #connections == 0 then
-        UIManager:show(InfoMessage:new{
-            text = _("No API connections yet!\nGo to API tab to add one."),
-            timeout = 3,
-        })
+        Notify.toast(_("No API connections yet!\nGo to API tab to add one."), "notice")
         return
     end
 
@@ -2895,10 +2874,7 @@ function App:open_chat(char_name, chat_path, connection)
     self:_cancel_generation()
     local chat_data = self:_load_chat_state(char_name, chat_path, connection)
     if not chat_data then
-        UIManager:show(InfoMessage:new{
-            text = _("Could not load chat."),
-            timeout = 2,
-        })
+        Notify.toast(_("Could not load chat."), "done")
         return
     end
 
@@ -2914,10 +2890,7 @@ function App:open_book(chat_path)
     if not chat_path then return end
     if self.state.current_chat_path ~= chat_path or not self.state.messages then
         if not self:_load_chat_state(nil, chat_path, self.state.current_connection) then
-            UIManager:show(InfoMessage:new{
-                text = _("Could not load chat."),
-                timeout = 2,
-            })
+            Notify.toast(_("Could not load chat."), "done")
             return
         end
     end
@@ -2926,10 +2899,7 @@ function App:open_book(chat_path)
     local path, err = Session.open(self, chat_path)
     if not path then
         require("logger").warn("kotavern/book: open failed:", tostring(err))
-        UIManager:show(InfoMessage:new{
-            text = _("Could not create the book file."),
-            timeout = 3,
-        })
+        Notify.toast(_("Could not create the book file."), "notice")
         return
     end
     self.state.book_active = true
@@ -3203,10 +3173,7 @@ function App:_maybe_auto_continue(target, opts, chat_path)
     local next_opts = self:_auto_continue_decision(target, opts)
     if not next_opts then return false end
     local self_ref = self
-    UIManager:show(InfoMessage:new{
-        text = _("Auto-continue") .. " (" .. next_opts.auto_continue_n .. "/" .. MAX_AUTO_CONTINUES .. ")",
-        timeout = 2,
-    })
+    Notify.toast(_("Auto-continue") .. " (" .. next_opts.auto_continue_n .. "/" .. MAX_AUTO_CONTINUES .. ")", "done")
     UIManager:scheduleIn(0.3, function()
         if self_ref.state.is_generating
             or self_ref.state.current_chat_path ~= (chat_path or self_ref.state.current_chat_path) then
@@ -3220,10 +3187,7 @@ end
 -- Appending or editing while a reply streams breaks Stop, which expects the
 -- placeholder to be the last message.
 function App:_notify_busy()
-    UIManager:show(InfoMessage:new{
-        text = _("Already generating. Stop the current response first."),
-        timeout = 3,
-    })
+    Notify.toast(_("Already generating. Stop the current response first."), "notice")
 end
 
 function App:edit_message(msg_index)
@@ -3374,7 +3338,7 @@ function App:branch_from(msg_index)
     end
     -- As in SillyTavern, the branch becomes the open chat.
     self:switch_chat(new_path)
-    UIManager:show(InfoMessage:new{ text = _("Branch created: ") .. new_name, timeout = 3 })
+    Notify.toast(_("Branch created: ") .. new_name, "notice")
 end
 
 -- Show another chat of this character in the current mode; the reader is
@@ -3414,7 +3378,7 @@ function App:show_search_results(query)
     local _ = require("gettext")
     local found = require("kt/domain/models").search(self.state.messages, query)
     if #found == 0 then
-        UIManager:show(InfoMessage:new{ text = _("Nothing found."), timeout = 2 })
+        Notify.toast(_("Nothing found."), "done")
         return
     end
     local reading = require("kt/modes/book/session").is_active()
@@ -3548,11 +3512,11 @@ function App:attach_image(path)
     local function done(file)
         local name = require("kt/files/images").attach(file)
         if not name then
-            UIManager:show(InfoMessage:new{ text = _("Could not read this picture."), timeout = 3 })
+            Notify.toast(_("Could not read this picture."), "notice")
             return
         end
         self.state.pending_image = name
-        UIManager:show(InfoMessage:new{ text = _("The picture goes with your next message."), timeout = 3 })
+        Notify.toast(_("The picture goes with your next message."), "notice")
         self:refresh(true)
     end
     if path then done(path) else self:choose_file_path(done) end
@@ -3627,10 +3591,8 @@ end
 local function install_done(app, id, err)
     app:load_extensions()
     app:refresh(true)
-    UIManager:show(InfoMessage:new{
-        text = id and (_("Extension installed: ") .. id .. "\n" .. _("Turn it on to use it."))
-            or (_("Install failed: ") .. tostring(err)),
-        timeout = 4 })
+    Notify.toast(id and (_("Extension installed: ") .. id .. "\n" .. _("Turn it on to use it."))
+            or (_("Install failed: ") .. tostring(err)), "problem")
 end
 
 local function confirm_install(app, proceed)
@@ -3651,7 +3613,7 @@ function App:install_extension(kind)
             require("ktui/modals").input(_("Install extension"), "", _("owner/name or https://…/extension.zip"),
                 _("Install"), function(address)
                     if tostring(address or ""):match("^%s*$") then return end
-                    UIManager:show(InfoMessage:new{ text = _("Downloading…"), timeout = 1 })
+                    Notify.toast(_("Downloading…"), "done")
                     UIManager:nextTick(function()
                         Extensions.install_url(address, app.state.settings, function(id, err)
                             install_done(app, id, err)
@@ -3678,7 +3640,7 @@ function App:update_extension(id)
     local entry = Extensions.find(id, self.state.settings)
     if not entry or not entry.repo then return end
     local app = self
-    UIManager:show(InfoMessage:new{ text = _("Downloading…"), timeout = 1 })
+    Notify.toast(_("Downloading…"), "done")
     UIManager:nextTick(function()
         Extensions.install_url(entry.repo, app.state.settings, function(new_id, err)
             install_done(app, new_id, err)
@@ -3691,10 +3653,8 @@ function App:remove_extension(id)
     local ok, err = Extensions.remove(id, self.state.settings)
     self:load_extensions()
     self:refresh(true)
-    UIManager:show(InfoMessage:new{
-        text = ok and (_("Extension removed: ") .. tostring(id))
-            or (_("Could not remove the extension: ") .. tostring(err)),
-        timeout = 3 })
+    Notify.toast(ok and (_("Extension removed: ") .. tostring(id))
+            or (_("Could not remove the extension: ") .. tostring(err)), "notice")
 end
 
 -- Generic background completion for extensions: the chat's own connection and
@@ -3867,7 +3827,7 @@ function App:show_message_actions(msg_index)
             local info = string.format("%s · %s\n%d chars · ~%d tokens",
                 msg.name or (msg.role == "user" and "You" or "assistant"),
                 msg.role or "?", chars, math.ceil(chars / 4))
-            UIManager:show(InfoMessage:new{ text = info, timeout = 6 })
+            Notify.toast(info, "problem")
         end,
     })
     -- Move up/down (skip while streaming)
@@ -3890,7 +3850,7 @@ function App:show_message_actions(msg_index)
             local Device = require("device")
             if Device.input and Device.input.setClipboardText then
                 Device.input.setClipboardText(msg.content or "")
-                UIManager:show(InfoMessage:new{ text = _("Copied!"), timeout = 2 })
+                Notify.toast(_("Copied!"), "done")
             end
         end,
     })
@@ -3985,7 +3945,7 @@ function App:export_chat_txt(path)
         end
         out:write(body)
         out:close()
-        UIManager:show(InfoMessage:new{ text = _("Chat exported to ") .. out_path, timeout = 3 })
+        Notify.toast(_("Chat exported to ") .. out_path, "notice")
     end)
 end
 
@@ -4101,9 +4061,7 @@ function App:export_selected_chats()
             if ok then done = done + 1 else failed = failed + 1 end
         end
         self_ref.state.chats_selected = nil
-        UIManager:show(InfoMessage:new{
-            text = _("Chats exported:") .. " " .. done .. (failed > 0 and (" · " .. _("failed:") .. " " .. failed) or ""),
-            timeout = 3 })
+        Notify.toast(_("Chats exported:") .. " " .. done .. (failed > 0 and (" · " .. _("failed:") .. " " .. failed) or ""), "notice")
         self_ref:refresh(true)
     end)
 end
@@ -4161,7 +4119,7 @@ function App:open_past_chat(chat)
     -- back to the current one, so an old chat without it can still be answered.
     local previous_connection = self.state.current_connection
     if not self:_load_chat_state(self.state.current_character, chat.path, nil) then
-        UIManager:show(InfoMessage:new{ text = _("Could not load this chat."), timeout = 3 })
+        Notify.toast(_("Could not load this chat."), "notice")
         return
     end
     self.state.current_connection = self.state.current_connection or previous_connection
@@ -4201,10 +4159,7 @@ function App:choose_connection()
     local Sheets = require("ktui/sheets")
     local connections = Storage.list_connections()
     if #connections == 0 then
-        UIManager:show(InfoMessage:new{
-            text = _("No API connections available."),
-            timeout = 2,
-        })
+        Notify.toast(_("No API connections available."), "done")
         return
     end
     local items = {}
@@ -4398,10 +4353,7 @@ function App:impersonate()
     local _ = require("gettext")
     local Modals = require("ktui/modals")
     if not self.state.current_connection then
-        UIManager:show(InfoMessage:new{
-            text = _("No API connection configured."),
-            timeout = 3,
-        })
+        Notify.toast(_("No API connection configured."), "notice")
         return
     end
 
@@ -4626,7 +4578,7 @@ function App:import_quick_replies()
             end
         end
         self:refresh(true)
-        UIManager:show(InfoMessage:new{ text = text, timeout = 4 })
+        Notify.toast(text, "problem")
     end)
 end
 
@@ -4636,7 +4588,7 @@ function App:send_excerpt(quoted)
     local _ = require("gettext")
     local chat = Storage.list_all_chats()[1]
     if not chat then
-        UIManager:show(InfoMessage:new{ text = _("Start a chat with a character first."), timeout = 3 })
+        Notify.toast(_("Start a chat with a character first."), "notice")
         return
     end
     self:open_chat_in_list(chat.path)
@@ -4668,7 +4620,7 @@ function App:show_quick_replies()
     local self_ref = self
     local qrs = self.state.settings.quick_replies or {}
     if #qrs == 0 then
-        UIManager:show(InfoMessage:new{ text = _("No quick replies. Manage them in Settings → Data."), timeout = 3 })
+        Notify.toast(_("No quick replies. Manage them in Settings → Data."), "notice")
         return
     end
     local Widgets = require("ktui/widgets")
@@ -4853,7 +4805,7 @@ function App:import_regex()
     self:choose_file_path(function(path)
         local scripts = self:add_regex_file(path)
         if not scripts then
-            UIManager:show(InfoMessage:new{ text = _("No regex scripts in this file."), timeout = 3 })
+            Notify.toast(_("No regex scripts in this file."), "notice")
             return
         end
         self:refresh(true)
@@ -4904,13 +4856,33 @@ function App:set_regex_placement(script, side)
     self:refresh(true)
 end
 
+-- Scripts run in list order, so the user's own scripts can be moved. Preset and
+-- card scripts keep the order of the file they live in. Returns true if moved.
+function App:move_regex_script(script, delta)
+    local list = self.state.settings.regex_scripts or {}
+    local index
+    for i, s in ipairs(list) do
+        if s == script then index = i break end
+    end
+    local target = index and index + delta
+    if not target or target < 1 or target > #list then return false end
+    table.remove(list, index)
+    table.insert(list, target, script)
+    Storage.save_settings(self.state.settings)
+    self:refresh(true)
+    return true
+end
+
 function App:show_regex_script_actions(script)
     local Sheets = require("ktui/sheets")
     local _ = require("gettext")
     local self_ref = self
-    Sheets.show(self, {
-        title = script.scriptName or _("Script"),
-        actions = {
+    local list = self.state.settings.regex_scripts or {}
+    local index
+    for i, s in ipairs(list) do
+        if s == script then index = i break end
+    end
+    local actions = {
             { label = _("Edit"), icon = "edit", on_tap = function()
                 self_ref:edit_regex_script(script)
             end },
@@ -4942,8 +4914,15 @@ function App:show_regex_script_actions(script)
                     end,
                 })
             end },
-        },
-    })
+    }
+    if index then
+        -- Global scripts only: after Edit/Placement, before Delete.
+        table.insert(actions, #actions, { label = _("Move Up"), icon = "chev-up", enabled = index > 1,
+            on_tap = function() self_ref:move_regex_script(script, -1) end })
+        table.insert(actions, #actions, { label = _("Move Down"), icon = "chev-down", enabled = index < #list,
+            on_tap = function() self_ref:move_regex_script(script, 1) end })
+    end
+    Sheets.show(self, { title = script.scriptName or _("Script"), actions = actions })
 end
 
 -- === Lorebooks (World Info) ===
@@ -4965,7 +4944,7 @@ function App:show_lorebook_actions(item)
             local character = self_ref:_resolve_character_data()
             local entries = WI.from_character_book(character.character_book)
             if #entries == 0 then
-                UIManager:show(InfoMessage:new{ text = _("No entries in this card's lorebook."), timeout = 3 })
+                Notify.toast(_("No entries in this card's lorebook."), "notice")
                 return
             end
             local name = Storage.unique_world_name(character.name or "card")
@@ -5018,7 +4997,7 @@ end
 function App:activate_lorebook(name)
     local path = self.state.current_chat_path
     if not path then
-        UIManager:show(InfoMessage:new{ text = _("Open a chat first to activate a lorebook."), timeout = 3 })
+        Notify.toast(_("Open a chat first to activate a lorebook."), "notice")
         return
     end
     Repo.update(path, function(chat)
@@ -5027,7 +5006,7 @@ function App:activate_lorebook(name)
         meta.world_info = { selected = name, depth = 2 }
     end)
     if name then
-        UIManager:show(InfoMessage:new{ text = _("Lorebook active: ") .. name, timeout = 2 })
+        Notify.toast(_("Lorebook active: ") .. name, "done")
     end
     self:refresh(true)
 end
@@ -5074,11 +5053,11 @@ function App:save_lorebook()
     local _ = require("gettext")
     local editing = self.state.editing_world
     if not editing or not editing.name or editing.name == "" then
-        UIManager:show(InfoMessage:new{ text = _("Give the lorebook a name first."), timeout = 3 })
+        Notify.toast(_("Give the lorebook a name first."), "notice")
         return
     end
     if editing.name ~= editing.old_name and Storage.load_world(editing.name) then
-        UIManager:show(InfoMessage:new{ text = _("A lorebook with that name already exists."), timeout = 3 })
+        Notify.toast(_("A lorebook with that name already exists."), "notice")
         return
     end
     local body = WI.to_world_file(editing.entries)
@@ -5086,7 +5065,7 @@ function App:save_lorebook()
         if key ~= "entries" then body[key] = value end
     end
     if not Storage.save_world(editing.name, body) then
-        UIManager:show(InfoMessage:new{ text = _("Could not save the lorebook."), timeout = 3 })
+        Notify.toast(_("Could not save the lorebook."), "notice")
         return
     end
     if editing.old_name and editing.old_name ~= editing.name then
@@ -5094,7 +5073,7 @@ function App:save_lorebook()
     end
     self.state.editing_world = nil
     self:go_back()
-    UIManager:show(InfoMessage:new{ text = _("Lorebook saved!"), timeout = 2 })
+    Notify.toast(_("Lorebook saved!"), "done")
 end
 
 function App:export_lorebook(name)
@@ -5115,7 +5094,7 @@ function App:export_lorebook(name)
         end
         out:write(encoded)
         out:close()
-        UIManager:show(InfoMessage:new{ text = _("Lorebook exported"), timeout = 2 })
+        Notify.toast(_("Lorebook exported"), "done")
     end)
 end
 
@@ -5124,7 +5103,7 @@ function App:import_lorebook()
     local self_ref = self
     self:choose_file_path(function(file_path)
         if not file_path or not file_path:match("%.json$") then
-            UIManager:show(InfoMessage:new{ text = _("Select a lorebook .json file."), timeout = 3 })
+            Notify.toast(_("Select a lorebook .json file."), "notice")
             return
         end
         local f = io.open(file_path, "r")
@@ -5133,18 +5112,18 @@ function App:import_lorebook()
         f:close()
         local ok, data = pcall(function() return Util.decode_json(content) end)
         if not ok or type(data) ~= "table" then
-            UIManager:show(InfoMessage:new{ text = _("Could not parse the lorebook file."), timeout = 3 })
+            Notify.toast(_("Could not parse the lorebook file."), "notice")
             return
         end
         data = Util.clean_json(data)
         local name = Storage.unique_world_name(file_path:match("([^/\\]+)%.json$") or _("Lorebook"))
         local saved = Storage.save_world(name, data)
         if not saved then
-            UIManager:show(InfoMessage:new{ text = _("Could not save the lorebook."), timeout = 3 })
+            Notify.toast(_("Could not save the lorebook."), "notice")
             return
         end
         self_ref:refresh(true)
-        UIManager:show(InfoMessage:new{ text = _("Lorebook imported: ") .. name, timeout = 2 })
+        Notify.toast(_("Lorebook imported: ") .. name, "done")
     end)
 end
 
@@ -5169,7 +5148,7 @@ function App:save_world_entry()
     if not editing or not entry then return end
     if not entry.key or #entry.key == 0 then
         if not entry.constant then
-            UIManager:show(InfoMessage:new{ text = _("Add at least one key (or mark as constant)."), timeout = 3 })
+            Notify.toast(_("Add at least one key (or mark as constant)."), "notice")
             return
         end
     end
@@ -5454,8 +5433,7 @@ function App:import_bubble_theme()
     local self_ref = self
     self:choose_file_path(function(file_path)
         if not tostring(file_path):lower():match("%.json$") then
-            UIManager:show(InfoMessage:new{
-                text = _("Please select a .json theme file."), timeout = 2 })
+            Notify.toast(_("Please select a .json theme file."), "done")
             return
         end
         local ok, data = pcall(function()
@@ -5466,7 +5444,7 @@ function App:import_bubble_theme()
             return Util.decode_json(content)
         end)
         if not ok or type(data) ~= "table" then
-            UIManager:show(InfoMessage:new{ text = _("Import failed: invalid theme file."), timeout = 3 })
+            Notify.toast(_("Import failed: invalid theme file."), "notice")
             return
         end
         local theme
@@ -5481,14 +5459,14 @@ function App:import_bubble_theme()
             theme = ChatTheme.from_st(data)
         end
         if not theme or theme.name == "" then
-            UIManager:show(InfoMessage:new{ text = _("Import failed: invalid theme file."), timeout = 3 })
+            Notify.toast(_("Import failed: invalid theme file."), "notice")
             return
         end
         local themes = Storage.list_chat_themes() or {}
         themes[#themes + 1] = { id = Util.uuid(), name = theme.name, theme = theme }
         Storage.save_chat_themes(themes)
         self_ref:refresh(true)
-        UIManager:show(InfoMessage:new{ text = _("Theme imported!") .. " (" .. theme.name .. ")", timeout = 2 })
+        Notify.toast(_("Theme imported!") .. " (" .. theme.name .. ")", "done")
     end)
 end
 
@@ -5498,7 +5476,7 @@ function App:export_bubble_theme(id)
     local _ = require("gettext")
     local theme = self:find_chat_theme(id)
     if not theme then
-        UIManager:show(InfoMessage:new{ text = _("Theme not found."), timeout = 2 })
+        Notify.toast(_("Theme not found."), "done")
         return
     end
     local data = ChatTheme.to_st(theme)
@@ -5512,9 +5490,9 @@ function App:export_bubble_theme(id)
             return dir .. "/" .. fname
         end)
         if okr and res then
-            UIManager:show(InfoMessage:new{ text = _("Theme exported to ") .. res, timeout = 3 })
+            Notify.toast(_("Theme exported to ") .. res, "notice")
         else
-            UIManager:show(InfoMessage:new{ text = _("Export failed.") .. " " .. tostring(res), timeout = 3 })
+            Notify.toast(_("Export failed.") .. " " .. tostring(res), "notice")
         end
     end)
 end
@@ -5646,8 +5624,7 @@ function App:prompt_theme_color(key, title)
     Modals.input(title, current, "#aabbcc", _("Save"), function(text)
         local hex = ChatTheme.hex_color(text)
         if not hex then
-            UIManager:show(InfoMessage:new{
-                text = _("Invalid color") .. " (#rrggbb)", timeout = 2 })
+            Notify.toast(_("Invalid color") .. " (#rrggbb)", "done")
             return
         end
         self_ref:edit_chat_theme_key("colors." .. key, hex)
@@ -5922,7 +5899,7 @@ function App:save_preset_edit()
     if not draft then return end
     local name = tostring(draft.name or ""):match("^%s*(.-)%s*$") or ""
     if name == "" then
-        UIManager:show(InfoMessage:new{ text = _("Please give the preset a name."), timeout = 3 })
+        Notify.toast(_("Please give the preset a name."), "notice")
         return
     end
     draft.name = name
@@ -5956,7 +5933,7 @@ function App:export_preset(preset)
         local Export = require("kt/files/export")
         local ok, res = Export.preset_to_json(preset, dir .. "/" .. fname)
         if ok then
-            UIManager:show(InfoMessage:new{ text = _("Preset exported to ") .. res, timeout = 3 })
+            Notify.toast(_("Preset exported to ") .. res, "notice")
         else
             UIManager:show(InfoMessage:new{ text = _("Export failed: ") .. tostring(res) })
         end
@@ -5969,13 +5946,13 @@ function App:import_preset()
     self:choose_file_path(function(file_path)
         local path = file_path:lower()
         if not path:match("%.json$") then
-            UIManager:show(InfoMessage:new{ text = _("Please select a .json preset file."), timeout = 2 })
+            Notify.toast(_("Please select a .json preset file."), "done")
             return
         end
         local Export = require("kt/files/export")
         local preset, err = Export.read_preset_json(file_path)
         if not preset then
-            UIManager:show(InfoMessage:new{ text = _("Import failed: ") .. tostring(err), timeout = 3 })
+            Notify.toast(_("Import failed: ") .. tostring(err), "notice")
             return
         end
         -- Name derives from the filename (ST convention: name = filename)
@@ -6260,10 +6237,7 @@ function App:_build_api_messages(history, instruction)
     require("kt/files/images").resolve(messages)
     if trimmed and not self.state.context_trim_warned then
         self.state.context_trim_warned = true
-        UIManager:show(InfoMessage:new{
-            text = _("History trimmed to fit the model's context window."),
-            timeout = 3,
-        })
+        Notify.toast(_("History trimmed to fit the model's context window."), "notice")
     end
     return messages
 end
@@ -6296,10 +6270,7 @@ end
 function App:_do_send_message(text)
     -- Guard: need connection and chat path
     if not self.state.current_connection or not self.state.current_chat_path then
-        UIManager:show(InfoMessage:new{
-            text = _("Chat not fully configured."),
-            timeout = 2,
-        })
+        Notify.toast(_("Chat not fully configured."), "done")
         return
     end
 
@@ -6381,19 +6352,13 @@ function App:_do_generate(api_messages, opts)
     -- Re-entry guard: never spawn a second concurrent request (two curl
     -- processes writing the same JSONL corrupts both finalizers).
     if self.state.is_generating then
-        UIManager:show(InfoMessage:new{
-            text = _("Already generating. Stop the current response first."),
-            timeout = 3,
-        })
+        Notify.toast(_("Already generating. Stop the current response first."), "notice")
         return
     end
     -- Guard: a chat can be open with a stale/removed connection (Regenerate).
     if not self.state.current_connection then
         self.state.loading = nil
-        UIManager:show(InfoMessage:new{
-            text = _("No API connection configured.\nOpen Options → Change API Connection to set one."),
-            timeout = 4,
-        })
+        Notify.toast(_("No API connection configured.\nOpen Options → Change API Connection to set one."), "problem")
         self:refresh(true)
         return
     end
@@ -6407,10 +6372,7 @@ function App:_do_generate(api_messages, opts)
         local key = conn.api_key
         if (key == nil or key == "") and Client.requires_api_key(conn.base_url) then
             self.state.loading = nil
-            UIManager:show(InfoMessage:new{
-                text = _("No API key configured for this connection.\nOpen the connection editor and paste your key."),
-                timeout = 4,
-            })
+            Notify.toast(_("No API key configured for this connection.\nOpen the connection editor and paste your key."), "problem")
             self:refresh(true)
             return
         end
@@ -6644,7 +6606,7 @@ function App:_generation_finished(job, result)
                 message = result.error or _("Unknown error"),
             }
         end
-        UIManager:show(InfoMessage:new{ text = text, timeout = 5 })
+        Notify.toast(text, "problem")
     elseif status == "done" and job.kind == "impersonate" then
         job.opts.impersonate.on_text(result.text)
     elseif status == "done" then
@@ -6655,10 +6617,7 @@ function App:_generation_finished(job, result)
         -- to the target length, otherwise tell the user.
         if result.finish == "length" and self.state.current_chat_path == path then
             if not self:_maybe_auto_continue(result.message, job.opts, path) then
-                UIManager:show(InfoMessage:new{
-                    text = _("Response was cut by the token limit - use Continue to finish it."),
-                    timeout = 5,
-                })
+                Notify.toast(_("Response was cut by the token limit - use Continue to finish it."), "problem")
             end
         end
     else
@@ -6848,10 +6807,7 @@ function App:show_import()
         elseif ext == "jsonl" then
             self:import_chat(file_path)
         else
-            UIManager:show(InfoMessage:new{
-                text = _("Unsupported file type. Please use .png, .json, .charx or .jsonl"),
-                timeout = 3,
-            })
+            Notify.toast(_("Unsupported file type. Please use .png, .json, .charx or .jsonl"), "notice")
         end
     end)
 end
@@ -6923,7 +6879,7 @@ function App:show_import_folder()
         end
         table.sort(paths)
         if #paths == 0 then
-            UIManager:show(InfoMessage:new{ text = _("No character cards found in this folder."), timeout = 3 })
+            Notify.toast(_("No character cards found in this folder."), "notice")
             return
         end
         self_ref:import_cards(paths)
@@ -6936,13 +6892,12 @@ function App:import_charx(file_path)
     require("libs/libkoreader-lfs").mkdir(dir)
     local path, err = require("kt/files/charx").import(file_path, dir)
     if not path then
-        UIManager:show(InfoMessage:new{
-            text = _("Could not parse character card.") .. "\n" .. tostring(err), timeout = 4 })
+        Notify.toast(_("Could not parse character card.") .. "\n" .. tostring(err), "problem")
         return
     end
     self:refresh_characters()
     self:refresh(true)
-    UIManager:show(InfoMessage:new{ text = _("Character imported!"), timeout = 2 })
+    Notify.toast(_("Character imported!"), "done")
     return path
 end
 
@@ -6954,10 +6909,7 @@ function App:show_import_chat()
         if ext == "jsonl" then
             self:import_chat(file_path)
         else
-            UIManager:show(InfoMessage:new{
-                text = _("Please select a .jsonl chat file."),
-                timeout = 3,
-            })
+            Notify.toast(_("Please select a .jsonl chat file."), "notice")
         end
     end)
 end
@@ -7159,16 +7111,13 @@ function App:search_connection_model()
     -- 1-2s block on e-ink is fine and matches how test_connection behaves.
     client:list_models({ base_url = draft.base_url, api_key = draft.api_key }, function(models, err)
         if not models then
-            UIManager:show(InfoMessage:new{
-                text = self_ref:report_api_error{
+            Notify.toast(self_ref:report_api_error{
                     prefix = _("Could not list models: "),
                     connection = { base_url = draft.base_url, api_key = draft.api_key },
                     model = draft.model_id,
                     backend = "curl_sync(models)",
                     message = tostring(err),
-                },
-                timeout = 5,
-            })
+                }, "problem")
             return
         end
         -- Cache the list on the draft and open the full picker page (with a
@@ -7267,10 +7216,7 @@ function App:apply_profile(pr)
         if c.id == pr.connection_id then conn = c break end
     end
     if not conn then
-        UIManager:show(InfoMessage:new{
-            text = _("This profile's connection no longer exists."),
-            timeout = 4,
-        })
+        Notify.toast(_("This profile's connection no longer exists."), "problem")
         return
     end
     self.state.current_connection = conn
@@ -7297,10 +7243,7 @@ function App:switch_profile()
 
     local profiles = Storage.list_profiles()
     if #profiles == 0 then
-        UIManager:show(InfoMessage:new{
-            text = _("No profiles yet - save one from this menu first."),
-            timeout = 4,
-        })
+        Notify.toast(_("No profiles yet - save one from this menu first."), "problem")
         return
     end
     local self_ref = self
@@ -7665,7 +7608,7 @@ function App:_install_update(entry, on_done)
     if not ok then
         if interrupted_scan and self._opened then self:_start_build_notice() end
         s.update_status = tostring(ver)
-        UIManager:show(InfoMessage:new{ text = tostring(ver), timeout = 4 })
+        Notify.toast(tostring(ver), "problem")
         self:refresh(true)
         if on_done then on_done(false, tostring(ver)) end
         return
@@ -7783,7 +7726,7 @@ function App:check_updates_now()
     Modals.close_status()
     if not ok then
         self.state.update_status = tostring(res)
-        UIManager:show(InfoMessage:new{ text = tostring(res), timeout = 4 })
+        Notify.toast(tostring(res), "problem")
         self:refresh(true)
         return
     end
@@ -7798,7 +7741,7 @@ function App:check_updates_now()
     if not Update.is_newer(res, installed) then
         Storage.save_settings(s)
         self.state.update_status = _("Up to date")
-        UIManager:show(InfoMessage:new{ text = _("Up to date"), timeout = 3 })
+        Notify.toast(_("Up to date"), "notice")
         self:refresh(true)
         return
     end
@@ -8046,23 +7989,20 @@ function App:choose_cover_image()
     self:choose_file_path(function(file_path)
         local ext = (file_path:lower():match("%.([^%.]+)$") or "")
         if ext ~= "png" and ext ~= "jpg" and ext ~= "jpeg" and ext ~= "webp" then
-            UIManager:show(InfoMessage:new{
-                text = _("Please select an image file (.png, .jpg, .webp)."),
-                timeout = 3,
-            })
+            Notify.toast(_("Please select an image file (.png, .jpg, .webp)."), "notice")
             return
         end
         local dest = Storage.covers_dir() .. "/" .. Util.uuid() .. "." .. ext
         local src = io.open(file_path, "rb")
         if not src then
-            UIManager:show(InfoMessage:new{ text = _("Could not read the image."), timeout = 3 })
+            Notify.toast(_("Could not read the image."), "notice")
             return
         end
         local content = src:read("*a")
         src:close()
         local out = io.open(dest, "wb")
         if not out then
-            UIManager:show(InfoMessage:new{ text = _("Could not save the image."), timeout = 3 })
+            Notify.toast(_("Could not save the image."), "notice")
             return
         end
         out:write(content)
@@ -8499,8 +8439,7 @@ function App:import_book_theme()
     local self_ref = self
     self:choose_file_path(function(file_path)
         if not tostring(file_path):lower():match("%.json$") then
-            UIManager:show(InfoMessage:new{
-                text = _("Please select a .json theme file."), timeout = 2 })
+            Notify.toast(_("Please select a .json theme file."), "done")
             return
         end
         local ok, data = pcall(function()
@@ -8511,8 +8450,7 @@ function App:import_book_theme()
             return Util.decode_json(content)
         end)
         if not ok or type(data) ~= "table" then
-            UIManager:show(InfoMessage:new{
-                text = _("Import failed: invalid theme file."), timeout = 3 })
+            Notify.toast(_("Import failed: invalid theme file."), "notice")
             return
         end
         local BookTheme = require("kt/modes/book/theme")
@@ -8521,16 +8459,14 @@ function App:import_book_theme()
             theme.name = tostring(file_path):match("([^/\\]+)%.json$") or ""
         end
         if theme.name == "" then
-            UIManager:show(InfoMessage:new{
-                text = _("Import failed: invalid theme file."), timeout = 3 })
+            Notify.toast(_("Import failed: invalid theme file."), "notice")
             return
         end
         local themes = Storage.list_book_themes() or {}
         themes[#themes + 1] = { id = Util.uuid(), name = theme.name, theme = theme }
         Storage.save_book_themes(themes)
         self_ref:refresh(true)
-        UIManager:show(InfoMessage:new{
-            text = _("Theme imported!") .. " (" .. theme.name .. ")", timeout = 2 })
+        Notify.toast(_("Theme imported!") .. " (" .. theme.name .. ")", "done")
     end)
 end
 
@@ -8539,7 +8475,7 @@ function App:export_book_theme(id)
     local _ = require("gettext")
     local entry = self:find_book_theme(id)
     if not entry then
-        UIManager:show(InfoMessage:new{ text = _("Theme not found."), timeout = 2 })
+        Notify.toast(_("Theme not found."), "done")
         return
     end
     local BookTheme = require("kt/modes/book/theme")
@@ -8560,11 +8496,9 @@ function App:export_book_theme(id)
             return dir .. "/" .. fname
         end)
         if okr and res then
-            UIManager:show(InfoMessage:new{
-                text = _("Theme exported to ") .. res, timeout = 3 })
+            Notify.toast(_("Theme exported to ") .. res, "notice")
         else
-            UIManager:show(InfoMessage:new{
-                text = _("Export failed.") .. " " .. tostring(res), timeout = 3 })
+            Notify.toast(_("Export failed.") .. " " .. tostring(res), "notice")
         end
     end)
 end
@@ -8886,11 +8820,11 @@ function App:export_backup()
         local ok, err = Backup.zip_write(zip, entries)
         Modals.close_status()
         if not ok then
-            UIManager:show(InfoMessage:new{
-                text = _("Export failed: ") .. tostring(err), timeout = 4 })
+            Notify.problem{ what = _("Export failed: ") .. tostring(err),
+                kept = _("Your data was not changed."),
+                next_step = _("Check the free space on the device and try again.") }
         else
-            UIManager:show(InfoMessage:new{
-                text = _("Backup complete") .. "\n" .. zip, timeout = 4 })
+            Notify.toast(_("Backup complete") .. "\n" .. zip, "notice")
         end
         self_ref:refresh(true)
     end)
@@ -8904,8 +8838,7 @@ function App:import_backup()
     local self_ref = self
     self:choose_import_file(function(path)
         if not path:lower():match("%.zip$") then
-            UIManager:show(InfoMessage:new{
-                text = _("Invalid backup file."), timeout = 3 })
+            Notify.toast(_("Invalid backup file."), "notice")
             return
         end
         Modals.status(_("Importing backup…"))
@@ -8921,8 +8854,7 @@ function App:import_backup()
         Modals.close_status()
         if not ok or not manifest then
             os.execute("rm -rf '" .. stage:gsub("'", "'\"'\"'") .. "'")
-            UIManager:show(InfoMessage:new{
-                text = _("Invalid backup file."), timeout = 3 })
+            Notify.toast(_("Invalid backup file."), "notice")
             return
         end
         Sheets.confirm(self_ref, {
@@ -8934,14 +8866,16 @@ function App:import_backup()
                 local backup_dir = parent .. "/kotavern.backup"
                 os.execute("rm -rf '" .. backup_dir:gsub("'", "'\"'\"'") .. "'")
                 if not os.rename(root, backup_dir) then
-                    UIManager:show(InfoMessage:new{
-                        text = _("Operation failed: ") .. root, timeout = 4 })
+                    Notify.problem{ what = _("Operation failed: ") .. root,
+                        kept = _("Your current data was not changed."),
+                        next_step = _("Check the free space on the device and try again.") }
                     return
                 end
                 if not os.rename(stage, root) then
                     os.rename(backup_dir, root)
-                    UIManager:show(InfoMessage:new{
-                        text = _("Operation failed: ") .. root, timeout = 4 })
+                    Notify.problem{ what = _("Operation failed: ") .. root,
+                        kept = _("Your current data was restored."),
+                        next_step = _("Check the free space on the device and try again.") }
                     return
                 end
                 Sheets.confirm(self_ref, {
@@ -8975,7 +8909,7 @@ function App:move_data_root()
             elseif err == "copy" then
                 msg = _("Operation failed: ") .. dir
             end
-            UIManager:show(InfoMessage:new{ text = msg, timeout = 4 })
+            Notify.toast(msg, "problem")
             return
         end
         self_ref.state.storage_info = nil
