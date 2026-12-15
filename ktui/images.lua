@@ -157,7 +157,12 @@ local function settle(url, task, path, err)
     -- re-waveform the whole screen).
     UIManager:scheduleIn(0.05, function()
         if mine ~= epoch then return end
-        local view = task.app and task.app.view
+        local app = task.app
+        local view = app and app.view
+        -- The user may have left the page that asked for the image (another
+        -- chat, a menu, the book reader): the file is cached for next time,
+        -- but nothing needs repainting now.
+        if app and app.state and app.state.page ~= task.page then return end
         if view and view.refresh then
             local region = view.content_region
             pcall(function() if region then view:refresh(nil, region) else view:refresh() end end)
@@ -220,7 +225,7 @@ function Images.ensure(url, app)
     if queue.last_fail[url] and now - queue.last_fail[url] < COOLDOWN then
         return nil
     end
-    queue.pending[url] = { app = app }
+    queue.pending[url] = { app = app, page = app.state and app.state.page }
     table.insert(queue.order, url)
     pump()
     return nil
