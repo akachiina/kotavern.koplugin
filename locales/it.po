@@ -3225,3 +3225,9 @@ msgstr "Registrazioni"
 
 msgid "ACT"
 msgstr "ATTO"
+
+msgid "Session report"
+msgstr "Rapporto sessione"
+
+msgid "Version, memory and how the last session ended"
+msgstr "Versione, memoria e come è terminata l'ultima sessione"

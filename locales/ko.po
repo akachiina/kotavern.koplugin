@@ -3225,3 +3225,9 @@ msgstr "기록"
 
 msgid "ACT"
 msgstr "막"
+
+msgid "Session report"
+msgstr "세션 보고서"
+
+msgid "Version, memory and how the last session ended"
+msgstr "버전, 메모리, 지난 세션의 종료 방식"

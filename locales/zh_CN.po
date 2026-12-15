@@ -3225,3 +3225,9 @@ msgstr "记录"
 
 msgid "ACT"
 msgstr "幕"
+
+msgid "Session report"
+msgstr "会话报告"
+
+msgid "Version, memory and how the last session ended"
+msgstr "版本、内存以及上次会话的结束方式"

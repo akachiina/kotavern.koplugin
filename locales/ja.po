@@ -3225,3 +3225,9 @@ msgstr "記録"
 
 msgid "ACT"
 msgstr "幕"
+
+msgid "Session report"
+msgstr "セッションレポート"
+
+msgid "Version, memory and how the last session ended"
+msgstr "バージョン、メモリ、前回のセッションの終了状況"

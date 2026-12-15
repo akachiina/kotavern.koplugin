@@ -980,6 +980,7 @@ function App:show()
     -- The automatic update check runs AFTER the first paint (it is a
     -- background network call; it must never delay the screen).
     self._opened = true
+    self:_diag_begin()
     self:_start_build_notice()
     self:_schedule_update_check()
 end
@@ -1007,6 +1008,7 @@ local function close_step(name, action)
 end
 
 function App:close()
+    require("kt/platform/diag").finish()
     -- Invalidate pending work before returning to the host UI.
     close_step("generation", function() self:_cancel_generation() end)
     -- A background update check must never open a dialog on a closed app:
@@ -1206,7 +1208,27 @@ function App:reset_history()
     self.state.history = self.state.page ~= "dashboard" and { "dashboard" } or {}
 end
 
+-- Session marker + recent actions (kt/platform/diag.lua). Page names only:
+-- never message text, prompts, names or paths.
+function App:_diag_begin()
+    local Diag = require("kt/platform/diag")
+    local settings = self.state.settings or {}
+    local ok_v, koreader = pcall(function() return require("version"):getShortVersion() end)
+    Diag.begin{
+        version = Constants.VERSION,
+        koreader = ok_v and koreader or nil,
+        device = Device.model,
+        chat_mode = settings.chat_mode,
+        experimental_themes = settings.debug_mode == true
+            and settings.experimental_lua_themes == true or false,
+    }
+    Diag.set("page", self.state.page)
+end
+
 function App:navigate(page, extra)
+    local Diag = require("kt/platform/diag")
+    Diag.set("page", page)
+    Diag.note("page:" .. tostring(page))
     require("ktui/gifanim").stop_all(self)
     require("ktui/kthtml").free_all(self)
     self:_remember_page(page)
@@ -2898,6 +2920,8 @@ end
 -- Open a chat as a "book" in the native reader (crengine).
 function App:open_book(chat_path)
     if not chat_path then return end
+    require("kt/platform/diag").note("book:open")
+    require("kt/platform/diag").set("book", true)
     if self.state.current_chat_path ~= chat_path or not self.state.messages then
         if not self:_load_chat_state(nil, chat_path, self.state.current_connection) then
             UIManager:show(InfoMessage:new{
@@ -2932,6 +2956,8 @@ end
 
 -- Close the book reader (if open).
 function App:close_book_reader()
+    require("kt/platform/diag").note("book:close")
+    require("kt/platform/diag").set("book", false)
     require("kt/modes/book/session").close()
 end
 
@@ -6480,6 +6506,8 @@ function App:_report_empty_reply(job, result)
 end
 
 function App:_generation_started(job)
+    require("kt/platform/diag").note("generation:start " .. tostring(job.kind))
+    require("kt/platform/diag").set("generating", true)
     Events.emit("generation.started", { path = job.session.path, kind = job.kind })
     self:_book_generation(true)
     self.state.is_generating = true
@@ -6523,6 +6551,8 @@ function App:_generation_progress(job, accumulated, reasoning)
 end
 
 function App:_generation_finished(job, result)
+    require("kt/platform/diag").note("generation:" .. tostring(result and result.status))
+    require("kt/platform/diag").set("generating", false)
     local path = job.session.path
     local status = result.status
     self:_stop_thinking_pulse()
