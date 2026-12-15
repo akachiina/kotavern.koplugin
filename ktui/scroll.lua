@@ -141,6 +141,12 @@ function Scroll.paint_drag_thumb(view, pos_y)
     return rects
 end
 
+-- One flick of a list of rows moves most of a screenful (always at least one
+-- row): a long list (a card with a dozen greetings) is not read a row at a time.
+function Scroll.flick_rows(view, h, step)
+    view.scroll_step = math.max(step, (math.floor(h / step) - 1) * step)
+end
+
 function Scroll.scrolled_list(view, bb, items, x, y, w, h, scroll, item_h, gap, draw_item)
     Scroll.set_list_bounds(view, x, y, w, h, item_h + gap)
     P.rect(bb, x, y, w, h, Theme.bg)

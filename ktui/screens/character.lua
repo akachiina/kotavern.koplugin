@@ -27,6 +27,14 @@ function Character.fields(card)
     add("personality", _("Personality"), card.personality)
     add("scenario", _("Scenario"), card.scenario)
     add("first_mes", _("First Message"), card.first_mes)
+    -- Every alternate opening, numbered; a card may carry dozens of them.
+    if type(card.alternate_greetings) == "table" then
+        local n = 0
+        for _i, text in ipairs(card.alternate_greetings) do
+            n = n + 1
+            add("greeting:" .. n, _("Alternate greeting %d"):format(n), text)
+        end
+    end
     add("mes_example", _("Example Dialogue"), card.mes_example)
     add("creator_notes", _("Creator Notes"), card.creator_notes)
     if card.tags and #card.tags > 0 then add("tags", _("Tags"), table.concat(card.tags, ", ")) end

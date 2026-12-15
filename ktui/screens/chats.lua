@@ -46,8 +46,9 @@ function Chats.rows(chats, tab)
     table.sort(order, function(a, b) return a:lower() < b:lower() end)
     local out = {}
     for _i, name in ipairs(order) do
-        out[#out + 1] = { header = name, count = #groups[name] }
-        for _j, chat in ipairs(groups[name]) do out[#out + 1] = { chat = chat } end
+        local header = { header = name, count = #groups[name], keep_next = true }
+        out[#out + 1] = header
+        for _j, chat in ipairs(groups[name]) do out[#out + 1] = { chat = chat, group = header } end
     end
     return out
 end
@@ -193,6 +194,10 @@ function Chats.draw(view, bb, x, y, w, h, scroll)
     end
 
     local row_h = Kit.row_h(true)
+    local header_h = Theme.line_h("label") + u(30)
+    for _i, r in ipairs(rows) do
+        if r.header then r.h = header_h end
+    end
     local list_h = body_h - bar_h
     local rw = list_w - Kit.pad() * 2
     local max_scroll = Kit.paged_list(view, bb, {
@@ -202,7 +207,7 @@ function Chats.draw(view, bb, x, y, w, h, scroll)
         draw = function(item, cy)
             local rx = x + Kit.pad()
             if item.header then
-                Kit.caps(bb, item.header .. "  ·  " .. item.count, rx, cy + row_h - Theme.line_h("label") - u(10), rw)
+                Kit.caps(bb, item.header .. "  ·  " .. item.count, rx, cy + u(18), rw)
                 return
             end
             local chat = item.chat

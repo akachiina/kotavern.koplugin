@@ -255,31 +255,66 @@ function Kit.chips_h(w, items)
     return rows * h + (rows - 1) * gap
 end
 
--- A paged list of uniform rows: as many as fit, then "page X of Y". The scroll
--- offset is the page number in list heights (swipes and page keys turn pages
--- without knowing about them), exactly as Home does it.
--- o = { x, y, w, h, items, row_h, scroll, slot, app, draw(item, cy, index) }
+-- Split items into pages that fit `list_h`. An item is as tall as its own `h`
+-- (default `row_h`). A `keep_next` item (a group header) never ends a page, and
+-- an item of a group (`group` = its header) that starts a page gets the header
+-- again, flagged `continued`, so a group keeps its context across pages.
+-- Pure: returns a list of pages, each a list of { item, index, continued }.
+function Kit.paginate(items, list_h, row_h)
+    local pages, page, used = {}, nil, 0
+    local function height(item) return item.h or row_h end
+    local function new_page(item)
+        local carry
+        if page and #page > 1 and page[#page].item.keep_next then
+            carry = page[#page]
+            page[#page] = nil
+        end
+        page, used = {}, 0
+        pages[#pages + 1] = page
+        if carry then
+            page[1] = carry
+            used = height(carry.item)
+        elseif item.group then
+            page[1] = { item = item.group, continued = true }
+            used = height(item.group)
+        end
+    end
+    for index, item in ipairs(items) do
+        if not page or (#page > 0 and used + height(item) > list_h) then new_page(item) end
+        page[#page + 1] = { item = item, index = index }
+        used = used + height(item)
+    end
+    if #pages == 0 then pages[1] = {} end
+    return pages
+end
+
+-- A paged list: as many items as fit, then "page X of Y". The scroll offset
+-- is the page number in list heights (swipes and page keys turn pages without
+-- knowing about them), exactly as Home does it. Items may be uneven (see
+-- Kit.paginate); `draw(item, cy, index, continued)` paints one.
+-- o = { x, y, w, h, items, row_h, scroll, slot, app, draw }
 -- Returns the max scroll. Also registers the list bounds.
 function Kit.paged_list(view, bb, o)
     local Scroll = require("ktui/scroll")
     local list_h = math.max(1, o.h - Kit.pager_h())
-    local rows = math.max(1, math.floor(list_h / o.row_h))
-    local per_page = rows
-    local pages = math.max(1, math.ceil(#o.items / per_page))
-    local page = math.max(1, math.min(pages, math.floor((o.scroll or 0) / list_h + 0.5) + 1))
+    local pages = Kit.paginate(o.items, list_h, o.row_h)
+    local count = #pages
+    local page = math.max(1, math.min(count, math.floor((o.scroll or 0) / list_h + 0.5) + 1))
     o.app.state.scroll[o.slot] = (page - 1) * list_h
-    for index = (page - 1) * per_page + 1, math.min(#o.items, page * per_page) do
-        o.draw(o.items[index], o.y + (index - (page - 1) * per_page - 1) * o.row_h, index)
+    local cy = o.y
+    for _i, entry in ipairs(pages[page]) do
+        o.draw(entry.item, cy, entry.index, entry.continued)
+        cy = cy + (entry.item.h or o.row_h)
     end
-    Kit.pager(view, bb, { x = o.x, y = o.y + list_h, w = o.w, page = page, pages = pages,
-        label = o.label_fn and o.label_fn(page, pages) or ("%d / %d"):format(page, pages),
+    Kit.pager(view, bb, { x = o.x, y = o.y + list_h, w = o.w, page = page, pages = count,
+        label = o.label_fn and o.label_fn(page, count) or ("%d / %d"):format(page, count),
         on_page = function(n)
             o.app.state.scroll[o.slot] = (n - 1) * list_h
             o.app:refresh()
         end })
     Scroll.set_list_bounds(view, o.x, o.y, o.w, o.h, list_h)
     view.paged = true
-    return (pages - 1) * list_h
+    return (count - 1) * list_h
 end
 
 return Kit

@@ -2782,7 +2782,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
 
         if is_system then
             -- Hidden / narrator messages: centered muted line, no bubble.
-            local text = Widgets.truncate(content_text:gsub("%s+", " "), 300)
+            local text = Widgets.truncate((content_text:gsub("%s+", " ")), 300)
             local lines, line_h = P.paragraph_metrics(text, area, "small")
             layout.kind = "system"
             layout.h = lines * line_h + gap

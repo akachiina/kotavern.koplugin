@@ -3213,7 +3213,7 @@ local function draw_editor_page(view, bb, x, y, w, h, scroll, opts)
             })
             return
         end
-        local preview = Widgets.truncate((row.preview or ""):gsub("\n", " "), 48)
+        local preview = Widgets.truncate(((row.preview or ""):gsub("\n", " ")), 48)
         if preview == "" then
             preview = _("(empty)")
         end
@@ -3227,7 +3227,9 @@ local function draw_editor_page(view, bb, x, y, w, h, scroll, opts)
     end
 
     local list_h = h - (list_top - y)
-    return Scroll.scrolled_list(view, bb, opts.rows, x, list_top, w, list_h, scroll, row_h, gap, draw_item)
+    local max_scroll = Scroll.scrolled_list(view, bb, opts.rows, x, list_top, w, list_h, scroll, row_h, gap, draw_item)
+    Scroll.flick_rows(view, list_h, row_h + gap)
+    return max_scroll
 end
 
 function Pages.character_editor(view, bb, x, y, w, h, scroll)
@@ -3413,10 +3415,12 @@ function Pages.character_greetings(view, bb, x, y, w, h, scroll)
     local hint_h = 0
     if first_mes ~= "" then
         local hint_w = w - pad * 2
-        local lines = P.paragraph_line_count(_("Card first message: ") .. first_mes, hint_w, "tiny")
-        hint_h = lines * Theme.line_h("tiny") + Theme.scale(8)
-        P.paragraph(bb, _("Card first message: ") .. first_mes, x + pad, y + bar_h, hint_w,
-            lines * Theme.line_h("tiny") + Theme.line_h("tiny"), "tiny", { color = Theme.muted })
+        -- A long opening message must not push the list off the screen: the
+        -- hint is one line, cut to fit.
+        local hint_text = Widgets.fit_text(Widgets.sanitize(((_("Card first message: ") .. first_mes):gsub("%s+", " "))),
+            hint_w, "tiny")
+        hint_h = Theme.line_h("tiny") + Theme.scale(8)
+        P.text(bb, hint_text, x + pad, y + bar_h + Theme.scale(2), hint_w, "tiny", { color = Theme.muted })
     end
 
     local list_top = y + bar_h + hint_h + Theme.scale(4)
@@ -3447,10 +3451,10 @@ function Pages.character_greetings(view, bb, x, y, w, h, scroll)
     for i, g in ipairs(greetings) do
         table.insert(items, { text = g, index = i })
     end
-    return Scroll.scrolled_list(view, bb, items, x, list_top, w, list_h, scroll, row_h, gap, function(item, cy, scrollable)
+    local max_scroll = Scroll.scrolled_list(view, bb, items, x, list_top, w, list_h, scroll, row_h, gap, function(item, cy, scrollable)
         local row_w = w - pad * 2 - (scrollable and gutter or 0)
         local row_x = x + pad
-        local preview = Widgets.truncate((item.text or ""):gsub("\n", " "), 64)
+        local preview = Widgets.truncate(((item.text or ""):gsub("\n", " ")), 64)
         -- Row body (tap = edit) + visible trash button (delete)
         Widgets.row(view, bb, {
             x = row_x, y = cy, w = row_w - Theme.icon_btn() - Theme.scale(8), h = row_h,
@@ -3467,6 +3471,8 @@ function Pages.character_greetings(view, bb, x, y, w, h, scroll)
             on_tap = function() view.app:delete_character_greeting(item.index) end,
         })
     end)
+    Scroll.flick_rows(view, list_h, row_h + gap)
+    return max_scroll
 end
 
 -- === Prompt Manager (preset prompts/prompt_order) ===
@@ -3510,7 +3516,7 @@ function Pages.prompt_manager(view, bb, x, y, w, h, scroll)
         if is_marker then
             subtitle = _("marker (dynamic content)")
         elseif item.prompt and item.prompt.content then
-            subtitle = Widgets.truncate(item.prompt.content:gsub("\n", " "), 48)
+            subtitle = Widgets.truncate((item.prompt.content:gsub("\n", " ")), 48)
         else
             subtitle = _("(empty)")
         end
@@ -3796,7 +3802,7 @@ function Pages.lorebook_entry(view, bb, x, y, w, h, scroll)
 
     return Scroll.scrolled_list(view, bb, rows, x, list_top, w, list_h, scroll, row_h, gap, function(row, cy, scrollable)
         local row_w = w - pad * 2 - (scrollable and gutter or 0)
-        local preview = Widgets.truncate((row.preview or ""):gsub("\n", " "), 48)
+        local preview = Widgets.truncate(((row.preview or ""):gsub("\n", " ")), 48)
         if preview == "" then preview = _("(empty)") end
         Widgets.row(view, bb, {
             x = x + pad, y = cy, w = row_w, h = row_h,

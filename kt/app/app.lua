@@ -2034,7 +2034,7 @@ function App:edit_character_field(key)
             editing.card[key] = text
         end
         self_ref:refresh(true)
-    end, field.multiline)
+    end, nil, field.multiline)
 end
 
 -- === Alternate Greetings (sub-page of the card editor) ===
@@ -2060,7 +2060,7 @@ function App:add_character_greeting()
         table.insert(greetings, text)
         editing.card.alternate_greetings = greetings
         self_ref:refresh(true)
-    end, true)
+    end, nil, true)
 end
 
 function App:edit_character_greeting(index)
@@ -2082,7 +2082,7 @@ function App:edit_character_greeting(index)
         greetings[index] = text
         editing.card.alternate_greetings = greetings
         self_ref:refresh(true)
-    end, true)
+    end, nil, true)
 end
 
 function App:delete_character_greeting(index)
@@ -2711,7 +2711,7 @@ function App:_finalize_new_chat(char_path, char_name, connection)
     local Sheets = require("ktui/sheets")
     local Widgets = require("ktui/widgets")
     for i, g in ipairs(greetings) do
-        local preview = Widgets.truncate((g):gsub("\r", " "):gsub("\n", " "), 45)
+        local preview = Widgets.truncate(((g):gsub("\r", " "):gsub("\n", " ")), 45)
         table.insert(items, {
             label = tostring(i) .. ". " .. preview,
             on_tap = function() proceed_with(g) end,
@@ -4681,7 +4681,7 @@ function App:show_quick_replies()
         table.insert(actions, {
             label = qr.label or "?",
             sublabel = type(qr.text) == "string"
-                and Widgets.truncate(qr.text:gsub("[\r\n]+", " "), 48) or nil,
+                and Widgets.truncate((qr.text:gsub("[\r\n]+", " ")), 48) or nil,
             icon = "bolt",
             on_tap = function()
                 if self_ref.state.current_chat_path and not self_ref.state.is_generating then

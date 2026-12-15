@@ -266,6 +266,12 @@ function AppView:onSwipeKotavern(_, ges)
             return true
         end
     end
+    if (direction == "west" or direction == "east") and self.paged then
+        -- A paged list turns pages sideways: left = next, right = previous.
+        -- (The page number lives in the scroll offset, see Kit.paged_list.)
+        self:_scroll_list(direction == "west" and 1 or -1)
+        return true
+    end
     if direction == "west" or direction == "east" then
         -- Horizontal swipe on the chat page cycles swipes of the last
         -- assistant message (SillyTavern-style). (The UIDSL-era
@@ -506,6 +512,11 @@ function AppView:_scroll_list(steps, page_sized)
     end
     self.app.state.scroll[key] = new
     self:_note_manual_scroll()
+    if self.paged then
+        -- The pager label and arrows sit below the list: repaint the page.
+        self.app:refresh()
+        return true
+    end
     -- Regional repaint: a scroll step only changes pixels inside the list, so
     -- the e-ink waveform covers just that area instead of the whole panel.
     self:_render_scroll_list()
