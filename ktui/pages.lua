@@ -4340,55 +4340,7 @@ end
 
 -- === Chats ===
 function Pages.chats(view, bb, x, y, w, h, scroll)
-    P.rect(bb, x, y, w, h, Theme.bg)
-    local m = Theme.metrics()
-    local pad = m.pad
-    local gutter = Theme.scrollbar_w()
-
-    -- Search/Sort live in the header toolbar now (see ui/header.lua).
-    local chats = view.app:chats_visible()
-    local query = (view.app.state.chats_query or "")
-
-    local list_top = y + Theme.scale(6)
-    if #chats == 0 then
-        Widgets.empty_state(view, bb, {
-            x = x, y = list_top, w = w, h = h - (list_top - y),
-            icon = "comments",
-            text = query ~= "" and _("No chats match your search.")
-                or _("No chats yet. Open a character card on Home and start a chat."),
-        })
-        Scroll.set_list_bounds(view, x, y, w, h, h)
-        return 0
-    end
-
-    local items = {}
-    local Storage = require("kt/files/storage")
-    for _, chat in ipairs(chats) do
-        -- Normalize to "" (never nil): list_item picks the legacy 2-line
-        -- layout by key presence, so every chat row gets the same layout
-        -- even with no character name and no preview yet.
-        table.insert(items, {
-            name = chat.text or chat.name or "Chat",
-            path = chat.character_path, -- thumbnail image
-            subtext = chat.character_name or "",
-            meta = Storage.chat_preview(chat.path) or "",
-            callback = chat.callback,
-            chat_ref = chat,
-        })
-    end
-
-    local gap = Theme.scale(6)
-    local row_h = fit_row_h(h - (list_top - y),
-        math.max(Theme.scale(58), Theme.line_h("small") + Theme.line_h("tiny") + Theme.scale(8)), gap)
-    return Scroll.scrolled_list(view, bb, items, x, list_top, w, h - (list_top - y), scroll, row_h, gap, function(item, cy, scrollable)
-        local row_gutter = scrollable and gutter or 0
-        Cards.list_item(view, bb, item, x + pad, cy, w - pad * 2 - row_gutter, row_h, {
-            { icon = "ellipsis-v", callback = function()
-                    view.app:show_chat_list_actions(item.chat_ref)
-                end,
-            },
-        })
-    end)
+    return require("ktui/screens/chats").draw(view, bb, x, y, w, h, scroll)
 end
 
 -- === Connections ===

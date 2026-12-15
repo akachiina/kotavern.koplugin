@@ -3270,3 +3270,21 @@ msgstr "API URL"
 
 msgid "API Key"
 msgstr "API 키"
+
+msgid "By character"
+msgstr "캐릭터별"
+
+msgid "Chats exported:"
+msgstr "내보낸 채팅:"
+
+msgid "Delete chats"
+msgstr "채팅 삭제"
+
+msgid "Delete the selected chats permanently?"
+msgstr "선택한 채팅을 영구 삭제할까요?"
+
+msgid "Open Home"
+msgstr "홈 열기"
+
+msgid "failed:"
+msgstr "실패:"

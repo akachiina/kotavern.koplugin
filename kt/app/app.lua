@@ -1207,6 +1207,7 @@ function App:reset_history()
 end
 
 function App:navigate(page, extra)
+    if page ~= "chats" then self.state.chats_selected = nil end
     require("ktui/gifanim").stop_all(self)
     require("ktui/kthtml").free_all(self)
     self:_remember_page(page)
@@ -4018,6 +4019,80 @@ function App:delete_chat(path, on_done)
             if on_done then on_done() end
         end,
     })
+end
+
+-- === Conversations list: tabs and batch selection ===
+function App:set_chats_tab(tab)
+    self.state.chats_tab = tab
+    self.state.scroll["chats"] = 0
+    self:refresh(true)
+end
+
+function App:toggle_chats_selection()
+    self.state.chats_selected = (self.state.chats_selected == nil) and {} or nil
+    self:refresh(true)
+end
+
+function App:toggle_chat_selected(path)
+    local sel = self.state.chats_selected
+    if not sel or not path then return end
+    sel[path] = (not sel[path]) or nil
+    self:refresh(true)
+end
+
+local function selected_paths(self)
+    local out = {}
+    for _i, chat in ipairs(self.state.chats_index or {}) do
+        if (self.state.chats_selected or {})[chat.path] then out[#out + 1] = chat.path end
+    end
+    return out
+end
+
+-- One confirmation for the whole selection.
+function App:delete_selected_chats()
+    local Sheets = require("ktui/sheets")
+    local _ = require("gettext")
+    local paths = selected_paths(self)
+    if #paths == 0 then return end
+    local self_ref = self
+    Sheets.confirm(self, {
+        title = _("Delete chats"),
+        text = _("Delete the selected chats permanently?") .. " (" .. #paths .. ")",
+        ok_label = _("Delete"), danger = true,
+        on_ok = function()
+            for _i, path in ipairs(paths) do
+                if self_ref.state.current_chat_path == path then self_ref:_cancel_generation() end
+                self_ref:_book_forget(path)
+                os.remove(path)
+            end
+            self_ref.state.chats_selected = nil
+            self_ref:refresh_chats_index()
+            self_ref:refresh(true)
+        end,
+    })
+end
+
+function App:export_selected_chats()
+    local _ = require("gettext")
+    local paths = selected_paths(self)
+    if #paths == 0 then return end
+    local self_ref = self
+    self:choose_export_dir(function(dir)
+        local Export = require("kt/files/export")
+        local done, failed = 0, 0
+        for _i, path in ipairs(paths) do
+            local data = Storage.load_chat(path)
+            local name = data and data.header and data.header.chat_metadata
+                and data.header.chat_metadata.chat_name or "chat"
+            local ok = Export.copy_file(path, dir .. "/" .. Util.safe_filename(name) .. "_" .. _i .. ".jsonl")
+            if ok then done = done + 1 else failed = failed + 1 end
+        end
+        self_ref.state.chats_selected = nil
+        UIManager:show(InfoMessage:new{
+            text = _("Chats exported:") .. " " .. done .. (failed > 0 and (" · " .. _("failed:") .. " " .. failed) or ""),
+            timeout = 3 })
+        self_ref:refresh(true)
+    end)
 end
 
 function App:show_chat_list_actions(chat)

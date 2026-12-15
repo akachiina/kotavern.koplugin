@@ -3270,3 +3270,21 @@ msgstr "API 地址"
 
 msgid "API Key"
 msgstr "API 密钥"
+
+msgid "By character"
+msgstr "按角色"
+
+msgid "Chats exported:"
+msgstr "已导出的聊天:"
+
+msgid "Delete chats"
+msgstr "删除聊天"
+
+msgid "Delete the selected chats permanently?"
+msgstr "永久删除所选聊天?"
+
+msgid "Open Home"
+msgstr "打开主页"
+
+msgid "failed:"
+msgstr "失败:"

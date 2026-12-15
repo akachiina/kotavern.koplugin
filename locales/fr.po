@@ -3270,3 +3270,21 @@ msgstr "URL de l'API"
 
 msgid "API Key"
 msgstr "Clé API"
+
+msgid "By character"
+msgstr "Par personnage"
+
+msgid "Chats exported:"
+msgstr "Discussions exportées :"
+
+msgid "Delete chats"
+msgstr "Supprimer les discussions"
+
+msgid "Delete the selected chats permanently?"
+msgstr "Supprimer définitivement les discussions sélectionnées ?"
+
+msgid "Open Home"
+msgstr "Ouvrir l'accueil"
+
+msgid "failed:"
+msgstr "échecs :"

@@ -3270,3 +3270,21 @@ msgstr "API URL"
 
 msgid "API Key"
 msgstr "APIキー"
+
+msgid "By character"
+msgstr "キャラクター別"
+
+msgid "Chats exported:"
+msgstr "エクスポートしたチャット:"
+
+msgid "Delete chats"
+msgstr "チャットを削除"
+
+msgid "Delete the selected chats permanently?"
+msgstr "選択したチャットを完全に削除しますか?"
+
+msgid "Open Home"
+msgstr "ホームを開く"
+
+msgid "failed:"
+msgstr "失敗:"
