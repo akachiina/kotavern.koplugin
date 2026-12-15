@@ -3189,3 +3189,9 @@ msgstr "IRC"
 
 msgid "RPG Journal"
 msgstr "RPG 모험 일지"
+
+msgid "Portrait"
+msgstr "초상화"
+
+msgid "Floating write"
+msgstr "플로팅 입력"

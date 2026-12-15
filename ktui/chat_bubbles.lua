@@ -2412,6 +2412,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local layout_cache = rawget(view, "_chat_layout_cache")
     local lua_theme = settings.experimental_lua_themes
         and require("kt/platform/ext_api").theme(settings, "list") or nil
+    -- A theme that only places page regions (shell) leaves messages native.
+    if lua_theme and not lua_theme.fn then lua_theme = nil end
     -- Chat-level inputs shared by every entry: style, metrics, settings and
     -- the chat itself. Any change rebuilds the cache from scratch.
     local chat_sig = table.concat({

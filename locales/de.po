@@ -3189,3 +3189,9 @@ msgstr "IRC"
 
 msgid "RPG Journal"
 msgstr "Rollenspiel-Tagebuch"
+
+msgid "Portrait"
+msgstr "Porträt"
+
+msgid "Floating write"
+msgstr "Schwebendes Schreiben"

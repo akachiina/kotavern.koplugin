@@ -70,6 +70,23 @@ return function(api)
         end },
     }
 
+    -- Page shells: the theme only says where the regions go. Messages stay
+    -- native; the host keeps the composer (or a floating write button when
+    -- the shell has none), so writing is always reachable.
+    api.themes.register{
+        id = "portrait", name = _("Portrait"),
+        list = { shell = {
+            cols = { "1fr" }, rows = { "1fr", 72 },
+            areas = { { "messages" }, { "composer" } },
+            when = { { landscape = true, cols = { "32%", "1fr" },
+                areas = { { "portrait", "messages" }, { "portrait", "composer" } } } },
+        } },
+    }
+    api.themes.register{
+        id = "floating", name = _("Floating write"),
+        list = { shell = { cols = { "1fr" }, rows = { "1fr" }, areas = { { "messages" } } } },
+    }
+
     api.themes.register{
         id = "manuscript", name = _("Manuscript"),
         book = {
@@ -78,13 +95,9 @@ return function(api)
                 .byline { text-align: center; font-weight: bold; }
                 .dialogue { margin-left: 1.5em; font-style: italic; }
             ]],
-            message = function(m)
-                if m.role == "user" then
-                    return '<div class="dialogue">' .. m.body_html .. '</div>'
-                end
-                return '<div class="manuscript"><p class="byline">&#10087; '
-                    .. m.speaker_html .. '</p>' .. m.body_html .. '</div>'
-            end,
+            -- Data only: placeholders for what the host prepared.
+            template = '<div class="manuscript"><p class="byline">&#10087; {speaker}</p>{body}</div>',
+            user_template = '<div class="dialogue">{body}</div>',
         },
     }
 end

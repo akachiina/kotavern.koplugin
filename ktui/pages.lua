@@ -4827,6 +4827,28 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
     end
     deck_rows[#deck_rows + 1] = Deck.px("composer", Theme.btn_h() + Theme.scale(34))
     local rects = Deck.layout(view, deck_rows, { x = x, y = y, w = w, h = h })
+    -- Experimental page shell (Debug > Experimental Lua Themes): the theme
+    -- re-places the regions the host owns. Anything unusable keeps the
+    -- default page, and without a composer region the host draws its own
+    -- floating write button, so writing is always reachable.
+    local shell = require("ktui/theme_shell").resolve(view, x, y, w, h)
+    local mx, mw = x, w
+    local cx, cw = x, w
+    local floating_write = false
+    if shell then
+        local mr = shell.rects.messages
+        rects.messages = { x = mr.x, y = mr.y, w = mr.w, h = mr.h }
+        mx, mw = mr.x, mr.w
+        footer_on = false
+        rects.footer = nil
+        if shell.rects.composer then
+            rects.composer = shell.rects.composer
+        else
+            floating_write = true
+            rects.composer = { x = x, y = y + h, w = w, h = 0 }
+        end
+        cx, cw = rects.composer.x, rects.composer.w
+    end
     local action_bar_h = rects.composer.h
     local content_h = rects.messages.h
     local action_y = rects.composer.y
@@ -4880,34 +4902,34 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
         local band_y = rects.messages.y
         if state.chat_first_mes and state.chat_first_mes ~= "" then
             local preview_y = band_y + Theme.scale(12)
-            local bubble_w = math.min(math.floor(w * 0.85), w - pad * 4)
-            P.box(bb, x + pad, preview_y, bubble_w, Theme.scale(60), {
+            local bubble_w = math.min(math.floor(mw * 0.85), mw - pad * 4)
+            P.box(bb, mx + pad, preview_y, bubble_w, Theme.scale(60), {
                 border_color = bar_muted, radius = Theme.scale(6), background = bar_bg,
             })
-            P.text(bb, char_name, x + pad + Theme.scale(10), preview_y + Theme.scale(4), bubble_w - Theme.scale(20), "tiny", { bold = true })
+            P.text(bb, char_name, mx + pad + Theme.scale(10), preview_y + Theme.scale(4), bubble_w - Theme.scale(20), "tiny", { bold = true })
             local preview = Widgets.truncate(state.chat_first_mes, 200)
-            P.paragraph(bb, preview, x + pad + Theme.scale(10), preview_y + Theme.scale(22),
+            P.paragraph(bb, preview, mx + pad + Theme.scale(10), preview_y + Theme.scale(22),
                         bubble_w - Theme.scale(20), Theme.scale(32), "default")
         else
             Widgets.empty_state(view, bb, {
-                x = x, y = band_y, w = w, h = content_h,
+                x = mx, y = band_y, w = mw, h = content_h,
                 icon = "chat",
                 text = _("Starting a new conversation. Tap Write to send a message!"),
             })
         end
-        Scroll.set_list_bounds(view, x, band_y, w, content_h, content_h)
+        Scroll.set_list_bounds(view, mx, band_y, mw, content_h, content_h)
     else
         local ChatBubbles = require("ktui/chat_bubbles")
         local user_name = view.app._active_persona_name and view.app:_active_persona_name() or "You"
         local char_image = (state.current_character_data and state.current_character_data.png_path)
             or state.current_character_file
         -- draw paints inside the message band; scroll included.
-        local total_h = ChatBubbles.draw(view, bb, x, rects.messages.y, w,
+        local total_h = ChatBubbles.draw(view, bb, mx, rects.messages.y, mw,
             content_h, scroll, messages, char_name, is_generating, user_name,
             char_image, state.thinking_frame)
 
         -- Snap the scrollbar to whole lines so it never sits between rows
-        Scroll.set_list_bounds(view, x, y, w, content_h, ChatBubbles.line_step())
+        Scroll.set_list_bounds(view, mx, rects.messages.y, mw, content_h, ChatBubbles.line_step())
         max_scroll = math.max(0, total_h - content_h)
     end
 
@@ -4915,32 +4937,46 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
     -- areas win. A field to write in and one black button (Stop while a reply
     -- is being generated).
     local u = Theme.scale
-    P.rect(bb, x, action_y, w, action_bar_h, bar_bg)
+    if not floating_write then
+    P.rect(bb, cx, action_y, cw, action_bar_h, bar_bg)
     local rule = math.max(1, u(1))
-    P.rect(bb, x, action_y, w, rule, bar_ink)
-    if not chrome then P.rect(bb, x, action_y + rule * 3, w, rule, bar_ink) end
+    P.rect(bb, cx, action_y, cw, rule, bar_ink)
+    if not chrome then P.rect(bb, cx, action_y + rule * 3, cw, rule, bar_ink) end
     local bh = Theme.btn_h() + u(10)
     local by = action_y + math.floor((action_bar_h - bh) / 2) + rule
     local side = u(26)
     local label = is_generating and ("■ " .. _("Stop")) or "→"
     local bw = is_generating and (P.text_size(label, nil, "control_bold").w + u(32)) or u(76)
-    local bx = x + w - side - bw
+    local bx = cx + cw - side - bw
     P.rect(bb, bx, by, bw, bh, bar_ink)
     P.center_text_box(bb, label, bx, by, bw, bh, "control_bold", { color = bar_bg })
-    local fw = bx - u(14) - (x + side)
-    P.stroke(bb, x + side, by, fw, bh, rule, bar_ink)
+    local fw = bx - u(14) - (cx + side)
+    P.stroke(bb, cx + side, by, fw, bh, rule, bar_ink)
     local hint = is_generating and _("The reply is being written…")
         or view.app.state.pending_image and _("Say something about the picture…")
         or _("Write your line…")
-    P.vcenter_text(bb, Widgets.fit_text(hint, fw - u(36), "quote"), x + side + u(18), by, fw - u(36), bh,
+    P.vcenter_text(bb, Widgets.fit_text(hint, fw - u(36), "quote"), cx + side + u(18), by, fw - u(36), bh,
         "quote", { color = bar_ink })
     if is_generating then
         P.hit(view, bx, by, bw, bh, function() view.app:stop_generation() end, "stop_gen")
     else
         local function write() view.app:send_message() end
-        P.hit(view, x + side, by, fw, bh, write, "chat_write")
+        P.hit(view, cx + side, by, fw, bh, write, "chat_write")
         P.hit(view, bx, by, bw, bh, write, "chat_send")
     end
+    end
+    if floating_write then
+        -- The shell has no composer: a native write/stop button floats over
+        -- the lower corner of the list. It is registered last, so it wins.
+        local fb = Theme.btn_h() + u(10)
+        local fx, fy = mx + mw - fb - u(14), rects.messages.y + content_h - fb - u(14)
+        P.rect(bb, fx, fy, fb, fb, bar_ink)
+        P.center_text_box(bb, is_generating and "■" or "✎", fx, fy, fb, fb, "control_bold", { color = bar_bg })
+        P.hit(view, fx, fy, fb, fb, function()
+            if is_generating then view.app:stop_generation() else view.app:send_message() end
+        end, "chat_write_float")
+    end
+    if shell then require("ktui/theme_shell").paint_portrait(view, bb, shell) end
 
     return max_scroll
 end

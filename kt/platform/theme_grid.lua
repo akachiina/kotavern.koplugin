@@ -271,4 +271,137 @@ function Grid.compile(spec)
     end
 end
 
+-- ===== Page shell ==========================================================
+-- The same grid, one level up: it places the REGIONS of the chat page. The
+-- host owns what lives in them (the scrolling message list, the composer, the
+-- character portrait); the theme only says where. `messages` is required. A
+-- shell without `composer` is allowed because the host then draws its own
+-- floating write button, so writing never becomes unreachable.
+--
+--   shell = { pad = 0, gap = 0,
+--     cols = { "30%", "1fr" }, rows = { "1fr", 72 },
+--     areas = { { "portrait", "messages" }, { "portrait", "composer" } },
+--     when = { { max_w = 520, cols = { "1fr" }, areas = { { "messages" }, { "composer" } } } } }
+local REGIONS = { messages = true, composer = true, portrait = true }
+local SHELL_KEYS = { "pad", "gap", "cols", "rows", "areas" }
+
+local function shell_layer(spec, over)
+    local out = {}
+    for i = 1, #SHELL_KEYS do out[SHELL_KEYS[i]] = spec[SHELL_KEYS[i]] end
+    for i = 1, #SHELL_KEYS do
+        if over and over[SHELL_KEYS[i]] ~= nil then out[SHELL_KEYS[i]] = over[SHELL_KEYS[i]] end
+    end
+    return out
+end
+
+local function check_shell_layer(layer, label)
+    for _i, key in ipairs({ "cols", "rows" }) do
+        local list = layer[key]
+        if type(list) ~= "table" or #list < 1 or #list > MAX_COLS then
+            return label .. ": " .. key .. " needs 1.." .. MAX_COLS .. " entries"
+        end
+        for i = 1, #list do
+            local sz = size_of(list[i])
+            if not sz or sz.kind == "auto" then return label .. ": bad " .. key .. " " .. i end
+        end
+    end
+    if type(layer.areas) ~= "table" or #layer.areas ~= #layer.rows then
+        return label .. ": areas needs one row per entry of rows"
+    end
+    local seen = {}
+    for r = 1, #layer.areas do
+        local row = layer.areas[r]
+        if type(row) ~= "table" or #row ~= #layer.cols then
+            return label .. ": row " .. r .. " must have one name per column"
+        end
+        for c = 1, #row do
+            local name = row[c]
+            if name ~= "." and not REGIONS[name] then
+                return label .. ": unknown region " .. tostring(name)
+            end
+            if name ~= "." then
+                local s = seen[name]
+                if not s then seen[name] = { r1 = r, r2 = r, c1 = c, c2 = c, n = 1 }
+                else
+                    s.r1, s.r2 = math.min(s.r1, r), math.max(s.r2, r)
+                    s.c1, s.c2 = math.min(s.c1, c), math.max(s.c2, c)
+                    s.n = s.n + 1
+                end
+            end
+        end
+    end
+    for name, s in pairs(seen) do
+        if (s.r2 - s.r1 + 1) * (s.c2 - s.c1 + 1) ~= s.n then
+            return label .. ": region " .. name .. " must be a rectangle"
+        end
+    end
+    if not seen.messages then return label .. ": a messages region is required" end
+    return nil
+end
+
+function Grid.validate_shell(spec)
+    if type(spec) ~= "table" then return "shell spec must be a table" end
+    local err = check_shell_layer(shell_layer(spec), "base")
+    if err then return err end
+    for i, over in ipairs(spec.when or {}) do
+        err = check_shell_layer(shell_layer(spec, over), "when " .. i)
+        if err then return err end
+    end
+    return nil
+end
+
+-- Rects by region for a page of w x h pixels. `px` converts design units
+-- (numbers in the spec) to pixels; ctx = { landscape = bool }.
+-- Returns nil when the result is unusable, so the caller keeps the default page.
+function Grid.shell(spec, w, h, px, ctx)
+    local layer = shell_layer(spec)
+    for _i, rule in ipairs(spec.when or {}) do
+        if (not rule.min_w or w >= rule.min_w) and (not rule.max_w or w <= rule.max_w)
+            and (rule.landscape == nil or rule.landscape == (ctx and ctx.landscape == true)) then
+            layer = shell_layer(layer, rule)
+            break
+        end
+    end
+    local pad, gap = px(layer.pad or 0), px(layer.gap or 0)
+    local function axis(sizes, total)
+        local inner = total - pad * 2 - gap * (#sizes - 1)
+        local out, fr, used = {}, 0, 0
+        for i = 1, #sizes do
+            local sz = size_of(sizes[i])
+            if sz.kind == "px" then out[i] = px(sz.n)
+            elseif sz.kind == "pct" then out[i] = math.floor(inner * sz.n / 100)
+            else out[i] = false; fr = fr + sz.n end
+            if out[i] then used = used + out[i] end
+        end
+        local rest = math.max(0, inner - used)
+        local pos, at = {}, pad
+        for i = 1, #sizes do
+            if out[i] == false then out[i] = math.floor(rest * size_of(sizes[i]).n / fr) end
+            pos[i] = at
+            at = at + out[i] + gap
+        end
+        return out, pos
+    end
+    local cw, cx = axis(layer.cols, w)
+    local rh, ry = axis(layer.rows, h)
+    local rects = {}
+    for name in pairs(REGIONS) do
+        local sp = span_of(layer.areas, name)
+        if sp then
+            local width, height = 0, 0
+            for c = sp.c1, sp.c2 do width = width + cw[c] end
+            width = width + gap * (sp.c2 - sp.c1)
+            for r = sp.r1, sp.r2 do height = height + rh[r] end
+            height = height + gap * (sp.r2 - sp.r1)
+            rects[name] = { x = cx[sp.c1], y = ry[sp.r1], w = width, h = height }
+        end
+    end
+    -- The list must stay usable: a tiny messages region means a bad spec.
+    local m = rects.messages
+    if not m or m.w < px(120) or m.h < px(120) then return nil end
+    local c = rects.composer
+    if c and (c.h < px(40) or c.w < px(160)) then return nil end
+    return rects
+end
+
 return Grid

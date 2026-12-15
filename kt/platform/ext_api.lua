@@ -372,8 +372,33 @@ function ExtApi.build(app, entry)
                         assert(not err, err)
                         fn = Grid.compile(renderer.grid)
                     end
-                    assert(type(fn) == "function", "message callback or grid required")
-                    item[mode] = { owner = id, fn = fn, failures = 0,
+                    -- A shell places the page regions (list mode only); the
+                    -- message callback is then optional.
+                    -- Book data door: placeholders only ({speaker} {body}
+                    -- {index} {role}), no logic; CSS classes carry conditions.
+                    if mode == "book" and renderer.template ~= nil then
+                        assert(fn == nil and type(renderer.template) == "string", "bad book template")
+                        local user = renderer.user_template
+                        assert(user == nil or type(user) == "string", "bad user_template")
+                        local values
+                        local function fill(text)
+                            return (text:gsub("{(%l+)}", function(key) return values[key] end))
+                        end
+                        fn = function(m)
+                            values = { speaker = m.speaker_html, body = m.body_html,
+                                index = tostring(m.index), role = m.role }
+                            return fill(m.role == "user" and user or renderer.template)
+                        end
+                    end
+                    local shell
+                    if renderer.shell ~= nil then
+                        assert(mode == "list", "shell is a list layout")
+                        local err = require("kt/platform/theme_grid").validate_shell(renderer.shell)
+                        assert(not err, err)
+                        shell = renderer.shell
+                    end
+                    assert(type(fn) == "function" or shell, "message callback, grid or shell required")
+                    item[mode] = { owner = id, fn = fn, failures = 0, shell = shell,
                         css = type(renderer.css) == "string" and renderer.css or "" }
                 end
             end
