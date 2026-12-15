@@ -58,7 +58,9 @@ function Character.draw(view, bb, x, y, w, h, scroll)
     local Storage = require("kt/files/storage")
     local pad = Kit.pad()
     local name = card.name or profile.name or "?"
-    local chats = #(Storage.list_chats(name) or {})
+    -- Counted once per visit: list_chats opens every chat header of the card.
+    if profile.chat_count == nil then profile.chat_count = #(Storage.list_chats(name) or {}) end
+    local chats = profile.chat_count
 
     local landscape = w > h
     local av = u(104)
@@ -68,7 +70,15 @@ function Character.draw(view, bb, x, y, w, h, scroll)
     local function identity(ix, iy, iw, stacked)
         P.box(bb, ix, iy, av, av, { border = true, border_size = 1, border_color = Theme.soft,
             radius = u(8), background = Theme.panel })
-        local drawn = P.image(bb, profile.path, ix, iy, av, av, { cover = true })
+        -- The portrait comes from the on-disk thumb (480 px), never from the
+        -- original card: decoding a 768x1280 RGBA PNG on every paint was the
+        -- slowness (and, on a tight device, the portrait that never showed).
+        local drawn = false
+        if tostring(profile.path or ""):lower():match("%.png$") then
+            local Thumbs = require("ktui/thumbs")
+            local thumb = Thumbs.ensure(profile.path, app)
+            if thumb then drawn = P.image(bb, thumb, ix, iy, av, av, { cover = true }) end
+        end
         if drawn then view.dithered = true
         else P.center_text_box(bb, Widgets.first_glyph(name):upper(), ix, iy, av, av, "title", { bold = true }) end
         P.hit(view, ix, iy, av, av, function() app:show_character_image_fullscreen(profile.path) end, "cv_avatar")

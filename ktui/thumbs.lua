@@ -14,7 +14,7 @@ local Images = require("ktui/images")
 local Thumbs = {}
 
 Thumbs.LONG_SIDE = 480
-Thumbs.PER_TICK = 2
+Thumbs.PER_TICK = 1 -- one decode per tick: a 768x1280 card takes ~1 s on a Kindle, taps get served in between
 Thumbs.MAX_FILES = 500
 Thumbs.SWEEP_KEEP = 300
 
