@@ -5037,9 +5037,8 @@ end
 function App:_active_lorebook_name()
     local path = self.state.current_chat_path
     if not path then return nil end
-    local chat_data = Storage.load_chat(path)
-    local cfg = chat_data and chat_data.header and chat_data.header.chat_metadata
-        and chat_data.header.chat_metadata.world_info
+    local header = Storage.chat_header(path)
+    local cfg = header and header.chat_metadata and header.chat_metadata.world_info
     return type(cfg) == "table" and cfg.selected or nil
 end
 
@@ -6234,8 +6233,8 @@ end
 
 function App:_chat_variables()
     local path = self.state.current_chat_path
-    local chat = path and Repo.load(path)
-    local meta = chat and chat.header and chat.header.chat_metadata
+    local header = path and Storage.chat_header(path)
+    local meta = header and header.chat_metadata
     return meta and meta.variables
 end
 

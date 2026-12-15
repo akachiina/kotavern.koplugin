@@ -223,8 +223,10 @@ end
 
 -- The chat this one was branched from, if it is still there.
 function ChatSession:main_chat_path()
-    local chat = self.path and Repo.load(self.path)
-    local metadata = chat and chat.header and chat.header.chat_metadata
+    -- Only the header line is needed: decoding every message of a long chat
+    -- just to read it made the chat menu slow.
+    local header = self.path and require("kt/files/storage").chat_header(self.path)
+    local metadata = header and header.chat_metadata
     return metadata and sibling(self.path, metadata.main_chat) or nil
 end
 
