@@ -335,6 +335,9 @@ local function stylesheet(theme)
     theme = theme or BookTheme.normalize(nil)
     local css = {
         "body { margin: 0; }",
+        -- crengine's own stylesheet breaks the page before every <section>: a
+        -- message only starts a page when the theme asks (page_break, inline).
+        "section.msg { page-break-before: auto; }",
         ".cover { text-align: center; padding: 2em 1em; }",
         ".book-title { font-size: 1.6em; font-weight: bold; }",
         ".book-sub { font-size: 1.1em; margin-top: .6em; }",
