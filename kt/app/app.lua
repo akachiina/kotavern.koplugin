@@ -722,6 +722,19 @@ function App:prompt_auto_continue_length()
     })
 end
 
+-- A small number moved by one step, kept inside its range (the - and + of a
+-- settings row). `default` is what an unset value counts as.
+function App:step_setting(key, delta, min, max, default)
+    local current = tonumber(self.state.settings[key])
+    if current == nil then current = default end
+    local value = math.max(min, math.min(max, current + delta))
+    -- Float steps (0.05 s) must not drift: 0.3 + 0.05 + 0.05 ... stays on the grid.
+    value = math.floor(value * 1000 + 0.5) / 1000
+    self:save_setting(key, value)
+    self:refresh(true)
+    return value
+end
+
 function App:prompt_chunk_interval()
     local SpinWidget = require("ui/widget/spinwidget")
     local _ = require("gettext")

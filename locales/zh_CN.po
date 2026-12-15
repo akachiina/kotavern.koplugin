@@ -3351,3 +3351,12 @@ msgstr "此卡片还没有文本字段。"
 
 msgid "chats"
 msgstr "个聊天"
+
+msgid "Longer means fewer repaints on e-ink"
+msgstr "间隔越长，电子墨水屏重绘越少"
+
+msgid "Replies"
+msgstr "回复"
+
+msgid "Show the reply as it is written"
+msgstr "边生成边显示回复"

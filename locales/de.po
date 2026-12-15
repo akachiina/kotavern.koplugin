@@ -3351,3 +3351,12 @@ msgstr "Diese Karte hat noch keine Textfelder."
 
 msgid "chats"
 msgstr "Chats"
+
+msgid "Longer means fewer repaints on e-ink"
+msgstr "Länger bedeutet weniger Neuzeichnen auf E-Ink"
+
+msgid "Replies"
+msgstr "Antworten"
+
+msgid "Show the reply as it is written"
+msgstr "Antwort während des Schreibens anzeigen"

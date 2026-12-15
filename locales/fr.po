@@ -3351,3 +3351,12 @@ msgstr "Cette fiche n'a pas encore de champs texte."
 
 msgid "chats"
 msgstr "discussions"
+
+msgid "Longer means fewer repaints on e-ink"
+msgstr "Plus long, moins de rafraîchissements sur e-ink"
+
+msgid "Replies"
+msgstr "Réponses"
+
+msgid "Show the reply as it is written"
+msgstr "Affiche la réponse au fil de l'écriture"

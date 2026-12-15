@@ -3351,3 +3351,12 @@ msgstr "このカードにはまだテキスト項目がありません。"
 
 msgid "chats"
 msgstr "チャット"
+
+msgid "Longer means fewer repaints on e-ink"
+msgstr "長いほどe-inkの再描画が減ります"
+
+msgid "Replies"
+msgstr "返信"
+
+msgid "Show the reply as it is written"
+msgstr "返信を書かれながら表示します"

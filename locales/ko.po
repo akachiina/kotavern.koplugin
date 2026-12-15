@@ -3351,3 +3351,12 @@ msgstr "이 카드에는 아직 텍스트 필드가 없습니다."
 
 msgid "chats"
 msgstr "채팅"
+
+msgid "Longer means fewer repaints on e-ink"
+msgstr "길수록 e-ink 다시 그리기가 줄어듭니다"
+
+msgid "Replies"
+msgstr "답변"
+
+msgid "Show the reply as it is written"
+msgstr "답변을 작성되는 대로 표시합니다"

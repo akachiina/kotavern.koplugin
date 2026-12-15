@@ -166,6 +166,7 @@ function Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
                 value_fn = row.value,
                 swatch_fn = row.swatch,
                 toggle = row.toggle,
+                stepper = row.stepper,
                 -- A toggle row can ALSO open a page: `on_toggle` owns the
                 -- switch strip, `callback` the rest of the row (the
                 -- Extensions list flips an extension and drills into it).
@@ -239,6 +240,23 @@ function Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
                 return require("ffi/blitbuffer").colorFromString(raw)
             end)
             if okc and sc then swatch = sc end
+        end
+        if item.stepper then
+            -- Small numbers step with - and +; the keyboard dialog stays for text.
+            local btn = Kit.u(44)
+            local plus_x = row_x + row_w - btn
+            local minus_x = plus_x - btn - Kit.u(8)
+            Kit.row(view, bb, {
+                x = row_x, y = item_y, w = minus_x - row_x - Kit.u(10), h = item.h,
+                title = item.title, subtitle = item.subtitle, value = raw,
+                id = "stepper:" .. tostring(item.title),
+            })
+            local by = item_y + math.floor((item.h - btn) / 2)
+            Kit.button(view, bb, { x = minus_x, y = by, w = btn, h = btn, label = "−", kind = "secondary",
+                on_tap = item.stepper.dec, id = "stepper:minus:" .. tostring(item.title) })
+            Kit.button(view, bb, { x = plus_x, y = by, w = btn, h = btn, label = "+", kind = "secondary",
+                on_tap = item.stepper.inc, id = "stepper:plus:" .. tostring(item.title) })
+            return
         end
         Widgets.row(view, bb, {
             x = row_x, y = item_y, w = row_w, h = item.h,
@@ -2250,99 +2268,61 @@ end
 
 function Pages.settings_behavior(view, bb, x, y, w, h, scroll)
     local app = view.app
+    local function toggle(key, text, subtext, default_on)
+        return { text = text, subtext = subtext, toggle = true,
+            value = function()
+                local v = app.state.settings[key]
+                if default_on then return v ~= false end
+                return v == true
+            end,
+            callback = function() app:toggle_setting(key) end }
+    end
     local rows = {
-        {
-            text = _("Streaming"),
-            toggle = true,
-            value = function() return app.state.settings.streaming end,
-            callback = function() app:toggle_setting("streaming") end,
-        },
-        {
-            text = _("Stream update interval"),
-            value = function()
-                return tostring(math.floor((tonumber(app.state.settings.stream_chunk_interval) or 0.3) * 1000)) .. " ms"
-            end,
-            callback = function() app:prompt_chunk_interval() end,
-        },
-        {
-            text = _("Stream refresh"),
-            subtext = _("How often the screen repaints while streaming"),
-            value = function()
-                return app:stream_refresh_label()
-            end,
-            callback = function() app:choose_stream_refresh() end,
-        },
-        {
-            text = _("Trim incomplete sentences"),
-            toggle = true,
-            value = function() return app.state.settings.trim_sentences end,
-            callback = function() app:toggle_setting("trim_sentences") end,
-        },
-        {
-            text = _("Auto-continue"),
-            subtext = _("Chain a Continue when the reply hits the token limit"),
-            toggle = true,
-            value = function() return app.state.settings.auto_continue == true end,
-            callback = function() app:toggle_setting("auto_continue") end,
-        },
-        {
-            text = _("Auto-continue target"),
-            value = function()
-                local n = tonumber(app.state.settings.auto_continue_length) or 200
-                return n == 0 and _("Always (no limit)") or tostring(n) .. " tok"
-            end,
-            callback = function() app:prompt_auto_continue_length() end,
-        },
-        {
-            text = _("Reasoning auto-parse"),
-            subtext = _("Strip think tags into the collapsible reasoning block"),
-            toggle = true,
-            value = function() return app.state.settings.reasoning_auto_parse ~= false end,
-            callback = function() app:toggle_setting("reasoning_auto_parse") end,
-        },
-        {
-            text = _("Reasoning prefix"),
-            value = function()
-                return tostring(app.state.settings.reasoning_prefix or "<think>")
-            end,
-            callback = function()
-                app:prompt_setting("reasoning_prefix", _("Reasoning prefix"), "<think>")
-            end,
-        },
-        {
-            text = _("Reasoning suffix"),
-            value = function()
-                return tostring(app.state.settings.reasoning_suffix or "</think>")
-            end,
-            callback = function()
-                app:prompt_setting("reasoning_suffix", _("Reasoning suffix"), "</think>")
-            end,
-        },
-        {
-            text = _("Collapse newlines"),
-            toggle = true,
-            value = function() return app.state.settings.collapse_newlines end,
-            callback = function() app:toggle_setting("collapse_newlines") end,
-        },
-        {
-            text = _("Regex scripts"),
-            value = function()
-                local n = app.regex_count and app:regex_count() or #(app.state.settings.regex_scripts or {})
-                return n == 0 and _("None") or tostring(n)
-            end,
-            callback = function() app:navigate("regex_scripts") end,
-        },
-        {
-            text = _("Send when empty"),
-            subtext = _("Placeholder sent if you submit an empty message (ST send_if_empty)"),
-            value = function()
-                local v = app.state.settings.send_if_empty
-                return (type(v) == "string" and v ~= "") and v or _("Off")
-            end,
-            callback = function()
-                app:prompt_send_if_empty()
-            end,
-        },
+        { section = true, text = _("Streaming") },
+        toggle("streaming", _("Streaming"), _("Show the reply as it is written")),
+        { text = _("Stream update interval"),
+          value = function()
+              return tostring(math.floor((tonumber(app.state.settings.stream_chunk_interval) or 0.3) * 1000)) .. " ms"
+          end,
+          stepper = {
+              dec = function() app:step_setting("stream_chunk_interval", -0.05, 0.1, 1.0, 0.3) end,
+              inc = function() app:step_setting("stream_chunk_interval", 0.05, 0.1, 1.0, 0.3) end } },
+        { text = _("Stream refresh"), subtext = _("How often the screen repaints while streaming"),
+          value = function() return app:stream_refresh_label() end,
+          callback = function() app:choose_stream_refresh() end },
+        { section = true, text = _("Replies") },
+        toggle("trim_sentences", _("Trim incomplete sentences")),
+        toggle("collapse_newlines", _("Collapse newlines")),
+        toggle("auto_continue", _("Auto-continue"), _("Chain a Continue when the reply hits the token limit")),
+        { text = _("Auto-continue target"),
+          value = function()
+              local n = tonumber(app.state.settings.auto_continue_length) or 200
+              return n == 0 and _("Always (no limit)") or tostring(n) .. " tok"
+          end,
+          stepper = {
+              dec = function() app:step_setting("auto_continue_length", -50, 0, 1024, 200) end,
+              inc = function() app:step_setting("auto_continue_length", 50, 0, 1024, 200) end } },
+        { text = _("Send when empty"), subtext = _("Placeholder sent if you submit an empty message (ST send_if_empty)"),
+          value = function()
+              local v = app.state.settings.send_if_empty
+              return (type(v) == "string" and v ~= "") and v or _("Off")
+          end,
+          callback = function() app:prompt_send_if_empty() end },
+        { section = true, text = _("Reasoning") },
+        toggle("reasoning_auto_parse", _("Reasoning auto-parse"), _("Strip think tags into the collapsible reasoning block"), true),
+        { text = _("Reasoning prefix"),
+          value = function() return tostring(app.state.settings.reasoning_prefix or "<think>") end,
+          callback = function() app:prompt_setting("reasoning_prefix", _("Reasoning prefix"), "<think>") end },
+        { text = _("Reasoning suffix"),
+          value = function() return tostring(app.state.settings.reasoning_suffix or "</think>") end,
+          callback = function() app:prompt_setting("reasoning_suffix", _("Reasoning suffix"), "</think>") end },
+        { section = true, text = _("Regex scripts") },
+        { text = _("Regex scripts"),
+          value = function()
+              local n = app.regex_count and app:regex_count() or #(app.state.settings.regex_scripts or {})
+              return n == 0 and _("None") or tostring(n)
+          end,
+          callback = function() app:navigate("regex_scripts") end },
     }
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 end

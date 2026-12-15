@@ -3351,3 +3351,12 @@ msgstr "Questa scheda non ha ancora campi di testo."
 
 msgid "chats"
 msgstr "chat"
+
+msgid "Longer means fewer repaints on e-ink"
+msgstr "Più lungo significa meno ridisegni su e-ink"
+
+msgid "Replies"
+msgstr "Risposte"
+
+msgid "Show the reply as it is written"
+msgstr "Mostra la risposta mentre viene scritta"

@@ -3426,3 +3426,12 @@ msgstr "Este cartão ainda não tem campos de texto."
 
 msgid "chats"
 msgstr "conversas"
+
+msgid "Longer means fewer repaints on e-ink"
+msgstr "Mais longo significa menos redesenhos na e-ink"
+
+msgid "Replies"
+msgstr "Respostas"
+
+msgid "Show the reply as it is written"
+msgstr "Mostra a resposta enquanto é escrita"
