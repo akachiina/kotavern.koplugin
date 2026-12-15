@@ -3294,3 +3294,21 @@ msgstr "已启用"
 
 msgid "On"
 msgstr "开"
+
+msgid "Clear search"
+msgstr "清除搜索"
+
+msgid "Mark a character as favorite on Home."
+msgstr "请在主页将角色标为收藏。"
+
+msgid "No chats yet."
+msgstr "还没有聊天。"
+
+msgid "No favorite characters have chats yet."
+msgstr "收藏的角色还没有聊天。"
+
+msgid "Open a character card on Home and start a chat."
+msgstr "在主页打开角色卡并开始聊天。"
+
+msgid "Select a conversation"
+msgstr "选择一个聊天"

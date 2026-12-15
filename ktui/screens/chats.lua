@@ -29,7 +29,9 @@ end
 function Chats.rows(chats, tab)
     if tab ~= "characters" then
         local out = {}
-        for _i, chat in ipairs(chats) do out[#out + 1] = { chat = chat } end
+        for _i, chat in ipairs(chats) do
+            if tab ~= "favorites" or chat.favorite then out[#out + 1] = { chat = chat } end
+        end
         return out
     end
     local order, groups = {}, {}
@@ -56,36 +58,123 @@ local function selected_count(app)
     return n
 end
 
+-- The last few lines of a chat for the preview pane, cached by file time.
+local function preview_lines(app, chat)
+    local cache = app.state._chat_preview
+    if cache and cache.path == chat.path and cache.modified == chat.modified then return cache.lines end
+    local lines = {}
+    local data = require("kt/files/storage").load_chat(chat.path)
+    local msgs = data and data.messages or {}
+    for i = math.max(1, #msgs - 3), #msgs do
+        local m = msgs[i]
+        if m and m.content and m.content ~= "" and not m.is_system then
+            local who = m.role == "user" and (m.name or _("You")) or (m.name or chat.character_name or "?")
+            lines[#lines + 1] = { who = who, text = (tostring(m.content):gsub("%s+", " ")) }
+        end
+    end
+    app.state._chat_preview = { path = chat.path, modified = chat.modified, lines = lines }
+    return lines
+end
+
+local function draw_preview(view, bb, x, y, w, h, chat)
+    local app = view.app
+    P.rect(bb, x, y, w, h, Theme.bg)
+    local line = math.max(1, u(1))
+    P.rect(bb, x, y, line, h, Theme.ink)
+    local pad = Kit.pad()
+    local px, pw = x + pad, w - pad * 2
+    if not chat then
+        P.center_text_box(bb, _("Select a conversation"), x, y, w, h, "support", { color = Theme.muted })
+        return
+    end
+    local cy = y + u(14)
+    local name = Widgets.fit_text(Widgets.sanitize(chat.character_name or "?"), pw, "heading", { bold = true })
+    P.text(bb, name, px, cy, pw, "heading", { bold = true })
+    cy = cy + Theme.line_h("heading") + u(2)
+    P.text(bb, Widgets.fit_text(Widgets.sanitize(chat.text or chat.name or "") .. "  ·  " .. Chats.when(chat.modified), pw, "support"),
+        px, cy, pw, "support", { color = Theme.muted })
+    cy = cy + Theme.line_h("support") + u(10)
+    Kit.rule(bb, px, cy, pw)
+    cy = cy + u(10)
+    local btn_h = Kit.row_h() - u(4)
+    local bottom = y + h - btn_h - u(14)
+    for _i, l in ipairs(preview_lines(app, chat)) do
+        if cy + Theme.line_h("label") + Theme.line_h("support") > bottom then break end
+        Kit.caps(bb, l.who, px, cy, pw)
+        cy = cy + Theme.line_h("label") + u(4)
+        local room = bottom - cy
+        local lines = math.min(3, math.floor(room / Theme.line_h("support")))
+        if lines < 1 then break end
+        local text = Widgets.fit_text(l.text, pw * lines - u(20), "support")
+        local used = P.paragraph(bb, text, px, cy, pw, lines * Theme.line_h("support"), "support")
+        cy = cy + lines * Theme.line_h("support") + u(10)
+    end
+    local bw = math.floor((pw - u(10)) * 0.62)
+    Kit.button(view, bb, { x = px, y = bottom, w = bw, h = btn_h, label = _("Resume"), kind = "primary",
+        id = "chats:resume", on_tap = function() chat.callback() end })
+    Kit.button(view, bb, { x = px + bw + u(10), y = bottom, w = pw - bw - u(10), h = btn_h, label = _("More"),
+        kind = "secondary", id = "chats:more", on_tap = function() app:show_chat_list_actions(chat) end })
+end
+
 function Chats.draw(view, bb, x, y, w, h, scroll)
     local app = view.app
     P.rect(bb, x, y, w, h, Theme.bg)
+    local Storage = require("kt/files/storage")
     local chats = app:chats_visible()
-    local query = app.state.chats_query or ""
-    if #chats == 0 then
-        Widgets.empty_state(view, bb, {
-            x = x, y = y, w = w, h = h, icon = "comments",
-            text = query ~= "" and _("No chats match your search.")
-                or _("No chats yet. Open a character card on Home and start a chat."),
-            action = query == "" and { label = _("Open Home"), icon = "home",
-                on_tap = function() app:show_dashboard() end } or nil,
-        })
-        Scroll.set_list_bounds(view, x, y, w, h, h)
-        return 0
+    for _i, chat in ipairs(chats) do
+        if chat.favorite == nil then
+            chat.favorite = chat.character_path and Storage.is_favorite(chat.character_path) or false
+        end
     end
-
+    local query = app.state.chats_query or ""
     local tab = app.state.chats_tab or "recent"
+    local rows = Chats.rows(chats, tab)
+
     local selecting = app.state.chats_selected ~= nil
     local tabs_h = Kit.tabs(view, bb, {
         x = x, y = y, w = w,
         items = {
             { label = _("Recent"), active = tab == "recent", id = "chats:tab:recent",
               on_tap = function() app:set_chats_tab("recent") end },
-            { label = _("By character"), active = tab == "characters", id = "chats:tab:characters",
+            { label = _("Characters"), active = tab == "characters", id = "chats:tab:characters",
               on_tap = function() app:set_chats_tab("characters") end },
+            { label = _("Favorites"), active = tab == "favorites", id = "chats:tab:favorites",
+              on_tap = function() app:set_chats_tab("favorites") end },
         },
-        actions = { { label = selecting and _("Cancel") or _("Select"), id = "chats:select",
-            on_tap = function() app:toggle_chats_selection() end } },
+        actions = #chats > 0 and { { label = selecting and _("Cancel") or _("Select"), id = "chats:select",
+            on_tap = function() app:toggle_chats_selection() end } } or nil,
     })
+    local top, body_h = y + tabs_h, h - tabs_h
+
+    if #rows == 0 then
+        local empty
+        if query ~= "" then
+            empty = { icon = "search", text = _("No chats match your search."),
+                action = { label = _("Clear search"), icon = "times", on_tap = function() app:set_chats_query("") end } }
+        elseif tab == "favorites" and #chats > 0 then
+            empty = { icon = "star", text = _("No favorite characters have chats yet.") .. "\n" .. _("Mark a character as favorite on Home.") }
+        else
+            empty = { icon = "comments", text = _("No chats yet.") .. "\n" .. _("Open a character card on Home and start a chat."),
+                action = { label = _("Open Home"), icon = "home", on_tap = function() app:show_dashboard() end } }
+        end
+        empty.x, empty.y, empty.w, empty.h = x, top, w, body_h
+        Widgets.empty_state(view, bb, empty)
+        Scroll.set_list_bounds(view, x, top, w, body_h, body_h)
+        return 0
+    end
+
+    -- Landscape: the list keeps the left part, the chosen conversation reads on the right.
+    local landscape = w > h
+    local list_w = landscape and math.floor(w * 0.5) or w
+    local chosen
+    if landscape then
+        for _i, r in ipairs(rows) do
+            if r.chat and r.chat.path == app.state.chats_preview then chosen = r.chat break end
+        end
+        if not chosen then
+            for _i, r in ipairs(rows) do if r.chat then chosen = r.chat break end end
+        end
+    end
 
     local bar_h = 0
     if selecting then
@@ -103,13 +192,14 @@ function Chats.draw(view, bb, x, y, w, h, scroll)
             on_tap = function() app:delete_selected_chats() end })
     end
 
-    local rows = Chats.rows(chats, tab)
     local row_h = Kit.row_h(true)
-    local Storage = require("kt/files/storage")
-    local top = y + tabs_h
-    return Scroll.scrolled_list(view, bb, rows, x, top, w, h - tabs_h - bar_h, scroll, row_h, 0,
-        function(item, cy, scrollable)
-            local rw = w - Kit.pad() * 2 - (scrollable and Theme.scrollbar_w() or 0)
+    local list_h = body_h - bar_h
+    local rw = list_w - Kit.pad() * 2
+    local max_scroll = Kit.paged_list(view, bb, {
+        x = x, y = top, w = list_w, h = list_h, items = rows, row_h = row_h, scroll = scroll,
+        slot = app:scroll_key(), app = app,
+        label_fn = function(page, pages) return _("page %d of %d"):format(page, pages) end,
+        draw = function(item, cy)
             local rx = x + Kit.pad()
             if item.header then
                 Kit.caps(bb, item.header .. "  ·  " .. item.count, rx, cy + row_h - Theme.line_h("label") - u(10), rw)
@@ -117,7 +207,8 @@ function Chats.draw(view, bb, x, y, w, h, scroll)
             end
             local chat = item.chat
             local picked = selecting and app.state.chats_selected[chat.path] == true
-            if picked then P.rect(bb, x, cy + u(8), u(4), row_h - u(16), Theme.ink) end
+            local current = landscape and not selecting and chosen and chosen.path == chat.path
+            if picked or current then P.rect(bb, x, cy + u(8), u(4), row_h - u(16), Theme.ink) end
             local preview = Storage.chat_preview(chat.path) or ""
             -- Under a character header the name is already said: show the chat's own title.
             local grouped = tab == "characters"
@@ -129,7 +220,9 @@ function Chats.draw(view, bb, x, y, w, h, scroll)
                 value = selecting and (picked and "✓" or "") or Chats.when(chat.modified),
                 id = "chat:" .. tostring(chat.path),
                 on_tap = function()
-                    if selecting then app:toggle_chat_selected(chat.path) else chat.callback() end
+                    if selecting then app:toggle_chat_selected(chat.path)
+                    elseif landscape then app.state.chats_preview = chat.path app:refresh(true)
+                    else chat.callback() end
                 end,
                 on_hold = (not selecting) and function() app:show_chat_list_actions(chat) end or nil,
                 leading = function(target, lx, ly, size)
@@ -139,7 +232,10 @@ function Chats.draw(view, bb, x, y, w, h, scroll)
                     else Widgets.avatar(target, lx, ly, size, nil, title, Theme.panel) end
                 end,
             })
-        end)
+        end,
+    })
+    if landscape then draw_preview(view, bb, x + list_w, top, w - list_w, list_h, chosen) end
+    return max_scroll
 end
 
 return Chats

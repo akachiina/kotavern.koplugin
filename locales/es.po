@@ -3369,3 +3369,21 @@ msgstr "Activo"
 
 msgid "On"
 msgstr "Activado"
+
+msgid "Clear search"
+msgstr "Borrar búsqueda"
+
+msgid "Mark a character as favorite on Home."
+msgstr "Marca un personaje como favorito en Inicio."
+
+msgid "No chats yet."
+msgstr "Aún no hay chats."
+
+msgid "No favorite characters have chats yet."
+msgstr "Ningún personaje favorito tiene chats todavía."
+
+msgid "Open a character card on Home and start a chat."
+msgstr "Abre una tarjeta de personaje en Inicio y empieza un chat."
+
+msgid "Select a conversation"
+msgstr "Selecciona un chat"

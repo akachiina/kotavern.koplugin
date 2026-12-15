@@ -100,6 +100,19 @@ function Kit.tabs(view, bb, o)
         P.hit(view, ax - u(8), o.y, size.w + u(16), h, action.on_tap, action.id or ("tabs:" .. action.label))
         right = ax - u(18)
     end
+    -- Tabs share the room the actions leave: tighten the gap before dropping any.
+    local gap = u(28)
+    do
+        local total, count = 0, #o.items
+        for _i, item in ipairs(o.items) do
+            local role = item.active and "control_bold" or "control"
+            total = total + P.text_size(Kit.caps_text(item.label), nil, role).w
+        end
+        local room = right - x
+        if total + gap * (count - 1) > room and count > 1 then
+            gap = math.max(u(12), math.floor((room - total) / (count - 1)))
+        end
+    end
     for _i, item in ipairs(o.items) do
         local role = item.active and "control_bold" or "control"
         local text = Kit.caps_text(item.label)
@@ -110,7 +123,7 @@ function Kit.tabs(view, bb, o)
             P.rect(bb, x, o.y + h - u(4), width, u(4), Theme.ink)
         end
         P.hit(view, x - u(10), o.y, width + u(20), h, item.on_tap, item.id or ("tab:" .. item.label))
-        x = x + width + u(28)
+        x = x + width + gap
     end
     Kit.rule(bb, o.x, o.y + h - px(), o.w, Theme.ink)
     return h
@@ -206,6 +219,33 @@ function Kit.pager(view, bb, o)
         end
     end
     return h
+end
+
+-- A paged list of uniform rows: as many as fit, then "page X of Y". The scroll
+-- offset is the page number in list heights (swipes and page keys turn pages
+-- without knowing about them), exactly as Home does it.
+-- o = { x, y, w, h, items, row_h, scroll, slot, app, draw(item, cy, index) }
+-- Returns the max scroll. Also registers the list bounds.
+function Kit.paged_list(view, bb, o)
+    local Scroll = require("ktui/scroll")
+    local list_h = math.max(1, o.h - Kit.pager_h())
+    local rows = math.max(1, math.floor(list_h / o.row_h))
+    local per_page = rows
+    local pages = math.max(1, math.ceil(#o.items / per_page))
+    local page = math.max(1, math.min(pages, math.floor((o.scroll or 0) / list_h + 0.5) + 1))
+    o.app.state.scroll[o.slot] = (page - 1) * list_h
+    for index = (page - 1) * per_page + 1, math.min(#o.items, page * per_page) do
+        o.draw(o.items[index], o.y + (index - (page - 1) * per_page - 1) * o.row_h, index)
+    end
+    Kit.pager(view, bb, { x = o.x, y = o.y + list_h, w = o.w, page = page, pages = pages,
+        label = o.label_fn and o.label_fn(page, pages) or ("%d / %d"):format(page, pages),
+        on_page = function(n)
+            o.app.state.scroll[o.slot] = (n - 1) * list_h
+            o.app:refresh()
+        end })
+    Scroll.set_list_bounds(view, o.x, o.y, o.w, o.h, list_h)
+    view.paged = true
+    return (pages - 1) * list_h
 end
 
 return Kit

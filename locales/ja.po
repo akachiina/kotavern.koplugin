@@ -3294,3 +3294,21 @@ msgstr "有効"
 
 msgid "On"
 msgstr "オン"
+
+msgid "Clear search"
+msgstr "検索をクリア"
+
+msgid "Mark a character as favorite on Home."
+msgstr "ホームでキャラクターをお気に入りにしてください。"
+
+msgid "No chats yet."
+msgstr "チャットはまだありません。"
+
+msgid "No favorite characters have chats yet."
+msgstr "お気に入りのキャラクターのチャットはまだありません。"
+
+msgid "Open a character card on Home and start a chat."
+msgstr "ホームでキャラクターカードを開いてチャットを始めましょう。"
+
+msgid "Select a conversation"
+msgstr "チャットを選択"
