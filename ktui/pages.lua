@@ -309,10 +309,15 @@ function Pages.settings(view, bb, x, y, w, h, scroll)
               return conn and (conn.name or conn.model_id) or _("None")
           end,
           callback = function() app:navigate("connections") end },
-        { text = _("Behavior"), callback = function() app:navigate("settings_behavior") end },
-        { text = _("Appearance"), callback = function() app:navigate("settings_appearance") end },
+        { text = _("Behavior"), chevron = true,
+          value = function() return app.state.settings.streaming ~= false and _("Streaming") or _("Off") end,
+          callback = function() app:navigate("settings_behavior") end },
+        { text = _("Appearance"), chevron = true,
+          value = function() return app.state.settings.chat_mode == "list" and _("List") or _("Book") end,
+          callback = function() app:navigate("settings_appearance") end },
         { section = true, text = _("Application") },
-        { text = _("Language"), callback = function() app:navigate("settings_language") end },
+        { text = _("Language"), chevron = true, value = function() return Pages.language_label(app) end,
+          callback = function() app:navigate("settings_language") end },
         { text = _("Data"), callback = function() app:navigate("settings_data") end },
         { text = _("Updates"), chevron = true, value = function() return "v" .. require("kt/core/constants").VERSION end,
           callback = function() app:navigate("settings_updates") end },
@@ -2393,13 +2398,8 @@ local function language_preview_text()
     return _("“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”")
 end
 
-function Pages.settings_language(view, bb, x, y, w, h, scroll)
-    local app = view.app
-    local m = Theme.metrics()
-    local pad = m.pad
-    local gutter = Theme.scrollbar_w()
-    P.rect(bb, x, y, w, h, Theme.bg)
-
+-- Display name of the active UI language.
+function Pages.language_label(app)
     local lang_labels = {
         ["pt_BR"] = _("Portuguese (Brazil)"),
         ["pt"] = _("Portuguese (Brazil)"),
@@ -2413,11 +2413,19 @@ function Pages.settings_language(view, bb, x, y, w, h, scroll)
         ["fr"] = _("French"),
         ["it"] = _("Italian"),
     }
-    local function lang_label()
-        local lang = app:active_lang() or "en"
-        local prefix = lang:match("^([a-zA-Z]+)")
-        return lang_labels[lang] or lang_labels[prefix] or lang
-    end
+    local lang = (app.active_lang and app:active_lang()) or "en"
+    local prefix = lang:match("^([a-zA-Z]+)")
+    return lang_labels[lang] or lang_labels[prefix] or lang
+end
+
+function Pages.settings_language(view, bb, x, y, w, h, scroll)
+    local app = view.app
+    local m = Theme.metrics()
+    local pad = m.pad
+    local gutter = Theme.scrollbar_w()
+    P.rect(bb, x, y, w, h, Theme.bg)
+
+    local function lang_label() return Pages.language_label(app) end
 
     -- The language row on top (same look as the other settings sections).
     local row_h = math.max(m.touch_min, Theme.line_h("small") + Theme.scale(14))
