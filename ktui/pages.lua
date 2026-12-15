@@ -131,6 +131,27 @@ function Pages.chat_mode_choices()
     return out
 end
 
+-- A settings row that opens a sheet of options with the current one checked.
+-- options = { { label, value } }; `display` overrides the value text.
+function Pages.option_row(app, text, current, options, on_pick, display)
+    return {
+        text = text,
+        value = function() return display or tostring(current) end,
+        callback = function()
+            local actions = {}
+            for oi = 1, #options do
+                local opt = options[oi]
+                actions[#actions + 1] = {
+                    label = opt.label,
+                    checked = (tostring(opt.value) == tostring(current)),
+                    on_tap = function() on_pick(opt.value) end,
+                }
+            end
+            Sheets.show(app, { title = text, actions = actions })
+        end,
+    }
+end
+
 -- === Settings ===
 -- Generic settings page: rows (with compact section headers, toggles, values
 -- and chevrons) in a variable-height scrolled list.
@@ -1095,25 +1116,7 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
     -- A picker row. `current` is the RAW value (the checkmark compares it
     -- with the option values); `display` is what the row shows.
     local function pick_row(text, current, options, on_pick, display)
-        return {
-            text = text,
-            value = function() return display or current end,
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                local actions = {}
-                for oi = 1, #options do
-                    local opt = options[oi]
-                    actions[#actions + 1] = {
-                        label = opt.label,
-                        checked = (tostring(opt.value) == tostring(current)),
-                        on_tap = function()
-                            on_pick(opt.value)
-                        end,
-                    }
-                end
-                Sheets.show(app, { title = text, actions = actions })
-            end,
-        }
+        return Pages.option_row(app, text, current, options, on_pick, display)
     end
 
     local function toggle_row(text, current, key)
@@ -1455,23 +1458,7 @@ function Pages.settings_book_cover(view, bb, x, y, w, h, scroll)
     local theme = app:book_theme()
 
     local function pick_row(text, current, options, on_pick, display)
-        return {
-            text = text,
-            value = function() return display or tostring(current) end,
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                local actions = {}
-                for oi = 1, #options do
-                    local opt = options[oi]
-                    actions[#actions + 1] = {
-                        label = opt.label,
-                        checked = (tostring(opt.value) == tostring(current)),
-                        on_tap = function() on_pick(opt.value) end,
-                    }
-                end
-                Sheets.show(app, { title = text, actions = actions })
-            end,
-        }
+        return Pages.option_row(app, text, current, options, on_pick, display)
     end
 
     local function toggle_row(text, current, key)
@@ -1915,26 +1902,8 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
     local function pct_value(map, v)
         return map[tostring(v)] or tostring(v)
     end
-    local function pick_row(text, current, options, on_pick)
-        return {
-            text = text,
-            value = function() return current end,
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                local actions = {}
-                for oi = 1, #options do
-                    local opt = options[oi]
-                    actions[#actions + 1] = {
-                        label = opt.label,
-                        checked = (tostring(opt.value) == tostring(current)),
-                        on_tap = function()
-                            on_pick(opt.value)
-                        end,
-                    }
-                end
-                Sheets.show(app, { title = text, actions = actions })
-            end,
-        }
+    local function pick_row(text, current, options, on_pick, display)
+        return Pages.option_row(app, text, current, options, on_pick, display)
     end
     local function toggle_row(text, current, key)
         return {
