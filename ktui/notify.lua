@@ -10,12 +10,15 @@ local Notify = {}
 -- problem is not missed on a slow e-ink screen.
 local TOAST_SECONDS = { done = 2, notice = 3, problem = 4 }
 
-function Notify.toast_seconds(kind)
-    return TOAST_SECONDS[kind] or TOAST_SECONDS.notice
+-- A long message (a path, two lines) needs more time to be read.
+function Notify.toast_seconds(kind, text)
+    local seconds = TOAST_SECONDS[kind] or TOAST_SECONDS.notice
+    if text and #tostring(text) > 40 then seconds = seconds + 1 end
+    return seconds
 end
 
 function Notify.toast_options(text, kind)
-    return { text = text, timeout = Notify.toast_seconds(kind) }
+    return { text = text, timeout = Notify.toast_seconds(kind, text) }
 end
 
 -- kind: "done" (it worked), "notice" (default), "problem".

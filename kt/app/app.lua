@@ -544,7 +544,7 @@ function App:install_chat_font()
             out:close()
         end)
         if not okc then
-            Notify.toast(_("Could not copy the font file.") .. " (" .. tostring(cerr) .. ")", "notice")
+            Notify.toast(_("Could not copy the font file.") .. " (" .. tostring(cerr) .. ")", "problem")
             return
         end
         pcall(function()
@@ -554,7 +554,7 @@ function App:install_chat_font()
         self_ref:edit_chat_theme_key("font_file", dest)
         self_ref.state.chat_font_cache = nil
         self_ref:refresh(true)
-        Notify.toast(_("Font installed") .. ": " .. fname, "notice")
+        Notify.toast(_("Font installed") .. ": " .. fname, "done")
     end)
 end
 
@@ -786,7 +786,7 @@ function App:enable_debug_mode()
     Storage.save_settings(self.state.settings)
     local InfoMessage = require("ui/widget/infomessage")
     local _ = require("gettext")
-    Notify.toast(_("Debug Mode activated"), "notice")
+    Notify.toast(_("Debug Mode activated"), "done")
     self:refresh(true)
 end
 
@@ -813,7 +813,7 @@ function App:toggle_debug_mode()
         self:disable_debug_mode()
         local InfoMessage = require("ui/widget/infomessage")
         local _ = require("gettext")
-        Notify.toast(_("Debug Mode disabled"), "notice")
+        Notify.toast(_("Debug Mode disabled"), "done")
     else
         self:enable_debug_mode()
     end
@@ -852,21 +852,21 @@ function App:install_html_sandbox_file()
         end)
         local ok = KtHTML.install_sandbox(true)
         if ok then
-            Notify.toast(_("html_sandbox.html reset (backup kept)"), "notice")
+            Notify.toast(_("html_sandbox.html reset (backup kept)"), "done")
             self:navigate("html_test")
         else
-            Notify.toast(_("Could not write html_sandbox.html"), "notice")
+            Notify.toast(_("Could not write html_sandbox.html"), "problem")
         end
         return
     end
     local ok, errcode = KtHTML.install_sandbox()
     if ok then
-        Notify.toast(_("html_sandbox.html created in themes/pages/"), "notice")
+        Notify.toast(_("html_sandbox.html created in themes/pages/"), "done")
         self:navigate("html_test")
     elseif errcode == "exists" then
         Notify.toast(_("html_sandbox.html already exists"), "notice")
     else
-        Notify.toast(_("Could not write html_sandbox.html"), "notice")
+        Notify.toast(_("Could not write html_sandbox.html"), "problem")
     end
 end
 
@@ -884,7 +884,7 @@ function App:debug_page_shot()
         Notify.toast(_("Screenshot saved"), "done")
     else
         local InfoMessage = require("ui/widget/infomessage")
-        Notify.toast(_("Could not save the screenshot"), "notice")
+        Notify.toast(_("Could not save the screenshot"), "problem")
     end
 end
 
@@ -1838,7 +1838,7 @@ function App:view_character(item)
     local path = item.path
     local ok, card = pcall(require("kt/files/png").parse_character, path)
     if not ok or type(card) ~= "table" then
-        Notify.toast(_("Could not read this character card."), "notice")
+        Notify.toast(_("Could not read this character card."), "problem")
         return
     end
     self.state.viewing_character = {
@@ -1875,7 +1875,7 @@ function App:show_character_image_fullscreen(path)
     local RenderImage = require("ui/renderimage")
     local ok, bb = pcall(RenderImage.renderImageFile, RenderImage, path)
     if not ok or not bb then
-        Notify.toast(_("Could not load the image."), "notice")
+        Notify.toast(_("Could not load the image."), "problem")
         return
     end
     -- NOTE: the buffer is a raw FFI BlitBuffer struct: never assign custom
@@ -1898,7 +1898,7 @@ function App:show_character_editor(item)
     if not card then
         local ok, parsed = pcall(require("kt/files/png").parse_character, path)
         if not ok or type(parsed) ~= "table" then
-            Notify.toast(_("Could not read this character card."), "notice")
+            Notify.toast(_("Could not read this character card."), "problem")
             return
         end
         card = parsed
@@ -2267,14 +2267,14 @@ function App:set_persona_image(persona)
         local dest = Storage.personas_images_dir() .. "/" .. (persona.id or "persona") .. "." .. ext
         local f = io.open(file_path, "rb")
         if not f then
-            Notify.toast(_("Could not read the image."), "notice")
+            Notify.toast(_("Could not read the image."), "problem")
             return
         end
         local content = f:read("*a")
         f:close()
         local out = io.open(dest, "wb")
         if not out then
-            Notify.toast(_("Could not save the image."), "notice")
+            Notify.toast(_("Could not save the image."), "problem")
             return
         end
         out:write(content)
@@ -2448,7 +2448,7 @@ function App:export_chat(path)
         local Export = require("kt/files/export")
         local ok, res = Export.copy_file(path, dir .. "/" .. fname)
         if ok then
-            Notify.toast(_("Chat exported to ") .. res, "notice")
+            Notify.toast(_("Chat exported to ") .. res, "done")
         else
             UIManager:show(InfoMessage:new{ text = _("Export failed: ") .. tostring(res) })
         end
@@ -2462,7 +2462,7 @@ function App:export_character(item)
     local Png = require("kt/files/png")
     local character, parse_err = Png.parse_character(item.path)
     if not character then
-        Notify.toast(_("Could not parse character card.") .. (parse_err and ("\n" .. tostring(parse_err)) or ""), "notice")
+        Notify.toast(_("Could not parse character card.") .. (parse_err and ("\n" .. tostring(parse_err)) or ""), "problem")
         return
     end
     local char_name = item.display_name or Storage.character_name_from_path(item.path)
@@ -2475,7 +2475,7 @@ function App:export_character(item)
                     local ok, res = Export.character_to_png(character,
                         dir .. "/" .. fname_base .. ".png", item.path)
                     if ok then
-                        Notify.toast(_("Card exported to ") .. res, "notice")
+                        Notify.toast(_("Card exported to ") .. res, "done")
                     else
                         UIManager:show(InfoMessage:new{ text = _("Export failed: ") .. tostring(res) })
                     end
@@ -2487,7 +2487,7 @@ function App:export_character(item)
                     local Export = require("kt/files/export")
                     local ok, res = Export.character_to_json(character, dir .. "/" .. fname_base .. ".json")
                     if ok then
-                        Notify.toast(_("Card exported to ") .. res, "notice")
+                        Notify.toast(_("Card exported to ") .. res, "done")
                     else
                         UIManager:show(InfoMessage:new{ text = _("Export failed: ") .. tostring(res) })
                     end
@@ -2505,14 +2505,14 @@ function App:import_chat(file_path)
     -- Detect SillyTavern chat: first line is a header with chat_metadata
     local f = io.open(file_path, "rb")
     if not f then
-        Notify.toast(_("Could not open file."), "done")
+        Notify.toast(_("Could not open file."), "problem")
         return
     end
     local first_line = f:read("*l")
     f:close()
     local ok, header = pcall(Util.decode_json, first_line or "")
     if not ok or type(header) ~= "table" or type(header.chat_metadata) ~= "table" then
-        Notify.toast(_("Unsupported chat file. Expected a SillyTavern JSONL chat."), "notice")
+        Notify.toast(_("Unsupported chat file. Expected a SillyTavern JSONL chat."), "problem")
         return
     end
     local meta = header.chat_metadata
@@ -2538,7 +2538,7 @@ function App:import_chat(file_path)
         end
         self:refresh_chats_index()
         self:refresh(true)
-        Notify.toast(_("Chat imported!") .. "\n" .. dest, "notice")
+        Notify.toast(_("Chat imported!") .. "\n" .. dest, "done")
     end
 
     -- Our own exports carry character_name in chat_metadata → import directly
@@ -2874,7 +2874,7 @@ function App:open_chat(char_name, chat_path, connection)
     self:_cancel_generation()
     local chat_data = self:_load_chat_state(char_name, chat_path, connection)
     if not chat_data then
-        Notify.toast(_("Could not load chat."), "done")
+        Notify.toast(_("Could not load chat."), "problem")
         return
     end
 
@@ -2890,7 +2890,7 @@ function App:open_book(chat_path)
     if not chat_path then return end
     if self.state.current_chat_path ~= chat_path or not self.state.messages then
         if not self:_load_chat_state(nil, chat_path, self.state.current_connection) then
-            Notify.toast(_("Could not load chat."), "done")
+            Notify.toast(_("Could not load chat."), "problem")
             return
         end
     end
@@ -2899,7 +2899,7 @@ function App:open_book(chat_path)
     local path, err = Session.open(self, chat_path)
     if not path then
         require("logger").warn("kotavern/book: open failed:", tostring(err))
-        Notify.toast(_("Could not create the book file."), "notice")
+        Notify.toast(_("Could not create the book file."), "problem")
         return
     end
     self.state.book_active = true
@@ -3173,7 +3173,7 @@ function App:_maybe_auto_continue(target, opts, chat_path)
     local next_opts = self:_auto_continue_decision(target, opts)
     if not next_opts then return false end
     local self_ref = self
-    Notify.toast(_("Auto-continue") .. " (" .. next_opts.auto_continue_n .. "/" .. MAX_AUTO_CONTINUES .. ")", "done")
+    Notify.toast(_("Auto-continue") .. " (" .. next_opts.auto_continue_n .. "/" .. MAX_AUTO_CONTINUES .. ")", "notice")
     UIManager:scheduleIn(0.3, function()
         if self_ref.state.is_generating
             or self_ref.state.current_chat_path ~= (chat_path or self_ref.state.current_chat_path) then
@@ -3338,7 +3338,7 @@ function App:branch_from(msg_index)
     end
     -- As in SillyTavern, the branch becomes the open chat.
     self:switch_chat(new_path)
-    Notify.toast(_("Branch created: ") .. new_name, "notice")
+    Notify.toast(_("Branch created: ") .. new_name, "done")
 end
 
 -- Show another chat of this character in the current mode; the reader is
@@ -3378,7 +3378,7 @@ function App:show_search_results(query)
     local _ = require("gettext")
     local found = require("kt/domain/models").search(self.state.messages, query)
     if #found == 0 then
-        Notify.toast(_("Nothing found."), "done")
+        Notify.toast(_("Nothing found."), "notice")
         return
     end
     local reading = require("kt/modes/book/session").is_active()
@@ -3512,7 +3512,7 @@ function App:attach_image(path)
     local function done(file)
         local name = require("kt/files/images").attach(file)
         if not name then
-            Notify.toast(_("Could not read this picture."), "notice")
+            Notify.toast(_("Could not read this picture."), "problem")
             return
         end
         self.state.pending_image = name
@@ -3592,7 +3592,7 @@ local function install_done(app, id, err)
     app:load_extensions()
     app:refresh(true)
     Notify.toast(id and (_("Extension installed: ") .. id .. "\n" .. _("Turn it on to use it."))
-            or (_("Install failed: ") .. tostring(err)), "problem")
+            or (_("Install failed: ") .. tostring(err)), id and "done" or "problem")
 end
 
 local function confirm_install(app, proceed)
@@ -3613,7 +3613,7 @@ function App:install_extension(kind)
             require("ktui/modals").input(_("Install extension"), "", _("owner/name or https://…/extension.zip"),
                 _("Install"), function(address)
                     if tostring(address or ""):match("^%s*$") then return end
-                    Notify.toast(_("Downloading…"), "done")
+                    Notify.toast(_("Downloading…"), "notice")
                     UIManager:nextTick(function()
                         Extensions.install_url(address, app.state.settings, function(id, err)
                             install_done(app, id, err)
@@ -3640,7 +3640,7 @@ function App:update_extension(id)
     local entry = Extensions.find(id, self.state.settings)
     if not entry or not entry.repo then return end
     local app = self
-    Notify.toast(_("Downloading…"), "done")
+    Notify.toast(_("Downloading…"), "notice")
     UIManager:nextTick(function()
         Extensions.install_url(entry.repo, app.state.settings, function(new_id, err)
             install_done(app, new_id, err)
@@ -3654,7 +3654,7 @@ function App:remove_extension(id)
     self:load_extensions()
     self:refresh(true)
     Notify.toast(ok and (_("Extension removed: ") .. tostring(id))
-            or (_("Could not remove the extension: ") .. tostring(err)), "notice")
+            or (_("Could not remove the extension: ") .. tostring(err)), ok and "done" or "problem")
 end
 
 -- Generic background completion for extensions: the chat's own connection and
@@ -3827,7 +3827,7 @@ function App:show_message_actions(msg_index)
             local info = string.format("%s · %s\n%d chars · ~%d tokens",
                 msg.name or (msg.role == "user" and "You" or "assistant"),
                 msg.role or "?", chars, math.ceil(chars / 4))
-            Notify.toast(info, "problem")
+            Notify.toast(info, "notice")
         end,
     })
     -- Move up/down (skip while streaming)
@@ -3945,7 +3945,7 @@ function App:export_chat_txt(path)
         end
         out:write(body)
         out:close()
-        Notify.toast(_("Chat exported to ") .. out_path, "notice")
+        Notify.toast(_("Chat exported to ") .. out_path, "done")
     end)
 end
 
@@ -4061,7 +4061,7 @@ function App:export_selected_chats()
             if ok then done = done + 1 else failed = failed + 1 end
         end
         self_ref.state.chats_selected = nil
-        Notify.toast(_("Chats exported:") .. " " .. done .. (failed > 0 and (" · " .. _("failed:") .. " " .. failed) or ""), "notice")
+        Notify.toast(_("Chats exported:") .. " " .. done .. (failed > 0 and (" · " .. _("failed:") .. " " .. failed) or ""), failed > 0 and "problem" or "done")
         self_ref:refresh(true)
     end)
 end
@@ -4119,7 +4119,7 @@ function App:open_past_chat(chat)
     -- back to the current one, so an old chat without it can still be answered.
     local previous_connection = self.state.current_connection
     if not self:_load_chat_state(self.state.current_character, chat.path, nil) then
-        Notify.toast(_("Could not load this chat."), "notice")
+        Notify.toast(_("Could not load this chat."), "problem")
         return
     end
     self.state.current_connection = self.state.current_connection or previous_connection
@@ -4159,7 +4159,7 @@ function App:choose_connection()
     local Sheets = require("ktui/sheets")
     local connections = Storage.list_connections()
     if #connections == 0 then
-        Notify.toast(_("No API connections available."), "done")
+        Notify.toast(_("No API connections available."), "notice")
         return
     end
     local items = {}
@@ -4578,7 +4578,7 @@ function App:import_quick_replies()
             end
         end
         self:refresh(true)
-        Notify.toast(text, "problem")
+        Notify.toast(text, "notice")
     end)
 end
 
@@ -5065,7 +5065,7 @@ function App:save_lorebook()
         if key ~= "entries" then body[key] = value end
     end
     if not Storage.save_world(editing.name, body) then
-        Notify.toast(_("Could not save the lorebook."), "notice")
+        Notify.toast(_("Could not save the lorebook."), "problem")
         return
     end
     if editing.old_name and editing.old_name ~= editing.name then
@@ -5112,14 +5112,14 @@ function App:import_lorebook()
         f:close()
         local ok, data = pcall(function() return Util.decode_json(content) end)
         if not ok or type(data) ~= "table" then
-            Notify.toast(_("Could not parse the lorebook file."), "notice")
+            Notify.toast(_("Could not parse the lorebook file."), "problem")
             return
         end
         data = Util.clean_json(data)
         local name = Storage.unique_world_name(file_path:match("([^/\\]+)%.json$") or _("Lorebook"))
         local saved = Storage.save_world(name, data)
         if not saved then
-            Notify.toast(_("Could not save the lorebook."), "notice")
+            Notify.toast(_("Could not save the lorebook."), "problem")
             return
         end
         self_ref:refresh(true)
@@ -5433,7 +5433,7 @@ function App:import_bubble_theme()
     local self_ref = self
     self:choose_file_path(function(file_path)
         if not tostring(file_path):lower():match("%.json$") then
-            Notify.toast(_("Please select a .json theme file."), "done")
+            Notify.toast(_("Please select a .json theme file."), "notice")
             return
         end
         local ok, data = pcall(function()
@@ -5444,7 +5444,7 @@ function App:import_bubble_theme()
             return Util.decode_json(content)
         end)
         if not ok or type(data) ~= "table" then
-            Notify.toast(_("Import failed: invalid theme file."), "notice")
+            Notify.toast(_("Import failed: invalid theme file."), "problem")
             return
         end
         local theme
@@ -5459,7 +5459,7 @@ function App:import_bubble_theme()
             theme = ChatTheme.from_st(data)
         end
         if not theme or theme.name == "" then
-            Notify.toast(_("Import failed: invalid theme file."), "notice")
+            Notify.toast(_("Import failed: invalid theme file."), "problem")
             return
         end
         local themes = Storage.list_chat_themes() or {}
@@ -5476,7 +5476,7 @@ function App:export_bubble_theme(id)
     local _ = require("gettext")
     local theme = self:find_chat_theme(id)
     if not theme then
-        Notify.toast(_("Theme not found."), "done")
+        Notify.toast(_("Theme not found."), "problem")
         return
     end
     local data = ChatTheme.to_st(theme)
@@ -5490,9 +5490,9 @@ function App:export_bubble_theme(id)
             return dir .. "/" .. fname
         end)
         if okr and res then
-            Notify.toast(_("Theme exported to ") .. res, "notice")
+            Notify.toast(_("Theme exported to ") .. res, "done")
         else
-            Notify.toast(_("Export failed.") .. " " .. tostring(res), "notice")
+            Notify.toast(_("Export failed.") .. " " .. tostring(res), "problem")
         end
     end)
 end
@@ -5624,7 +5624,7 @@ function App:prompt_theme_color(key, title)
     Modals.input(title, current, "#aabbcc", _("Save"), function(text)
         local hex = ChatTheme.hex_color(text)
         if not hex then
-            Notify.toast(_("Invalid color") .. " (#rrggbb)", "done")
+            Notify.toast(_("Invalid color") .. " (#rrggbb)", "notice")
             return
         end
         self_ref:edit_chat_theme_key("colors." .. key, hex)
@@ -5933,7 +5933,7 @@ function App:export_preset(preset)
         local Export = require("kt/files/export")
         local ok, res = Export.preset_to_json(preset, dir .. "/" .. fname)
         if ok then
-            Notify.toast(_("Preset exported to ") .. res, "notice")
+            Notify.toast(_("Preset exported to ") .. res, "done")
         else
             UIManager:show(InfoMessage:new{ text = _("Export failed: ") .. tostring(res) })
         end
@@ -5946,13 +5946,13 @@ function App:import_preset()
     self:choose_file_path(function(file_path)
         local path = file_path:lower()
         if not path:match("%.json$") then
-            Notify.toast(_("Please select a .json preset file."), "done")
+            Notify.toast(_("Please select a .json preset file."), "notice")
             return
         end
         local Export = require("kt/files/export")
         local preset, err = Export.read_preset_json(file_path)
         if not preset then
-            Notify.toast(_("Import failed: ") .. tostring(err), "notice")
+            Notify.toast(_("Import failed: ") .. tostring(err), "problem")
             return
         end
         -- Name derives from the filename (ST convention: name = filename)
@@ -6270,7 +6270,7 @@ end
 function App:_do_send_message(text)
     -- Guard: need connection and chat path
     if not self.state.current_connection or not self.state.current_chat_path then
-        Notify.toast(_("Chat not fully configured."), "done")
+        Notify.toast(_("Chat not fully configured."), "notice")
         return
     end
 
@@ -7243,7 +7243,7 @@ function App:switch_profile()
 
     local profiles = Storage.list_profiles()
     if #profiles == 0 then
-        Notify.toast(_("No profiles yet - save one from this menu first."), "problem")
+        Notify.toast(_("No profiles yet - save one from this menu first."), "notice")
         return
     end
     local self_ref = self
@@ -7741,7 +7741,7 @@ function App:check_updates_now()
     if not Update.is_newer(res, installed) then
         Storage.save_settings(s)
         self.state.update_status = _("Up to date")
-        Notify.toast(_("Up to date"), "notice")
+        Notify.toast(_("Up to date"), "done")
         self:refresh(true)
         return
     end
@@ -7995,14 +7995,14 @@ function App:choose_cover_image()
         local dest = Storage.covers_dir() .. "/" .. Util.uuid() .. "." .. ext
         local src = io.open(file_path, "rb")
         if not src then
-            Notify.toast(_("Could not read the image."), "notice")
+            Notify.toast(_("Could not read the image."), "problem")
             return
         end
         local content = src:read("*a")
         src:close()
         local out = io.open(dest, "wb")
         if not out then
-            Notify.toast(_("Could not save the image."), "notice")
+            Notify.toast(_("Could not save the image."), "problem")
             return
         end
         out:write(content)
@@ -8439,7 +8439,7 @@ function App:import_book_theme()
     local self_ref = self
     self:choose_file_path(function(file_path)
         if not tostring(file_path):lower():match("%.json$") then
-            Notify.toast(_("Please select a .json theme file."), "done")
+            Notify.toast(_("Please select a .json theme file."), "notice")
             return
         end
         local ok, data = pcall(function()
@@ -8450,7 +8450,7 @@ function App:import_book_theme()
             return Util.decode_json(content)
         end)
         if not ok or type(data) ~= "table" then
-            Notify.toast(_("Import failed: invalid theme file."), "notice")
+            Notify.toast(_("Import failed: invalid theme file."), "problem")
             return
         end
         local BookTheme = require("kt/modes/book/theme")
@@ -8459,7 +8459,7 @@ function App:import_book_theme()
             theme.name = tostring(file_path):match("([^/\\]+)%.json$") or ""
         end
         if theme.name == "" then
-            Notify.toast(_("Import failed: invalid theme file."), "notice")
+            Notify.toast(_("Import failed: invalid theme file."), "problem")
             return
         end
         local themes = Storage.list_book_themes() or {}
@@ -8475,7 +8475,7 @@ function App:export_book_theme(id)
     local _ = require("gettext")
     local entry = self:find_book_theme(id)
     if not entry then
-        Notify.toast(_("Theme not found."), "done")
+        Notify.toast(_("Theme not found."), "problem")
         return
     end
     local BookTheme = require("kt/modes/book/theme")
@@ -8496,9 +8496,9 @@ function App:export_book_theme(id)
             return dir .. "/" .. fname
         end)
         if okr and res then
-            Notify.toast(_("Theme exported to ") .. res, "notice")
+            Notify.toast(_("Theme exported to ") .. res, "done")
         else
-            Notify.toast(_("Export failed.") .. " " .. tostring(res), "notice")
+            Notify.toast(_("Export failed.") .. " " .. tostring(res), "problem")
         end
     end)
 end
@@ -8824,7 +8824,7 @@ function App:export_backup()
                 kept = _("Your data was not changed."),
                 next_step = _("Check the free space on the device and try again.") }
         else
-            Notify.toast(_("Backup complete") .. "\n" .. zip, "notice")
+            Notify.toast(_("Backup complete") .. "\n" .. zip, "done")
         end
         self_ref:refresh(true)
     end)
@@ -8838,7 +8838,7 @@ function App:import_backup()
     local self_ref = self
     self:choose_import_file(function(path)
         if not path:lower():match("%.zip$") then
-            Notify.toast(_("Invalid backup file."), "notice")
+            Notify.toast(_("Invalid backup file."), "problem")
             return
         end
         Modals.status(_("Importing backup…"))
@@ -8854,7 +8854,7 @@ function App:import_backup()
         Modals.close_status()
         if not ok or not manifest then
             os.execute("rm -rf '" .. stage:gsub("'", "'\"'\"'") .. "'")
-            Notify.toast(_("Invalid backup file."), "notice")
+            Notify.toast(_("Invalid backup file."), "problem")
             return
         end
         Sheets.confirm(self_ref, {
@@ -8909,7 +8909,7 @@ function App:move_data_root()
             elseif err == "copy" then
                 msg = _("Operation failed: ") .. dir
             end
-            Notify.toast(msg, "problem")
+            Notify.toast(msg, err == "same" and "notice" or "problem")
             return
         end
         self_ref.state.storage_info = nil
