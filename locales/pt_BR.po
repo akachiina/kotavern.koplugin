@@ -3542,8 +3542,6 @@ msgstr "até %d s"
 msgid "%d replies"
 msgstr "%d respostas"
 
-msgid "Choose a character"
-msgstr "Escolher um personagem"
 
 msgid "Folder of cards"
 msgstr "Pasta de cards"
@@ -3551,14 +3549,9 @@ msgstr "Pasta de cards"
 msgid "Importing cards and chats now lives in Library › Import."
 msgstr "Importar cards e conversas agora fica em Acervo › Importar."
 
-msgid "No conversations yet"
-msgstr "Ainda não há conversas"
 
-msgid "Pick a character to start the first one."
-msgstr "Escolha um personagem para começar a primeira."
 
-msgid "Recent conversations"
-msgstr "Conversas recentes"
 
-msgid "Start with"
-msgstr "Comece com"
+
+msgid "Alternate greeting %d"
+msgstr "Saudação alternativa %d"

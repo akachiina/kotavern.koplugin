@@ -3467,8 +3467,6 @@ msgstr "最多 %d 秒"
 msgid "%d replies"
 msgstr "%d 条回复"
 
-msgid "Choose a character"
-msgstr "选择角色"
 
 msgid "Folder of cards"
 msgstr "卡片文件夹"
@@ -3476,14 +3474,9 @@ msgstr "卡片文件夹"
 msgid "Importing cards and chats now lives in Library › Import."
 msgstr "导入卡片和聊天现在位于“资料库 › 导入”。"
 
-msgid "No conversations yet"
-msgstr "还没有对话"
 
-msgid "Pick a character to start the first one."
-msgstr "选择一个角色开始第一次对话。"
 
-msgid "Recent conversations"
-msgstr "最近的对话"
 
-msgid "Start with"
-msgstr "从这里开始"
+
+msgid "Alternate greeting %d"
+msgstr "备用问候语 %d"
