@@ -3288,3 +3288,9 @@ msgstr "Startseite öffnen"
 
 msgid "failed:"
 msgstr "fehlgeschlagen:"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "On"
+msgstr "An"

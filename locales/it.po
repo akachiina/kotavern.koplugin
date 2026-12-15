@@ -3288,3 +3288,9 @@ msgstr "Apri Home"
 
 msgid "failed:"
 msgstr "non riusciti:"
+
+msgid "Active"
+msgstr "Attivo"
+
+msgid "On"
+msgstr "Attivo"

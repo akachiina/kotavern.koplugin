@@ -148,7 +148,6 @@ function Connections.draw(view, bb, x, y, w, h, scroll)
         Widgets.empty_state(view, bb, {
             x = x, y = y, w = w, h = h, icon = "plug",
             text = _("No API connections yet. Add one to start chatting!"),
-            action = { label = _("New Connection"), icon = "plus", on_tap = function() app:edit_connection(nil) end },
         })
         Scroll.set_list_bounds(view, x, y, w, h, h)
         return 0

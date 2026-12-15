@@ -3288,3 +3288,9 @@ msgstr "ホームを開く"
 
 msgid "failed:"
 msgstr "失敗:"
+
+msgid "Active"
+msgstr "有効"
+
+msgid "On"
+msgstr "オン"

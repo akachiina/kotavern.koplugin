@@ -3363,3 +3363,9 @@ msgstr "Abrir Início"
 
 msgid "failed:"
 msgstr "falhas:"
+
+msgid "Active"
+msgstr "Ativo"
+
+msgid "On"
+msgstr "Ligado"

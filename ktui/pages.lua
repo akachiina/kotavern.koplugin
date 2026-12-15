@@ -3129,132 +3129,49 @@ end
 -- === Presets ===
 function Pages.presets(view, bb, x, y, w, h, scroll)
     local Storage = require("kt/files/storage")
-    P.rect(bb, x, y, w, h, Theme.bg)
-    local m = Theme.metrics()
-    local pad = m.pad
-    local gutter = Theme.scrollbar_w()
-
-    -- Import/New Preset pills moved to the header toolbar (see ui/header.lua).
-    local list_top = y + Theme.scale(6)
-    local presets = Storage.list_presets() or {}
-    local default_id = view.app.state.settings and view.app.state.settings.default_preset_id
-
-    if #presets == 0 then
-        Widgets.empty_state(view, bb, {
-            x = x, y = list_top, w = w, h = h - (list_top - y),
-            icon = "sliders",
-            text = _("No presets yet. Presets hold generation parameters (temperature, tokens...)."),
-            action = { label = _("New Preset"), icon = "plus", on_tap = function() view.app:edit_preset(nil) end },
-        })
-        Scroll.set_list_bounds(view, x, y, w, h, h)
-        return 0
-    end
-
-    local default_lh = Theme.line_h("default")
-    local tiny_lh = Theme.line_h("tiny")
-    local gap = Theme.scale(6)
-    local row_h = fit_row_h(h - (list_top - y),
-        math.max(Theme.metrics().touch_min, default_lh + tiny_lh + Theme.scale(14)), gap)
-
-    local function preset_summary(preset)
+    local app = view.app
+    local default_id = app.state.settings and app.state.settings.default_preset_id
+    local function summary(preset)
         local parts = {}
-        if preset.model_id and preset.model_id ~= "" then
-            table.insert(parts, preset.model_id)
-        end
-        if preset.temperature then table.insert(parts, "T" .. tostring(preset.temperature)) end
-        if preset.max_tokens then table.insert(parts, tostring(preset.max_tokens) .. " " .. _("tok")) end
-        if preset.top_p then table.insert(parts, "P" .. tostring(preset.top_p)) end
-        local summary = table.concat(parts, " · ")
-        summary = Widgets.truncate(summary, 55)
-        return summary
+        if preset.model_id and preset.model_id ~= "" then parts[#parts + 1] = preset.model_id end
+        if preset.temperature then parts[#parts + 1] = "T" .. tostring(preset.temperature) end
+        if preset.max_tokens then parts[#parts + 1] = tostring(preset.max_tokens) .. " " .. _("tok") end
+        if preset.top_p then parts[#parts + 1] = "P" .. tostring(preset.top_p) end
+        return table.concat(parts, " · ")
     end
-
-    local function draw_item(preset, cy, scrollable)
-        local row_w = w - pad * 2 - (scrollable and gutter or 0)
-        Widgets.row(view, bb, {
-            x = x + pad, y = cy, w = row_w, h = row_h,
-            icon = "sliders",
-            title = preset.name or "?",
-            subtitle = preset_summary(preset),
-            check = (default_id == preset.id),
-            kebab = true,
-            on_kebab = function() view.app:show_preset_actions(preset) end,
-            on_tap = function() view.app:show_preset_actions(preset) end,
-        })
-    end
-
-    local list_h = h - (list_top - y)
-    return Scroll.scrolled_list(view, bb, presets, x, list_top, w, list_h, scroll, row_h, gap, draw_item)
+    return require("ktui/screens/collection").draw(view, bb, x, y, w, h, scroll, {
+        items = Storage.list_presets() or {},
+        empty = { icon = "sliders",
+            text = _("No presets yet. Presets hold generation parameters (temperature, tokens...)."),
+            action = { label = _("New Preset"), icon = "plus", on_tap = function() app:edit_preset(nil) end } },
+        row = function(preset)
+            return { title = preset.name, subtitle = summary(preset), id = "preset:" .. tostring(preset.id),
+                value = default_id == preset.id and _("Default") or nil,
+                on_tap = function() app:show_preset_actions(preset) end }
+        end,
+    })
 end
 
 -- === Personas ===
 function Pages.personas(view, bb, x, y, w, h, scroll)
-    P.rect(bb, x, y, w, h, Theme.bg)
-    local m = Theme.metrics()
-    local pad = m.pad
-    local gutter = Theme.scrollbar_w()
-
-    -- New Persona pill moved to the header toolbar (see ui/header.lua).
-    local list_top = y + Theme.scale(6)
-    local Storage = require("kt/files/storage")
-    local data = Storage.list_personas()
-    local personas = data.list or {}
-    local active_id = data.active
-
-    if #personas == 0 then
-        Widgets.empty_state(view, bb, {
-            x = x, y = list_top, w = w, h = h - (list_top - y),
-            icon = "user",
-            text = _("No personas yet. Personas tell the AI who you are."),
-            action = { label = _("New Persona"), icon = "plus", on_tap = function() view.app:edit_persona(nil) end },
-        })
-        Scroll.set_list_bounds(view, x, y, w, h, h)
-        return 0
-    end
-
-    local default_lh = Theme.line_h("default")
-    local tiny_lh = Theme.line_h("tiny")
-    local gap = Theme.scale(6)
-    local row_h = fit_row_h(h - (list_top - y),
-        math.max(Theme.metrics().touch_min, default_lh + tiny_lh + Theme.scale(14)), gap)
-
-    local function draw_item(persona, cy, scrollable)
-        local row_w = w - pad * 2 - (scrollable and gutter or 0)
-        local row_x = x + pad
-        local is_active = (persona.id == active_id)
-
-        -- Card first (full width), then the avatar thumb INSIDE it, then the
-        -- text row on top of the remaining width (no box of its own).
-        P.box(bb, row_x, cy, row_w, row_h, {
-            border = true, border_size = 1, border_color = Theme.soft,
-            background = Theme.panel, radius = Theme.scale(6),
-        })
-        local thumb_size = math.max(Theme.scale(30), math.floor(row_h * 0.52))
-        local tx = row_x + Theme.scale(10)
-        local ty = cy + math.floor((row_h - thumb_size) / 2)
-        -- Round disc like the chat (not a square photo): fallback paints the
-        -- initial disc itself when there is no avatar file.
-        local drawn = Widgets.avatar(bb, tx, ty, thumb_size,
-            (persona.avatar ~= "" and persona.avatar or nil),
-            persona.name, Theme.panel)
-        if drawn then view.dithered = true end -- photo bitmap: dithered refresh
-
-        local desc = Widgets.truncate((persona.description or ""):gsub("\n", " "), 60)
-        Widgets.row(view, bb, {
-            x = row_x + thumb_size + Theme.scale(14), y = cy,
-            w = row_w - thumb_size - Theme.scale(14), h = row_h,
-            style = "plain",
-            title = persona.name or "?",
-            subtitle = desc,
-            check = is_active,
-            kebab = true,
-            on_kebab = function() view.app:show_persona_actions(persona) end,
-            on_tap = function() view.app:show_persona_actions(persona) end,
-        })
-    end
-
-    local list_h = h - (list_top - y)
-    return Scroll.scrolled_list(view, bb, personas, x, list_top, w, list_h, scroll, row_h, gap, draw_item)
+    local app = view.app
+    local data = require("kt/files/storage").list_personas()
+    return require("ktui/screens/collection").draw(view, bb, x, y, w, h, scroll, {
+        items = data.list or {},
+        empty = { icon = "user", text = _("No personas yet. Personas tell the AI who you are."),
+            action = { label = _("New Persona"), icon = "plus", on_tap = function() app:edit_persona(nil) end } },
+        row = function(persona)
+            return { title = persona.name, id = "persona:" .. tostring(persona.id),
+                subtitle = (persona.description or ""):gsub("\n", " "),
+                value = persona.id == data.active and _("Active") or nil,
+                on_tap = function() app:show_persona_actions(persona) end,
+                leading = function(target, lx, ly, size)
+                    local drawn = Widgets.avatar(target, lx, ly, size,
+                        (persona.avatar ~= "" and persona.avatar or nil), persona.name, Theme.panel)
+                    if drawn then view.dithered = true end
+                end }
+        end,
+    })
 end
 
 -- === Character Editor (ccv3 fields) ===
@@ -3451,60 +3368,29 @@ end
 
 -- === Regex scripts (display/prompt cleanup) ===
 function Pages.regex_scripts(view, bb, x, y, w, h, scroll)
-    P.rect(bb, x, y, w, h, Theme.bg)
-    local m = Theme.metrics()
-    local pad = m.pad
-    local gutter = Theme.scrollbar_w()
-
-    -- New Script pill moved to the header toolbar (see ui/header.lua).
-    local list_top = y + Theme.scale(6)
-    local rows = view.app:regex_rows()
-    if #rows == 0 then
-        Widgets.empty_state(view, bb, {
-            x = x, y = list_top, w = w, h = h - (list_top - y),
-            icon = "wrench",
-            text = _("No regex scripts. They find and replace text in replies or prompts; SillyTavern files can be imported."),
-            action = { label = _("New Script"), icon = "plus", on_tap = function()
-                view.app:new_regex_script()
-            end },
-        })
-        Scroll.set_list_bounds(view, x, y, w, h, h)
-        return 0
-    end
-
-    local small_lh = Theme.line_h("small")
-    local tiny_lh = Theme.line_h("tiny")
-    local row_h = fit_row_h(h - (list_top - y),
-        math.max(m.touch_min, small_lh + tiny_lh + Theme.scale(14)))
-    local gap = m.card_gap
-
+    local app = view.app
     local RE = require("kt/domain/regex_engine")
     local sources = { preset = _("From the preset"), card = _("From the card") }
-    return Scroll.scrolled_list(view, bb, rows, x, list_top, w, h - (list_top - y), scroll, row_h, gap, function(row, cy, scrollable)
-        local script = row.script
-        local global = row.source == "global"
-        local subtitle = view.app:regex_placement_label(script)
-        if not RE.check(script) then subtitle = _("Cannot run here") end
-        if not global then subtitle = sources[row.source] .. " · " .. subtitle end
-        Widgets.row(view, bb, {
-            x = x + pad, y = cy, w = w - pad * 2 - (scrollable and gutter or 0), h = row_h,
-            icon = script.disabled and "ban" or "wrench",
-            title = script.scriptName or _("Script"),
-            subtitle = subtitle,
-            toggle = row.source ~= "card",
-            toggle_value = not script.disabled,
-            on_toggle = row.source ~= "card" and function()
-                view.app:toggle_regex_script(script, row.preset_id)
-            end or nil,
-            kebab = global,
-            on_kebab = global and function()
-                view.app:show_regex_script_actions(script)
-            end or nil,
-            on_tap = global and function()
-                view.app:edit_regex_script(script)
-            end or nil,
-        })
-    end)
+    return require("ktui/screens/collection").draw(view, bb, x, y, w, h, scroll, {
+        items = app:regex_rows(),
+        empty = { icon = "wrench",
+            text = _("No regex scripts. They find and replace text in replies or prompts; SillyTavern files can be imported."),
+            action = { label = _("New Script"), icon = "plus", on_tap = function() app:new_regex_script() end } },
+        row = function(row)
+            local script = row.script
+            local global = row.source == "global"
+            local subtitle = app:regex_placement_label(script)
+            if not RE.check(script) then subtitle = _("Cannot run here") end
+            if not global then subtitle = sources[row.source] .. " · " .. subtitle end
+            local editable = row.source ~= "card"
+            return { title = script.scriptName or _("Script"), subtitle = subtitle,
+                id = "regex:" .. tostring(script.id or script.scriptName),
+                -- The state is the tap target: On/Off flips the script, the row opens it.
+                trailing = editable and { text = script.disabled and _("Off") or _("On"),
+                    on_tap = function() app:toggle_regex_script(script, row.preset_id) end } or nil,
+                on_tap = global and function() app:show_regex_script_actions(script) end or nil }
+        end,
+    })
 end
 
 -- === Character view (profile page) ===
@@ -4071,13 +3957,7 @@ end
 -- lorebook_entry: single entry fields.
 
 function Pages.lorebooks(view, bb, x, y, w, h, scroll)
-    P.rect(bb, x, y, w, h, Theme.bg)
-    local m = Theme.metrics()
-    local pad = m.pad
-    local gutter = Theme.scrollbar_w()
-
-    -- Import/New Lorebook pills moved to the header toolbar (see ui/header.lua).
-    local list_top = y + Theme.scale(6)
+    local app = view.app
     local Storage = require("kt/files/storage")
     local WI = require("kt/domain/world_info")
     local worlds = Storage.list_worlds() or {}
@@ -4090,85 +3970,51 @@ function Pages.lorebooks(view, bb, x, y, w, h, scroll)
         local path = Storage.worlds_dir() .. "/" .. tostring(name) .. ".json"
         local ok_mt, mt = pcall(require("libs/libkoreader-lfs").attributes, path, "modification")
         local ent = lore_meta_cache[name]
-        if ent and ent.mtime == mt then
-            return ent.count
-        end
+        if ent and ent.mtime == mt then return ent.count end
         local world = Storage.load_world(name)
-        local entries = world and WI.parse_world(world) or {}
-        local count = #entries
-        if ok_mt then
-            lore_meta_cache[name] = { mtime = mt, count = count }
-        end
+        local count = #(world and WI.parse_world(world) or {})
+        if ok_mt then lore_meta_cache[name] = { mtime = mt, count = count } end
         return count
     end
 
     -- Card-embedded book of the current character (import-on-activate)
-    local character = nil
-    if view.app._resolve_character_data then
-        character = view.app:_resolve_character_data()
-    end
+    local character = app._resolve_character_data and app:_resolve_character_data() or nil
     local card_book = type(character) == "table" and character.character_book
         and (character.name or "card") or nil
 
-    if #worlds == 0 and not card_book then
-        Widgets.empty_state(view, bb, {
-            x = x, y = list_top, w = w, h = h - (list_top - y),
-            icon = "book",
-            text = _("No lorebooks yet. Lorebooks inject context when keywords match the conversation."),
-            action = { label = _("New Lorebook"), icon = "plus", on_tap = function()
-                view.app:new_lorebook()
-            end },
-        })
-        Scroll.set_list_bounds(view, x, y, w, h, h)
-        return 0
-    end
-
     local active_name
-    do
-        local path = view.app.state.current_chat_path
-        if path then
-            -- Header-only read (mtime-cached): loading the whole chat here
-            -- re-decoded every message on every repaint.
-            local header = Storage.chat_header(path)
-            local cfg = header and header.chat_metadata and header.chat_metadata.world_info
-            active_name = type(cfg) == "table" and cfg.selected or nil
-        end
+    local path = app.state.current_chat_path
+    if path then
+        -- Header-only read (mtime-cached): loading the whole chat here
+        -- re-decoded every message on every repaint.
+        local header = Storage.chat_header(path)
+        local cfg = header and header.chat_metadata and header.chat_metadata.world_info
+        active_name = type(cfg) == "table" and cfg.selected or nil
     end
 
     local items = {}
-    for _, name in ipairs(worlds) do
-        table.insert(items, { kind = "world", name = name })
-    end
-    if card_book then
-        table.insert(items, { kind = "card", name = card_book })
-    end
+    for _i, name in ipairs(worlds) do items[#items + 1] = { kind = "world", name = name } end
+    if card_book then items[#items + 1] = { kind = "card", name = card_book } end
 
-    local default_lh = Theme.line_h("default")
-    local tiny_lh = Theme.line_h("tiny")
-    local row_h = fit_row_h(h - (list_top - y),
-        math.max(m.touch_min, default_lh + tiny_lh + Theme.scale(14)))
-    local gap = m.card_gap
-
-    return Scroll.scrolled_list(view, bb, items, x, list_top, w, h - (list_top - y), scroll, row_h, gap, function(item, cy, scrollable)
-        local row_w = w - pad * 2 - (scrollable and gutter or 0)
-        local subtitle
-        if item.kind == "card" then
-            subtitle = _("From this character card")
-        else
-            local n = world_entry_count(item.name)
-            subtitle = n == 1 and _("1 entry") or tostring(n) .. " " .. _("entries")
-        end
-        Widgets.row(view, bb, {
-            x = x + pad, y = cy, w = row_w, h = row_h,
-            icon = "book",
-            title = (item.kind == "card" and "→ " or "") .. item.name,
-            subtitle = subtitle,
-            check = (active_name == item.name),
-            kebab = true,
-            on_kebab = function() view.app:show_lorebook_actions(item) end,
-            on_tap = function() view.app:show_lorebook_actions(item) end,
-        })
-    end)
+    return require("ktui/screens/collection").draw(view, bb, x, y, w, h, scroll, {
+        items = items,
+        empty = { icon = "book",
+            text = _("No lorebooks yet. Lorebooks inject context when keywords match the conversation."),
+            action = { label = _("New Lorebook"), icon = "plus", on_tap = function() app:new_lorebook() end } },
+        row = function(item)
+            local subtitle
+            if item.kind == "card" then
+                subtitle = _("From this character card")
+            else
+                local n = world_entry_count(item.name)
+                subtitle = n == 1 and _("1 entry") or tostring(n) .. " " .. _("entries")
+            end
+            return { title = (item.kind == "card" and "→ " or "") .. item.name, subtitle = subtitle,
+                id = "lorebook:" .. item.name,
+                value = active_name == item.name and _("Active") or nil,
+                on_tap = function() app:show_lorebook_actions(item) end }
+        end,
+    })
 end
 
 -- Entries list of the world being edited

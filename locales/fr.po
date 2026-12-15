@@ -3288,3 +3288,9 @@ msgstr "Ouvrir l'accueil"
 
 msgid "failed:"
 msgstr "échecs :"
+
+msgid "Active"
+msgstr "Actif"
+
+msgid "On"
+msgstr "Activé"

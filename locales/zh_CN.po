@@ -3288,3 +3288,9 @@ msgstr "打开主页"
 
 msgid "failed:"
 msgstr "失败:"
+
+msgid "Active"
+msgstr "已启用"
+
+msgid "On"
+msgstr "开"
