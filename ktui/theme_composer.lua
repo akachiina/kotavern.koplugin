@@ -1,6 +1,7 @@
 -- Experimental List composition. Only geometry lives in the layout cache;
 -- documents, links, holds and reply controls remain owned by ChatBubbles.
 local Canvas = require("ktui/canvas")
+local Surface = require("ktui/surface")
 local Events = require("kt/platform/events")
 local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
@@ -24,17 +25,11 @@ function Composer.record(renderer, l, width, show_avatars, time, measure)
     function m.text_width(str, role)
         return math.ceil(P.text_size(Widgets.sanitize(tostring(str)), nil, role or "default").w / scale)
     end
-    local ops, bottom = {}, 0
+    local S = Surface.new{ width = width, dir = renderer.dir }
+    local ops, add = S.ops, S.add
     local entries, body_w, body_h, placed
+    for name, verb in pairs(S.verbs) do m[name] = verb end
 
-    local function add(kind, x, y, w, h, color)
-        x, y = px(x), px(y)
-        assert(#ops < 32 and x >= 0 and y >= 0 and w > 0 and h > 0
-            and x + w <= width + 1 and y + h <= 131072, "invalid theme geometry")
-        ops[#ops + 1] = { kind = kind, x = x, y = y, w = w, h = h, color = color }
-        bottom = math.max(bottom, y + h)
-        return math.ceil(h / scale)
-    end
     function m.measure_body(w)
         local size = px(w)
         assert(size >= 8 and size <= width and (not body_w or body_w == size), "invalid body width")
@@ -51,13 +46,6 @@ function Composer.record(renderer, l, width, show_avatars, time, measure)
         return add("body", x, y, body_w, body_h)
     end
     function m.speaker(x, y, w) return add("speaker", x, y, px(w), label_h) end
-    function m.text(str, x, y, w, role, align)
-        role = role or "default"
-        local height = add("text", x, y, px(w), Theme.line_h(role))
-        local op = ops[#ops]
-        op.text, op.role, op.align = tostring(str), role, align
-        return height
-    end
     function m.timestamp(x, y, w)
         if not time then return 0 end
         return add("timestamp", x, y, px(w), label_h)
@@ -68,31 +56,13 @@ function Composer.record(renderer, l, width, show_avatars, time, measure)
         assert(n >= 8 and n <= width, "invalid avatar size")
         return add("avatar", x, y, n, n)
     end
-    function m.frame(x, y, w, h, color)
-        return add("frame", x, y, px(w), px(h), color)
-    end
-    -- Filled rectangle (a band behind the speaker, a plate, a rule). Drawn in
-    -- call order, so put it BEFORE what sits on it. The message body is an
-    -- opaque bitmap on the chat surface: a fill cannot show through it.
-    function m.rect(x, y, w, h, color)
-        return add("rect", x, y, px(w), px(h), color)
-    end
-    -- An image file of the theme's own folder (relative path, no "..").
-    function m.image(rel, x, y, w, h)
-        rel = tostring(rel or "")
-        assert(renderer.dir and rel ~= "" and not rel:find("..", 1, true)
-            and rel:sub(1, 1) ~= "/" and not rel:find("\\", 1, true), "bad image path")
-        add("image", x, y, px(w), px(h))
-        ops[#ops].file = renderer.dir .. "/" .. rel
-        return h
-    end
     local ok, height = Events.guard(renderer, "list.message", m)
     if not ok or not placed or type(height) ~= "number" or not (height > 0 and px(height) <= 131072) then
         return
     end
     l.ops, l.entries, l.content_h = ops, entries, body_h
     l.text_w, l.time = body_w, time
-    return math.max(bottom, px(height))
+    return math.max(S.bottom(), px(height))
 end
 
 function Composer.paint(view, bb, l, top, first, last, image, draw_blocks)
@@ -104,15 +74,8 @@ function Composer.paint(view, bb, l, top, first, last, image, draw_blocks)
             if op.kind == "body" then
                 draw_blocks(view, bb, l.entries, x, y, op.w, Theme.chat_ink, Theme.chat_bg,
                     math.max(first, y), math.min(last, stop), { msg_key = l.msg_key })
-            elseif op.kind == "text" then
-                Canvas.text(bb, op.text, x, y, op.w, op.role, op.align, Theme.chat_ink)
-            elseif op.kind == "rect" then
-                P.rect(bb, x, y, op.w, op.h, Canvas.token(op.color))
-            elseif op.kind == "image" then
-                if P.image(bb, op.file, x, y, op.w, op.h, { cover = true }) then view.dithered = true end
-            elseif op.kind == "frame" then
-                local ink = op.color == "ink" and Theme.chat_ink or Canvas.token(op.color)
-                Canvas.frame(bb, x, y, op.w, op.h, ink)
+            elseif Surface.paint(bb, op, x, y, { ink = Theme.chat_ink, view = view }) then
+                -- shared kinds (text, rect, image, frame)
             elseif op.kind == "avatar" then
                 if Widgets.avatar(bb, x, y, op.w, image, l.display_name, Theme.chat_bg, "round") then
                     view.dithered = true
