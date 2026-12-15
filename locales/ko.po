@@ -3318,3 +3318,36 @@ msgstr "모든 제공자"
 
 msgid "Use as model ID"
 msgstr "모델 ID로 사용"
+
+msgid "Already in your library."
+msgstr "이미 라이브러리에 있습니다."
+
+msgid "already in your library"
+msgstr "이미 라이브러리에 있음"
+
+msgid "Could not import this card."
+msgstr "이 카드를 가져올 수 없습니다."
+
+msgid "Import Cards from a Folder"
+msgstr "폴더에서 카드 가져오기"
+
+msgid "Imported: %d · Already there: %d · Failed: %d"
+msgstr "가져옴: %d · 이미 있음: %d · 실패: %d"
+
+msgid "No character cards found in this folder."
+msgstr "이 폴더에 캐릭터 카드가 없습니다."
+
+msgid "Close"
+msgstr "닫기"
+
+msgid "Definition"
+msgstr "정의"
+
+msgid "Example Dialogue"
+msgstr "예시 대화"
+
+msgid "This card has no text fields yet."
+msgstr "이 카드에는 아직 텍스트 필드가 없습니다."
+
+msgid "chats"
+msgstr "채팅"

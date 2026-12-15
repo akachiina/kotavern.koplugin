@@ -3318,3 +3318,36 @@ msgstr "所有提供商"
 
 msgid "Use as model ID"
 msgstr "用作模型 ID"
+
+msgid "Already in your library."
+msgstr "已在你的库中。"
+
+msgid "already in your library"
+msgstr "已在库中"
+
+msgid "Could not import this card."
+msgstr "无法导入此卡片。"
+
+msgid "Import Cards from a Folder"
+msgstr "从文件夹导入角色卡"
+
+msgid "Imported: %d · Already there: %d · Failed: %d"
+msgstr "已导入:%d · 已存在:%d · 失败:%d"
+
+msgid "No character cards found in this folder."
+msgstr "此文件夹中没有角色卡。"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Definition"
+msgstr "设定"
+
+msgid "Example Dialogue"
+msgstr "示例对话"
+
+msgid "This card has no text fields yet."
+msgstr "此卡片还没有文本字段。"
+
+msgid "chats"
+msgstr "个聊天"

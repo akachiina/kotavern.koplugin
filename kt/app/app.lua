@@ -6831,39 +6831,7 @@ function App:show_import()
         if ext == "charx" then
             self:import_charx(file_path)
         elseif ext == "png" or ext == "json" then
-            local Storage = require("kt/files/storage")
-            local dest_dir = Storage.characters_dir()
-            local filename = file_path:match("([^/]+)$")
-            local stem, suffix = filename:match("^(.*)%.([^%.]+)$")
-            local dest = dest_dir .. "/" .. filename
-
-            local f = io.open(file_path, "rb")
-            if f then
-                local content = f:read("*a")
-                f:close()
-                -- Same name, different card: keep both. Same bytes: no-op.
-                local n = 1
-                while true do
-                    local current = io.open(dest, "rb")
-                    if not current then break end
-                    local same = current:read("*a") == content
-                    current:close()
-                    if same then break end
-                    n = n + 1
-                    dest = dest_dir .. "/" .. stem .. "_" .. n .. "." .. suffix
-                end
-                local out = io.open(dest, "wb")
-                if out then
-                    out:write(content)
-                    out:close()
-                    self:refresh_characters()
-                    self:refresh(true)
-                    UIManager:show(InfoMessage:new{
-                        text = _("Character imported!"),
-                        timeout = 2,
-                    })
-                end
-            end
+            self:import_cards({ file_path })
         elseif ext == "jsonl" then
             self:import_chat(file_path)
         else
@@ -6872,6 +6840,80 @@ function App:show_import()
                 timeout = 3,
             })
         end
+    end)
+end
+
+-- Import one or several card files and say what happened to EACH of them:
+-- imported, already in the library, or failed and why. One file gets a short
+-- toast; several get a summary list.
+function App:import_cards(paths)
+    local _ = require("gettext")
+    local CardImport = require("kt/files/card_import")
+    local dest = Storage.characters_dir()
+    require("libs/libkoreader-lfs").mkdir(dest)
+    local results = {}
+    for _i, path in ipairs(paths) do
+        local name = path:match("([^/]+)$") or path
+        local ext = path:lower():match("%.([^%.]+)$")
+        local result
+        if ext == "charx" then
+            local ok, imported, err = pcall(function() return require("kt/files/charx").import(path, dest) end)
+            if ok and imported then result = { status = "imported", path = imported }
+            else result = { status = "failed", reason = tostring(ok and err or imported) } end
+        else
+            result = CardImport.copy(path, dest)
+        end
+        result.name = name
+        results[#results + 1] = result
+    end
+    self:refresh_characters()
+    self:refresh(true)
+    local lines = {}
+    local marks = { imported = "✓", duplicate = "=", failed = "✕" }
+    for _i, r in ipairs(results) do
+        local detail = r.status == "duplicate" and (" · " .. _("already in your library"))
+            or r.status == "failed" and (" · " .. tostring(r.reason)) or ""
+        lines[#lines + 1] = marks[r.status] .. " " .. r.name .. detail
+    end
+    if #results == 1 then
+        local r = results[1]
+        local text = r.status == "imported" and _("Character imported!")
+            or r.status == "duplicate" and _("Already in your library.")
+            or (_("Could not import this card.") .. "\n" .. tostring(r.reason))
+        UIManager:show(InfoMessage:new{ text = text, timeout = r.status == "failed" and 4 or 2 })
+    elseif #results > 1 then
+        local t = CardImport.tally(results)
+        if #lines > 12 then
+            local extra = #lines - 12
+            for _i = 1, extra do table.remove(lines) end
+            lines[#lines + 1] = "… +" .. extra
+        end
+        require("ktui/modals").info(
+            _("Imported: %d · Already there: %d · Failed: %d"):format(t.imported, t.duplicate, t.failed)
+            .. "\n\n" .. table.concat(lines, "\n"))
+    end
+    return results
+end
+
+-- Every card in a folder, in one go.
+function App:show_import_folder()
+    local _ = require("gettext")
+    local lfs = require("libs/libkoreader-lfs")
+    local self_ref = self
+    self:choose_export_dir(function(dir)
+        local paths = {}
+        for name in lfs.dir(dir) do
+            local ext = name:lower():match("%.([^%.]+)$")
+            if (ext == "png" or ext == "json" or ext == "charx") and lfs.attributes(dir .. "/" .. name, "mode") == "file" then
+                paths[#paths + 1] = dir .. "/" .. name
+            end
+        end
+        table.sort(paths)
+        if #paths == 0 then
+            UIManager:show(InfoMessage:new{ text = _("No character cards found in this folder."), timeout = 3 })
+            return
+        end
+        self_ref:import_cards(paths)
     end)
 end
 

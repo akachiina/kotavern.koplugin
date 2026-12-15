@@ -3318,3 +3318,36 @@ msgstr "すべてのプロバイダー"
 
 msgid "Use as model ID"
 msgstr "モデルIDとして使う"
+
+msgid "Already in your library."
+msgstr "すでにライブラリにあります。"
+
+msgid "already in your library"
+msgstr "すでにライブラリにあります"
+
+msgid "Could not import this card."
+msgstr "このカードをインポートできませんでした。"
+
+msgid "Import Cards from a Folder"
+msgstr "フォルダからカードをインポート"
+
+msgid "Imported: %d · Already there: %d · Failed: %d"
+msgstr "インポート: %d · 既存: %d · 失敗: %d"
+
+msgid "No character cards found in this folder."
+msgstr "このフォルダにキャラクターカードはありません。"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Definition"
+msgstr "定義"
+
+msgid "Example Dialogue"
+msgstr "会話例"
+
+msgid "This card has no text fields yet."
+msgstr "このカードにはまだテキスト項目がありません。"
+
+msgid "chats"
+msgstr "チャット"

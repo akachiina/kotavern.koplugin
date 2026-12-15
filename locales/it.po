@@ -3318,3 +3318,36 @@ msgstr "Tutti i provider"
 
 msgid "Use as model ID"
 msgstr "Usa come ID del modello"
+
+msgid "Already in your library."
+msgstr "Già nella tua libreria."
+
+msgid "already in your library"
+msgstr "già nella libreria"
+
+msgid "Could not import this card."
+msgstr "Impossibile importare questa scheda."
+
+msgid "Import Cards from a Folder"
+msgstr "Importa schede da una cartella"
+
+msgid "Imported: %d · Already there: %d · Failed: %d"
+msgstr "Importate: %d · Già presenti: %d · Non riuscite: %d"
+
+msgid "No character cards found in this folder."
+msgstr "Nessuna scheda personaggio in questa cartella."
+
+msgid "Close"
+msgstr "Chiudi"
+
+msgid "Definition"
+msgstr "Definizione"
+
+msgid "Example Dialogue"
+msgstr "Dialogo di esempio"
+
+msgid "This card has no text fields yet."
+msgstr "Questa scheda non ha ancora campi di testo."
+
+msgid "chats"
+msgstr "chat"
