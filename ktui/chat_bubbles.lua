@@ -78,6 +78,8 @@ local function draw_avatar(view, bb, x, y, size, image_file, name, carve_color)
     local st = view.app and view.app.state or nil
     local shape = (st and st.chat_theme_applied and st.chat_theme_applied.avatar_shape)
         or (st and st.settings and st.settings.avatar_shape) or "round"
+    -- The card behind an avatar is a full-size PNG: draw its thumb instead.
+    image_file = require("ktui/thumbs").avatar_source(image_file, view.app)
     if Widgets.avatar(bb, x, y, size, image_file, name, carve_color, shape) then
         view.dithered = true
     end

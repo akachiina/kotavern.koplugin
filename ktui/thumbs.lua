@@ -223,6 +223,26 @@ function Thumbs.ensure(path, app)
     return nil
 end
 
+-- The file an avatar should be drawn from: a PNG becomes its small thumb (nil
+-- while it is being made - the caller paints the initial), anything else
+-- (gif, webp, a path that is already a thumb) is returned unchanged.
+local small_sources = {}
+function Thumbs.avatar_source(path, app)
+    if type(path) ~= "string" or path == "" or not path:lower():match("%.png$") then
+        return path
+    end
+    if path:find("/chat_thumbs/", 1, true) then return path end
+    -- An image already within the thumb size decodes cheaply: use it as is.
+    local small = small_sources[path]
+    if small == nil then
+        local iw, ih = require("ktui/primitives").image_dims(path)
+        small = (iw and ih and math.max(iw, ih) <= Thumbs.LONG_SIDE) and true or false
+        small_sources[path] = small
+    end
+    if small then return path end
+    return Thumbs.ensure(path, app)
+end
+
 -- Pending count (harness probe).
 function Thumbs.pending_count()
     return #queue.order

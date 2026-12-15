@@ -77,7 +77,8 @@ function Composer.paint(view, bb, l, top, first, last, image, draw_blocks)
             elseif Surface.paint(bb, op, x, y, { ink = Theme.chat_ink, view = view }) then
                 -- shared kinds (text, rect, image, frame)
             elseif op.kind == "avatar" then
-                if Widgets.avatar(bb, x, y, op.w, image, l.display_name, Theme.chat_bg, "round") then
+                if Widgets.avatar(bb, x, y, op.w, require("ktui/thumbs").avatar_source(image, view.app),
+                    l.display_name, Theme.chat_bg, "round") then
                     view.dithered = true
                 end
                 if image and image ~= "" and view.app.show_character_image_fullscreen then

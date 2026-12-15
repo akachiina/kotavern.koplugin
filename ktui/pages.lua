@@ -3150,7 +3150,8 @@ function Pages.personas(view, bb, x, y, w, h, scroll)
                 on_tap = function() app:show_persona_actions(persona) end,
                 leading = function(target, lx, ly, size)
                     local drawn = Widgets.avatar(target, lx, ly, size,
-                        (persona.avatar ~= "" and persona.avatar or nil), persona.name, Theme.panel)
+                        require("ktui/thumbs").avatar_source(persona.avatar ~= "" and persona.avatar or nil, app),
+                        persona.name, Theme.panel)
                     if drawn then view.dithered = true end
                 end }
         end,
