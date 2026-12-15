@@ -3225,3 +3225,36 @@ msgstr "기록"
 
 msgid "ACT"
 msgstr "막"
+
+msgid "(no model)"
+msgstr "(모델 없음)"
+
+msgid "Failed"
+msgstr "실패"
+
+msgid "Not tested"
+msgstr "테스트 안 됨"
+
+msgid "Testing..."
+msgstr "테스트 중..."
+
+msgid "Working"
+msgstr "작동 중"
+
+msgid "endpoint or model not found"
+msgstr "엔드포인트 또는 모델을 찾을 수 없음"
+
+msgid "key rejected"
+msgstr "키가 거부됨"
+
+msgid "provider error"
+msgstr "제공자 오류"
+
+msgid "rate limit or quota"
+msgstr "속도 제한 또는 할당량 초과"
+
+msgid "request failed"
+msgstr "요청 실패"
+
+msgid "server unreachable"
+msgstr "서버에 연결할 수 없음"

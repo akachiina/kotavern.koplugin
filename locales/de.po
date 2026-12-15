@@ -3225,3 +3225,36 @@ msgstr "Einträge"
 
 msgid "ACT"
 msgstr "AKT"
+
+msgid "(no model)"
+msgstr "(kein Modell)"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "Not tested"
+msgstr "Nicht getestet"
+
+msgid "Testing..."
+msgstr "Teste..."
+
+msgid "Working"
+msgstr "Funktioniert"
+
+msgid "endpoint or model not found"
+msgstr "Endpunkt oder Modell nicht gefunden"
+
+msgid "key rejected"
+msgstr "Schlüssel abgelehnt"
+
+msgid "provider error"
+msgstr "Anbieterfehler"
+
+msgid "rate limit or quota"
+msgstr "Ratenlimit oder Kontingent"
+
+msgid "request failed"
+msgstr "Anfrage fehlgeschlagen"
+
+msgid "server unreachable"
+msgstr "Server nicht erreichbar"

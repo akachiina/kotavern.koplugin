@@ -3225,3 +3225,36 @@ msgstr "Entrées"
 
 msgid "ACT"
 msgstr "ACTE"
+
+msgid "(no model)"
+msgstr "(aucun modèle)"
+
+msgid "Failed"
+msgstr "Échec"
+
+msgid "Not tested"
+msgstr "Non testée"
+
+msgid "Testing..."
+msgstr "Test en cours..."
+
+msgid "Working"
+msgstr "Fonctionne"
+
+msgid "endpoint or model not found"
+msgstr "point d'accès ou modèle introuvable"
+
+msgid "key rejected"
+msgstr "clé refusée"
+
+msgid "provider error"
+msgstr "erreur du fournisseur"
+
+msgid "rate limit or quota"
+msgstr "limite ou quota atteint"
+
+msgid "request failed"
+msgstr "la requête a échoué"
+
+msgid "server unreachable"
+msgstr "serveur injoignable"

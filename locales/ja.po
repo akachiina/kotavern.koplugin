@@ -3225,3 +3225,36 @@ msgstr "記録"
 
 msgid "ACT"
 msgstr "幕"
+
+msgid "(no model)"
+msgstr "(モデルなし)"
+
+msgid "Failed"
+msgstr "失敗"
+
+msgid "Not tested"
+msgstr "未テスト"
+
+msgid "Testing..."
+msgstr "テスト中..."
+
+msgid "Working"
+msgstr "動作中"
+
+msgid "endpoint or model not found"
+msgstr "エンドポイントまたはモデルが見つかりません"
+
+msgid "key rejected"
+msgstr "キーが拒否されました"
+
+msgid "provider error"
+msgstr "プロバイダーエラー"
+
+msgid "rate limit or quota"
+msgstr "レート制限またはクォータ超過"
+
+msgid "request failed"
+msgstr "リクエスト失敗"
+
+msgid "server unreachable"
+msgstr "サーバーに接続できません"

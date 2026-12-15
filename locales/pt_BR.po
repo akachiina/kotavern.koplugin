@@ -3300,3 +3300,36 @@ msgstr "Registros"
 
 msgid "ACT"
 msgstr "ATO"
+
+msgid "(no model)"
+msgstr "(sem modelo)"
+
+msgid "Failed"
+msgstr "Falhou"
+
+msgid "Not tested"
+msgstr "Não testada"
+
+msgid "Testing..."
+msgstr "Testando..."
+
+msgid "Working"
+msgstr "Funcionando"
+
+msgid "endpoint or model not found"
+msgstr "endpoint ou modelo não encontrado"
+
+msgid "key rejected"
+msgstr "chave recusada"
+
+msgid "provider error"
+msgstr "erro do provedor"
+
+msgid "rate limit or quota"
+msgstr "limite ou cota excedido"
+
+msgid "request failed"
+msgstr "a requisição falhou"
+
+msgid "server unreachable"
+msgstr "servidor inacessível"

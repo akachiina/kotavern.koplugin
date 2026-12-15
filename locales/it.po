@@ -3225,3 +3225,36 @@ msgstr "Registrazioni"
 
 msgid "ACT"
 msgstr "ATTO"
+
+msgid "(no model)"
+msgstr "(nessun modello)"
+
+msgid "Failed"
+msgstr "Fallita"
+
+msgid "Not tested"
+msgstr "Non testata"
+
+msgid "Testing..."
+msgstr "Test in corso..."
+
+msgid "Working"
+msgstr "Funziona"
+
+msgid "endpoint or model not found"
+msgstr "endpoint o modello non trovato"
+
+msgid "key rejected"
+msgstr "chiave rifiutata"
+
+msgid "provider error"
+msgstr "errore del provider"
+
+msgid "rate limit or quota"
+msgstr "limite o quota superati"
+
+msgid "request failed"
+msgstr "richiesta non riuscita"
+
+msgid "server unreachable"
+msgstr "server irraggiungibile"

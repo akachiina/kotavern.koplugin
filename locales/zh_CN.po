@@ -3225,3 +3225,36 @@ msgstr "记录"
 
 msgid "ACT"
 msgstr "幕"
+
+msgid "(no model)"
+msgstr "(无模型)"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "Not tested"
+msgstr "未测试"
+
+msgid "Testing..."
+msgstr "正在测试..."
+
+msgid "Working"
+msgstr "正常"
+
+msgid "endpoint or model not found"
+msgstr "未找到端点或模型"
+
+msgid "key rejected"
+msgstr "密钥被拒绝"
+
+msgid "provider error"
+msgstr "提供商错误"
+
+msgid "rate limit or quota"
+msgstr "速率限制或配额"
+
+msgid "request failed"
+msgstr "请求失败"
+
+msgid "server unreachable"
+msgstr "无法连接服务器"
