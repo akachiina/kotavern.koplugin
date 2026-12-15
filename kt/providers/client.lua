@@ -504,15 +504,26 @@ curl_completion = function(url, headers, encoded, callback, backend, provider)
         end
     end
 
-    -- curl_bg: run in the background, poll for the HTTP code
-    local bg_cmd = string.format("(%s > %s 2>/dev/null) &", cmd, shell_escape(status_file))
-    os.execute(bg_cmd)
+    -- curl_bg: run in the background, poll for the HTTP code. The pid is kept
+    -- so the request can be aborted (Stop, leaving the chat, closing the app)
+    -- instead of running to its timeout with the key file still on disk.
+    local bg_cmd = string.format("%s > %s 2>/dev/null & echo $!", cmd, shell_escape(status_file))
+    local pipe = io.popen(bg_cmd, "r")
+    local pid = pipe and tonumber((pipe:read("*a") or ""):match("%d+"))
+    if pipe then pipe:close() end
+    if not pid then
+        cleanup()
+        if callback then callback(nil, "Failed to spawn curl") end
+        return nil, "Failed to spawn curl"
+    end
 
     local UIManager = require("ui/uimanager")
     local start_time = socket.gettime()
     local timer
+    local aborted = false
 
     local function poll()
+        if aborted then return end
         local fs = io.open(status_file, "r")
         if fs then
             local content = fs:read("*a")
@@ -523,6 +534,7 @@ curl_completion = function(url, headers, encoded, callback, backend, provider)
             end
         end
         if socket.gettime() - start_time > DEFAULT_TIMEOUT * 4 then
+            os.execute("kill " .. tostring(pid) .. " 2>/dev/null")
             cleanup()
             if callback then callback(nil, "Request timed out") end
             return
@@ -530,7 +542,14 @@ curl_completion = function(url, headers, encoded, callback, backend, provider)
         timer = UIManager:scheduleIn(POLL_INTERVAL, poll)
     end
     timer = UIManager:scheduleIn(POLL_INTERVAL, poll)
-    return nil, "background"
+    local function abort()
+        if aborted then return end
+        aborted = true
+        if timer then UIManager:unschedule(timer) timer = nil end
+        os.execute("kill " .. tostring(pid) .. " 2>/dev/null")
+        cleanup()
+    end
+    return nil, "background", abort
 end
 
 -- Streaming chat completion via curl background process.
