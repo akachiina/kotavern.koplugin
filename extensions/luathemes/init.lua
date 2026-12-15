@@ -4,7 +4,11 @@ return function(api)
     -- Declarative layouts: data only, compiled to the same recorder.
     api.themes.register{
         id = "irc", name = _("IRC"),
-        list = { grid = {
+        -- A look of its own: dark terminal colors, timestamps on.
+        list = { look = { style = "flat", show_timestamps = true, show_avatars = false,
+            colors = { surface = "#101010", text = "#d8d8d8", ai_panel = "#101010",
+                user_panel = "#101010", border = "#505050", italics = "#d8d8d8" } },
+            grid = {
             gap = 6, pad = 0,
             cols = { "auto", "auto", "1fr" },
             areas = { { "time", "speaker", "body" } },

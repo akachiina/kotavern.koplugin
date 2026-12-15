@@ -398,7 +398,12 @@ function ExtApi.build(app, entry)
                         shell = renderer.shell
                     end
                     assert(type(fn) == "function" or shell, "message callback, grid or shell required")
-                    item[mode] = { owner = id, fn = fn, failures = 0, shell = shell,
+                    -- Optional chat look (colors, fonts, avatars...: the same
+                    -- schema as a chat theme). Without one the selected native
+                    -- look stays under the composition.
+                    local look = renderer.look
+                    assert(look == nil or (mode == "list" and type(look) == "table"), "look is a list table")
+                    item[mode] = { owner = id, fn = fn, failures = 0, shell = shell, look = look,
                         css = type(renderer.css) == "string" and renderer.css or "" }
                 end
             end

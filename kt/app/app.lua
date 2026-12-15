@@ -5284,6 +5284,12 @@ end
 function App:refresh_bubble_theme()
     local id = self:active_bubble_theme_id()
     local theme = id and self:find_chat_theme(id) or nil
+    -- An experimental composition can carry its own look; it replaces the
+    -- native one only while it is selected (nothing is saved).
+    local renderer = require("kt/platform/ext_api").theme(self.state.settings, "list")
+    if renderer and renderer.look then
+        theme = ChatTheme.normalize(renderer.look)
+    end
     self:apply_bubble_theme(theme or ChatTheme.normalize({}))
 end
 

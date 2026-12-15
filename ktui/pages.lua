@@ -2643,7 +2643,9 @@ local function lua_theme_row(app, mode, title)
         end
     end
     return { text = title, icon = "sort", value = function() return current end,
-        callback = function() app:choose_setting(key, title, options) end }
+        callback = function()
+            app:choose_setting(key, title, options, function() app:refresh_bubble_theme() end)
+        end }
 end
 
 function Pages.settings_debug(view, bb, x, y, w, h, scroll)
@@ -2679,7 +2681,10 @@ function Pages.settings_debug(view, bb, x, y, w, h, scroll)
     table.insert(rows, 3, {
         text = _("Experimental Lua Themes (API v3)"), icon = "wrench", toggle = true,
         value = function() return app.state.settings.experimental_lua_themes == true end,
-        callback = function() app:toggle_setting("experimental_lua_themes") end,
+        callback = function()
+            app:toggle_setting("experimental_lua_themes")
+            app:refresh_bubble_theme()
+        end,
     })
     if app.state.settings.experimental_lua_themes then
         table.insert(rows, 4, lua_theme_row(app, "list", _("List")))
