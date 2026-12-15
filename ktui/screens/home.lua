@@ -178,7 +178,9 @@ local function draw_row(view, bb, item, x, y, w, h)
     Kit.rule(bb, x, y + h - math.max(1, u(1)), w)
 end
 
-function Home.draw(view, bb, x, y, w, h, scroll)
+-- The full character list (Library > Characters): tabs, search, view options,
+-- one page at a time.
+function Home.draw_list(view, bb, x, y, w, h, scroll)
     P.rect(bb, x, y, w, h, Theme.bg)
     local app = view.app
     local pad = Kit.pad()
@@ -186,17 +188,8 @@ function Home.draw(view, bb, x, y, w, h, scroll)
     local items = app:dashboard_items()
     local query = app.state.dashboard_query or ""
     local filter = app.state.dashboard_filter or "all"
-    local plain = query == "" and filter == "all" and not app.state.dashboard_recent
 
     local top = y
-    if plain then
-        local chat = app.state.chats_index and app.state.chats_index[1]
-        if app.default_connection and not app:default_connection() then
-            top = top + connect_step(view, bb, x, top, w)
-        elseif chat then
-            top = top + continue_block(view, bb, x, top, w, chat, grid or h < u(600))
-        end
-    end
     top = top + tabs(view, bb, x, top, w)
 
     -- What is being shown, when a search or a tag narrows the list.
@@ -271,6 +264,151 @@ function Home.draw(view, bb, x, y, w, h, scroll)
     Scroll.set_list_bounds(view, x, top, w, body_h, list_h)
     view.paged = true
     return (pages - 1) * list_h
+end
+
+-- === Home: pick up where you left off ======================================
+-- Continue, the latest conversations, the favorites. The full character list
+-- lives in Library > Characters; Home only points to it.
+
+local RECENT_MAX = 3
+
+local function connect_h(w)
+    local pad = Kit.pad()
+    local text = _("Talking needs a model. Add a connection to start.")
+    return u(18) + Theme.line_h("title") + u(4) + P.paragraph_height(text, w - pad * 2, "support")
+        + u(14) + Theme.btn_h() + u(18)
+end
+
+local function continue_h(compact)
+    return (compact and u(86) or u(173)) + u(36)
+end
+
+local function section_h() return Theme.line_h("label") + u(20) end
+
+-- Characters for the Home blocks, without the list page's search or filters.
+local function home_characters(app)
+    return app:dashboard_items(true)
+end
+
+local function chat_row(view, bb, chat, x, y, w, h)
+    local name = chat.character_name or chat.text or "?"
+    local portrait_w, portrait_h = u(58), h - u(18)
+    portrait(view, bb, x, y + u(9), portrait_w, portrait_h, chat.character_path, name)
+    local tx = x + portrait_w + u(18)
+    local preview = require("kt/files/storage").chat_preview(chat.path) or ""
+    preview = Widgets.sanitize((preview:gsub("[%*_`#]", "")))
+    Kit.row(view, bb, { x = tx, y = y, w = x + w - tx, h = h, title = name, subtitle = preview,
+        value = Home.age_text(os.time() - (chat.modified or os.time())), separator = false,
+        id = "home:chat:" .. tostring(chat.path), on_tap = chat.callback })
+    P.hit(view, x, y, tx - x, h, chat.callback, "home:chatp:" .. tostring(chat.path))
+    Kit.rule(bb, x, y + h - math.max(1, u(1)), w)
+end
+
+local function link_row(view, bb, x, y, w, h, left, right)
+    local pad = Kit.pad()
+    for _i, link in ipairs({ left, right }) do
+        if link then
+            local label = link.label .. " ›"
+            local lw = P.text_size(label, nil, "control_bold").w
+            local lx = (link == left) and (x + pad) or (x + w - pad - lw)
+            P.vcenter_text(bb, label, lx, y, lw, h, "control_bold", { bold = true })
+            P.hit(view, lx - u(8), y, lw + u(16), h, link.on_tap, link.id)
+        end
+    end
+end
+
+local function favorites_strip(view, bb, x, y, w, h, favorites)
+    local app = view.app
+    local pad = Kit.pad()
+    local pw, gap = u(56), u(14)
+    local ph = h - u(28) - Theme.line_h("tiny")
+    local cols = math.max(1, math.floor((w - pad * 2 + gap) / (pw + gap)))
+    for index = 1, math.min(#favorites, cols) do
+        local item = favorites[index]
+        local cx = x + pad + (index - 1) * (pw + gap)
+        portrait(view, bb, cx, y + u(8), pw, ph, item.path, item.name)
+        P.text(bb, Widgets.fit_text(Widgets.sanitize(item.name), pw + gap, "tiny"), cx, y + u(8) + ph + u(4),
+            pw + gap, "tiny")
+        P.hit(view, cx, y, pw + gap, h, function() app:open_character(item) end, "home:fav:" .. tostring(item.path))
+    end
+end
+
+function Home.draw(view, bb, x, y, w, h, scroll)
+    P.rect(bb, x, y, w, h, Theme.bg)
+    local app = view.app
+    local pad = Kit.pad()
+    local chats = app.state.chats_index or {}
+    local characters = home_characters(app)
+    local connected = not (app.default_connection and not app:default_connection())
+
+    -- A brand-new install: nothing to resume and nothing to start with.
+    if #characters == 0 and #chats == 0 then
+        local top = y
+        if not connected then top = top + connect_step(view, bb, x, top, w) end
+        Widgets.empty_state(view, bb, { x = x, y = top, w = w, h = y + h - top, icon = "user",
+            text = _("The tavern is empty") .. "\n" .. _("Import a character card or create one."),
+            action = { label = _("Import card"), icon = "plus", on_tap = function() app:show_import() end },
+            secondary = { label = _("Create"), icon = "edit", on_tap = function() app:create_character() end } })
+        Scroll.set_list_bounds(view, x, top, w, y + h - top, y + h - top)
+        return 0
+    end
+
+    local compact = h < u(600) or w > h
+    local row_h = math.floor(Kit.row_h(true) * 1.15)
+    local items = {}
+    if not connected then items[#items + 1] = { kind = "connect", h = connect_h(w) } end
+    if connected and chats[1] then items[#items + 1] = { kind = "continue", h = continue_h(compact) } end
+    local recent = {}
+    for index = 2, math.min(#chats, RECENT_MAX + 1) do recent[#recent + 1] = chats[index] end
+    if #recent > 0 then
+        items[#items + 1] = { kind = "caps", text = _("Recent conversations"), h = section_h() }
+        for _i, chat in ipairs(recent) do items[#items + 1] = { kind = "chat", chat = chat, h = row_h } end
+    end
+    if #chats > 0 then
+        items[#items + 1] = { kind = "links", h = Kit.row_h() }
+    end
+    local favorites = {}
+    for _i, item in ipairs(characters) do if item.fav then favorites[#favorites + 1] = item end end
+    if #chats == 0 then
+        -- Nothing to resume yet: say so and make starting one a tap away.
+        items[#items + 1] = { kind = "none", h = u(150) }
+        items[#items + 1] = { kind = "caps", text = _("Start with"), h = section_h() }
+        for index = 1, math.min(3, #characters) do
+            items[#items + 1] = { kind = "char", item = characters[index], h = row_h }
+        end
+    elseif #favorites > 0 then
+        items[#items + 1] = { kind = "caps", text = _("Favorites"), h = section_h() }
+        items[#items + 1] = { kind = "favs", h = u(56) * 1.3 + u(28) + Theme.line_h("tiny") }
+    end
+
+    return Scroll.scrolled_list_var(view, bb, items, x, y, w, h, scroll, 0, function(item, cy)
+        if item.kind == "connect" then
+            connect_step(view, bb, x, cy, w)
+        elseif item.kind == "continue" then
+            continue_block(view, bb, x, cy, w, chats[1], compact)
+        elseif item.kind == "caps" then
+            Kit.caps(bb, item.text, x + pad, cy + u(12), w - pad * 2)
+        elseif item.kind == "chat" then
+            chat_row(view, bb, item.chat, x + pad, cy, w - pad * 2, item.h)
+        elseif item.kind == "links" then
+            link_row(view, bb, x, cy, w, item.h,
+                { label = _("New chat"), id = "home:new_chat", on_tap = function() app:show_characters() end },
+                { label = _("All chats"), id = "home:all_chats", on_tap = function() app:show_chats() end })
+        elseif item.kind == "favs" then
+            favorites_strip(view, bb, x, cy, w, item.h, favorites)
+        elseif item.kind == "none" then
+            P.text(bb, _("No conversations yet"), x + pad, cy + u(18), w - pad * 2, "title")
+            local text = _("Pick a character to start the first one.")
+            local ty = cy + u(18) + Theme.line_h("title") + u(4)
+            local th = P.paragraph_height(text, w - pad * 2, "support")
+            P.paragraph(bb, text, x + pad, ty, w - pad * 2, th, "support")
+            local label = _("Choose a character")
+            Kit.button(view, bb, { x = x + pad, y = ty + th + u(12), w = Kit.button_w(label), label = label,
+                kind = "primary", id = "home:choose", on_tap = function() app:show_characters() end })
+        elseif item.kind == "char" then
+            draw_row(view, bb, item.item, x + pad, cy, w - pad * 2, item.h)
+        end
+    end)
 end
 
 return Home

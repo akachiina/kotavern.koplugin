@@ -30,7 +30,7 @@ local function rows(app)
     local out = {
         { icon = "user", id = "characters", title = _("Characters"),
           subtitle = _("%d · %d favorites"):format(#characters, favorites),
-          on_tap = function() app:show_dashboard() end },
+          on_tap = function() app:show_characters() end },
         { icon = "list", id = "groups", title = _("Groups"),
           subtitle = _("%d groups"):format(count(Storage.list_groups)),
           on_tap = function() app:show_groups() end },
@@ -40,6 +40,12 @@ local function rows(app)
         { icon = "book", id = "lorebooks", title = _("Lorebooks"),
           subtitle = _("%d books"):format(count(Storage.list_worlds)),
           on_tap = function() app:navigate("lorebooks") end },
+        { icon = "bolt", id = "quick_replies", title = _("Quick Replies"),
+          subtitle = (function()
+              local n = #(app.state.settings.quick_replies or {})
+              return n == 0 and _("None") or _("%d replies"):format(n)
+          end)(),
+          on_tap = function() app:manage_quick_replies() end },
         { icon = "sliders", id = "presets", title = _("Presets"),
           subtitle = _("%d presets"):format(count(Storage.list_presets)),
           on_tap = function() app:navigate("presets") end },

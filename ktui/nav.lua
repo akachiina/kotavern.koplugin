@@ -22,7 +22,7 @@ local NAV_ITEMS = {
 -- Sub-pages that belong to a section other than Home.
 local SECTION_OF = {
     chats = "chats", chat_history = "chats",
-    library = "library", personas = "library", presets = "library",
+    library = "library", characters = "library", personas = "library", presets = "library",
     preset_editor = "library", prompt_manager = "library",
     lorebooks = "library", lorebook_editor = "library", lorebook_entry = "library",
     regex_scripts = "library",

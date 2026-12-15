@@ -1608,7 +1608,10 @@ end
 
 -- Build the dashboard character items: parsed meta (cached), then filtered by
 -- the current query/filter, then sorted by the chosen sort rule.
-function App:dashboard_items()
+-- `plain` ignores the list's search, filter and "recent" state (Home shows the
+-- characters unfiltered; the Characters page keeps those to itself).
+function App:dashboard_items(plain)
+    local ds = plain and {} or self.state
     local items = {}
     for _, path in ipairs(Storage.list_character_files()) do
         table.insert(items, {
@@ -1626,7 +1629,7 @@ function App:dashboard_items()
             last_chat[key] = math.max(last_chat[key] or 0, chat.modified or 0)
         end
     end
-    local recent = self.state.dashboard_recent
+    local recent = ds.dashboard_recent
     local kept = {}
     for _i, item in ipairs(items) do
         item.chats = chat_count[item.path] or 0
@@ -1636,8 +1639,8 @@ function App:dashboard_items()
 
     -- Metadata is needed to filter by name/creator/tag. Without such a
     -- filter the cards are parsed lazily, when they are painted.
-    local query = (self.state.dashboard_query or ""):lower()
-    local filter = self.state.dashboard_filter or "all"
+    local query = (ds.dashboard_query or ""):lower()
+    local filter = ds.dashboard_filter or "all"
     local needs_meta = (query ~= "") or filter:match("^tag:") ~= nil
     if needs_meta then
         for _i, card_item in ipairs(items) do
@@ -1647,7 +1650,7 @@ function App:dashboard_items()
 
     -- Query filter (name / creator / tag, case-insensitive substring).
     -- Matches the displayed card name too, not just the file name.
-    local q = (self.state.dashboard_query or ""):lower()
+    local q = (ds.dashboard_query or ""):lower()
     if q ~= "" then
         local filtered = {}
         for _, it in ipairs(items) do
@@ -1674,7 +1677,7 @@ function App:dashboard_items()
     end
 
     -- Filter menu state
-    local flt = self.state.dashboard_filter or "all"
+    local flt = ds.dashboard_filter or "all"
     if flt == "fav" then
         local filtered = {}
         for _, it in ipairs(items) do
@@ -9030,6 +9033,20 @@ end
 
 function App:show_library()
     self:navigate("library")
+end
+
+-- Library > Characters: the full list, with search, filters and paging.
+function App:show_characters()
+    self:navigate("characters")
+end
+
+-- Library > Import: one entry point for everything that comes from a file.
+function App:show_import_menu()
+    local Sheets = require("ktui/sheets")
+    Sheets.show(self, { title = _("Import"), actions = {
+        { label = _("File"), icon = "download", on_tap = function() self:show_import() end },
+        { label = _("Folder of cards"), icon = "folder", on_tap = function() self:show_import_folder() end },
+    } })
 end
 
 function App:show_connections()

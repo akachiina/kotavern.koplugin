@@ -696,6 +696,8 @@ function AppView:draw_content(bb, x, y, w, h)
         max_scroll = Pages.chats(self, bb, x, y, w, h, scroll)
     elseif page == "library" then
         max_scroll = Pages.library(self, bb, x, y, w, h, scroll)
+    elseif page == "characters" then
+        max_scroll = Pages.characters(self, bb, x, y, w, h, scroll)
     elseif page == "settings" then
         max_scroll = Pages.settings(self, bb, x, y, w, h, scroll)
     elseif page == "settings_appearance" then

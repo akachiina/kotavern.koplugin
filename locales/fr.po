@@ -3463,3 +3463,27 @@ msgstr "sans clé"
 
 msgid "up to %d s"
 msgstr "jusqu'à %d s"
+
+msgid "%d replies"
+msgstr "%d réponses"
+
+msgid "Choose a character"
+msgstr "Choisir un personnage"
+
+msgid "Folder of cards"
+msgstr "Dossier de cartes"
+
+msgid "Importing cards and chats now lives in Library › Import."
+msgstr "L'import des cartes et des conversations se trouve maintenant dans Bibliothèque › Importer."
+
+msgid "No conversations yet"
+msgstr "Aucune conversation pour le moment"
+
+msgid "Pick a character to start the first one."
+msgstr "Choisissez un personnage pour commencer la première."
+
+msgid "Recent conversations"
+msgstr "Conversations récentes"
+
+msgid "Start with"
+msgstr "Commencer avec"

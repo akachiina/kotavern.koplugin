@@ -113,6 +113,11 @@ function Pages.dashboard(view, bb, x, y, w, h, scroll)
     return Home.draw(view, bb, x, y, w, h, scroll)
 end
 
+-- === Characters (Library > Characters: the full list) ===
+function Pages.characters(view, bb, x, y, w, h, scroll)
+    return Home.draw_list(view, bb, x, y, w, h, scroll)
+end
+
 -- === Library ===
 function Pages.library(view, bb, x, y, w, h, scroll)
     return Library.draw(view, bb, x, y, w, h, scroll)
@@ -2493,22 +2498,18 @@ function Pages.settings_data(view, bb, x, y, w, h, scroll)
     local app = view.app
     local Storage = require("kt/files/storage")
     local rows = {
-        { text = _("Import Character Card"), icon = "download", callback = function() app:show_import() end },
-        { text = _("Import Cards from a Folder"), icon = "download", callback = function() app:show_import_folder() end },
-        { text = _("Import Chat"), icon = "download", callback = function() app:show_import_chat() end },
-        { text = _("Lorebooks"), icon = "book", callback = function() app:show_lorebooks() end },
-        { text = _("Quick Replies"), icon = "bolt",
-            value = function()
-                local n = #(app.state.settings.quick_replies or {})
-                return n == 0 and _("None") or tostring(n)
-            end,
-            callback = function() app:manage_quick_replies() end },
         { text = _("Storage usage"), icon = "save",
             value = function()
                 local info = app:get_storage_info()
                 return Storage.format_bytes(info.total)
             end,
             callback = function() app:navigate("data_storage") end },
+        { text = _("Data folder"), icon = "folder",
+            value = function() return app:get_storage_info().root end,
+            callback = function() app:move_data_root() end },
+        { text = _("Export backup"), icon = "download", callback = function() app:export_backup() end },
+        { text = _("Import backup"), icon = "upload", callback = function() app:import_backup() end },
+        { text = _("Importing cards and chats now lives in Library › Import."), icon = "info" },
     }
     return Pages.settings_section(view, bb, x, y, w, h, scroll, Pages.drill_rows(rows))
 end

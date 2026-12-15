@@ -57,6 +57,8 @@ local function page_title(view)
         return "KoTavern"
     elseif page == "library" then
         return _("Library")
+    elseif page == "characters" then
+        return _("Characters")
     elseif page == "chats" then
         local visible = view.app:chats_visible()
         local total = tostring(#(state.chats_index or {}))
@@ -479,7 +481,7 @@ function Header.draw(view, bb, x, y, w)
     local action
     if page == "library" then
         action = { label = "＋ " .. _("Import"), id = "header_import",
-            on_tap = function() view.app:show_import() end }
+            on_tap = function() view.app:show_import_menu() end }
     elseif page == "settings_extensions" then
         action = { label = "＋ " .. _("Install"), id = "header_install",
             on_tap = function() require("ktui/screens/extensions").install_menu(view.app) end }
