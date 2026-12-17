@@ -874,10 +874,21 @@ function Session.ensure_home_screen(force)
 end
 
 -- Close our book reader from a deferred tick, after its input handler.
+--
+-- The Diag notes are the trail a freeze leaves behind: each step records
+-- BEFORE it runs and the whole close is forced to disk, so a session that
+-- never recorded "book:closed" still says which step it entered. The
+-- snapshots include RSS and available memory without any chat content.
 function Session.close_now()
+    local Diag = require("kt/platform/diag")
+    local function step(name)
+        Diag.note("book:" .. name)
+        Diag.flush(true)
+    end
     local ReaderUI = require("apps/reader/readerui")
     local ui = state.ui
     if ui and ReaderUI.instance == ui then
+        step("close reader")
         local closed, err = pcall(function() ui:onClose() end)
         if not closed then
             logger.warn("kotavern/book: cannot close reader:", tostring(err))
@@ -886,11 +897,14 @@ function Session.close_now()
         -- onCloseWidget -> teardown normally; guard against a reader that
         -- refuses to close (or an already-closed instance).
         if state.active then
+            step("teardown")
             Session.teardown(ui)
         end
     else
+        step("teardown")
         Session.teardown()
     end
+    step("closed")
     return true
 end
 
@@ -908,10 +922,17 @@ function Session.close()
             Session.close_now()
             -- Whatever closed the reader, the device must never keep an
             -- empty window stack (see ensure_home_screen).
+            local Diag = require("kt/platform/diag")
+            Diag.note("book:home screen")
+            Diag.flush(true)
             Session.ensure_home_screen()
+            Diag.note("book:close done")
+            Diag.flush(true)
         end)
         if not ok then
             logger.warn("kotavern/book: deferred close failed:", tostring(err))
+            require("kt/platform/diag").note("book:close failed")
+            require("kt/platform/diag").flush(true)
         end
     end)
 end

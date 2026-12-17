@@ -2954,11 +2954,35 @@ function App:open_book(chat_path)
     self.state.book_active = true
 end
 
+-- True when `view` is a window of the UIManager stack.
+--
+-- The core helper (UIManager:isWidgetShown) is not in every KOReader this
+-- plugin supports, and the list is all the decision needs.
+local function view_on_stack(view)
+    for _i, window in ipairs(UIManager._window_stack or {}) do
+        if window.widget == view then return true end
+    end
+    return false
+end
+
 -- Called by the book session when the reader closes. The canvas app was
 -- sitting underneath the whole time: return to the exact page it was on.
+--
+-- A plugin that closes the widgets above the FileManager when a book opens
+-- (the FileManager's ShowingReader handler runs then) also takes the canvas
+-- out of the window stack without telling the app; the ReaderUI's own close
+-- then has nothing underneath it and the host FileManager - or that plugin's
+-- home screen - stays on the device. The view object survives that: closing
+-- it only repaints (the app's teardown lives in AppView:onClose), so putting
+-- the SAME instance back once is safe. `_opened` keeps a closing app from
+-- being resurrected.
 function App:on_book_closed()
     self.state.book_active = nil
     self.state.book_path = nil
+    if self.view and self._opened and not view_on_stack(self.view) then
+        require("kt/platform/diag").note("book:view restored")
+        UIManager:show(self.view)
+    end
     self:refresh_chats_index()
     self:refresh(true)
 end
