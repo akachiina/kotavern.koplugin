@@ -7632,7 +7632,7 @@ function App:_auto_check_updates()
                 comparison = nil
                 s.unknown_build_observations[channel] = {
                     repo = repo, fingerprint = s.build_fingerprint,
-                    entry = { channel = res.channel, version = res.version, commit = res.commit },
+                    entry = { channel = res.channel, version = res.version, commit = res.commit, full_commit = res.full_commit },
                 }
             end
         end
@@ -7641,6 +7641,7 @@ function App:_auto_check_updates()
             channel = res.channel,
             version = res.version,
             commit = res.commit,
+            full_commit = res.full_commit,
             tag = Update.entry_tag(res),
         })
         Storage.save_settings(s)
@@ -7695,41 +7696,26 @@ end
 -- and the manual check.
 function App:_install_update(entry, on_done)
     local Modals = require("ktui/modals")
-    local InfoMessage = require("ui/widget/infomessage")
-    local Sheets = require("ktui/sheets")
     local Update = require("kt/update/update")
-    local _ = require("gettext")
     local s = self.state.settings
-    local previous_build = Update.installed_build(s.installed_build)
+    local old_build, old_expected = s.installed_build, s.build_expected_install
+    local previous_build = Update.installed_build(old_build)
     local previous_identity = s.build_fingerprint
     local interrupted_scan = self._build_notice_scanning
     if interrupted_scan then
         self._build_notice_token = (self._build_notice_token or 0) + 1
         self._build_notice_scanning = false
     end
-    Modals.status(_("Downloading update…"))
-    UIManager:forceRePaint()
-    local ok, ver = Update.install(entry)
-    Modals.close_status()
-    if not ok then
-        if interrupted_scan and self._opened then self:_start_build_notice() end
-        s.update_status = tostring(ver)
-        Notify.toast(tostring(ver), "problem")
-        self:refresh(true)
-        if on_done then on_done(false, tostring(ver)) end
-        return
-    end
-    local Constants = require("kt/core/constants")
-    s.installed_build = {
-        channel = entry.channel,
-        version = entry.version or Constants.VERSION,
-        commit = entry.commit,
-        full_commit = entry.full_commit,
-    }
-    s.build_expected_install = nil
-    if type(previous_identity) == "string" and previous_identity ~= "" then
-        local identity = require("kt/update/build_identity").fingerprint(
-            Constants.PLUGIN_DIR, nil, Storage.data_dir())
+    local data_dir = Storage.data_dir()
+    local function persist(version)
+        s.installed_build = {
+            channel = entry.channel,
+            version = version,
+            commit = entry.commit,
+            full_commit = entry.full_commit,
+        }
+        s.build_expected_install = nil
+        local identity = require("kt/update/build_identity").fingerprint(Constants.PLUGIN_DIR, nil, data_dir)
         if identity then
             local repo = type(entry.repo) == "string" and entry.repo or ""
             s.build_expected_install = {
@@ -7742,9 +7728,22 @@ function App:_install_update(entry, on_done)
                     s.update_notes_cache, previous_build, s.installed_build, repo),
             }
         end
+        return Storage.save_settings(s)
     end
-    Storage.save_settings(s)
-    s.update_status = _("Up to date")
+    Modals.status(_("Downloading update…"))
+    UIManager:forceRePaint()
+    local ok, ver = Update.install(entry, { data_dir = data_dir, persist = persist })
+    Modals.close_status()
+    if not ok then
+        s.installed_build, s.build_expected_install = old_build, old_expected
+        if interrupted_scan and self._opened then self:_start_build_notice() end
+        self.state.update_status = tostring(ver)
+        Notify.toast(tostring(ver), "problem")
+        self:refresh(true)
+        if on_done then on_done(false, tostring(ver)) end
+        return
+    end
+    self.state.update_status = _("Up to date")
     self:_confirm_install(ver)
     if on_done then on_done(true, tostring(ver)) end
 end
@@ -7786,6 +7785,7 @@ function App:choose_update_channel()
         { label = _("Stable"), value = "stable", icon = "check" },
         { label = _("Commit"), value = "commits", icon = "bolt" },
     }, function()
+        self.state.update_status = nil
         if self.state.settings.update_auto_check ~= false then
             self:_schedule_update_check()
         end
@@ -7804,6 +7804,17 @@ function App:prompt_update_repo()
     Modals.input(_("Repository"), current,
         "owner/name", _("Save"), function(text)
         text = Util.trim(tostring(text or ""))
+        local repo = text ~= "" and text or Update.default_repo()
+        if repo ~= current then
+            local settings = self_ref.state.settings
+            settings.update_checked_by_channel = nil
+            settings.update_entries_by_channel = nil
+            settings.update_last_entry = nil
+            settings.update_notes_cache = nil
+            settings.update_skip_version = nil
+            settings.update_snooze_until = nil
+            self_ref.state.update_status = nil
+        end
         self_ref.state.settings.update_repo = text
         Storage.save_settings(self_ref.state.settings)
         self_ref:refresh(true)
@@ -7841,6 +7852,7 @@ function App:check_updates_now()
         channel = res.channel,
         version = res.version,
         commit = res.commit,
+        full_commit = res.full_commit,
         tag = Update.entry_tag(res),
     })
     local installed = Update.installed_build(s.installed_build)

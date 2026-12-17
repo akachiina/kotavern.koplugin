@@ -2846,8 +2846,7 @@ function Pages.settings_updates(view, bb, x, y, w, h, scroll)
                             installed = nil
                         end
                     end
-                    if installed and Update.is_newer({ channel = entry.channel, version = entry.version,
-                        commit = entry.commit }, installed) then
+                    if installed and Update.is_newer(entry, installed) then
                         return _("Update available")
                     end
                 end

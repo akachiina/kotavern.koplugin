@@ -3567,3 +3567,81 @@ msgstr "1 archivo"
 
 msgid "%d files"
 msgstr "%d archivos"
+
+msgid "An update backup already exists at %s."
+msgstr "Ya existe una copia de seguridad de la actualización en %s."
+
+msgid "Could not create an update folder in KOReader's plugins directory."
+msgstr "No se pudo crear una carpeta de actualización en el directorio de complementos de KOReader."
+
+msgid "Could not find KOReader's plugins directory."
+msgstr "No se encontró el directorio de complementos de KOReader."
+
+msgid "Could not install the update. The previous plugin was restored."
+msgstr "No se pudo instalar la actualización. Se restauró la versión anterior."
+
+msgid "Could not move the old KOTavern plugin."
+msgstr "No se pudo mover la versión anterior de KOTavern."
+
+msgid "Could not read the GitHub response."
+msgstr "No se pudo leer la respuesta de GitHub."
+
+msgid "Could not read the curl result."
+msgstr "No se pudo leer el resultado de curl."
+
+msgid "Could not restore the previous plugin. The backup is at %s."
+msgstr "No se pudo restaurar la versión anterior. La copia de seguridad está en %s."
+
+msgid "Could not save update settings. The previous plugin was restored."
+msgstr "No se pudo guardar la configuración de la actualización. Se restauró la versión anterior."
+
+msgid "Could not start curl."
+msgstr "No se pudo iniciar curl."
+
+msgid "Could not verify the update download."
+msgstr "No se pudo verificar el archivo de actualización."
+
+msgid "Downloaded update checksum did not match."
+msgstr "La suma de comprobación del archivo descargado no coincide con la esperada."
+
+msgid "GitHub request failed (curl error %d). Try again."
+msgstr "La solicitud a GitHub falló (error %d de curl). Inténtalo de nuevo."
+
+msgid "GitHub returned HTTP %d."
+msgstr "GitHub respondió con HTTP %d."
+
+msgid "GitHub's rate limit was reached. Try again later (HTTP %d)."
+msgstr "Se alcanzó el límite de solicitudes de GitHub (HTTP %d). Inténtalo más tarde."
+
+msgid "Move the data folder outside the plugin directory before updating."
+msgstr "Mueve la carpeta de datos fuera del directorio del complemento antes de actualizar."
+
+msgid "Nothing to install."
+msgstr "No hay nada que instalar."
+
+msgid "The GitHub request timed out. Try again."
+msgstr "Se agotó el tiempo de espera de la solicitud a GitHub. Inténtalo de nuevo."
+
+msgid "The plugin must be installed in a regular directory to update."
+msgstr "Para actualizar, instala el complemento en un directorio normal, no en un enlace simbólico."
+
+msgid "The update package has an invalid or unexpected version."
+msgstr "El paquete de actualización tiene una versión no válida o distinta de la esperada."
+
+msgid "Untrusted GitHub redirect."
+msgstr "GitHub redirigió a una dirección no confiable."
+
+msgid "curl is not available on this device."
+msgstr "curl no está disponible en este dispositivo."
+
+msgid "Repository must look like owner/name."
+msgstr "Usa el formato propietario/repositorio."
+
+msgid "No stable release has a verifiable KOTavern package."
+msgstr "Ninguna versión estable tiene un paquete verificable de KOTavern."
+
+msgid "Could not read the latest commit."
+msgstr "No se pudo leer el commit más reciente."
+
+msgid "Could not create temporary update files."
+msgstr "No se pudieron crear los archivos temporales de la actualización."

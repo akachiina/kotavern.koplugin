@@ -7,7 +7,6 @@
 -- returned by the commits API). No GitHub token is used anywhere.
 -- Pure selection helpers are exposed for the headless harness.
 
-local JSON = require("json")
 
 local Constants = require("kt/core/constants")
 local Util = require("kt/core/util")
@@ -224,17 +223,18 @@ end
 function Update.pick_stable_release(releases)
     local entries = {}
     for i, r in ipairs(releases or {}) do
-        if type(r) == "table" and r.prerelease ~= true then
+        if type(r) == "table" and r.prerelease ~= true and r.draft ~= true
+            and type(r.assets) == "table" then
             local version = tostring(r.tag_name or ""):gsub("^v", "")
             local want = Update.asset_name_for(version)
             if version ~= "" and want then
-                for _, a in ipairs(r.assets or {}) do
+                for asset_index, a in ipairs(r.assets) do
                     if type(a) == "table" and a.name == want
                         and Update.trusted_url(a.browser_download_url)
                         and valid_digest(a.digest) then
                         entries[#entries + 1] = {
                             version = version, tag = r.tag_name,
-                            published_at = r.published_at or r.created_at or "",
+                            published_at = type(r.published_at) == "string" and r.published_at or "",
                             asset = a, index = i,
                             -- The release text: the "What's new" page shows it.
                             body = type(r.body) == "string" and r.body or "",
@@ -248,6 +248,8 @@ function Update.pick_stable_release(releases)
         end
     end
     table.sort(entries, function(l, r)
+        if Update.version_gt(l.version, r.version) then return true end
+        if Update.version_gt(r.version, l.version) then return false end
         if l.published_at ~= r.published_at then return l.published_at > r.published_at end
         return l.index < r.index
     end)
@@ -275,50 +277,81 @@ end
 
 -- === Network (curl; no LuaSec on device) =======================================
 
-local function api_headers()
-    return { ["User-Agent"] = "kotavern.koplugin", ["Accept"] = "application/vnd.github+json" }
+local function curl_cmd(max_time, connect_timeout)
+    -- Ignore .curlrc and use only HTTPS, including during redirects. Keep the
+    -- exit code in the shell: older Kindle curl versions lack %{exitcode}.
+    return "curl -q -sL --proto '=https' --proto-redir '=https' --max-redirs 5"
+        .. " --max-time " .. max_time .. " --connect-timeout " .. connect_timeout
+        .. " -H 'User-Agent: KOTavern' -w '\n%{http_code} %{url_effective}\n'"
 end
 
--- Build the curl command for a GitHub API GET (exposed for the harness:
--- asserts headers without touching the network). Never any Authorization.
 function Update.api_cmd(url)
-    local cmd = "curl -s --max-time 30 --connect-timeout 15"
-    for k, v in pairs(api_headers()) do
-        cmd = cmd .. " -H " .. shell_quote(k .. ": " .. v)
-    end
-    return cmd .. " " .. shell_quote(url)
+    return curl_cmd(30, 15) .. " -H 'Accept: application/vnd.github+json' " .. shell_quote(url)
 end
 
--- The same GET, detached: the body lands in body_file, the HTTP code in
--- status_file. The trailing "&" is what makes it non-blocking - the caller
--- runs it in the background and polls the status file.
+local function curl_result(cmd)
+    return cmd .. " 2>/dev/null; printf '%s\n' \"$?\""
+end
+
 function Update.api_bg_cmd(url, body_file, status_file)
-    local cmd = "curl -s --max-time 30 --connect-timeout 15"
-    for k, v in pairs(api_headers()) do
-        cmd = cmd .. " -H " .. shell_quote(k .. ": " .. v)
+    return "(" .. curl_result(Update.api_cmd(url) .. " -o " .. shell_quote(body_file))
+        .. ") > " .. shell_quote(status_file) .. " &"
+end
+
+local function read_command(cmd)
+    local pipe = io.popen(curl_result(cmd), "r")
+    if not pipe then return nil end
+    local output = pipe:read("*a")
+    pipe:close()
+    return output
+end
+
+local function transfer_result(output, body)
+    local _ = require("gettext")
+    if not output then return nil, _("Could not start curl.") end
+    local inline, status, effective, exit_code = output:match("^(.*)\n(%d%d%d) ([^\n]*)\n(%d+)\n$")
+    exit_code = tonumber(exit_code or output:match("^(%d+)\n$"))
+    if exit_code == 126 then return nil, _("Could not start curl.") end
+    if exit_code == 127 then return nil, _("curl is not available on this device.") end
+    if exit_code == 28 then return nil, _("The GitHub request timed out. Try again.") end
+    if exit_code and exit_code ~= 0 then
+        return nil, _("GitHub request failed (curl error %d). Try again."):format(exit_code)
     end
-    return cmd .. " " .. shell_quote(url)
-        .. " -o " .. shell_quote(body_file)
-        .. " -w '%{http_code}' > " .. shell_quote(status_file)
-        .. " 2>/dev/null &"
+    if not status then return nil, _("Could not read the curl result.") end
+    return tonumber(status), body or inline, effective
+end
+
+local function http_error(status, body)
+    local _ = require("gettext")
+    if status == 429 or (status == 403 and body:lower():find("rate limit", 1, true)) then
+        return _("GitHub's rate limit was reached. Try again later (HTTP %d)."):format(status)
+    end
+    return _("GitHub returned HTTP %d."):format(status)
+end
+
+local function api_response(output, body_file)
+    local _ = require("gettext")
+    local body
+    if body_file then
+        local file = io.open(body_file, "rb")
+        body = file and file:read("*a") or ""
+        if file then file:close() end
+    end
+    local status, result, effective = transfer_result(output, body)
+    if not status then return nil, result end
+    if not effective:match("^https://api%.github%.com/") then
+        return nil, _("Untrusted GitHub redirect.")
+    end
+    if status ~= 200 then return nil, http_error(status, result) end
+    local ok, decoded = pcall(Util.decode_json, result)
+    if not ok or type(decoded) ~= "table" or not result:match("^%s*%[") then
+        return nil, _("Could not read the GitHub response.")
+    end
+    return Util.clean_json(decoded)
 end
 
 local function api_get(url)
-    local cmd = Update.api_cmd(url)
-    local p = io.popen(cmd .. " 2>/dev/null", "r")
-    if not p then
-        return nil, "Could not spawn curl."
-    end
-    local body = p:read("*a") or ""
-    p:close()
-    if body == "" then
-        return nil, "Empty response from GitHub."
-    end
-    local ok, decoded = pcall(Util.decode_json, body)
-    if not ok or decoded == nil then
-        return nil, "Could not read the GitHub response."
-    end
-    return Util.clean_json(decoded)
+    return api_response(read_command(Update.api_cmd(url)))
 end
 
 local function sha256_file(path)
@@ -340,42 +373,34 @@ end
 -- Download with redirect following; the EFFECTIVE host must stay trusted
 -- (fail closed). Returns true, or false + error.
 local function download(url, path, digest)
+    local _ = require("gettext")
     if not Update.trusted_url(url) then
-        return false, "Untrusted download URL."
+        return false, _("Untrusted GitHub redirect.")
     end
-    local cmd = "curl -sL --max-redirs 5 --max-time 300 --connect-timeout 20"
-        .. ' -w "%{url_effective}"'
-    for k, v in pairs(api_headers()) do
-        cmd = cmd .. " -H " .. shell_quote(k .. ": " .. v)
+    local cmd = curl_cmd(300, 20) .. " -o " .. shell_quote(path) .. " " .. shell_quote(url)
+    local status, err, effective = transfer_result(read_command(cmd))
+    if not status then
+        os.remove(path)
+        return false, err
     end
-    cmd = cmd .. " " .. shell_quote(url) .. " -o " .. shell_quote(path)
-    local p = io.popen(cmd .. " 2>/dev/null", "r")
-    if not p then
-        return false, "Could not spawn curl."
-    end
-    local effective = p:read("*a") or ""
-    p:close()
-    effective = effective:match("^%s*(.-)%s*$")
     if not Update.trusted_url(effective) then
         os.remove(path)
-        log_warn("download landed on an untrusted host")
-        return false, "Download redirected to an untrusted host."
+        return false, _("Untrusted GitHub redirect.")
     end
-    local f = io.open(path, "rb")
-    if not f then
-        return false, "Download produced no file."
+    if status ~= 200 then
+        os.remove(path)
+        return false, http_error(status, "")
     end
-    f:close()
     if valid_digest(digest) then
         local actual = sha256_file(path)
         if not actual then
             os.remove(path)
-            return false, "Could not verify the update download."
+            return false, _("Could not verify the update download.")
         end
         if actual ~= digest:sub(8):lower() then
             os.remove(path)
             log_warn("update checksum did not match")
-            return false, "Downloaded update checksum did not match."
+            return false, _("Downloaded update checksum did not match.")
         end
     end
     log_info("downloaded and verified", path)
@@ -460,34 +485,39 @@ local function plugins_dir()
     return dir, name
 end
 
-local function install_staged(stage_dir, staged_subdir, version)
-    local dir, name = plugins_dir()
-    if not dir then
-        return false, "Could not find KOReader's plugins directory."
+-- Both renames are on the plugins filesystem. Keep the old package until
+-- the new package and its settings have both been committed.
+local function install_staged(plugin_dir, staged, backup, version, persist)
+    local _ = require("gettext")
+    local moved, err = os.rename(plugin_dir, backup)
+    if not moved then
+        log_warn("could not move previous plugin", err)
+        return false, _("Could not move the old KOTavern plugin.")
     end
-    local plugin_dir = Constants.PLUGIN_DIR
-    local staged = stage_dir .. "/" .. staged_subdir
-    local backup_dir = dir .. "/." .. name .. ".backup"
-    local probe = io.open(dir .. "/.kotavern-update-write-probe", "wb")
-    if not probe then
-        return false, "KOReader's plugins directory is not writable."
+    local installed, install_err = os.rename(staged, plugin_dir)
+    if not installed then
+        log_warn("could not move staged plugin", install_err)
+    elseif persist then
+        local ran, saved, save_err = pcall(persist, version)
+        if ran and saved then
+            remove_tree(backup)
+            return true
+        end
+        log_warn("could not save installed build", ran and save_err or saved)
+        if not os.rename(plugin_dir, staged) then
+            return false, _("Could not restore the previous plugin. The backup is at %s."):format(backup)
+        end
+    else
+        remove_tree(backup)
+        return true
     end
-    probe:close()
-    os.remove(dir .. "/.kotavern-update-write-probe")
-    remove_tree(backup_dir)
-    local had_plugin = is_dir(plugin_dir)
-    if had_plugin and not os.rename(plugin_dir, backup_dir) then
-        return false, "Could not move the old KOTavern plugin."
+    if not os.rename(backup, plugin_dir) then
+        return false, _("Could not restore the previous plugin. The backup is at %s."):format(backup)
     end
-    if not os.rename(staged, plugin_dir) then
-        if had_plugin then os.rename(backup_dir, plugin_dir) end
-        log_warn("could not install staged plugin; restored previous version")
-        return false, "Could not install the updated plugin."
+    if installed then
+        return false, _("Could not save update settings. The previous plugin was restored.")
     end
-    remove_tree(stage_dir)
-    remove_tree(backup_dir)
-    log_info("update installed", version)
-    return true, version
+    return false, _("Could not install the update. The previous plugin was restored.")
 end
 
 -- === Public flow ==================================================================
@@ -510,58 +540,54 @@ local function latest_full_commit(commits)
     return sha:lower()
 end
 
--- Check for updates. opts = { repo, channel ("stable"|"commits") }.
--- Returns ok, "up_to_date" | entry { channel, version, tag, commit,
--- asset_name, download_url, digest } | err string. No token anywhere.
-function Update.check(opts)
+-- Shared repository validation and endpoint selection for checks and notes.
+local function request(opts, history)
+    local _ = require("gettext")
     opts = opts or {}
     local repo = tostring(opts.repo or ""):match("^%s*(.-)%s*$")
-    if repo == "" then
-        repo = Update.DEFAULT_REPO
-    end
-    if not repo:match("^[%w%.%-]+/[%w%.%-]+$") then
-        return false, "Repository must look like owner/name."
+    if repo == "" then repo = Update.default_repo() end
+    if not repo:match("^[%w%.%-]+/[%w_%.%-]+$") then
+        return nil, _("Repository must look like owner/name.")
     end
     local channel = Update.normalize_channel(opts.channel)
+    local endpoint = channel == "stable" and "/releases?per_page=100"
+        or ("/commits?per_page=" .. (history and 100 or 1) .. "&sha=" .. Update.BRANCH)
+    return repo_api(repo) .. endpoint, channel, repo
+end
+
+local function update_entry(repo, channel, payload)
+    local _ = require("gettext")
     if channel == "stable" then
-        local releases, err = api_get(repo_api(repo) .. "/releases?per_page=100")
-        if not releases then return false, err end
-        if type(releases) ~= "table" then
-            return false, "Could not read release information."
-        end
-        local entry = Update.pick_stable_release(releases)
-        if not entry then
-            return false, "No stable KOTavern release found."
-        end
+        local entry = Update.pick_stable_release(payload)
+        if not entry then return nil, _("No stable release has a verifiable KOTavern package.") end
         entry.channel = "stable"
         entry.repo = repo
         entry.download_url = entry.asset.browser_download_url
         entry.digest = entry.asset.digest
         entry.asset_name = entry.asset.name
-        return true, entry
+        return entry
     end
-    local commits, err = api_get(repo_api(repo) .. "/commits?per_page=1&sha=" .. Update.BRANCH)
-    if not commits then return false, err end
-    local sha = latest_full_commit(commits)
-    if not sha then
-        return false, "Could not read the latest commit."
-    end
+    local sha = latest_full_commit(payload)
+    if not sha then return nil, _("Could not read the latest commit.") end
     local commit = sha:sub(1, 7)
-    local url = zipball_url(repo, sha)
-    if not Update.trusted_url(url) then
-        return false, "Untrusted download URL."
-    end
-    return true, {
+    return {
         channel = "commits",
-        version = nil,
-        tag = nil,
         commit = commit,
         full_commit = sha,
         repo = repo,
         asset_name = "repo snapshot " .. commit,
-        download_url = url,
-        digest = nil, -- no digest for zipballs: layout check only
+        download_url = zipball_url(repo, sha),
+        digest = nil, -- GitHub does not publish a digest for source archives.
     }
+end
+
+function Update.check(opts)
+    local url, channel, repo = request(opts)
+    if not url then return false, channel end
+    local payload, err = api_get(url)
+    if not payload then return false, err end
+    local entry, entry_err = update_entry(repo, channel, payload)
+    return entry ~= nil, entry or entry_err
 end
 
 -- === Background check (never blocks the UI) =================================
@@ -592,9 +618,15 @@ end
 -- the headless harness.
 local function bg_fetch(url, deps, callback)
     if bg_state.active then return false end
+    local _ = require("gettext")
     deps = deps or {}
-    local body_file = os.tmpname()
-    local status_file = os.tmpname()
+    local made_body, body_file = pcall(os.tmpname)
+    if not made_body then return false, _("Could not create temporary update files.") end
+    local made_status, status_file = pcall(os.tmpname)
+    if not made_status then
+        os.remove(body_file)
+        return false, _("Could not create temporary update files.")
+    end
     local cmd_for = deps.cmd or function(b, s)
         return Update.api_bg_cmd(url, b, s)
     end
@@ -630,28 +662,14 @@ local function bg_fetch(url, deps, callback)
         local fs = io.open(status_file, "r")
         local content = fs and (fs:read("*a") or "") or ""
         if fs then fs:close() end
-        local status = tonumber(content:match("%d%d%d"))
-        if status then
-            if status < 200 or status >= 300 then
-                finish(false, "GitHub returned HTTP " .. tostring(status) .. ".")
-                return
-            end
-            local body = ""
-            local bf = io.open(body_file, "r")
-            if bf then
-                body = bf:read("*a") or ""
-                bf:close()
-            end
-            local ok_decode, decoded = pcall(Util.decode_json, body)
-            if not ok_decode or decoded == nil then
-                finish(false, "Could not read the GitHub response.")
-                return
-            end
-            finish(true, Util.clean_json(decoded))
+        -- The last line is written by the shell only after curl has exited.
+        if content:match("^%d+\n$") or content:match("\n%d+\n$") then
+            local payload, err = api_response(content, body_file)
+            finish(payload ~= nil, payload or err)
             return
         end
         if now() - started_at > 45 then
-            finish(false, "The update check timed out.")
+            finish(false, _("The GitHub request timed out. Try again."))
             return
         end
         sched(poll, 0.5)
@@ -663,63 +681,12 @@ end
 -- Check for updates without blocking. opts = { repo, channel };
 -- callback(ok, entry_or_err).
 function Update.check_bg(opts, callback, deps)
-    opts = opts or {}
-    local repo = tostring(opts.repo or ""):match("^%s*(.-)%s*$")
-    if repo == "" then
-        repo = Update.default_repo()
-    end
-    if not repo:match("^[%w%.%-]+/[%w%.%-]+$") then
-        return false, "Repository must look like owner/name."
-    end
-    local channel = Update.normalize_channel(opts.channel)
-    local url = (channel == "stable")
-        and (repo_api(repo) .. "/releases?per_page=100")
-        or (repo_api(repo) .. "/commits?per_page=1&sha=" .. Update.BRANCH)
-
-    return bg_fetch(url, deps, function(okc, payload)
-        if not okc then
-            callback(false, payload)
-            return
-        end
-        if channel == "stable" then
-            if type(payload) ~= "table" then
-                callback(false, "Could not read release information.")
-                return
-            end
-            local entry = Update.pick_stable_release(payload)
-            if not entry then
-                callback(false, "No stable KOTavern release found.")
-                return
-            end
-            entry.channel = "stable"
-            entry.repo = repo
-            entry.download_url = entry.asset.browser_download_url
-            entry.digest = entry.asset.digest
-            entry.asset_name = entry.asset.name
-            callback(true, entry)
-            return
-        end
-        if type(payload) ~= "table" then
-            callback(false, "Could not read the latest commit.")
-            return
-        end
-        local sha = latest_full_commit(payload)
-        if not sha then
-            callback(false, "Could not read the latest commit.")
-            return
-        end
-        local commit = sha:sub(1, 7)
-        callback(true, {
-            channel = "commits",
-            version = nil,
-            tag = nil,
-            commit = commit,
-            full_commit = sha,
-            repo = repo,
-            asset_name = "repo snapshot " .. commit,
-            download_url = zipball_url(repo, sha),
-            digest = nil,
-        })
+    local url, channel, repo = request(opts)
+    if not url then return false, channel end
+    return bg_fetch(url, deps, function(ok, payload)
+        if not ok then callback(false, payload); return end
+        local entry, err = update_entry(repo, channel, payload)
+        callback(entry ~= nil, entry or err)
     end)
 end
 
@@ -755,9 +722,12 @@ function Update.is_newer(entry, installed)
     if entry.channel == "commits" then
         if type(entry.commit) ~= "string" or entry.commit == "" then return false end
         if installed.channel == "commits" and installed.commit then
-            return not same_commit(entry.commit, installed.commit)
+            return not same_commit(entry.full_commit or entry.commit, installed.full_commit or installed.commit)
         end
         return true -- switching channels always offers the build
+    end
+    if installed.channel == "commits" then
+        return type(entry.version) == "string" and entry.version ~= ""
     end
     return Update.version_gt(entry.version, installed.version or "0")
 end
@@ -822,7 +792,7 @@ function Update.notes_from_payload(channel, payload, installed)
     local target = "installed"
     local release = installed_release
     if newest and (installed_version == ""
-        or Update.version_gt(newest.version, installed_version)) then
+        or Update.is_newer(newest, installed)) then
         -- There IS something newer: the notes the user wants are the ones
         -- of the release they would get.
         target = "new"
@@ -851,15 +821,8 @@ end
 
 -- The release notes, fetched SYNCHRONOUSLY (the manual path).
 function Update.notes(opts, installed)
-    opts = opts or {}
-    local repo = tostring(opts.repo or ""):match("^%s*(.-)%s*$")
-    if repo == "" then
-        repo = Update.default_repo()
-    end
-    local channel = Update.normalize_channel(opts.channel)
-    local url = (channel == "stable")
-        and (repo_api(repo) .. "/releases?per_page=100")
-        or (repo_api(repo) .. "/commits?per_page=100&sha=" .. Update.BRANCH)
+    local url, channel = request(opts, true)
+    if not url then return nil, channel end
     local payload, err = api_get(url)
     if not payload then return nil, err end
     return Update.notes_from_payload(channel, payload, installed)
@@ -868,18 +831,8 @@ end
 -- The release notes, fetched in the BACKGROUND: the page opens immediately
 -- and fills in when the notes arrive (a frozen screen would be a bug).
 function Update.notes_bg(opts, installed, callback, deps)
-    opts = opts or {}
-    local repo = tostring(opts.repo or ""):match("^%s*(.-)%s*$")
-    if repo == "" then
-        repo = Update.default_repo()
-    end
-    if not repo:match("^[%w%.%-]+/[%w%.%-]+$") then
-        return false, "Repository must look like owner/name."
-    end
-    local channel = Update.normalize_channel(opts.channel)
-    local url = (channel == "stable")
-        and (repo_api(repo) .. "/releases?per_page=100")
-        or (repo_api(repo) .. "/commits?per_page=100&sha=" .. Update.BRANCH)
+    local url, channel = request(opts, true)
+    if not url then return false, channel end
     return bg_fetch(url, deps, function(okc, payload)
         if not okc then
             callback(false, payload)
@@ -894,32 +847,66 @@ function Update.notes_bg(opts, installed, callback, deps)
     end)
 end
 
--- Full install: download + verify + extract + swap. Returns ok, version/err.
-function Update.install(entry)
-    if not entry or not entry.download_url then
-        return false, "Nothing to install."
+-- Download, validate and swap. opts.persist(version) must save the new build
+-- or return false; opts.data_dir is the active user data path to protect.
+-- Returns ok, installed build label or error.
+function Update.install(entry, opts)
+    local _ = require("gettext")
+    if not entry or not entry.download_url then return false, _("Nothing to install.") end
+    opts = opts or {}
+    local dir, name = plugins_dir()
+    if not dir then return false, _("Could not find KOReader's plugins directory.") end
+    local plugin_dir = Constants.PLUGIN_DIR
+    local lfs = require("libs/libkoreader-lfs")
+    local realpath = require("ffi/util").realpath
+    local data = opts.data_dir and realpath(opts.data_dir)
+    local root = realpath(plugin_dir)
+    local function inside(path, parent)
+        return path and parent and (path == parent or path:sub(1, #parent + 1) == parent .. "/")
     end
-    local dir = plugins_dir()
-    if not dir then
-        return false, "Could not find KOReader's plugins directory."
+    if inside(data, root) or inside(opts.data_dir, root) or inside(opts.data_dir, plugin_dir) then
+        return false, _("Move the data folder outside the plugin directory before updating.")
     end
-    local zip_path = dir .. "/.kotavern-update.zip"
-    local stage_dir = dir .. "/.kotavern-update-stage"
+    if lfs.symlinkattributes(plugin_dir, "mode") ~= "directory" then
+        return false, _("The plugin must be installed in a regular directory to update.")
+    end
+    local backup = dir .. "/." .. name .. ".backup"
+    if lfs.symlinkattributes(backup) then
+        return false, _("An update backup already exists at %s."):format(backup)
+    end
+    local got_temp, temp = pcall(os.tmpname)
+    if not got_temp then return false, _("Could not create an update folder in KOReader's plugins directory.") end
+    os.remove(temp)
+    local stage_dir = dir .. "/.kotavern-update-" .. temp:match("[^/]+$")
+    local created, mkdir_error = lfs.mkdir(stage_dir)
+    if not created then
+        log_warn("could not create update staging directory", mkdir_error)
+        return false, _("Could not create an update folder in KOReader's plugins directory.")
+    end
+    local function apply()
+        local zip_path = stage_dir .. "/update.zip"
+        local ok, err = download(entry.download_url, zip_path, entry.digest)
+        if not ok then return false, err end
+        local unpacked, subdir = extract(zip_path, stage_dir .. "/package")
+        os.remove(zip_path) -- Free space before the settings transaction.
+        if not unpacked then return false, subdir end
+        local staged = stage_dir .. "/package/" .. subdir
+        local file = io.open(staged .. "/VERSION", "rb")
+        local version = file and file:read(128)
+        if file then file:close() end
+        version = version and version:match("^%s*(%d+%.%d+%.%d+)%s*$")
+        if not version or (entry.channel == "stable" and entry.version ~= version) then
+            return false, _("The update package has an invalid or unexpected version.")
+        end
+        local installed, reason = install_staged(plugin_dir, staged, backup, version, opts.persist)
+        if not installed then return false, reason end
+        local label = entry.commit and ("commits-" .. entry.commit) or version
+        log_info("update installed", label)
+        return true, label
+    end
+    local ok, result = apply()
     remove_tree(stage_dir)
-    os.remove(zip_path)
-    local ok, err = download(entry.download_url, zip_path, entry.digest)
-    if not ok then return false, err end
-    local unpacked, staged_or_err = extract(zip_path, stage_dir)
-    os.remove(zip_path)
-    if not unpacked then
-        remove_tree(stage_dir)
-        return false, staged_or_err
-    end
-    local SHOW_VERSION = entry.version or (entry.commit and ("commits-" .. entry.commit)) or "commits"
-    local installed, install_err = install_staged(stage_dir, staged_or_err, SHOW_VERSION)
-    remove_tree(stage_dir)
-    if not installed then return false, install_err end
-    return true, SHOW_VERSION
+    return ok, result
 end
 
 -- Installed build descriptor for the About screen.
