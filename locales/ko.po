@@ -1591,8 +1591,8 @@ msgstr "다음 응답 후보"
 msgid "No API connection configured."
 msgstr "API 연결이 설정되지 않았습니다."
 
-msgid "No API connection configured.\nOpen Options → Change API Connection to set one."
-msgstr "API 연결이 설정되지 않았습니다.\n옵션 → API 연결 변경에서 설정하세요."
+msgid "No API connection configured.\nOpen Settings → API Connections to add one."
+msgstr "API 연결이 설정되지 않았습니다.\n설정 → API 연결에서 추가하세요."
 
 msgid "No API connections available."
 msgstr "사용 가능한 API 연결이 없습니다."
@@ -3471,8 +3471,8 @@ msgstr "답장 %d개"
 msgid "Folder of cards"
 msgstr "카드 폴더"
 
-msgid "Importing cards and chats now lives in Library › Import."
-msgstr "카드와 대화 가져오기는 이제 라이브러리 › 가져오기에 있습니다."
+msgid "Import cards/chats: Library → Import."
+msgstr "카드/채팅: 보관함 → 가져오기"
 
 
 
@@ -3480,3 +3480,18 @@ msgstr "카드와 대화 가져오기는 이제 라이브러리 › 가져오기
 
 msgid "Alternate greeting %d"
 msgstr "대체 인사말 %d"
+
+msgid "Home"
+msgstr "홈"
+
+msgid "Chat images"
+msgstr "채팅 이미지"
+
+msgid "Other files"
+msgstr "기타 파일"
+
+msgid "1 file"
+msgstr "파일 1개"
+
+msgid "%d files"
+msgstr "파일 %d개"

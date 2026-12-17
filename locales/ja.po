@@ -1591,8 +1591,8 @@ msgstr "次の候補"
 msgid "No API connection configured."
 msgstr "API接続が設定されていません。"
 
-msgid "No API connection configured.\nOpen Options → Change API Connection to set one."
-msgstr "API 接続が設定されていません。\nオプション → API 接続の変更 で設定してください。"
+msgid "No API connection configured.\nOpen Settings → API Connections to add one."
+msgstr "API 接続が設定されていません。\n設定 → API 接続から追加してください。"
 
 msgid "No API connections available."
 msgstr "利用可能なAPI接続がありません。"
@@ -3471,8 +3471,8 @@ msgstr "%d 件の返信"
 msgid "Folder of cards"
 msgstr "カードのフォルダ"
 
-msgid "Importing cards and chats now lives in Library › Import."
-msgstr "カードとチャットの読み込みは「ライブラリ › インポート」に移りました。"
+msgid "Import cards/chats: Library → Import."
+msgstr "カード/チャット：ライブラリ → インポート"
 
 
 
@@ -3480,3 +3480,18 @@ msgstr "カードとチャットの読み込みは「ライブラリ › イン�
 
 msgid "Alternate greeting %d"
 msgstr "代替の挨拶 %d"
+
+msgid "Home"
+msgstr "ホーム"
+
+msgid "Chat images"
+msgstr "チャット画像"
+
+msgid "Other files"
+msgstr "その他のファイル"
+
+msgid "1 file"
+msgstr "1 ファイル"
+
+msgid "%d files"
+msgstr "%d ファイル"

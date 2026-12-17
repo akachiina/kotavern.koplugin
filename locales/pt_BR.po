@@ -134,7 +134,7 @@ msgid "All themes"
 msgstr "Todos os temas"
 
 msgid "Already generating. Stop the current response first."
-msgstr "Já gerando. Pare a resposta atual primeiro."
+msgstr "Já há uma resposta sendo gerada. Pare-a antes de iniciar outra."
 
 msgid "Already using this folder."
 msgstr "Já usando esta pasta."
@@ -1633,8 +1633,8 @@ msgstr "Próxima alternativa"
 msgid "No API connection configured."
 msgstr "Nenhuma conexão de API configurada."
 
-msgid "No API connection configured.\nOpen Options → Change API Connection to set one."
-msgstr "Nenhuma conexão de API configurada.\nAbra Opções → Trocar conexão de API para definir uma."
+msgid "No API connection configured.\nOpen Settings → API Connections to add one."
+msgstr "Nenhuma conexão de API configurada.\nAbra Ajustes → Conexões de API para adicionar uma."
 
 msgid "No API connections available."
 msgstr "Nenhuma conexão de API disponível."
@@ -3200,7 +3200,7 @@ msgid "In this chat"
 msgstr "Nesta conversa"
 
 msgid "Library"
-msgstr "Acervo"
+msgstr "Biblioteca"
 
 msgid "Manage extensions"
 msgstr "Gerenciar extensões"
@@ -3546,8 +3546,8 @@ msgstr "%d respostas"
 msgid "Folder of cards"
 msgstr "Pasta de cards"
 
-msgid "Importing cards and chats now lives in Library › Import."
-msgstr "Importar cards e conversas agora fica em Acervo › Importar."
+msgid "Import cards/chats: Library → Import."
+msgstr "Importe cards/chats: Biblioteca → Importar."
 
 
 
@@ -3555,3 +3555,15 @@ msgstr "Importar cards e conversas agora fica em Acervo › Importar."
 
 msgid "Alternate greeting %d"
 msgstr "Saudação alternativa %d"
+
+msgid "Chat images"
+msgstr "Imagens de chat"
+
+msgid "Other files"
+msgstr "Outros arquivos"
+
+msgid "1 file"
+msgstr "1 arquivo"
+
+msgid "%d files"
+msgstr "%d arquivos"

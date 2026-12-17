@@ -1591,8 +1591,8 @@ msgstr "Nächste Antwortvariante"
 msgid "No API connection configured."
 msgstr "Keine API-Verbindung eingerichtet."
 
-msgid "No API connection configured.\nOpen Options → Change API Connection to set one."
-msgstr "Keine API-Verbindung konfiguriert.\nÖffne Optionen → API-Verbindung wechseln, um eine festzulegen."
+msgid "No API connection configured.\nOpen Settings → API Connections to add one."
+msgstr "Keine API-Verbindung konfiguriert.\nÖffne Einstellungen → API-Verbindungen, um eine hinzuzufügen."
 
 msgid "No API connections available."
 msgstr "Keine API-Verbindungen verfügbar."
@@ -3471,8 +3471,8 @@ msgstr "%d Antworten"
 msgid "Folder of cards"
 msgstr "Ordner mit Karten"
 
-msgid "Importing cards and chats now lives in Library › Import."
-msgstr "Karten und Chats importieren Sie jetzt unter Bibliothek › Importieren."
+msgid "Import cards/chats: Library → Import."
+msgstr "Karten/Chats: Bibliothek → Importieren."
 
 
 
@@ -3480,3 +3480,18 @@ msgstr "Karten und Chats importieren Sie jetzt unter Bibliothek › Importieren.
 
 msgid "Alternate greeting %d"
 msgstr "Alternative Begrüßung %d"
+
+msgid "Home"
+msgstr "Startseite"
+
+msgid "Chat images"
+msgstr "Chatbilder"
+
+msgid "Other files"
+msgstr "Weitere Dateien"
+
+msgid "1 file"
+msgstr "1 Datei"
+
+msgid "%d files"
+msgstr "%d Dateien"

@@ -1591,8 +1591,8 @@ msgstr "下一条候选回复"
 msgid "No API connection configured."
 msgstr "尚未配置 API 连接。"
 
-msgid "No API connection configured.\nOpen Options → Change API Connection to set one."
-msgstr "尚未配置 API 连接。\n打开 选项 → 更改 API 连接 来设置一个。"
+msgid "No API connection configured.\nOpen Settings → API Connections to add one."
+msgstr "尚未配置 API 连接。\n请前往“设置”→“API 连接”添加连接。"
 
 msgid "No API connections available."
 msgstr "没有可用的 API 连接。"
@@ -3471,8 +3471,8 @@ msgstr "%d 条回复"
 msgid "Folder of cards"
 msgstr "卡片文件夹"
 
-msgid "Importing cards and chats now lives in Library › Import."
-msgstr "导入卡片和聊天现在位于“资料库 › 导入”。"
+msgid "Import cards/chats: Library → Import."
+msgstr "导入角色卡/聊天：资料库 → 导入"
 
 
 
@@ -3480,3 +3480,18 @@ msgstr "导入卡片和聊天现在位于“资料库 › 导入”。"
 
 msgid "Alternate greeting %d"
 msgstr "备用问候语 %d"
+
+msgid "Home"
+msgstr "首页"
+
+msgid "Chat images"
+msgstr "聊天图片"
+
+msgid "Other files"
+msgstr "其他文件"
+
+msgid "1 file"
+msgstr "1 个文件"
+
+msgid "%d files"
+msgstr "%d 个文件"

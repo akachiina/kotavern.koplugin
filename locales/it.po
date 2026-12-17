@@ -1591,8 +1591,8 @@ msgstr "Variante successiva"
 msgid "No API connection configured."
 msgstr "Nessuna connessione API configurata."
 
-msgid "No API connection configured.\nOpen Options → Change API Connection to set one."
-msgstr "Nessuna connessione API configurata.\nApri Opzioni → Cambia connessione API per impostarne una."
+msgid "No API connection configured.\nOpen Settings → API Connections to add one."
+msgstr "Nessuna connessione API configurata.\nApri Impostazioni → Connessioni API per aggiungerne una."
 
 msgid "No API connections available."
 msgstr "Nessuna connessione API disponibile."
@@ -3170,7 +3170,7 @@ msgid "%d books"
 msgstr "%d libri"
 
 msgid "%d presets"
-msgstr "%d preset"
+msgstr "%d preimpostazioni"
 
 msgid "%d scripts"
 msgstr "%d script"
@@ -3471,8 +3471,8 @@ msgstr "%d risposte"
 msgid "Folder of cards"
 msgstr "Cartella di schede"
 
-msgid "Importing cards and chats now lives in Library › Import."
-msgstr "L'importazione di schede e chat ora si trova in Libreria › Importa."
+msgid "Import cards/chats: Library → Import."
+msgstr "Importa schede/chat: Raccolta → Importa."
 
 
 
@@ -3480,3 +3480,18 @@ msgstr "L'importazione di schede e chat ora si trova in Libreria › Importa."
 
 msgid "Alternate greeting %d"
 msgstr "Saluto alternativo %d"
+
+msgid "Home"
+msgstr "Home"
+
+msgid "Chat images"
+msgstr "Immagini delle chat"
+
+msgid "Other files"
+msgstr "Altri file"
+
+msgid "1 file"
+msgstr "1 file"
+
+msgid "%d files"
+msgstr "%d file"

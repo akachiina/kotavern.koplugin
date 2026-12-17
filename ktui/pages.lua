@@ -2509,7 +2509,7 @@ function Pages.settings_data(view, bb, x, y, w, h, scroll)
             callback = function() app:move_data_root() end },
         { text = _("Export backup"), icon = "download", callback = function() app:export_backup() end },
         { text = _("Import backup"), icon = "upload", callback = function() app:import_backup() end },
-        { text = _("Importing cards and chats now lives in Library › Import."), icon = "info" },
+        { text = _("Import cards/chats: Library → Import."), icon = "info" },
     }
     return Pages.settings_section(view, bb, x, y, w, h, scroll, Pages.drill_rows(rows))
 end
@@ -2588,8 +2588,9 @@ function Pages.data_storage(view, bb, x, y, w, h, scroll)
             if fill > 0 then
                 P.rect(bb, rx, by, fill, Theme.scale(8), Theme.ink)
             end
-            local sub = tostring(math.floor(share * 100 + 0.5)) .. "% · "
-                .. tostring(c.count or 0) .. " " .. _("files")
+            local count = c.count or 0
+            local file_count = count == 1 and _("1 file") or _("%d files"):format(count)
+            local sub = tostring(math.floor(share * 100 + 0.5)) .. "% · " .. file_count
             P.text(bb, sub, rx, by + Theme.scale(8) + Theme.scale(2), row_w, "tiny",
                 { color = Theme.muted })
         else

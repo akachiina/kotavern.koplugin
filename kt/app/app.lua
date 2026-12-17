@@ -6433,7 +6433,7 @@ function App:_do_generate(api_messages, opts)
     -- Guard: a chat can be open with a stale/removed connection (Regenerate).
     if not self.state.current_connection then
         self.state.loading = nil
-        Notify.toast(_("No API connection configured.\nOpen Options → Change API Connection to set one."), "problem")
+        Notify.toast(_("No API connection configured.\nOpen Settings → API Connections to add one."), "problem")
         self:refresh(true)
         return
     end
