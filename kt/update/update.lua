@@ -307,7 +307,7 @@ local function read_command(cmd)
 end
 
 local function transfer_result(output, body)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     if not output then return nil, _("Could not start curl.") end
     local inline, status, effective, exit_code = output:match("^(.*)\n(%d%d%d) ([^\n]*)\n(%d+)\n$")
     exit_code = tonumber(exit_code or output:match("^(%d+)\n$"))
@@ -322,7 +322,7 @@ local function transfer_result(output, body)
 end
 
 local function http_error(status, body)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     if status == 429 or (status == 403 and body:lower():find("rate limit", 1, true)) then
         return _("GitHub's rate limit was reached. Try again later (HTTP %d)."):format(status)
     end
@@ -330,7 +330,7 @@ local function http_error(status, body)
 end
 
 local function api_response(output, body_file)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local body
     if body_file then
         local file = io.open(body_file, "rb")
@@ -373,7 +373,7 @@ end
 -- Download with redirect following; the EFFECTIVE host must stay trusted
 -- (fail closed). Returns true, or false + error.
 local function download(url, path, digest)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     if not Update.trusted_url(url) then
         return false, _("Untrusted GitHub redirect.")
     end
@@ -488,7 +488,7 @@ end
 -- Both renames are on the plugins filesystem. Keep the old package until
 -- the new package and its settings have both been committed.
 local function install_staged(plugin_dir, staged, backup, version, persist)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local moved, err = os.rename(plugin_dir, backup)
     if not moved then
         log_warn("could not move previous plugin", err)
@@ -542,7 +542,7 @@ end
 
 -- Shared repository validation and endpoint selection for checks and notes.
 local function request(opts, history)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     opts = opts or {}
     local repo = tostring(opts.repo or ""):match("^%s*(.-)%s*$")
     if repo == "" then repo = Update.default_repo() end
@@ -556,7 +556,7 @@ local function request(opts, history)
 end
 
 local function update_entry(repo, channel, payload)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     if channel == "stable" then
         local entry = Update.pick_stable_release(payload)
         if not entry then return nil, _("No stable release has a verifiable KOTavern package.") end
@@ -618,7 +618,7 @@ end
 -- the headless harness.
 local function bg_fetch(url, deps, callback)
     if bg_state.active then return false end
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     deps = deps or {}
     local made_body, body_file = pcall(os.tmpname)
     if not made_body then return false, _("Could not create temporary update files.") end
@@ -741,7 +741,7 @@ end
 -- of what they run).
 function Update.notes_from_payload(channel, payload, installed)
     installed = installed or {}
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     if channel == "commits" then
         if type(payload) ~= "table" then
@@ -851,7 +851,7 @@ end
 -- or return false; opts.data_dir is the active user data path to protect.
 -- Returns ok, installed build label or error.
 function Update.install(entry, opts)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     if not entry or not entry.download_url then return false, _("Nothing to install.") end
     opts = opts or {}
     local dir, name = plugins_dir()
@@ -922,7 +922,7 @@ end
 -- (the version never does).
 function Update.about_title(build)
     build = build or {}
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local v = tostring(build.version or Constants.VERSION)
     if build.channel == "unknown" then
         return _("KOTavern v") .. v .. " (?)"

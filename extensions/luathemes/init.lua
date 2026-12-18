@@ -1,9 +1,11 @@
 -- Experimental API v3 examples. Positions are in canvas design units.
+local function N_(msgid) return msgid end
+
 return function(api)
     local _ = api.t
     -- Declarative layouts: data only, compiled to the same recorder.
     api.themes.register{
-        id = "irc", name = _("IRC"),
+        id = "irc", name = N_("IRC"), translate_name = true,
         -- A look of its own: dark terminal colors, timestamps on.
         list = { look = { style = "flat", show_timestamps = true, show_avatars = false,
             colors = { surface = "#101010", text = "#d8d8d8", ai_panel = "#101010",
@@ -20,7 +22,7 @@ return function(api)
     -- Overlap needs arithmetic, so this one stays a Lua callback: the portrait
     -- straddles the frame, on opposite sides per role.
     api.themes.register{
-        id = "messenger", name = _("Messenger"),
+        id = "messenger", name = N_("Messenger"), translate_name = true,
         list = { look = { style = "bubbles", show_avatars = true, show_timestamps = true,
             colors = { surface = "#e4e9f0", text = "#111111", border = "#222222" } },
             message = function(m)
@@ -46,7 +48,7 @@ return function(api)
     -- Diário: the chat as a campaign log. A margin column (time, entry number),
     -- a bar on the user's entries, the narrator as a centred ornament.
     api.themes.register{
-        id = "diario", name = _("Journal"),
+        id = "diario", name = N_("Journal"), translate_name = true,
         list = { look = { style = "flat", show_avatars = false, show_timestamps = true,
             colors = { surface = "#f4efe3", text = "#2b2418", ai_panel = "#f4efe3", user_panel = "#f4efe3",
                 border = "#8a7f66", italics = "#5a4e38" } },
@@ -85,7 +87,7 @@ return function(api)
     -- narrow column of dialogue, a line number in the margin. The grid cannot
     -- uppercase, so the name is a Lua concern on top of the same recorder.
     api.themes.register{
-        id = "roteiro", name = _("Screenplay"),
+        id = "roteiro", name = N_("Screenplay"), translate_name = true,
         list = { look = { style = "flat", show_avatars = false, show_timestamps = false,
             colors = { surface = "#fbfaf6", text = "#111111", ai_panel = "#fbfaf6", user_panel = "#fbfaf6",
                 border = "#999999", italics = "#333333" } },
@@ -108,7 +110,7 @@ return function(api)
     }
 
     api.themes.register{
-        id = "manuscript", name = _("Manuscript"),
+        id = "manuscript", name = N_("Manuscript"), translate_name = true,
         book = {
             css = [[
                 .manuscript { margin-top: 1em; }
@@ -128,7 +130,7 @@ return function(api)
     -- Romance: the document itself. A cover and a separator written as HTML on
     -- top of a look of its own; the bar and the panel stay the host's.
     api.themes.register{
-        id = "romance", name = _("Romance"),
+        id = "romance", name = N_("Romance"), translate_name = true,
         book = {
             look = { cover_model = "page", cover_title = "character", cover_image = "character",
                 cover_ornament = "ornament", message_title = "speaker_time", separator = "none",
@@ -166,7 +168,7 @@ return function(api)
 
     -- Teatro: the controls as stage directions, written as data only.
     api.themes.register{
-        id = "teatro", name = _("Theatre"),
+        id = "teatro", name = N_("Theatre"), translate_name = true,
         book = {
             look = { cover_model = "minimal", message_title = "speaker", separator = "none", user_style = "plain", page_break = false },
             css = [[
@@ -195,12 +197,24 @@ return function(api)
                 bar.decor = { { kind = "rect", x = 0, y = 0, w = "100%", h = 2, color = "ink" } }
                 bar.style.status_left = { role = "tiny", inset = 12 }
                 bar.style.status_right = { role = "tiny", inset = 12 }
-                bar.style.write = { label = "(" .. _("Write") .. ")", bold = true, edge = "frame" }
+                bar.style.write = { bold = true, edge = "frame" }
                 bar.style.previous, bar.style.next = { label = "(‹)" }, { label = "(›)" }
-                bar.style.another = { label = "(" .. _("Another") .. ")" }
-                bar.style.continue = { label = "(" .. _("Continue") .. ")" }
-                bar.style.menu = { label = "(" .. _("Menu") .. ")" }
-                return bar
+                bar.style.another, bar.style["continue"], bar.style.menu = {}, {}, {}
+                local Grid = require("kt/platform/theme_grid")
+                assert(not Grid.validate_surface(bar, "bar"))
+                local draw = Grid.compile_surface(bar, "bar")
+                local lang
+                return { height = bar.height, draw = function(ctx)
+                    local current = api.language()
+                    if current ~= lang then
+                        lang = current
+                        bar.style.write.label = "(" .. _("Write") .. ")"
+                        bar.style.another.label = "(" .. _("Another") .. ")"
+                        bar.style["continue"].label = "(" .. _("Continue") .. ")"
+                        bar.style.menu.label = "(" .. _("Menu") .. ")"
+                    end
+                    draw(ctx)
+                end }
             end)(),
             -- The curtain: an inverted panel, the preview in the dark.
             hud = (function()
@@ -234,7 +248,7 @@ return function(api)
         return memory_line
     end
     api.themes.register{
-        id = "dossie", name = _("Dossier"),
+        id = "dossie", name = N_("Dossier"), translate_name = true,
         book = {
             look = { cover_model = "minimal", message_title = "number", separator = "none", user_style = "panel", page_break = false },
             css = [[

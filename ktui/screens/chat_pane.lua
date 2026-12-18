@@ -4,7 +4,7 @@
 local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
 local Kit = require("ktui/kit")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Pane = {}
 

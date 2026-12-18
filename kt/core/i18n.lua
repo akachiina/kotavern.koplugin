@@ -16,19 +16,6 @@ local function resolve_plugin_dir()
     return dir
 end
 local plugin_dir = resolve_plugin_dir()
-local installed = false
-local gettext_ref = nil
-local original_change_lang = nil
--- Device language seen at install time: uninstall() restores it so the
--- plugin never leaves KOReader core stuck in the plugin's language.
-local entry_lang = nil
-
-local function log_warn(...)
-    if ok_logger and logger and logger.warn then
-        logger.warn(...)
-    end
-end
-
 local function log_info(...)
     if ok_logger and logger and logger.info then
         logger.info(...)
@@ -120,7 +107,13 @@ local function detect_lang()
     if type(lang) == "string" and lang ~= "" then
         return lang
     end
-    local env = os.getenv("LANG") or os.getenv("LC_ALL") or os.getenv("LC_MESSAGES") or ""
+    -- With no saved setting, KOReader may have obtained the locale from
+    -- Android or LANGUAGE rather than LANG. Reading it does not change it.
+    local host = package.loaded.gettext
+    if type(host) == "table" and type(host.current_lang) == "string" and host.current_lang ~= "" then
+        return host.current_lang
+    end
+    local env = os.getenv("LANGUAGE") or os.getenv("LC_ALL") or os.getenv("LC_MESSAGES") or os.getenv("LANG") or ""
     return env:match("^([a-zA-Z_]+)") or "en"
 end
 
@@ -150,82 +143,49 @@ local function load_for_lang(lang)
     return nil, nil
 end
 
-local function apply_translations(gettext, lang)
-    local translations, contexts = load_for_lang(lang)
-    if not translations then
-        log_warn("kotavern i18n: no translations for lang=" .. tostring(lang))
-        return
-    end
-    if type(gettext.translation) ~= "table" then
-        gettext.translation = {}
-    end
-    if type(gettext.context) ~= "table" then
-        gettext.context = {}
-    end
-    for msgid, msgstr in pairs(translations) do
-        gettext.translation[msgid] = msgstr
-    end
-    for msgctxt, msgs in pairs(contexts or {}) do
-        if not gettext.context[msgctxt] then
-            gettext.context[msgctxt] = {}
-        end
-        for msgid, msgstr in pairs(msgs) do
-            gettext.context[msgctxt][msgid] = msgstr
-        end
-    end
+-- The host owns its gettext instance, including any wrappers from other
+-- plugins. Keep our preference and parsed catalogues separate from it.
+local preference, initialized
+local catalogues = {}
+
+function I18n.set_language(lang)
+    preference = type(lang) == "string" and lang ~= "" and lang or nil
+    initialized = true
 end
 
-function I18n.install()
-    if installed then
-        return
+function I18n.get_lang()
+    if not initialized then
+        -- The reader's selection menu can ask before the app has opened.
+        I18n.set_language(require("kt/files/storage").load_settings().plugin_lang)
     end
-    local ok, gettext = pcall(require, "gettext")
-    if not ok or not gettext then
-        log_warn("kotavern i18n: gettext unavailable")
-        return
-    end
-    gettext_ref = gettext
-    entry_lang = detect_lang()
-    apply_translations(gettext, entry_lang)
-
-    local mt = getmetatable(gettext)
-    if mt and type(mt.__index) == "table" and type(mt.__index.changeLang) == "function" then
-        original_change_lang = mt.__index.changeLang
-        mt.__index.changeLang = function(new_lang)
-            local result = original_change_lang(new_lang)
-            apply_translations(gettext, new_lang)
-            return result
-        end
-    end
-    installed = true
+    local lang = preference or detect_lang()
+    -- KOReader represents its default English locale as "C".
+    return (lang == "C" or lang == "POSIX") and "en" or lang
 end
 
-function I18n.uninstall()
-    if not installed then
-        return
+local function catalogue()
+    local lang = I18n.get_lang()
+    if catalogues[lang] == nil then
+        local texts, contexts = load_for_lang(lang)
+        catalogues[lang] = texts and { texts = texts, contexts = contexts } or false
     end
-    if gettext_ref and original_change_lang then
-        local mt = getmetatable(gettext_ref)
-        if mt and type(mt.__index) == "table" then
-            mt.__index.changeLang = original_change_lang
-            -- Back to the entry language: anything the session picked dies
-            -- with the plugin instead of leaking into KOReader core.
-            original_change_lang(entry_lang or gettext_ref.current_lang)
-        end
-    end
-    gettext_ref = nil
-    original_change_lang = nil
-    entry_lang = nil
-    installed = false
+    return catalogues[lang]
+end
+
+function I18n.t(msgid)
+    local c = catalogue()
+    return c and c.texts[msgid] or msgid
+end
+
+function I18n.pgettext(context, msgid)
+    local c = catalogue()
+    local texts = c and c.contexts[context]
+    return texts and texts[msgid] or msgid
 end
 
 -- One .po file as msgid -> msgstr (extensions ship their own catalogues).
 function I18n.read_po(path)
     return (parse_po(path))
-end
-
-function I18n.get_lang()
-    return detect_lang()
 end
 
 return I18n

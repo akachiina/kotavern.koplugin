@@ -6,7 +6,7 @@ local Storage = require("kt/files/storage")
 local Repo = require("kt/files/chat_repo")
 local Group = require("kt/domain/group")
 local Models = require("kt/domain/models")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Groups = {}
 

@@ -97,6 +97,18 @@ local function copy(value, depth)
     return out
 end
 
+-- Bundled contributions can resolve their own text at display time without
+-- re-registering anything. An extension's literal name, label or title is
+-- never treated as a message ID by the host.
+local function localized(item, field, translate)
+    local msgid = item[field]
+    if not translate or type(msgid) ~= "string" then return item end
+    item[field] = nil
+    return setmetatable(item, { __index = function(_, key)
+        if key == field then return translate(msgid) end
+    end })
+end
+
 -- === Page components ======================================================
 
 -- ui.page{ ... } takes either a list of components or a settings form
@@ -152,18 +164,22 @@ function ExtApi.build(app, entry)
         pcall(Storage.append_debug, "[extension:" .. id .. "] " .. tostring(message))
     end
 
-    -- Translations: the extension's own catalogue, then the app's.
-    local catalogue
-    if entry.locales then
-        catalogue = I18n.read_po(entry.dir .. "/" .. entry.locales .. "/" .. tostring(I18n.get_lang()) .. ".po")
-    end
+    -- A language may change while this API (and its tasks) stay alive.
+    -- Remember misses as well as loaded catalogues for this extension.
+    local catalogues = {}
     function api.t(msgid)
-        local text = catalogue and catalogue[msgid]
-        if text and text ~= "" then return text end
-        return require("gettext")(msgid)
+        if entry.locales then
+            local lang = I18n.get_lang()
+            local catalogue = catalogues[lang]
+            if catalogue == nil then
+                catalogue = I18n.read_po(entry.dir .. "/" .. entry.locales .. "/" .. lang .. ".po") or false
+                catalogues[lang] = catalogue
+            end
+            if catalogue and catalogue[msgid] then return catalogue[msgid] end
+        end
+        return I18n.t(msgid)
     end
 
-    -- The interface language ("pt_BR", "en"...).
     function api.language()
         return I18n.get_lang()
     end
@@ -457,21 +473,26 @@ function ExtApi.build(app, entry)
                         css = type(renderer.css) == "string" and renderer.css or "" }
                 end
             end
-            contributions.themes:register(own(spec.id), item, id)
+            local translate = entry.bundled and spec.translate_name == true and api.t
+            contributions.themes:register(own(spec.id), localized(item, "name", translate), id)
         end,
     }
     api.actions = {
         add = function(spec)
             local item = copy(spec, 1)
             item.id = nil
-            contributions.actions:register(own(spec.id), item, id)
+            item.translate_label = nil
+            local translate = entry.bundled and spec.translate_label == true and api.t
+            contributions.actions:register(own(spec.id), localized(item, "label", translate), id)
         end,
     }
     api.screens = {
         register = function(spec)
             local item = copy(spec, 1)
             item.id = nil
-            contributions.screens:register(own(spec.id), item, id)
+            item.translate_title = nil
+            local translate = entry.bundled and spec.translate_title == true and api.t
+            contributions.screens:register(own(spec.id), localized(item, "title", translate), id)
         end,
         open = function(name, params)
             if app.show_extension_screen then app:show_extension_screen(own(name), params) end

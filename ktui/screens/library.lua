@@ -5,7 +5,7 @@ local Theme = require("ktui/theme")
 local Kit = require("ktui/kit")
 local Icons = require("ktui/icons")
 local Scroll = require("ktui/scroll")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Library = {}
 

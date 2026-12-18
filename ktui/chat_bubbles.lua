@@ -23,7 +23,8 @@ local Md = require("ktui/md")
 local Widgets = require("ktui/widgets")
 local Images = require("ktui/images")
 local Models = require("kt/domain/models")
-local _ = require("gettext")
+local I18n = require("kt/core/i18n")
+local _ = I18n.t
 
 local ChatBubbles = {}
 
@@ -1842,7 +1843,7 @@ end
 function ChatBubbles.show_external_link(app, url)
     local UIManager = require("ui/uimanager")
     local Device = require("device")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local ButtonDialog = require("ui/widget/buttondialog")
     local dialog
     dialog = ButtonDialog:new{
@@ -2433,6 +2434,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         tostring(settings.reasoning_prefix), tostring(settings.reasoning_suffix),
         tostring(settings.chat_font_file), tostring(settings.chat_font_size),
         tostring(settings.custom_css),
+        -- A Lua composition may have recorded translated text.
+        lua_theme and I18n.get_lang() or "",
         -- The applied chat theme participates whole: a theme change (or a
         -- per-chat override) must rebuild every cached layout.
         tostring(view.app and view.app.state

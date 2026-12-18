@@ -1,0 +1,5 @@
+msgid "Presets"
+msgstr "Presets da extensão"
+
+msgid "Language fixture"
+msgstr "Rótulo da extensão"

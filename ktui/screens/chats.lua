@@ -7,7 +7,7 @@ local Kit = require("ktui/kit")
 local Scroll = require("ktui/scroll")
 local Widgets = require("ktui/widgets")
 local Thumbs = require("ktui/thumbs")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Chats = {}
 
@@ -69,7 +69,8 @@ local function preview_lines(app, chat)
     for i = math.max(1, #msgs - 3), #msgs do
         local m = msgs[i]
         if m and m.content and m.content ~= "" and not m.is_system then
-            local who = m.role == "user" and (m.name or _("You")) or (m.name or chat.character_name or "?")
+            local who = m.name
+            if not who and m.role ~= "user" then who = chat.character_name or "?" end
             lines[#lines + 1] = { who = who, text = (tostring(m.content):gsub("%s+", " ")) }
         end
     end
@@ -101,7 +102,7 @@ local function draw_preview(view, bb, x, y, w, h, chat)
     local bottom = y + h - btn_h - u(14)
     for _i, l in ipairs(preview_lines(app, chat)) do
         if cy + Theme.line_h("label") + Theme.line_h("support") > bottom then break end
-        Kit.caps(bb, l.who, px, cy, pw)
+        Kit.caps(bb, l.who or _("You"), px, cy, pw)
         cy = cy + Theme.line_h("label") + u(4)
         local room = bottom - cy
         local lines = math.min(3, math.floor(room / Theme.line_h("support")))

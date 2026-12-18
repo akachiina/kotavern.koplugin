@@ -7,7 +7,7 @@ local InfoMessage = require("ui/widget/infomessage")
 local InputDialog = require("ui/widget/inputdialog")
 local MultiInputDialog = require("ui/widget/multiinputdialog")
 local UIManager = require("ui/uimanager")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Icons = require("ktui/icons")
 

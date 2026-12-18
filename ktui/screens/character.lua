@@ -9,7 +9,7 @@ local Theme = require("ktui/theme")
 local Kit = require("ktui/kit")
 local Widgets = require("ktui/widgets")
 local Scroll = require("ktui/scroll")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Character = {}
 

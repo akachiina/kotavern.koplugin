@@ -1,6 +1,6 @@
 -- Data models and message processing utilities.
 
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Models = {}
 

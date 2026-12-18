@@ -27,6 +27,8 @@
 --   ChatTheme.resolved(app)     -> effective theme + rendered extras
 --   ChatTheme.BUILTINS          -> { {id, name, theme} } ST preset ports
 
+local _ = require("kt/core/i18n").t
+
 local ChatTheme = {}
 local lfs_ok, lfs = pcall(require, "libs/libkoreader-lfs")
 if not lfs_ok or not lfs then
@@ -471,32 +473,33 @@ local BUILTIN_ST_JSON = {
 
 local builtins_cache = nil
 function ChatTheme.BUILTINS()
-    if builtins_cache then return builtins_cache end
-    local JSON = require("json")
-    builtins_cache = { {
-        id = "builtin:script",
-        name = require("gettext")("Script"),
-        theme = ChatTheme.normalize({}),
-    }, {
-        id = "builtin:balloons",
-        name = require("gettext")("Balloons"),
-        theme = ChatTheme.normalize({ style = "bubbles" }),
-    } }
-    local order = { "azure", "cappuccino", "celestial", "dark_lite", "dark_v" }
-    for bi = 1, #order do
-        local key = order[bi]
-        local ok, tbl = pcall(require("kt/core/util").decode_json, BUILTIN_ST_JSON[key])
-        if ok and tbl then
-            local theme = ChatTheme.from_st(tbl)
-            if theme then
-                builtins_cache[#builtins_cache + 1] = {
-                    id = "builtin:" .. key,
-                    name = theme.name,
-                    theme = theme,
-                }
+    if not builtins_cache then
+        builtins_cache = { {
+            id = "builtin:script",
+            theme = ChatTheme.normalize({}),
+        }, {
+            id = "builtin:balloons",
+            theme = ChatTheme.normalize({ style = "bubbles" }),
+        } }
+        local order = { "azure", "cappuccino", "celestial", "dark_lite", "dark_v" }
+        for bi = 1, #order do
+            local key = order[bi]
+            local ok, tbl = pcall(require("kt/core/util").decode_json, BUILTIN_ST_JSON[key])
+            if ok and tbl then
+                local theme = ChatTheme.from_st(tbl)
+                if theme then
+                    builtins_cache[#builtins_cache + 1] = {
+                        id = "builtin:" .. key,
+                        name = theme.name,
+                        theme = theme,
+                    }
+                end
             end
         end
     end
+    -- Theme data is cached, but the two KOTavern labels follow the current language.
+    builtins_cache[1].name = _("Script")
+    builtins_cache[2].name = _("Balloons")
     return builtins_cache
 end
 

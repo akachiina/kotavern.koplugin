@@ -9,7 +9,7 @@ local Cards = require("ktui/cards")
 local Thumbs = require("ktui/thumbs")
 local Scroll = require("ktui/scroll")
 local Util = require("kt/core/util")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Home = {}
 

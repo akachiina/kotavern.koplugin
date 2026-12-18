@@ -5,12 +5,12 @@ local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
 local Kit = require("ktui/kit")
 local Geom = require("ktui/geom")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Nav = {}
 
 -- msgids only here: translating at require time would freeze the labels in
--- the boot language forever (I18n.install runs later). Nav.labels()
+-- the boot language forever. Nav.labels()
 -- resolves them at paint time so switching language updates the bar.
 local NAV_ITEMS = {
     { id = "dashboard", msgid = "Home",     open = "show_dashboard" },

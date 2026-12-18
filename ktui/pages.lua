@@ -22,7 +22,7 @@ local TextBoxWidget = require("ui/widget/textboxwidget")
 local Blitbuffer = require("ffi/blitbuffer")
 local Util = require("kt/core/util")
 local Constants = require("kt/core/constants")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Pages = {}
 
@@ -1025,7 +1025,7 @@ function Pages.settings_book(view, bb, x, y, w, h, scroll)
     local app = view.app
     local Storage = require("kt/files/storage")
     local BookTheme = require("kt/modes/book/theme")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     -- The global default (the picker shows the global name, not the
     -- chat-resolved one).
@@ -1069,7 +1069,7 @@ end
 function Pages.book_theme_rows(app)
     local Storage = require("kt/files/storage")
     local BookTheme = require("kt/modes/book/theme")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local in_chat_ctx = app.state.in_chat_context == true
     local default_id = app.state.settings.book_theme_id or ""
 
@@ -1135,7 +1135,7 @@ end
 function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
     local app = view.app
     local BookTheme = require("kt/modes/book/theme")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local theme = app:book_theme()
     local editing_id = app.state.editing_book_theme_id
 
@@ -1966,7 +1966,7 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
             subtext = _("Rename, default, duplicate, export, delete"),
             callback = function()
                 local Sheets = require("ktui/sheets")
-                local _ = require("gettext")
+                local _ = require("kt/core/i18n").t
                 local self_ref = app
                 local is_default = (app.state.settings.bubble_theme_id == editing_id)
                 local actions = {
@@ -2415,7 +2415,7 @@ end
 -- language (it is a msgid), with the author's name kept as-is. An easter
 -- egg from Ninomae Ina'nis.
 local function language_preview_text()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     return _("“I shouldn’t be afraid of ending up going ‘nowhere,’ since if I keep trying new things, I’ll eventually end up ‘somewhere’!”")
 end
 
@@ -2615,8 +2615,8 @@ local function lua_theme_row(app, mode, title)
     local options = { { label = current, value = "" } }
     for _i, spec in ipairs(require("kt/platform/ext_api").registry("themes"):list()) do
         if spec[mode] then
-            options[#options + 1] = { label = _(spec.name), value = spec.id }
-            if app.state.settings[key] == spec.id then current = _(spec.name) end
+            options[#options + 1] = { label = spec.name, value = spec.id }
+            if app.state.settings[key] == spec.id then current = spec.name end
         end
     end
     return { text = title, icon = "sort", value = function() return current end,
@@ -2970,15 +2970,15 @@ function Pages.release_notes(view, bb, x, y, w, h, scroll)
     -- Reuse wrapped-line counts while scrolling; measuring every commit on
     -- each repaint is expensive on e-ink devices. Invalidate when the cache,
     -- viewport, UI language, or font size changes.
-    local gettext_table = require("gettext").translation
+    local language = require("kt/core/i18n").get_lang()
     local font_size = Theme.get_base_font_size()
     local measurements = view._release_notes_measurements
     if not measurements or not rawequal(measurements.cache, cache)
         or measurements.width ~= list_w or measurements.font_size ~= font_size
-        or not rawequal(measurements.language, gettext_table) then
+        or measurements.language ~= language then
         measurements = {
             cache = cache, width = list_w, font_size = font_size,
-            language = gettext_table, lines = {},
+            language = language, lines = {},
         }
         view._release_notes_measurements = measurements
     end

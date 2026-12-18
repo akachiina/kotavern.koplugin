@@ -15,8 +15,9 @@
 -- the automatic updates, the chat action and the panel, without touching the
 -- summaries already stored in the chats.
 
+local function N_(msgid) return msgid end
+
 local Memory          -- policy.lua, loaded in init(api)
-local _ = require("gettext")
 
 local M = {}
 
@@ -128,6 +129,7 @@ function M.restore()
     if not rec then return end
     local prev = Memory.restore(rec)
     if not prev then
+        local _ = M.api.t
         M.api.ui.toast(_("No previous summary."), 2)
         return
     end
@@ -169,6 +171,7 @@ end
 function M.summarize(silent)
     local api = M.api
     if not api or M.busy then return false end
+    local _ = api.t
     local req = M.build_request()
     if not req then
         if not silent then api.ui.toast(_("Nothing new to summarize yet."), 2) end
@@ -284,12 +287,6 @@ end
 -- The chat panel opens with params.chat; the Settings entry does not, so the
 -- rows that act on a chat are not drawn there.
 
-local POSITION_OPTIONS = {
-    { label = _("In the prompt"), value = "prompt" },
-    { label = _("At depth"), value = "depth" },
-    { label = _("None"), value = "none" },
-}
-
 local ROLE_OPTIONS = {
     { label = "system", value = 0 },
     { label = "user", value = 1 },
@@ -310,6 +307,7 @@ local function number_row(text, key, min, max, step, subtext)
 end
 
 function M.page(api, opts)
+    local _ = api.t
     local cfg = M.cfg()
     -- The rows that act on a chat belong to the chat's Memory panel only: the
     -- Settings entry passes has_chat = false and sees the defaults alone.
@@ -423,7 +421,11 @@ function M.page(api, opts)
             text = _("Where"),
             get = function() return M.cfg().position end,
             set = function(value) M.set("position", value) end,
-            options = POSITION_OPTIONS,
+            options = {
+                { label = _("In the prompt"), value = "prompt" },
+                { label = _("At depth"), value = "depth" },
+                { label = _("None"), value = "none" },
+            },
         },
     }
     if cfg.position == "depth" then
@@ -496,14 +498,14 @@ return function(api)
     api.events.on("generation.finished", M.after_reply)
     api.screens.register{
         id = "panel",
-        title = _("Memory"),
+        title = N_("Memory"), translate_title = true,
         where = { "settings" },
         build = function(ctx)
             return api.ui.page(M.page(api, ctx))
         end,
     }
     api.actions.add{
-        id = "open", label = _("Memory"), icon = "bookmark", section = "top", order = 10,
+        id = "open", label = N_("Memory"), translate_label = true, icon = "bookmark", section = "top", order = 10,
         where = { "chat_menu" },
         run = function() api.screens.open("panel", { chat = true }) end,
     }

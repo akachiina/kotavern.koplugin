@@ -6,7 +6,7 @@ local Kit = require("ktui/kit")
 local Widgets = require("ktui/widgets")
 local Scroll = require("ktui/scroll")
 local Extensions = require("kt/platform/extensions")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Manager = {}
 

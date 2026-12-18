@@ -1,0 +1,13 @@
+msgid "Open"
+msgstr "Abrir"
+
+msgctxt "conversation state"
+msgid "Open"
+msgstr "Aberta"
+
+msgctxt "multiple "
+"lines"
+msgid "Empty %s"
+msgstr ""
+"Vazio: "
+"%s"

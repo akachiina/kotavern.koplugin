@@ -23,7 +23,7 @@
 local UIManager = require("ui/uimanager")
 local InfoMessage = require("ui/widget/infomessage")
 local logger = require("logger")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Book = require("kt/modes/book/book")
 local BookTheme = require("kt/modes/book/theme")

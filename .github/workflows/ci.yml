@@ -18,3 +18,5 @@ jobs:
             fi
           done
           exit $fail
+      - name: Check private translation and extension language switching
+        run: luajit tests/test_i18n.lua

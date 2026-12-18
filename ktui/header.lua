@@ -15,7 +15,7 @@ local Icons = require("ktui/icons")
 local Widgets = require("ktui/widgets")
 local Kit = require("ktui/kit")
 local Constants = require("kt/core/constants")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Header = {}
 

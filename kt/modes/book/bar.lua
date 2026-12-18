@@ -4,7 +4,7 @@
 -- of the reader keeps working. The generated book reserves its height as the
 -- bottom margin (BookTheme.apply_reader_settings).
 
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Bar = {}
 

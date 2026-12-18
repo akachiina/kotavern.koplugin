@@ -16,7 +16,7 @@ local UIManager = require("ui/uimanager")
 local InfoMessage = require("ui/widget/infomessage")
 local Device = require("device")
 local logger = require("logger")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Modals = require("ktui/modals")
 local Storage = require("kt/files/storage")
@@ -1307,7 +1307,7 @@ end
 -- the reader is on top (the canvas pages are not).
 function BookUI.book_appearance(app)
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local theme = app:book_theme()
     local function pick(title, current, options, on_pick)
         local rows = {}

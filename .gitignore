@@ -8,7 +8,9 @@
 .DS_Store
 # development files, kept on the developer's machine only
 /docs/
-/tests/
+/tests/*
+!/tests/test_i18n.lua
+!/tests/i18n_fixture/
 /tools/
 /examples/
 /CLAUDE.md

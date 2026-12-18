@@ -16,7 +16,7 @@ local Thumbs = require("ktui/thumbs")
 local UIManager = require("ui/uimanager")
 local Device = require("device")
 local Blitbuffer = require("ffi/blitbuffer")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Sheets = {}
 

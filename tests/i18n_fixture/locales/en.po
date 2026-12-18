@@ -1,0 +1,5 @@
+msgid "Presets"
+msgstr "Extension presets"
+
+msgid "Language fixture"
+msgstr "Extension label"

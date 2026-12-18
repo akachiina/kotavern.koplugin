@@ -6,7 +6,7 @@ local Device = require("device")
 local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local InfoMessage = require("ui/widget/infomessage")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 -- Marks a string kept in a table; the screen translates it when it paints.
 local function N_(msgid) return msgid end
 
@@ -154,13 +154,8 @@ function App:new(plugin)
     -- Ensure data directories exist
     Storage.ensure_data_dirs()
 
-    -- Install i18n
-    I18n.install()
-
     -- Load persisted settings (theme, font size, backend, etc.)
     o:load_settings()
-
-    local _gt = require("gettext")
 
     return o
 end
@@ -187,6 +182,7 @@ function App:load_settings()
         end
     end
     self.state.settings = s
+    I18n.set_language(s.plugin_lang)
     self:apply_settings()
     -- Extensions load after the settings overlay: they read their knobs from
     -- extension_settings.<id> and must see the final values.
@@ -245,7 +241,7 @@ function App:_migrate_default_look()
     local presets = { none = "#ffffff", paper = "#f2f2f2", gray = "#e8e8e8" }
     local presets_user = { none = "#f0f0f0", paper = "#e6e6e6", gray = "#dbdbdb" }
     local bg = s.chat_bg or "paper"
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local theme = ChatTheme.normalize({
         style = s.bubble_style, bubble_radius = s.bubble_radius,
         chat_width = s.chat_width,
@@ -351,7 +347,7 @@ function App:_migrate_book_look()
         local theme = BookTheme.normalize(live)
         local themes = Storage.list_book_themes() or {}
         local id = Util.uuid()
-        local _ = require("gettext")
+        local _ = require("kt/core/i18n").t
         themes[#themes + 1] = { id = id, name = theme.name or _("My book look"), theme = theme }
         Storage.save_book_themes(themes)
         s.book_theme_id = id
@@ -400,7 +396,7 @@ end
 
 function App:choose_setting(key, title, options, on_change)
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local current = self.state.settings[key]
     local actions = {}
     for _oi, opt in ipairs(options or {}) do
@@ -422,27 +418,18 @@ end
 -- when following the system (nil). The settings row displays this - never
 -- the raw device value alone.
 function App:active_lang()
-    local pl = self.state.settings and self.state.settings.plugin_lang
-    if type(pl) == "string" and pl ~= "" then
-        return pl
-    end
-    return require("kt/core/i18n").get_lang()
+    return I18n.get_lang()
 end
 
--- Apply a language now (through the changeLang hook so our catalog follows).
 function App:apply_language(lang)
-    local ok, gettext = pcall(require, "gettext")
-    if ok and gettext and gettext.changeLang and gettext.current_lang ~= lang then
-        gettext.changeLang(lang)
-    end
+    I18n.set_language(lang)
     -- Full text swap everywhere: a real flash reads as intentional here.
     self:refresh_flash()
 end
 
 function App:choose_language()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
-    local I18n = require("kt/core/i18n")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
 
     local active = self:active_lang()
@@ -463,7 +450,7 @@ function App:choose_language()
           on_tap = function()
               self_ref.state.settings.plugin_lang = nil
               Storage.save_settings(self_ref.state.settings)
-              self_ref:apply_language(I18n.get_lang())
+              self_ref:apply_language(nil)
           end },
     }
     for _, opt in ipairs(options) do
@@ -522,7 +509,7 @@ end
 -- above), register it with FontList in place (no KOReader restart needed
 -- for the picker) and select it for the chat immediately.
 function App:install_chat_font()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     self:choose_file_path(function(file_path)
         local ext = tostring(file_path):lower():match("%.(%w+)$") or ""
@@ -560,7 +547,7 @@ end
 
 function App:choose_chat_font()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     -- The editor view: the applied chat theme wins over the plain setting
     -- (full-snapshot semantics), so the picker reads AND writes through it.
@@ -611,7 +598,7 @@ end
 -- canvas path settings signature (see chat_bubbles chat_sig).
 function App:prompt_custom_css()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     -- multiline=true: CSS is a stylesheet, one rule per line; the single-line
     -- input made multi-rule customizations impossible to type.
@@ -629,7 +616,7 @@ end
 function App:prompt_chat_font_size()
     local SpinWidget = require("ui/widget/spinwidget")
     local Theme = require("ktui/theme")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     UIManager:show(SpinWidget:new{
         title_text = _("Chat font size"),
@@ -649,7 +636,7 @@ end
 function App:prompt_base_font_size()
     local SpinWidget = require("ui/widget/spinwidget")
     local Theme = require("ktui/theme")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     UIManager:show(SpinWidget:new{
         title_text = _("Font size"),
@@ -668,7 +655,7 @@ end
 -- ST send_if_empty: placeholder message sent when the user submits empty input
 function App:prompt_send_if_empty()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     Modals.input(_("Send when empty"),
         tostring(self.state.settings.send_if_empty or ""),
@@ -702,7 +689,7 @@ end
 -- length-cut reply continues, no size gate). SpinWidget - no keyboard on e-ink.
 function App:prompt_auto_continue_length()
     local SpinWidget = require("ui/widget/spinwidget")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local current = tonumber(self.state.settings.auto_continue_length) or 200
     UIManager:show(SpinWidget:new{
@@ -734,7 +721,7 @@ end
 
 function App:prompt_chunk_interval()
     local SpinWidget = require("ui/widget/spinwidget")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local current_ms = math.floor((tonumber(self.state.settings.stream_chunk_interval) or 0.3) * 1000)
     UIManager:show(SpinWidget:new{
@@ -785,7 +772,7 @@ function App:enable_debug_mode()
     self.state.settings.debug_mode = true
     Storage.save_settings(self.state.settings)
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     Notify.toast(_("Debug Mode activated"), "done")
     self:refresh(true)
 end
@@ -812,7 +799,7 @@ function App:toggle_debug_mode()
     if self.state.settings.debug_mode == true then
         self:disable_debug_mode()
         local InfoMessage = require("ui/widget/infomessage")
-        local _ = require("gettext")
+        local _ = require("kt/core/i18n").t
         Notify.toast(_("Debug Mode disabled"), "done")
     else
         self:enable_debug_mode()
@@ -838,7 +825,7 @@ end
 function App:install_html_sandbox_file()
     local KtHTML = require("ktui/kthtml")
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     if KtHTML.page_exists("html_sandbox.html") then
         pcall(function()
             local path = KtHTML.page_path("html_sandbox.html")
@@ -880,7 +867,7 @@ function App:debug_page_shot()
     if ok then
         self:refresh(true)
         local InfoMessage = require("ui/widget/infomessage")
-        local _ = require("gettext")
+        local _ = require("kt/core/i18n").t
         Notify.toast(_("Screenshot saved"), "done")
     else
         local InfoMessage = require("ui/widget/infomessage")
@@ -890,7 +877,7 @@ end
 
 -- Stream repaint pacing labels (settings.stream_refresh, e-ink flicker).
 function App:stream_refresh_label()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local mode = self.state.settings and self.state.settings.stream_refresh
     if mode == "live" then
         return _("Live")
@@ -901,7 +888,7 @@ function App:stream_refresh_label()
 end
 
 function App:choose_stream_refresh()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     self:choose_setting("stream_refresh", _("Stream refresh"), {
         { label = _("Live"), value = "live", icon = "bolt" },
         { label = _("Calm"), value = "calm", icon = "clock" },
@@ -958,15 +945,6 @@ function App:_watch_storage()
 end
 
 function App:show()
-    -- Re-install every open: closing the view uninstalls i18n (so our
-    -- strings don't leak into KOReader core), but the Launcher reuses this
-    -- instance - without this, the 2nd open paints English with pt labels.
-    I18n.install()
-    -- Re-apply a stored plugin language (it dies with uninstall on close).
-    local pl = self.state.settings and self.state.settings.plugin_lang
-    if type(pl) == "string" and pl ~= "" then
-        self:apply_language(pl)
-    end
     if not self.view then
         self.view = AppView:new{ app = self }
     end
@@ -1050,9 +1028,6 @@ function App:close()
         if view then
             close_step("view", function() UIManager:close(view) end)
         end
-        -- Restore the device language before constructing FileManager's UI.
-        -- Always attempt both steps even if an earlier close failed.
-        close_step("language", function() I18n.uninstall() end)
         close_step("file manager", function() self:_ensure_home_screen() end)
     end)
 end
@@ -1365,7 +1340,7 @@ end
 
 function App:reset_dashboard_settings()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local keys = {
         "dashboard_view", "dashboard_sort", "dashboard_columns",
         "dashboard_card_h", "dashboard_show_name", "dashboard_show_tags",
@@ -1390,7 +1365,7 @@ end
 
 function App:show_dashboard_search()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     Modals.search(_("Search characters"), self.state.dashboard_query or "", _("Name, creator or tag"), function(text)
         self_ref:set_dashboard_query(text)
@@ -1399,7 +1374,7 @@ end
 
 function App:show_chats_search()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     Modals.search(_("Search chats"), self.state.chats_query or "", _("Chat, character or message"), function(text)
         self_ref:set_chats_query(text)
@@ -1413,7 +1388,7 @@ end
 
 function App:show_chats_sort()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local current = self.state.chats_sort or "recent"
     local options = {
@@ -1475,7 +1450,7 @@ end
 
 function App:show_dashboard_sort()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local current = self.state.settings.dashboard_sort or "name_asc"
     local options = {
@@ -1501,7 +1476,7 @@ end
 
 function App:show_dashboard_filter()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local current = self.state.dashboard_filter or "all"
     local actions = {}
@@ -1764,7 +1739,7 @@ App.CHARACTER_FIELDS = {
     { key = "mes_example", title = N_("Example Messages"), multiline = true },
     { key = "system_prompt", title = N_("System Prompt"), multiline = true },
     { key = "post_history_instructions", title = N_("Post-History Instructions"), multiline = true },
-    { key = "creator_notes", title = _("Creator Notes"), multiline = true },
+    { key = "creator_notes", title = N_("Creator Notes"), multiline = true },
     { key = "creator", title = N_("Creator") },
     { key = "tags", title = N_("Tags (comma separated)") },
     { key = "character_version", title = N_("Version") },
@@ -1783,7 +1758,7 @@ end
 
 function App:show_character_actions(item)
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
 
     local char_name = item.display_name or Storage.character_name_from_path(item.path)
@@ -1837,7 +1812,7 @@ end
 -- Global character tags (settings.tag_map, keyed by card path)
 function App:edit_character_tags(item)
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local path = item.path
     local current = table.concat((self.state.settings.tag_map or {})[path] or {}, ", ")
@@ -1862,7 +1837,7 @@ end
 
 function App:view_character(item)
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local path = item.path
     local ok, card = pcall(require("kt/files/png").parse_character, path)
     if not ok or type(card) ~= "table" then
@@ -1911,7 +1886,7 @@ end
 -- Full-screen view of a character card image with zoom (KOReader ImageViewer).
 function App:show_character_image_fullscreen(path)
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local lfs = require("libs/libkoreader-lfs")
     if not path or path == "" or not lfs.attributes(path) then
         return
@@ -1938,7 +1913,7 @@ end
 
 function App:show_character_editor(item)
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local path = item.path
     local card = item._card_cache
     if not card then
@@ -1988,7 +1963,7 @@ end
 function App:edit_character_field(key)
     local Modals = require("ktui/modals")
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local editing = self.state.editing_character
     if not editing or not editing.card then return end
     local fields = App.CHARACTER_FIELDS
@@ -2047,7 +2022,7 @@ end
 
 function App:add_character_greeting()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local editing = self.state.editing_character
     if not editing or not editing.card then return end
     local self_ref = self
@@ -2066,7 +2041,7 @@ end
 function App:edit_character_greeting(index)
     local Modals = require("ktui/modals")
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local editing = self.state.editing_character
     if not editing or not editing.card then return end
     local greetings = editing.card.alternate_greetings
@@ -2087,7 +2062,7 @@ end
 
 function App:delete_character_greeting(index)
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local editing = self.state.editing_character
     if not editing or not editing.card then return end
     local self_ref = self
@@ -2106,7 +2081,7 @@ end
 
 function App:save_character_edit()
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local editing = self.state.editing_character
     if not editing or not editing.card then return end
     local ok, err = pcall(require("kt/files/export").rewrite_png_card, editing.path, editing.card)
@@ -2125,7 +2100,7 @@ end
 
 function App:duplicate_character(item)
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local path = item.path
     local base = (item.display_name or Storage.character_name_from_path(path)) .. " (copy)"
     local ext = (path:lower():match("%.([^%.]+)$") or "png")
@@ -2142,7 +2117,7 @@ end
 
 function App:delete_character(item)
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local path = item.path
     local name = item.display_name or Storage.character_name_from_path(path)
     -- remove favorite
@@ -2180,7 +2155,7 @@ end
 -- === Personas ===
 function App:edit_persona(persona)
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     persona = persona or {}
     Modals.multi_input(persona.id and _("Edit Persona") or _("New Persona"), {
@@ -2302,7 +2277,7 @@ end
 
 function App:set_persona_image(persona)
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     self:choose_file_path(function(file_path)
         local ext = (file_path:lower():match("%.([^%.]+)$") or "")
@@ -2333,7 +2308,7 @@ end
 
 function App:show_persona_actions(persona)
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local data = Storage.list_personas()
     local is_active = (persona.id == data.active)
@@ -2399,7 +2374,7 @@ end
 
 function App:choose_chat_persona()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local data = Storage.list_personas()
     local current = self.state.current_chat_persona_id
@@ -2480,7 +2455,7 @@ function App:choose_export_dir(on_pick)
 end
 
 function App:export_chat(path)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     path = path or self.state.current_chat_path
     if not path then return end
     local chat_name = "chat"
@@ -2503,7 +2478,7 @@ end
 
 function App:export_character(item)
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local Png = require("kt/files/png")
     local character, parse_err = Png.parse_character(item.path)
@@ -2546,7 +2521,7 @@ end
 function App:import_chat(file_path)
     local Modals = require("ktui/modals")
     local lfs = require("libs/libkoreader-lfs")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     -- Detect SillyTavern chat: first line is a header with chat_metadata
     local f = io.open(file_path, "rb")
@@ -2616,7 +2591,7 @@ function App:start_new_chat(char_path, char_name)
     local Modals = require("ktui/modals")
     local InfoMessage = require("ui/widget/infomessage")
     local UIManager = require("ui/uimanager")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     -- Step 1: Get connections
     local connections = Storage.list_connections()
@@ -2655,7 +2630,7 @@ end
 
 function App:_finalize_new_chat(char_path, char_name, connection)
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     -- Parse character from PNG (SillyTavern format)
     local Png = require("kt/files/png")
@@ -2752,7 +2727,7 @@ function App:_greeting_swipes(character, greeting, mctx)
 end
 
 function App:_start_new_chat(char_path, char_name, connection, character, chat_name, greeting)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     self:_cancel_generation()
 
@@ -3085,7 +3060,7 @@ function App:send_message()
     if self.state.is_generating then return end
 
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     Modals.input(_("Message"), "", _("Type your message..."), _("Send"), function(text)
         text = tostring(text or "")
@@ -3268,7 +3243,7 @@ end
 
 function App:edit_message(msg_index)
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     if self.state.is_generating then
         self:_notify_busy()
         return
@@ -3292,7 +3267,7 @@ end
 function App:edit_and_resend(msg_index)
     if self.state.is_generating then return end
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local msg = self.state.messages[msg_index]
     if not msg or msg.role ~= "user" then return end
     local self_ref = self
@@ -3318,7 +3293,7 @@ end
 function App:delete_message(msg_index, from_here)
     if self.state.is_generating then return end
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local msgs = self.state.messages
     local msg = msgs[msg_index]
     if not msg then return end
@@ -3372,7 +3347,7 @@ end
 -- Narrator / system note: visible in the chat, excluded from the AI context.
 function App:add_system_note()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     if not self.state.current_chat_path then return end
     if self.state.is_generating then
@@ -3393,7 +3368,7 @@ end
 -- Branch: snapshot messages [1..msg_index] into a new chat (ST checkpoint).
 function App:branch_from(msg_index)
     if self.state.is_generating then return end
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local path = self.state.current_chat_path
     if not path then return end
     local chat_data = Storage.load_chat(path)
@@ -3439,19 +3414,19 @@ function App:open_linked_chat(msg)
         local name = metadata.chat_name or path:match("([^/]*)%.jsonl$")
         rows[#rows + 1] = { text = name, callback = function() self:switch_chat(path) end }
     end
-    require("ktui/modals").actions(require("gettext")("Open branch"), rows)
+    require("ktui/modals").actions(I18n.t("Open branch"), rows)
 end
 
 -- === Search inside the open chat ===
 function App:search_chat()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     require("ktui/modals").search(_("Find in this chat"), "", _("Word or phrase"), function(query)
         self:show_search_results(query)
     end)
 end
 
 function App:show_search_results(query)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local found = require("kt/domain/models").search(self.state.messages, query)
     if #found == 0 then
         Notify.toast(_("Nothing found."), "notice")
@@ -3577,14 +3552,14 @@ end
 function App:display_regex(msg, text)
     local shown = regex_display(self, msg, text)
     if msg.image then
-        shown = "🖼 " .. require("gettext")("Image attached") .. "\n\n" .. shown
+        shown = "🖼 " .. I18n.t("Image attached") .. "\n\n" .. shown
     end
     return shown
 end
 
 -- Goes with the next message sent.
 function App:attach_image(path)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local function done(file)
         local name = require("kt/files/images").attach(file)
         if not name then
@@ -3777,7 +3752,7 @@ end
 function App:show_authors_note()
     local Sheets = require("ktui/sheets")
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local path = self.state.current_chat_path
     if not path then return end
@@ -3851,7 +3826,7 @@ end
 -- Message actions triggered by tapping a message bubble
 function App:show_message_actions(msg_index)
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local msg = self.state.messages[msg_index]
     if not msg then return end
     local is_last = (msg_index == #self.state.messages)
@@ -3998,7 +3973,7 @@ end
 
 -- Plain-text export (ST format: "name: mes\n\n", hidden/system skipped)
 function App:export_chat_txt(path)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     path = path or self.state.current_chat_path
     if not path then return end
     local chat_data = Storage.load_chat(path)
@@ -4028,7 +4003,7 @@ end
 -- === Chat list actions (used by the Chats page and chat options) ===
 function App:rename_chat(path, on_done)
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     Modals.input(_("New name"), "", _("Enter chat name"), _("Save"), function(name)
         if name and name ~= "" then
@@ -4048,7 +4023,7 @@ end
 
 function App:delete_chat(path, on_done)
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     Sheets.confirm(self_ref, {
         title = _("Delete chat"),
@@ -4100,7 +4075,7 @@ end
 -- One confirmation for the whole selection.
 function App:delete_selected_chats()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local paths = selected_paths(self)
     if #paths == 0 then return end
     local self_ref = self
@@ -4122,7 +4097,7 @@ function App:delete_selected_chats()
 end
 
 function App:export_selected_chats()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local paths = selected_paths(self)
     if #paths == 0 then return end
     local self_ref = self
@@ -4144,7 +4119,7 @@ end
 
 function App:show_chat_list_actions(chat)
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     Sheets.show(self_ref, {
         title = chat.name or "Chat",
@@ -4231,7 +4206,7 @@ end
 -- Pick the chat's API connection (also what Memory's summary runs on). The
 -- list is per chat: the choice is written into the chat header.
 function App:choose_connection()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local Sheets = require("ktui/sheets")
     local connections = Storage.list_connections()
     if #connections == 0 then
@@ -4268,7 +4243,7 @@ end
 -- down, so nothing needs a scroll.
 function App:show_chat_options()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local messages = self.state.messages or {}
 
     local chars = 0
@@ -4426,7 +4401,7 @@ local DEFAULT_IMPERSONATION_PROMPT = "[Write your next reply from the point of v
 
 function App:impersonate()
     if self.state.is_generating then return end
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local Modals = require("ktui/modals")
     if not self.state.current_connection then
         Notify.toast(_("No API connection configured."), "notice")
@@ -4534,7 +4509,7 @@ end
 
 function App:edit_prompt_item(index)
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local preset = self.state.editing_preset
     if not preset then return end
@@ -4582,7 +4557,7 @@ end
 -- through here - those are structural ST entries, not user prompts.
 function App:add_prompt_item()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local preset = self.state.editing_preset
     if not preset then return end
@@ -4641,7 +4616,7 @@ function App:add_quick_reply_file(path)
 end
 
 function App:import_quick_replies()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     self:choose_file_path(function(path)
         local added, skipped = self:add_quick_reply_file(path)
         local text
@@ -4661,7 +4636,7 @@ end
 -- A passage from the book being read: the app opens over it, on the last chat,
 -- in the list view so the book stays underneath.
 function App:send_excerpt(quoted)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local chat = Storage.list_all_chats()[1]
     if not chat then
         Notify.toast(_("Start a chat with a character first."), "notice")
@@ -4692,7 +4667,7 @@ end
 
 function App:show_quick_replies()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local qrs = self.state.settings.quick_replies or {}
     if #qrs == 0 then
@@ -4720,7 +4695,7 @@ end
 function App:manage_quick_replies()
     local Sheets = require("ktui/sheets")
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
 
     local function save(qrs)
@@ -4951,7 +4926,7 @@ end
 
 function App:show_regex_script_actions(script)
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local list = self.state.settings.regex_scripts or {}
     local index
@@ -5008,7 +4983,7 @@ end
 
 function App:show_lorebook_actions(item)
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local path = self.state.current_chat_path
 
@@ -5088,7 +5063,7 @@ end
 
 function App:new_lorebook()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     Modals.input(_("New Lorebook"), "", _("Lorebook name"), _("Create"), function(name)
         if name and name ~= "" then
@@ -5100,7 +5075,7 @@ end
 
 function App:rename_lorebook()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local editing = self.state.editing_world
     if not editing then return end
@@ -5125,7 +5100,7 @@ end
 function App:save_lorebook()
     local WI = require("kt/domain/world_info")
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local editing = self.state.editing_world
     if not editing or not editing.name or editing.name == "" then
         Notify.toast(_("Give the lorebook a name first."), "notice")
@@ -5152,7 +5127,7 @@ function App:save_lorebook()
 end
 
 function App:export_lorebook(name)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local world = Storage.load_world(name)
     if not world then return end
     self:choose_export_dir(function(dir)
@@ -5174,7 +5149,7 @@ function App:export_lorebook(name)
 end
 
 function App:import_lorebook()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     self:choose_file_path(function(file_path)
         if not file_path or not file_path:match("%.json$") then
@@ -5217,7 +5192,7 @@ end
 
 function App:save_world_entry()
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local editing = self.state.editing_world
     local entry = self.state.editing_entry
     if not editing or not entry then return end
@@ -5237,7 +5212,7 @@ end
 
 function App:edit_world_entry_field(key, numeric)
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local entry = self.state.editing_entry
     if not entry then return end
@@ -5357,7 +5332,7 @@ local BUBBLE_TINT_USER = { none = 0.06, paper = 0.10, gray = 0.14 }
 local ChatTheme = require("ktui/chat_theme")
 
 function App:import_theme_pack()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     self:choose_file_path(function(path)
         local ok, id, err = pcall(require("ktui/theme_pack").install_zip, path)
         local failed = not ok and id or err
@@ -5468,7 +5443,7 @@ end
 function App:duplicate_bubble_theme(id)
     local theme = self:find_chat_theme(id)
     if not theme then return nil end
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local copy_label = _("(copy)")
     local themes = Storage.list_chat_themes() or {}
     local copy = ChatTheme.normalize(theme)
@@ -5504,7 +5479,7 @@ end
 -- ST UI-theme file (from_st maps the ST knobs; name falls back to the
 -- file name like ST does). Both normalize into the store.
 function App:import_bubble_theme()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     self:choose_file_path(function(file_path)
         if not tostring(file_path):lower():match("%.json$") then
@@ -5548,7 +5523,7 @@ end
 -- Export one theme as an ST-format UI-theme .json (the format ST itself
 -- imports - only the keys ST understands, rgba colors, chat_display).
 function App:export_bubble_theme(id)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local theme = self:find_chat_theme(id)
     if not theme then
         Notify.toast(_("Theme not found."), "problem")
@@ -5575,7 +5550,7 @@ end
 -- Global default theme (Appearance > Chat > Bubble themes row).
 function App:choose_default_bubble_theme()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local current = self.state.settings.bubble_theme_id or ""
     local actions = {
@@ -5670,7 +5645,7 @@ end
 -- user theme, opened straight in the editor.
 function App:create_theme()
     local ChatTheme = require("ktui/chat_theme")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local look = self:chat_look()
     look.name = _("My theme")
     look.format = ChatTheme.DEFAULTS.format
@@ -5693,7 +5668,7 @@ end
 function App:prompt_theme_color(key, title)
     local Modals = require("ktui/modals")
     local ChatTheme = require("ktui/chat_theme")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local current = self:chat_look().colors[key] or ""
     Modals.input(title, current, "#aabbcc", _("Save"), function(text)
@@ -5711,7 +5686,7 @@ function App:prompt_theme_color(key, title)
 end
 
 function App:choose_chat_preset()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local presets = Storage.list_presets()
     local current = self.state.current_chat_preset_id
@@ -5887,7 +5862,7 @@ end
 function App:edit_preset_field(key)
     local Modals = require("ktui/modals")
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local draft = self.state.editing_preset
     if not draft then return end
     local field = nil
@@ -5955,7 +5930,7 @@ end
 -- restores the built-in default (built at generation time).
 function App:edit_continue_nudge()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local draft = self.state.editing_preset
     if not draft then return end
     Modals.input(_("Continue Nudge Prompt"),
@@ -5969,7 +5944,7 @@ end
 
 function App:save_preset_edit()
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local draft = self.state.editing_preset
     if not draft then return end
     local name = tostring(draft.name or ""):match("^%s*(.-)%s*$") or ""
@@ -6000,7 +5975,7 @@ function App:save_preset_edit()
 end
 
 function App:export_preset(preset)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     if not preset or not (preset.name and preset.name ~= "") then return end
     local fname = Util.safe_filename(preset.name) .. ".json"
@@ -6016,7 +5991,7 @@ function App:export_preset(preset)
 end
 
 function App:import_preset()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     self:choose_file_path(function(file_path)
         local path = file_path:lower()
@@ -6050,7 +6025,7 @@ end
 
 function App:show_preset_actions(preset)
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local settings = self.state.settings or {}
     local is_default = (settings.default_preset_id == preset.id)
@@ -6876,7 +6851,7 @@ end
 
 function App:show_import()
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     self:choose_file_path(function(file_path)
         local ext = file_path:lower():match("%.([^%.]+)$")
         if ext == "charx" then
@@ -6895,7 +6870,7 @@ end
 -- imported, already in the library, or failed and why. One file gets a short
 -- toast; several get a summary list.
 function App:import_cards(paths)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local CardImport = require("kt/files/card_import")
     local dest = Storage.characters_dir()
     require("libs/libkoreader-lfs").mkdir(dest)
@@ -6945,7 +6920,7 @@ end
 
 -- Every card in a folder, in one go.
 function App:show_import_folder()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local lfs = require("libs/libkoreader-lfs")
     local self_ref = self
     self:choose_export_dir(function(dir)
@@ -6966,7 +6941,7 @@ function App:show_import_folder()
 end
 
 function App:import_charx(file_path)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local dir = Storage.characters_dir()
     require("libs/libkoreader-lfs").mkdir(dir)
     local path, err = require("kt/files/charx").import(file_path, dir)
@@ -6982,7 +6957,7 @@ end
 
 function App:show_import_chat()
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     self:choose_file_path(function(file_path)
         local ext = file_path:lower():match("%.([^%.]+)$")
         if ext == "jsonl" then
@@ -7049,7 +7024,7 @@ end
 -- the fact that decides (does it need a key?).
 function App:pick_provider()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     local draft = self.state.editing_connection
     if not draft then return end
@@ -7104,7 +7079,7 @@ end
 function App:pick_api_type()
     local Sheets = require("ktui/sheets")
     local Providers = require("kt/providers/registry")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     local draft = self.state.editing_connection
     if not draft then return end
@@ -7136,7 +7111,7 @@ end
 
 function App:edit_connection_field(key)
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     local draft = self.state.editing_connection
     if not draft then return end
@@ -7201,7 +7176,7 @@ end
 function App:search_connection_model()
     local Modals = require("ktui/modals")
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     local draft = self.state.editing_connection
     if not draft then return end
@@ -7288,7 +7263,7 @@ end
 
 function App:save_profile_from_current()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     local conn = self.state.current_connection
     if not conn then
@@ -7315,7 +7290,7 @@ end
 
 function App:apply_profile(pr)
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     local conn
     for _, c in ipairs(Storage.list_connections()) do
@@ -7345,7 +7320,7 @@ end
 function App:switch_profile()
     local Sheets = require("ktui/sheets")
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     local profiles = Storage.list_profiles()
     if #profiles == 0 then
@@ -7382,7 +7357,7 @@ end
 function App:delete_profile()
     local Sheets = require("ktui/sheets")
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     local profiles = Storage.list_profiles()
     if #profiles == 0 then
@@ -7408,7 +7383,7 @@ end
 function App:save_connection_edit()
     local Modals = require("ktui/modals")
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
 
     local draft = self.state.editing_connection
     if not draft then return end
@@ -7759,7 +7734,7 @@ end
 -- The restart offer. Over the native reader the canvas sheet would be
 -- painted UNDER it (invisible), so the native dialog is used there.
 function App:_confirm_install(version)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     if self.state.book_active then
         local Modals = require("ktui/modals")
         Modals.confirm(tostring(version), _("Restart now"), function()
@@ -7779,7 +7754,7 @@ function App:_confirm_install(version)
 end
 
 function App:update_channel_label()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local Update = require("kt/update/update")
     if Update.normalize_channel(self.state.settings and self.state.settings.update_channel) == "commits" then
         return _("Commit")
@@ -7788,7 +7763,7 @@ function App:update_channel_label()
 end
 
 function App:choose_update_channel()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     self:choose_setting("update_channel", _("Update channel"), {
         { label = _("Stable"), value = "stable", icon = "check" },
         { label = _("Commit"), value = "commits", icon = "bolt" },
@@ -7802,7 +7777,7 @@ end
 
 function App:prompt_update_repo()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local Update = require("kt/update/update")
     local current = Util.trim(tostring(self.state.settings.update_repo or ""))
@@ -7833,7 +7808,7 @@ function App:check_updates_now()
     local Modals = require("ktui/modals")
     local InfoMessage = require("ui/widget/infomessage")
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
 
     local s = self.state.settings
@@ -8100,7 +8075,7 @@ function App:choose_cover_image()
     local InfoMessage = require("ui/widget/infomessage")
     local Storage = require("kt/files/storage")
     local Util = require("kt/core/util")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     self:choose_file_path(function(file_path)
         local ext = (file_path:lower():match("%.([^%.]+)$") or "")
@@ -8275,7 +8250,7 @@ end
 function App:_fork_chat_look(scope)
     local ChatTheme = require("ktui/chat_theme")
     local Util = require("kt/core/util")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local look = self:_chat_scope_look(scope)
     local name = (look.name ~= "" and look.name) or _("My theme")
     look.name = name .. " " .. _("(copy)")
@@ -8312,7 +8287,7 @@ end
 function App:_fork_book_look(scope)
     local BookTheme = require("kt/modes/book/theme")
     local Util = require("kt/core/util")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local look = self:_book_scope_look(scope)
     local name = (look.name ~= "" and look.name) or _("My book look")
     look.name = name .. " " .. _("(copy)")
@@ -8333,7 +8308,7 @@ end
 
 -- What the hub shows: the look in effect and where it came from.
 function App:appearance_summary(kind)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     if kind == "book" then
         local override = self.state.current_chat_book_theme_id
         local has_chat = type(override) == "string" and override ~= ""
@@ -8442,7 +8417,7 @@ end
 -- resets go through appearance_reset_key). Book labels are content, not
 -- appearance, so they survive.
 function App:appearance_reset(kind)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     if kind == "book" then
         local BookTheme = require("kt/modes/book/theme")
         local id = self.state.editing_book_theme_id
@@ -8520,7 +8495,7 @@ end
 function App:duplicate_book_theme(id)
     local entry = self:find_book_theme(id)
     if not entry then return nil end
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local copy_label = _("(copy)")
     local BookTheme = require("kt/modes/book/theme")
     local themes = Storage.list_book_themes() or {}
@@ -8554,7 +8529,7 @@ end
 
 -- Import a book look .json (our own format: the full schema).
 function App:import_book_theme()
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     self:choose_file_path(function(file_path)
         if not tostring(file_path):lower():match("%.json$") then
@@ -8591,7 +8566,7 @@ end
 
 -- Export one book look as a .json (our own format: the full schema).
 function App:export_book_theme(id)
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local entry = self:find_book_theme(id)
     if not entry then
         Notify.toast(_("Theme not found."), "problem")
@@ -8625,7 +8600,7 @@ end
 -- The global default look (Appearance > Book appearance > Default look).
 function App:choose_default_book_theme()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local current = self.state.settings.book_theme_id or ""
     local actions = {
@@ -8663,7 +8638,7 @@ end
 -- A new user look, seeded with the current one, opened in the editor.
 function App:create_book_theme()
     local BookTheme = require("kt/modes/book/theme")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local look = BookTheme.normalize(self:book_theme())
     look.name = _("My book look")
     local themes = Storage.list_book_themes() or {}
@@ -8719,7 +8694,7 @@ end
 function App:show_book_theme_actions(entry)
     local Sheets = require("ktui/sheets")
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local id = entry.id
     local is_default = (self.state.settings.book_theme_id == id)
@@ -8785,7 +8760,7 @@ end
 -- The actions of a built-in look (read-only: apply or duplicate).
 function App:show_book_builtin_actions(builtin)
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local id = builtin.id
     local actions = {
@@ -8843,7 +8818,7 @@ end
 
 function App:choose_book_font()
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     local current = self:book_theme().font_face
     local actions = {
@@ -8866,7 +8841,7 @@ end
 
 function App:prompt_book_custom_css()
     local Modals = require("ktui/modals")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     Modals.input(_("Custom CSS"), self:book_theme().custom_css or "",
         _("e.g. p { margin: 0 0 4px 0; }"), _("Save"), function(text)
@@ -8915,7 +8890,7 @@ end
 function App:export_backup()
     local Modals = require("ktui/modals")
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     self:choose_export_dir(function(dir)
         Modals.status(_("Exporting backup…"))
@@ -8955,7 +8930,7 @@ function App:import_backup()
     local Modals = require("ktui/modals")
     local InfoMessage = require("ui/widget/infomessage")
     local Sheets = require("ktui/sheets")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     self:choose_import_file(function(path)
         if not path:lower():match("%.zip$") then
@@ -9015,7 +8990,7 @@ end
 function App:move_data_root()
     local Modals = require("ktui/modals")
     local InfoMessage = require("ui/widget/infomessage")
-    local _ = require("gettext")
+    local _ = require("kt/core/i18n").t
     local self_ref = self
     self:choose_export_dir(function(dir)
         Modals.status(_("Moving data…"))

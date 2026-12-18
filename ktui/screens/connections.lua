@@ -11,7 +11,7 @@ local Sheets = require("ktui/sheets")
 local Util = require("kt/core/util")
 local UIManager = require("ui/uimanager")
 local InfoMessage = require("ui/widget/infomessage")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Connections = {}
 

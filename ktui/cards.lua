@@ -8,7 +8,7 @@ local Icons = require("ktui/icons")
 local Geom = require("ktui/geom")
 local Widgets = require("ktui/widgets")
 local Thumbs = require("ktui/thumbs")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Cards = {}
 

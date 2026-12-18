@@ -1,5 +1,7 @@
 -- Translator: input and display hooks, background requests and error handling.
 -- The chat file keeps the original text; only the screen shows the translation.
+local function N_(msgid) return msgid end
+
 return function(api)
     local passing = false
 
@@ -85,7 +87,8 @@ return function(api)
         return api.chat.message_data(ctx.message_id, "translation")
     end)
 
-    api.actions.add{ id = "toggle", where = { "message" }, label = api.t("Translate / show original"),
+    api.actions.add{ id = "toggle", where = { "message" },
+        label = N_("Translate / show original"), translate_label = true,
         run = function(ctx)
             if api.chat.message_data(ctx.message_id, "translation") then
                 api.chat.set_message_data(ctx.message_id, "translation", nil)

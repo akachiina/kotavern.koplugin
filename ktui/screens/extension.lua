@@ -9,7 +9,7 @@ local Canvas = require("ktui/canvas")
 local Scroll = require("ktui/scroll")
 local Extensions = require("kt/platform/extensions")
 local Spec = require("ktui/ext_spec")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 
 local Screen = {}
 

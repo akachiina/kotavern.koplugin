@@ -1,5 +1,5 @@
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 local Launcher = require("kt/app/launcher")
 
 local Constants = require("kt/core/constants")

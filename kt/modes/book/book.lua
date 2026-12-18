@@ -23,7 +23,7 @@
 local Storage = require("kt/files/storage")
 local Md = require("ktui/md")
 local BookTheme = require("kt/modes/book/theme")
-local _ = require("gettext")
+local _ = require("kt/core/i18n").t
 local T = require("ffi/util").template
 
 local Book = {}
