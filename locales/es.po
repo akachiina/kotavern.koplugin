@@ -356,7 +356,7 @@ msgid "Character card saved!"
 msgstr "¡Tarjeta de personaje guardada!"
 
 msgid "Character cards"
-msgstr "Fichas de personaje"
+msgstr "Tarjetas de personaje"
 
 msgid "Character deleted."
 msgstr "Personaje eliminado."
@@ -1714,8 +1714,8 @@ msgstr "Sin prompts en este preset."
 msgid "No quick replies in this file."
 msgstr "No hay respuestas rápidas en este archivo."
 
-msgid "No quick replies. Manage them in Settings → Data."
-msgstr "Sin respuestas rápidas. Gestiónalas en Ajustes → Datos."
+msgid "No quick replies. Manage them in Library → Quick Replies."
+msgstr "Sin respuestas rápidas. Gestiónalas en Biblioteca → Respuestas rápidas."
 
 msgid "No regex scripts in this file."
 msgstr "No hay scripts de regex en este archivo."
@@ -3645,3 +3645,6 @@ msgstr "No se pudo leer el commit más reciente."
 
 msgid "Could not create temporary update files."
 msgstr "No se pudieron crear los archivos temporales de la actualización."
+
+msgid "File to import"
+msgstr "Archivo para importar"

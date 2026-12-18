@@ -245,7 +245,7 @@ function Groups.new_chat(app, group)
     end
     local connection = app.state.current_connection or Storage.list_connections()[1]
     if not connection then
-        toast(_("No API connections yet!\nGo to API tab to add one."))
+        toast(_("No API connection configured.\nOpen Settings → API Connections to add one."))
         return
     end
     app:_cancel_generation()

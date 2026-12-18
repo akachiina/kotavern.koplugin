@@ -881,7 +881,7 @@ function BookUI.quick_replies(app)
     end
     local replies = (app.state.settings and app.state.settings.quick_replies) or {}
     if #replies == 0 then
-        toast(_("No quick replies. Manage them in Settings → Data."), 3)
+        toast(_("No quick replies. Manage them in Library → Quick Replies."), 3)
         return
     end
 

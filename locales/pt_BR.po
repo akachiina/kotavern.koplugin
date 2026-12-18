@@ -275,7 +275,7 @@ msgid "Book mode"
 msgstr "Modo livro"
 
 msgid "Book preset"
-msgstr "Predefinição do livro"
+msgstr "Preset do livro"
 
 msgid "Border"
 msgstr "Borda"
@@ -1714,8 +1714,8 @@ msgstr "Sem prompts neste preset."
 msgid "No quick replies in this file."
 msgstr "Nenhuma resposta rápida neste arquivo."
 
-msgid "No quick replies. Manage them in Settings → Data."
-msgstr "Sem respostas rápidas. Gerencie em Configurações → Dados."
+msgid "No quick replies. Manage them in Library → Quick Replies."
+msgstr "Sem respostas rápidas. Gerencie em Biblioteca → Respostas rápidas."
 
 msgid "No regex scripts in this file."
 msgstr "Nenhum script de regex neste arquivo."
@@ -2513,7 +2513,7 @@ msgid "Text labels"
 msgstr "Rótulos de texto"
 
 msgid "The book look goes back to the default preset. Labels are kept."
-msgstr "A aparência do livro volta para a predefinição padrão. Os rótulos são mantidos."
+msgstr "A aparência do livro volta para o preset padrão. Os rótulos são mantidos."
 
 msgid "The chat changed. Not sent: "
 msgstr "A conversa mudou. Não enviado: "
@@ -3395,10 +3395,10 @@ msgid "Use as model ID"
 msgstr "Usar como ID do modelo"
 
 msgid "Already in your library."
-msgstr "Já está no seu acervo."
+msgstr "Já está na sua biblioteca."
 
 msgid "already in your library"
-msgstr "já está no acervo"
+msgstr "já está na biblioteca"
 
 msgid "Could not import this card."
 msgstr "Não foi possível importar este cartão."
@@ -3645,3 +3645,6 @@ msgstr "Não foi possível ler o commit mais recente."
 
 msgid "Could not create temporary update files."
 msgstr "Não foi possível criar arquivos temporários para a atualização."
+
+msgid "File to import"
+msgstr "Arquivo para importar"

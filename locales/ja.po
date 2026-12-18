@@ -1672,8 +1672,8 @@ msgstr "このプリセットにプロンプトはありません。"
 msgid "No quick replies in this file."
 msgstr "このファイルにクイック返信はありません。"
 
-msgid "No quick replies. Manage them in Settings → Data."
-msgstr "クイック返信がありません。「設定」→「データ」で管理できます。"
+msgid "No quick replies. Manage them in Library → Quick Replies."
+msgstr "クイック返信がありません。「ライブラリ」→「クイック返信」で管理できます。"
 
 msgid "No regex scripts in this file."
 msgstr "このファイルに正規表現スクリプトはありません。"
@@ -3359,7 +3359,7 @@ msgid "Replies"
 msgstr "返信"
 
 msgid "Show the reply as it is written"
-msgstr "返信を書かれながら表示します"
+msgstr "返信の生成中に内容を順次表示します"
 
 msgid "The previous version of the file is unchanged."
 msgstr "ファイルの以前のバージョンは変更されていません。"
@@ -3573,3 +3573,6 @@ msgstr "最新のコミットを読み取れませんでした。"
 
 msgid "Could not create temporary update files."
 msgstr "更新用の一時ファイルを作成できませんでした。"
+
+msgid "File to import"
+msgstr "読み込むファイル"

@@ -533,7 +533,8 @@ function Pages.appearance_look_sheet(app, kind, opts)
             local entry = builtins[bi]
             local id = entry.id
             actions[#actions + 1] = {
-                label = entry.name or "?",
+                label = kind == "book" and (preset_labels[id:match("^builtin:(.+)$")] or entry.name)
+                    or entry.name or "?",
                 checked = (id == active),
                 on_tap = function()
                     app:appearance_apply(kind, id, scope)
@@ -1108,11 +1109,13 @@ function Pages.book_theme_rows(app)
     end
 
     rows[#rows + 1] = { section = true, text = _("Built-in looks") }
+    local builtin_names = { ["builtin:default"] = _("Default"), ["builtin:novel"] = _("Novel"),
+        ["builtin:compact"] = _("Compact") }
     for bi, builtin in ipairs(BookTheme.BUILTINS()) do
         local id = builtin.id
         rows[#rows + 1] = {
             icon = "star",
-            text = builtin.name,
+            text = builtin_names[id] or builtin.name,
             value = (default_id == id) and (function() return "●" end) or nil,
             callback = function() app:show_book_builtin_actions(builtin) end,
         }

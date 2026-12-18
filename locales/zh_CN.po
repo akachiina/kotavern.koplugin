@@ -1672,8 +1672,8 @@ msgstr "此预设中没有提示词。"
 msgid "No quick replies in this file."
 msgstr "此文件中没有快捷回复。"
 
-msgid "No quick replies. Manage them in Settings → Data."
-msgstr "没有快捷回复。可在“设置 → 数据”中管理。"
+msgid "No quick replies. Manage them in Library → Quick Replies."
+msgstr "没有快捷回复。请在“资料库 → 快捷回复”中管理。"
 
 msgid "No regex scripts in this file."
 msgstr "此文件中没有正则脚本。"
@@ -3320,10 +3320,10 @@ msgid "Use as model ID"
 msgstr "用作模型 ID"
 
 msgid "Already in your library."
-msgstr "已在你的库中。"
+msgstr "已在你的资料库中。"
 
 msgid "already in your library"
-msgstr "已在库中"
+msgstr "已在资料库中"
 
 msgid "Could not import this card."
 msgstr "无法导入此卡片。"
@@ -3469,7 +3469,7 @@ msgstr "%d 条回复"
 
 
 msgid "Folder of cards"
-msgstr "卡片文件夹"
+msgstr "角色卡文件夹"
 
 msgid "Import cards/chats: Library → Import."
 msgstr "导入角色卡/聊天：资料库 → 导入"
@@ -3573,3 +3573,6 @@ msgstr "无法读取最新提交。"
 
 msgid "Could not create temporary update files."
 msgstr "无法创建更新所需的临时文件。"
+
+msgid "File to import"
+msgstr "要导入的文件"

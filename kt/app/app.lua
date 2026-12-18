@@ -2621,7 +2621,7 @@ function App:start_new_chat(char_path, char_name)
     -- Step 1: Get connections
     local connections = Storage.list_connections()
     if #connections == 0 then
-        Notify.toast(_("No API connections yet!\nGo to API tab to add one."), "notice")
+        Notify.toast(_("No API connection configured.\nOpen Settings → API Connections to add one."), "notice")
         return
     end
 
@@ -4696,7 +4696,7 @@ function App:show_quick_replies()
     local self_ref = self
     local qrs = self.state.settings.quick_replies or {}
     if #qrs == 0 then
-        Notify.toast(_("No quick replies. Manage them in Settings → Data."), "notice")
+        Notify.toast(_("No quick replies. Manage them in Library → Quick Replies."), "notice")
         return
     end
     local Widgets = require("ktui/widgets")
@@ -8250,7 +8250,10 @@ local function appearance_theme_name(self, kind, id)
     if type(id) ~= "string" or id == "" then return nil end
     if kind == "book" then
         local ok, entry = pcall(function() return self:find_book_theme(id) end)
-        return (ok and entry and entry.name) or nil
+        if not ok or not entry then return nil end
+        local names = { ["builtin:default"] = _("Default"), ["builtin:novel"] = _("Novel"),
+            ["builtin:compact"] = _("Compact") }
+        return names[id] or entry.name
     end
     local ok, _theme, name = pcall(function() return self:find_chat_theme(id) end)
     return (ok and name) or nil
@@ -8807,7 +8810,9 @@ function App:show_book_builtin_actions(builtin)
             on_tap = function() self_ref:export_book_theme(id) end,
         },
     }
-    Sheets.show(self, { title = builtin.name or _("Theme"), actions = actions })
+    local names = { ["builtin:default"] = _("Default"), ["builtin:novel"] = _("Novel"),
+        ["builtin:compact"] = _("Compact") }
+    Sheets.show(self, { title = names[id] or builtin.name or _("Theme"), actions = actions })
 end
 
 -- The installed fonts, by NAME: the reader's per-document "font_face" is the
@@ -9078,7 +9083,7 @@ end
 function App:show_import_menu()
     local Sheets = require("ktui/sheets")
     Sheets.show(self, { title = _("Import"), actions = {
-        { label = _("File"), icon = "download", on_tap = function() self:show_import() end },
+        { label = _("File to import"), icon = "download", on_tap = function() self:show_import() end },
         { label = _("Folder of cards"), icon = "folder", on_tap = function() self:show_import_folder() end },
     } })
 end

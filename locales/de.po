@@ -1208,7 +1208,7 @@ msgid "Import theme"
 msgstr "Design importieren"
 
 msgid "Import theme package…"
-msgstr "Themenpaket importieren…"
+msgstr "Designpaket importieren…"
 
 msgid "Import theme…"
 msgstr "Design importieren…"
@@ -1672,8 +1672,8 @@ msgstr "Keine Prompts in dieser Voreinstellung."
 msgid "No quick replies in this file."
 msgstr "Keine Schnellantworten in dieser Datei."
 
-msgid "No quick replies. Manage them in Settings → Data."
-msgstr "Keine Schnellantworten. Verwalte sie unter Einstellungen → Daten."
+msgid "No quick replies. Manage them in Library → Quick Replies."
+msgstr "Keine Schnellantworten. Verwalte sie unter Bibliothek → Schnellantworten."
 
 msgid "No regex scripts in this file."
 msgstr "Keine Regex-Skripte in dieser Datei."
@@ -3263,7 +3263,7 @@ msgid "(required)"
 msgstr "(erforderlich)"
 
 msgid "fallback when the preset has none"
-msgstr "gilt, wenn das Preset nichts festlegt"
+msgstr "gilt, wenn die Voreinstellung nichts festlegt"
 
 msgid "API URL"
 msgstr "API-URL"
@@ -3573,3 +3573,6 @@ msgstr "Der neueste Commit konnte nicht gelesen werden."
 
 msgid "Could not create temporary update files."
 msgstr "Es konnten keine temporären Dateien für die Aktualisierung erstellt werden."
+
+msgid "File to import"
+msgstr "Zu importierende Datei"

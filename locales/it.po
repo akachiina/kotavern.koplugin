@@ -1672,8 +1672,8 @@ msgstr "Nessun prompt in questa preimpostazione."
 msgid "No quick replies in this file."
 msgstr "Nessuna risposta rapida in questo file."
 
-msgid "No quick replies. Manage them in Settings → Data."
-msgstr "Nessuna risposta rapida. Gestiscile in Impostazioni → Dati."
+msgid "No quick replies. Manage them in Library → Quick Replies."
+msgstr "Nessuna risposta rapida. Gestiscile in Raccolta → Risposte rapide."
 
 msgid "No regex scripts in this file."
 msgstr "Nessuno script regex in questo file."
@@ -3263,7 +3263,7 @@ msgid "(required)"
 msgstr "(obbligatorio)"
 
 msgid "fallback when the preset has none"
-msgstr "usato se il preset non lo definisce"
+msgstr "usato se la preimpostazione non lo definisce"
 
 msgid "API URL"
 msgstr "URL API"
@@ -3573,3 +3573,6 @@ msgstr "Impossibile leggere il commit più recente."
 
 msgid "Could not create temporary update files."
 msgstr "Impossibile creare i file temporanei di aggiornamento."
+
+msgid "File to import"
+msgstr "File da importare"
