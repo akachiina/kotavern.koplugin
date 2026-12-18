@@ -7527,13 +7527,20 @@ function App:_present_build_notice(identity, token)
     attempt = function()
         if not is_current() then return end
         local started, err = Update.notes_bg({ repo = pending.repo, channel = pending.after.channel },
-            pending.before, function(ok, notes)
+            pending.after, function(ok, notes)
                 if not is_current() then return end
                 if ok and type(notes) == "table" then
                     notes.repo = pending.repo
                     pending.notes = Notice.notes_for_transition(
                         notes, pending.before, pending.after, pending.repo)
-                    if pending.notes then Storage.save_settings(s) end
+                    local repo = Util.trim(tostring(s.update_repo or ""))
+                    if repo == "" then repo = Update.default_repo() end
+                    local reuse = repo == pending.repo and Update.normalize_channel(s.update_channel) == notes.channel
+                    if reuse then
+                        notes.fetched_at = os.time()
+                        s.update_notes_cache = notes
+                    end
+                    if pending.notes or reuse then Storage.save_settings(s) end
                 end
                 show()
             end)
@@ -7563,6 +7570,24 @@ local function record_update_entry(settings, channel, entry)
     end
     settings.update_entries_by_channel[channel] = entry
     settings.update_last_entry = entry -- compatibility with older versions
+end
+
+-- A Stable check already received the release body, even if there is no update.
+local function cache_checked_release(settings, repo, entry, installed, newer)
+    if entry.channel ~= "stable" or type(entry.body) ~= "string"
+        or (not newer and entry.version ~= installed.version) then return end
+    settings.update_notes_cache = {
+        channel = "stable",
+        repo = repo,
+        target = newer and "new" or "installed",
+        title = (entry.name and entry.name ~= "") and entry.name or entry.tag,
+        version = entry.version,
+        tag = "v" .. entry.version,
+        body = entry.body,
+        items = {},
+        truncated = false,
+        fetched_at = os.time(),
+    }
 end
 
 -- Schedule the automatic check one second after the app is shown (the first
@@ -7644,27 +7669,10 @@ function App:_auto_check_updates()
             full_commit = res.full_commit,
             tag = Update.entry_tag(res),
         })
+        cache_checked_release(s, repo, res, installed, Update.is_newer(res, installed))
         Storage.save_settings(s)
         local prompt = comparison and Update.should_prompt(res, comparison, s)
         if not prompt then return end
-        -- The release body came with the check: cache it for "What's new"
-        -- (the page then shows the notes of the release that was offered).
-        if res.channel == "stable" and type(res.body) == "string" then
-            s.update_notes_cache = {
-                channel = "stable",
-                repo = repo,
-                target = "new",
-                title = res.name or res.tag or "",
-                version = res.version,
-                commit = nil,
-                tag = Update.entry_tag(res),
-                body = res.body,
-                items = {},
-                truncated = false,
-                fetched_at = os.time(),
-            }
-            Storage.save_settings(s)
-        end
         local Modals = require("ktui/modals")
         local self_ref = self
         Modals.update_prompt(Update.entry_tag(res),
@@ -7856,8 +7864,10 @@ function App:check_updates_now()
         tag = Update.entry_tag(res),
     })
     local installed = Update.installed_build(s.installed_build)
-    if not Update.is_newer(res, installed) then
-        Storage.save_settings(s)
+    local newer = Update.is_newer(res, installed)
+    cache_checked_release(s, repo, res, installed, newer)
+    Storage.save_settings(s)
+    if not newer then
         self.state.update_status = _("Up to date")
         Notify.toast(_("Up to date"), "done")
         self:refresh(true)
@@ -7866,24 +7876,6 @@ function App:check_updates_now()
     local tag = res.channel == "commits" and ("commits " .. tostring(res.commit or ""))
         or ("v" .. tostring(res.version or "?"))
     self.state.update_status = tag
-    -- The release body came with the check: cache it instead of asking the
-    -- network a second time for the same page.
-    if res.channel == "stable" and type(res.body) == "string" then
-        s.update_notes_cache = {
-            channel = "stable",
-            repo = repo,
-            target = "new",
-            title = res.name or res.tag or "",
-            version = res.version,
-            commit = nil,
-            tag = Update.entry_tag(res),
-            body = res.body,
-            items = {},
-            truncated = false,
-            fetched_at = os.time(),
-        }
-    end
-    Storage.save_settings(s)
     Sheets.show(self, { title = _("Update available"), actions = {
         { label = _("Download & install") .. " (" .. tag .. ")", icon = "download",
           on_tap = function()
@@ -7915,7 +7907,13 @@ function App:_notes_cache_stale(settings)
     end
     local entry = Update.last_entry(settings, want_channel)
     if type(entry) == "table" and type(entry.tag) == "string" and entry.tag ~= "" then
-        if tostring(cache.tag or "") ~= entry.tag then return true end
+        local checks = settings.update_checked_by_channel
+        local checked = type(checks) == "table" and tonumber(checks[want_channel])
+        local fetched = tonumber(cache.fetched_at)
+        -- A history fetch can see a newer head than our last update check.
+        if not (checked and fetched and fetched > checked) and tostring(cache.tag or "") ~= entry.tag then
+            return true
+        end
     end
     return false
 end
