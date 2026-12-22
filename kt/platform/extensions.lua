@@ -34,6 +34,25 @@ local function is_dir(path)
     return attrs and attrs.mode == "directory"
 end
 
+-- Package metadata must stay inside the installed directory. Reject links
+-- as well as traversal, so local documentation cannot expose other files.
+local function relative_file(dir, path)
+    if type(path) ~= "string" or path == "" or path:sub(1, 1) == "/"
+        or path:find("\\") or path:find("%c") or path:find(":") then return nil end
+    local lfs = require("libs/libkoreader-lfs")
+    local current = dir
+    for part in path:gmatch("[^/]+") do
+        if part == "." or part == ".." then return nil end
+        current = current .. "/" .. part
+        local attr = lfs.symlinkattributes and lfs.symlinkattributes(current)
+        if attr and attr.mode == "link" then return nil end
+    end
+    if path:find("//", 1, true) or path:sub(-1) == "/" then return nil end
+    local attrs = lfs.attributes(current)
+    return attrs and attrs.mode == "file" and path or nil
+end
+Extensions.relative_file = relative_file
+
 local function has_file(path)
     local f = io.open(path, "r")
     if not f then return false end
@@ -148,18 +167,28 @@ function Extensions.parse_manifest(dir, bundled)
     if not ok or type(data) ~= "table" then
         return nil, "manifest.json is not valid JSON"
     end
-    local api = tonumber(data.api)
-    if api ~= Extensions.API_VERSION then
-        return nil, "made for extension API " .. tostring(api or tonumber(data.api_version) or 1)
-            .. "; this version needs " .. Extensions.API_VERSION
+    local api = data.api or data.api_version
+    local api_min = type(api) == "table" and tonumber(api.min) or tonumber(api)
+    local api_max = type(api) == "table" and tonumber(api.max) or tonumber(api)
+    if not api_min or not api_max or api_min % 1 ~= 0 or api_max % 1 ~= 0
+        or api_min > Extensions.API_VERSION or api_max < Extensions.API_VERSION then
+        return nil, "incompatible extension API; this version needs " .. Extensions.API_VERSION
     end
     if type(data.min_app) == "string" and older(Constants.VERSION, data.min_app) then
         return nil, "needs KOTavern " .. data.min_app .. " or newer"
     end
-    local entry = tostring(data.entry or "init.lua")
-    if entry:find("%.%.") or entry:sub(1, 1) == "/" then
-        return nil, "invalid entry path"
+    if data.id ~= nil and not valid_id(data.id) then return nil, "invalid extension id" end
+    local entry = relative_file(dir, data.entry or "init.lua")
+    if not entry then return nil, "invalid or missing entry path" end
+    local function optional_string(v)
+        return type(v) == "string" and v ~= "" and v or nil
     end
+    local function documentation_file(value, fallback)
+        return relative_file(dir, value or fallback)
+    end
+    local repo = optional_string(data.repository) or optional_string(data.repo)
+    local channel = type(data.update) == "table" and data.update.channel or nil
+    if channel ~= "stable" and channel ~= "commits" then channel = "stable" end
     local locales = type(data.locales) == "string" and data.locales:match("^[%w_%-]+$") or nil
     return {
         id = valid_id(data.id) and data.id or nil,
@@ -167,7 +196,19 @@ function Extensions.parse_manifest(dir, bundled)
         version = tostring(data.version or ""),
         author = tostring(data.author or ""),
         description = tostring(data.description or ""),
-        repo = type(data.repo) == "string" and data.repo ~= "" and data.repo or nil,
+        manifest_id = data.id,
+        repo = repo,
+        repository = repo,
+        homepage = optional_string(data.homepage),
+        documentation = optional_string(data.documentation),
+        license = optional_string(data.license),
+        readme = documentation_file(data.readme, "README.md"),
+        changelog = documentation_file(data.changelog, "CHANGELOG.md"),
+        icon = relative_file(dir, data.icon),
+        api_min = api_min,
+        api_max = api_max,
+        min_app = optional_string(data.min_app),
+        channel = channel,
         entry = entry,
         locales = locales,
         data_version = tonumber(data.data_version) or 1,
@@ -189,6 +230,18 @@ function Extensions.list(settings)
             local lfs = require("libs/libkoreader-lfs")
             for name in lfs.dir(root.dir) do
                 if name ~= "." and name ~= ".." then names[#names + 1] = name end
+            end
+            if not root.bundled then
+                -- If a process stopped between the two renames, make the
+                -- previous installed copy visible again, not a lost extension.
+                for _,name in ipairs(names) do
+                    local id = name:match("^%.old%-(.+)$")
+                    if valid_id(id) and is_dir(root.dir .. "/" .. name) and not is_dir(root.dir .. "/" .. id) then
+                        if os.rename(root.dir .. "/" .. name, root.dir .. "/" .. id) then
+                            names[#names + 1] = id
+                        end
+                    end
+                end
             end
         end
         table.sort(names)
@@ -496,19 +549,42 @@ local function extract_zip(zip_path, stage_dir)
     if not archive:open(zip_path) then
         return false, archive.err or "cannot open the archive"
     end
-    local entries = 0
+    local entries, total, seen = 0, 0, {}
+    local lfs = require("libs/libkoreader-lfs")
+    local function mkdir(path)
+        local attrs = lfs.attributes(path)
+        if attrs then return attrs.mode == "directory" end
+        local parent = path:match("^(.*)/[^/]+$")
+        return parent and mkdir(parent) and lfs.mkdir(path)
+    end
     for entry in archive:iterate() do
-        if unsafe_entry(entry.path)
-            or (entry.mode ~= "file" and entry.mode ~= "directory") then
+        local path = tostring(entry.path or ""):gsub("/$", "")
+        local size = tonumber(entry.size)
+        if unsafe_entry(path) or #path > 1024 or path:find("%c") or path:find(":", 1, true)
+            or path:find("//", 1, true) or path:sub(1, 2) == "./" or path:find("/./", 1, true)
+            or path:sub(-2) == "/." or path == "." or seen[path]
+            or (entry.mode ~= "file" and entry.mode ~= "directory") or not size or size < 0
+            or size > 16 * 1024 * 1024 or total + size > 128 * 1024 * 1024 or entries >= 4096 then
             archive:close()
-            return false, "the archive has an invalid layout"
+            return false, "the archive has an invalid or oversized layout"
         end
-        if not archive:extractToPath(entry.path, stage_dir .. "/" .. entry.path) then
-            local err = archive.err or "cannot unpack the archive"
-            archive:close()
-            return false, err
+        seen[path] = true
+        local dest = stage_dir .. "/" .. path
+        if entry.mode == "directory" then
+            if not mkdir(dest) then archive:close(); return false, "cannot create archive directory" end
+        else
+            -- Write only regular file contents. Never give libarchive a disk
+            -- path: an archive entry may contain hardlink or other metadata.
+            if not mkdir(dest:match("^(.*)/[^/]+$")) then archive:close(); return false, "cannot create archive directory" end
+            local content = archive:extractToMemory(entry.path)
+            local f = type(content) == "string" and #content == size and io.open(dest, "wb")
+            if not f then archive:close(); return false, "cannot unpack archive file" end
+            local wrote = f:write(content)
+            local closed = f:close()
+            if not wrote or not closed then archive:close(); return false, "cannot unpack archive file" end
         end
         entries = entries + 1
+        total = total + size
     end
     local err = archive.err
     archive:close()
@@ -556,10 +632,29 @@ end
 
 -- Install (or update) from a folder holding manifest.json. The new copy is
 -- checked before it replaces the old one. Returns id, or nil + error.
-function Extensions.install_dir(source, settings, id)
+function Extensions.install_dir(source, settings, id, options)
+    options = options or {}
     local manifest, err = Extensions.parse_manifest(source, false)
     if not manifest then return nil, err end
-    id = manifest.id or id or tostring(source:match("([^/]+)/*$") or "")
+    if options.expected_id then
+        -- Legacy packages did not declare an id. The installed folder stays
+        -- authoritative; do not migrate settings or persisted data implicitly.
+        if manifest.id and manifest.id ~= (options.manifest_id or options.expected_id) then
+            return nil, "extension identity does not match"
+        end
+        if options.require_id and manifest.id ~= (options.manifest_id or options.expected_id) then
+            return nil, "the new source must declare the installed extension id"
+        end
+        if options.version and manifest.version:gsub("^v", "") ~= options.version:gsub("^v", "") then
+            return nil, "package version does not match the release"
+        end
+        if options.validate then
+            local ok, reason = options.validate(manifest)
+            if not ok then return nil, reason end
+        end
+        id = options.expected_id
+    end
+    id = options.expected_id or manifest.id or id or tostring(source:match("([^/]+)/*$") or "")
     if not valid_id(id) then return nil, "invalid extension id" end
     if is_dir(Extensions.bundled_root() .. "/" .. id) then
         return nil, "a bundled extension already uses this id"
@@ -570,10 +665,21 @@ function Extensions.install_dir(source, settings, id)
     if not make_dir(root) then return nil, "cannot create the extensions folder" end
     local stage, target, old = root .. "/.new-" .. id, root .. "/" .. id, root .. "/.old-" .. id
     remove_tree(stage)
+    if is_dir(old) and not is_dir(target) then
+        if not os.rename(old, target) then return nil, "cannot recover the previous extension" end
+    end
+    if is_dir(target) and not options.expected_id then return nil, "an extension already uses this id; use its update action" end
     remove_tree(old)
     if not make_dir(stage) or not shell_ok("cp -R " .. quoted(source .. "/.") .. " " .. quoted(stage)) then
         remove_tree(stage)
         return nil, "cannot copy the extension"
+    end
+    if options.before_replace then
+        local ok, result = pcall(options.before_replace)
+        if not ok or result == false then
+            remove_tree(stage)
+            return nil, "extension replacement cancelled"
+        end
     end
     local update = is_dir(target)
     if update and not os.rename(target, old) then
@@ -585,21 +691,49 @@ function Extensions.install_dir(source, settings, id)
         remove_tree(stage)
         return nil, "cannot install the extension"
     end
+    if options.verify_replacement then
+        local ok, accepted, reason = pcall(options.verify_replacement, id, manifest)
+        if not ok or not accepted then
+            remove_tree(target)
+            if update then os.rename(old, target) end
+            return nil, (ok and reason) or "new extension could not be loaded"
+        end
+    end
+    -- A fresh install must start disabled even if old preferences happened to
+    -- mention its id. Commit this together with any source metadata.
+    local enabled, old_enabled, crashed, old_crashed
+    if not update and type(settings) == "table" then
+        enabled = Extensions.enabled_map(settings)
+        old_enabled, enabled[id] = enabled[id], false
+        crashed = settings.extensions.crashed
+        if crashed then old_crashed, crashed[id] = crashed[id], nil end
+    end
+    local ok, saved = true, true
+    if options.after_replace then
+        ok, saved = pcall(options.after_replace, id)
+    elseif enabled then
+        ok, saved = pcall(Storage.save_settings, settings)
+    end
+    if not ok or not saved then
+        if enabled then enabled[id] = old_enabled end
+        if crashed then crashed[id] = old_crashed end
+        remove_tree(target)
+        if update then os.rename(old, target) end
+        return nil, "could not save extension installation information"
+    end
     remove_tree(old)
-    -- Fresh installs wait for the user to turn them on.
-    if not update and type(settings) == "table" then Extensions.set_enabled(settings, id, false) end
     return id
 end
 
 -- Install an extension from a .zip. Returns id, or nil + error.
-function Extensions.install_zip(zip_path, settings, name)
+function Extensions.install_zip(zip_path, settings, name, options)
     if not has_file(zip_path) then return nil, "file not found" end
     local root = Extensions.root()
     if not make_dir(root) then return nil, "cannot create the extensions folder" end
     local stage = root .. "/.stage"
     remove_tree(stage)
     make_dir(stage)
-    local ok, err = extract_zip(zip_path, stage)
+    local ok, err = Extensions.extract_zip(zip_path, stage)
     local dir = ok and Extensions.resolve_manifest_dir(stage)
     if not dir then
         remove_tree(stage)
@@ -611,7 +745,7 @@ function Extensions.install_zip(zip_path, settings, name)
         local folder = dir ~= stage and dir:match("([^/]+)$"):gsub("%-[%w%.]+$", "")
         name = folder or (manifest and manifest.name:lower():gsub("[^%w]+", "-"))
     end
-    local id, install_err = Extensions.install_dir(dir, settings, name)
+    local id, install_err = Extensions.install_dir(dir, settings, name, options)
     remove_tree(stage)
     return id, install_err
 end
@@ -630,27 +764,29 @@ function Extensions.archive_url(address)
     return nil
 end
 
-function Extensions.install_url(address, settings, cb)
+function Extensions.install_url(address, settings, cb, before_replace)
     local url = Extensions.archive_url(address)
-    if not url then
-        cb(nil, "only http(s) URLs and owner/name are supported")
-        return
-    end
-    local root = Extensions.root()
-    make_dir(root)
-    local tmp = root .. "/.download.zip"
-    os.remove(tmp)
-    local ok = shell_ok("curl -sfL --max-redirs 5 --max-time 120 --connect-timeout 15 "
-        .. quoted(url) .. " -o " .. quoted(tmp) .. " 2>/dev/null")
-    if not ok or not has_file(tmp) then
-        os.remove(tmp)
-        cb(nil, "download failed")
-        return
-    end
-    local repo = url:match("^https://github%.com/[^/]+/([^/]+)/archive/")
-    local id, err = Extensions.install_zip(tmp, settings, repo)
-    os.remove(tmp)
-    cb(id, err)
+    if not url then cb(nil, "only http(s) URLs and owner/name are supported"); return end
+    local handle, err = require("kt/platform/bgcurl").get(url, {
+        max_time = 120, max_bytes = 64 * 1024 * 1024, user_agent = "KOTavern",
+        on_done = function(path, _, problem)
+            if not path then cb(nil, problem or "download failed"); return end
+            local actual = url:match("^https://github%.com/([^/]+/[^/]+)/archive/")
+                or url:match("^https://github%.com/([^/]+/[^/]+)/releases/download/")
+                or url:match("^https://codeload%.github%.com/([^/]+/[^/]+)/zip/")
+            local repo = actual and actual:match("/(.+)$")
+            local channel = url:find("/releases/download/", 1, true) and "stable" or "commits"
+            local id, err = Extensions.install_zip(path, settings, repo, {
+                before_replace = before_replace,
+                after_replace = actual and function(installed)
+                    return require("kt/platform/ext_updates").record_url(settings, installed, actual, channel)
+                end or nil,
+            })
+            cb(id, err)
+        end,
+    })
+    if not handle then cb(nil, err or "download failed") end
+    return handle
 end
 
 -- Remove an installed extension, its settings and what is remembered about it.
@@ -666,6 +802,8 @@ function Extensions.remove(id, settings)
     local map = Extensions.enabled_map(settings)
     map[id] = nil
     if settings.extensions.crashed then settings.extensions.crashed[id] = nil end
+    if settings.extensions.sources then settings.extensions.sources[id] = nil end
+    if settings.extensions.installed_builds then settings.extensions.installed_builds[id] = nil end
     Storage.save_settings(settings)
     return true
 end

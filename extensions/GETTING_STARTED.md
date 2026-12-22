@@ -102,8 +102,9 @@ end
 
 You do not need to import a private KOTavern module or manually edit a chat
 file. The folder is installed (copied), not symlinked to your development
-folder. To update, reinstall from the development folder with the same
-manifest.id; the enabled state and settings are retained.
+folder. To update, open the installed extension’s Distribution menu and choose
+Update from folder or Update from ZIP. Keep the same manifest.id; the enabled
+state and settings are retained.
 
 ## Package and diagnose
 
@@ -112,8 +113,8 @@ hyphens, beginning with a letter or digit. A ZIP may hold the two files at
 its root or in a single wrapping folder. Include all extension-owned assets
 and locale files in that same directory. A GitHub repository can be installed
 as owner/name or owner/name@tag, and an HTTP(S) ZIP URL is also supported.
-Set a repo field in the manifest if you want the extension manager's Update
-action to know the source. Do not rely on the repository or ZIP name to keep
+Set repository in the manifest to enable manual Stable or Commits checks.
+Add a local README.md, CHANGELOG.md and optional icon if helpful. Do not rely on the repository or ZIP name to keep
 the ID stable. A bundled ID is reserved and cannot be overwritten.
 
 Turn off or reload extensions when you are iterating; reload restarts all
@@ -136,6 +137,10 @@ from UI repaint. On e-ink, repaint only when necessary; do not schedule
 continuous animation loops.
 
 ## Trust and updates
+
+Release a standalone package with a numeric version matching its GitHub tag.
+Users can select a different compatible source, but it must declare the same
+identity. Updates are manual and cancellable; there is no periodic check.
 
 Extensions run in-process without a sandbox and have the same device access
 as KOTavern. Install trusted code. Use the public API and your own modules so

@@ -1,10 +1,16 @@
 {
+    "id": "gemini",
     "name": "Gemini",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "author": "KOTavern",
     "description": "Talk to Gemini through Google's own API, with reasoning.",
     "entry": "init.lua",
     "loading_order": 21,
     "default_enabled": true,
-    "api": 3
+    "api": 3,
+    "license": "MIT",
+    "repository": "https://github.com/akachiina/kotavern.koplugin",
+    "homepage": "https://github.com/akachiina/kotavern.koplugin/tree/main/extensions/gemini",
+    "readme": "README.md",
+    "changelog": "CHANGELOG.md"
 }

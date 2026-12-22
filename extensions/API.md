@@ -45,18 +45,29 @@ before using a new contract; choose a fallback or show a clear explanation.
 
 ## Manifest and lifecycle
 
+Installed packages can be updated manually through the manager. Bundled
+packages follow the KOTavern distribution. Stable updates use numeric
+major.minor.patch release tags and source archives; Commits uses the exact
+commit SHA. An alternative repository is an explicit user preference, not
+a change to the manifest. An update verifies identity and compatibility,
+keeps settings and activation state, and retains a backup until replacement
+succeeds. Packages must declare the installed ID to switch source.
+
 | Field | Meaning |
 |---|---|
 | id | Stable ASCII identifier: starts with letter/digit; letters, digits, underscore, hyphen. Installed folder name determines runtime id. Installer uses manifest id when present. |
 | name, version, author, description | Human-facing metadata; version is an extension version, not an API version. |
-| api | Required major API, currently 3. |
+| api | Required major API, currently 3, or inclusive range `{"min":3,"max":3}`. Legacy `api_version` is accepted. |
 | entry | Relative entry Lua file; default init.lua. |
 | default_enabled | Bundled extensions only. Installed extensions always begin disabled. |
 | min_app | Optional minimum KOTavern version, compared numerically. |
 | data_version | Integer global-settings schema version; default 1. |
 | loading_order | Number; default 10. Lower loads first, then id. |
 | locales | Relative single directory containing .po files; e.g. locales/pt_BR.po. |
-| repo | GitHub/ZIP source for extension manager updates. |
+| repository | Optional GitHub repository (`owner/name` or HTTPS URL); legacy `repo` is accepted. |
+| update.channel | Optional default update channel: stable (default) or commits. |
+| license, homepage, documentation | Optional license identifier and project/documentation URLs. |
+| readme, changelog, icon | Optional relative local paths within the extension; README.md and CHANGELOG.md are discovered automatically. |
 | settings | Array of declarative settings; see below. |
 
 Settings rows: key, label, type, default, and optional hint, multiline,
@@ -268,10 +279,12 @@ for List/Book customization, grid, bar, HUD and lifecycle.
 | headers | (connection) → map of HTTP header strings. |
 | payload | (messages,connection,preset,stream,tools?) → JSON-compatible request body. |
 | parse_response | (decoded_json) → {content?,choices?,reasoning?,usage?,finish?,tool_calls?,error?}. |
-| parse_event | (decoded_json) → {text?,reasoning?,usage?,finish?,tool_calls?,error?}. text/reasoning are deltas, not accumulated strings. |
+| parse_event | (decoded_json) → {text?,reasoning?,usage?,finish?,tool_calls?,native_fragment?,error?}. text/reasoning are deltas, not accumulated strings. |
+| finish_stream | Optional (native_fragments,finish) → {native_turn?,tool_calls?,error?} for providers requiring native tool-turn envelopes. |
+| continuation_prefill | Optional true for adapters that continue an existing trailing assistant turn directly. |
 
 A successful non-stream response supplies content or choices (array of
-strings). usage.completion_tokens is a number. finish="length" indicates
+strings). usage.prompt_tokens and usage.completion_tokens are numbers. For native tool protocols, parse_response may additionally return native_turn, an opaque provider-specific envelope. It is passed only to the next payload call, never stored in the conversation. Tool results include native_call_id when provided. finish="length" indicates
 token limit; stop is normal. Return error text for provider error responses.
 Tool calls use {id,name,arguments} with JSON arguments string; streaming
 chunks may additionally include index and argument fragments. The host
@@ -323,3 +336,7 @@ This remains an experimental in-process Lua API. Safe mode skips installed
 extensions; it does not restrict Lua permissions, CPU time or memory. See the
 bundled implementations for concrete examples. No private module is a public
 contract. Report missing operations rather than depending on internals.
+
+### Message metadata and reasoning
+
+`api.chat.update_message_extra(id, fn)` applies a callback to a detached copy of message extras, persists the modified copy, and returns success or an error. Returning false aborts the write. `reasoning.display` is the counterpart to `display` for a message’s reasoning text; it does not change canonical history.

@@ -20,6 +20,15 @@ The archive holds `manifest.json` at its root or inside a single folder. An
 installed extension starts disabled. Removing it deletes its code folder and global settings; conversation/message
 metadata and managed resources are preserved. **Safe mode** (same menu) loads only the bundled extensions.
 
+## Updating
+
+Open an installed extension → Distribution. Check for updates, choose Stable
+(GitHub releases) or Commits, or update from a ZIP or folder. The manager
+validates the package identity, version and API compatibility before replacing
+it. Settings, data and activation preferences survive updates. Alternative
+repositories require confirmation. Included extensions update with KOTavern.
+README and CHANGELOG can be read offline in the manager.
+
 ## Writing one
 
 Start with the [developer quickstart](GETTING_STARTED.md). Then use the

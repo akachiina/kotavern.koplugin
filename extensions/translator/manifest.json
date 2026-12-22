@@ -1,6 +1,7 @@
 {
+    "id": "translator",
     "name": "Translator",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "api": 3,
     "entry": "init.lua",
     "loading_order": 30,
@@ -32,5 +33,10 @@
             "type": "toggle",
             "default": false
         }
-    ]
+    ],
+    "license": "MIT",
+    "repository": "https://github.com/akachiina/kotavern.koplugin",
+    "homepage": "https://github.com/akachiina/kotavern.koplugin/tree/main/extensions/translator",
+    "readme": "README.md",
+    "changelog": "CHANGELOG.md"
 }

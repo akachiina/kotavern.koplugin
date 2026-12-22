@@ -1,8 +1,15 @@
 {
+    "id": "luathemes",
     "name": "Lua Themes",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "api": 3,
     "entry": "init.lua",
     "default_enabled": true,
-    "author": "KOTavern"
+    "author": "KOTavern",
+    "description": "Eight experimental List and Book themes demonstrating declarative grids, Lua rendering, action bars and generation HUDs.",
+    "license": "MIT",
+    "repository": "https://github.com/akachiina/kotavern.koplugin",
+    "homepage": "https://github.com/akachiina/kotavern.koplugin/tree/main/extensions/luathemes",
+    "readme": "README.md",
+    "changelog": "CHANGELOG.md"
 }

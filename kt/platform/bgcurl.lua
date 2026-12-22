@@ -29,9 +29,10 @@ function BgCurl.get(url, opts)
         os.remove(status_file)
     end
     local cmd = "curl -s -L --max-time " .. tostring(max_time) .. " --connect-timeout 10"
+    if opts.https_only then cmd = cmd .. " --proto =https --proto-redir =https" end
     if opts.max_bytes then cmd = cmd .. " --max-filesize " .. tostring(opts.max_bytes) end
     if opts.user_agent then cmd = cmd .. " -A " .. quote(opts.user_agent) end
-    cmd = cmd .. " -o " .. quote(body_file) .. ' -w "%{http_code}" ' .. quote(url)
+    cmd = cmd .. " -o " .. quote(body_file) .. ' -w "%{http_code} %{url_effective}\\n" ' .. quote(url)
         .. " > " .. quote(status_file) .. " 2>/dev/null & echo $!"
     local pipe = io.popen(cmd, "r")
     local pid = pipe and tonumber((pipe:read("*a") or ""):match("%d+"))
@@ -47,12 +48,17 @@ function BgCurl.get(url, opts)
     local function kill()
         os.execute("kill " .. tostring(pid) .. " 2>/dev/null")
     end
-    local function finish(code, err)
+    local function finish(code, err, effective)
         if finished then return end
         finished = true
         local size = 0
         local file = io.open(body_file, "rb")
         if file then size = file:seek("end") or 0 file:close() end
+        if opts.allowed_hosts then
+            local host = effective and effective:match("^https://([^/%?#]+)")
+            if not host or not opts.allowed_hosts[host:lower()] then err = "untrusted redirect" end
+        end
+        if opts.max_bytes and size > opts.max_bytes then err = "download exceeds size limit" end
         local good = not err and code and code >= 200 and code < 300 and size > 0
         if opts.on_done then
             pcall(opts.on_done, good and body_file or nil, code, (not good) and (err or ("HTTP " .. tostring(code))) or nil)
@@ -65,9 +71,10 @@ function BgCurl.get(url, opts)
         local file = io.open(status_file, "r")
         local text = file and file:read("*a") or ""
         if file then file:close() end
-        if text:match("%d%d%d") then
-            local code = tonumber(text:match("%d%d%d"))
-            finish(code ~= 0 and code or nil, code == 0 and "no answer" or nil)
+        local status, effective = text:match("^(%d%d%d) ([^\n]*)\n")
+        if status then
+            local code = tonumber(status)
+            finish(code ~= 0 and code or nil, code == 0 and "no answer" or nil, effective)
             return
         end
         if socket.gettime() - started > max_time + 5 then

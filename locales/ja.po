@@ -4,6 +4,9 @@
 # Language: ja
 # NOTE: msgid order matches the sorted extraction in tools (do not reorder).
 
+msgid "%d extensions"
+msgstr "%d 個の拡張機能"
+
 msgid "%d groups"
 msgstr "グループ %d 件"
 
@@ -70,6 +73,9 @@ msgstr "API の種類"
 msgid "About / version"
 msgstr "このアプリについて／バージョン"
 
+msgid "About"
+msgstr "情報"
+
 msgid "Action bar"
 msgstr "操作バー"
 
@@ -133,6 +139,9 @@ msgstr "すべてのテーマ"
 msgid "Already generating. Stop the current response first."
 msgstr "生成中です。まず現在の応答を停止してください。"
 
+msgid "Already up to date."
+msgstr "すでに最新です。"
+
 msgid "Already using this folder."
 msgstr "すでにこのフォルダーを使用しています。"
 
@@ -144,6 +153,9 @@ msgstr "常に（制限なし）"
 
 msgid "Always visible"
 msgstr "常に表示"
+
+msgid "An extension operation is already in progress."
+msgstr "拡張機能の操作が進行中です。"
 
 msgid "Another"
 msgstr "別の返信"
@@ -186,6 +198,9 @@ msgstr "アシスタント"
 
 msgid "Attach a picture"
 msgstr "画像を添付する"
+
+msgid "Author"
+msgstr "作者"
 
 msgid "Author's Note"
 msgstr "作者のメモ"
@@ -295,6 +310,9 @@ msgstr "チャットのスタイルシートに追加するCSS（ST custom_css�
 msgid "Calm"
 msgstr "落ち着いた"
 
+msgid "Cancel chat translation"
+msgstr "チャットの翻訳を中止"
+
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -330,6 +348,9 @@ msgstr "返信がトークン上限に達したら続行を自動実行"
 
 msgid "Change API Connection"
 msgstr "API接続を変更"
+
+msgid "Change extension source"
+msgstr "拡張機能の取得元を変更"
 
 msgid "Character"
 msgstr "キャラクター"
@@ -421,6 +442,12 @@ msgstr "更新を確認"
 msgid "Check for updates automatically"
 msgstr "更新を自動的に確認"
 
+msgid "Check updates"
+msgstr "更新を確認"
+
+msgid "Checking extension updates…"
+msgstr "拡張機能の更新を確認中…"
+
 msgid "Checking for updates…"
 msgstr "更新を確認中…"
 
@@ -499,6 +526,9 @@ msgstr "常時有効"
 msgid "Content"
 msgstr "内容"
 
+msgid "Context template"
+msgstr "コンテキストテンプレート"
+
 msgid "Context"
 msgstr "コンテキスト"
 
@@ -559,6 +589,9 @@ msgstr "キャラクターカードを解析できませんでした。"
 msgid "Could not parse the lorebook file."
 msgstr "ロアブックファイルを解析できませんでした。"
 
+msgid "Could not read template."
+msgstr "テンプレートを読み込めませんでした。"
+
 msgid "Could not read the image."
 msgstr "画像を読み取れませんでした。"
 
@@ -567,6 +600,12 @@ msgstr "このキャラクターカードを読み取れませんでした。"
 
 msgid "Could not read this picture."
 msgstr "この画像を読み込めませんでした。"
+
+msgid "Could not save message."
+msgstr "メッセージを保存できませんでした。"
+
+msgid "Could not save template."
+msgstr "テンプレートを保存できませんでした。"
 
 msgid "Could not save the image."
 msgstr "画像を保存できませんでした。"
@@ -613,8 +652,14 @@ msgstr "作者"
 msgid "Creator Notes"
 msgstr "作成者のメモ"
 
+msgid "Current connection"
+msgstr "現在の接続"
+
 msgid "Current look"
 msgstr "現在の外観"
+
+msgid "Current preset"
+msgstr "現在のプリセット"
 
 msgid "Custom"
 msgstr "カスタム"
@@ -784,6 +829,18 @@ msgstr "無効"
 msgid "Display only"
 msgstr "表示のみ"
 
+msgid "Distribution"
+msgstr "配布"
+
+msgid "Document truncated."
+msgstr "文書が省略されました。"
+
+msgid "Document unavailable."
+msgstr "文書を利用できません。"
+
+msgid "Documentation"
+msgstr "ドキュメント"
+
 msgid "Done"
 msgstr "完了"
 
@@ -936,6 +993,15 @@ msgstr "バックアップをエクスポート中…"
 
 msgid "Extended samplers (top_k/top_a/min_p)"
 msgstr "拡張サンプラー（top_k/top_a/min_p）"
+
+msgid "Extension API"
+msgstr "拡張機能 API"
+
+msgid "Extension ID"
+msgstr "拡張機能 ID"
+
+msgid "Extension updated: "
+msgstr "拡張機能を更新: "
 
 msgid "Extensions run code on your device and can read your data. Install only from people you trust."
 msgstr "拡張機能は端末上でコードを実行し、データを読み取れます。信頼できる提供元のものだけをインストールしてください。"
@@ -1147,6 +1213,9 @@ msgstr "思考過程を非表示"
 msgid "History trimmed to fit the model's context window."
 msgstr "モデルのコンテキスト長に収まるよう履歴を短縮しました。"
 
+msgid "Homepage"
+msgstr "ホームページ"
+
 msgid "How often the screen repaints while streaming"
 msgstr "ストリーミング中の画面更新頻度"
 
@@ -1165,8 +1234,14 @@ msgstr "画像"
 msgid "Image attached"
 msgstr "画像を添付"
 
+msgid "Images"
+msgstr "画像"
+
 msgid "Impersonate"
 msgstr "ユーザーとして生成"
+
+msgid "Import SillyTavern template"
+msgstr "SillyTavern テンプレートをインポート"
 
 msgid "Import"
 msgstr "インポート"
@@ -1237,8 +1312,14 @@ msgstr "チャット内の指定した深さ"
 msgid "In-chat @ depth"
 msgstr "チャット内 @ 深度"
 
+msgid "Included with KOTavern"
+msgstr "KOTavern に同梱"
+
 msgid "Indented"
 msgstr "字下げ"
+
+msgid "Inherit"
+msgstr "継承"
 
 msgid "Injected into the AI context"
 msgstr "AIのコンテキストに挿入"
@@ -1258,11 +1339,17 @@ msgstr "フォントをインストール…"
 msgid "Install html_sandbox.html"
 msgstr "html_sandbox.htmlをインストール"
 
+msgid "Installed extensions"
+msgstr "インストール済みの拡張機能"
+
 msgid "Installed"
 msgstr "インストール済み"
 
 msgid "Installed version"
 msgstr "インストール済みのバージョン"
+
+msgid "Installing extension…"
+msgstr "拡張機能をインストール中…"
 
 msgid "Instruct template"
 msgstr "インストラクトテンプレート"
@@ -1278,6 +1365,9 @@ msgstr "無効な色"
 
 msgid "Invalid folder."
 msgstr "無効なフォルダーです。"
+
+msgid "Invalid template."
+msgstr "無効なテンプレートです。"
 
 msgid "Inverted"
 msgstr "反転"
@@ -1326,6 +1416,9 @@ msgstr "左"
 
 msgid "Left out (scripts or empty): %d"
 msgstr "除外（スクリプトまたは空）: %d"
+
+msgid "License"
+msgstr "ライセンス"
 
 msgid "Light"
 msgstr "ライト"
@@ -1440,6 +1533,9 @@ msgstr "Min P"
 
 msgid "Minimal"
 msgstr "最小限"
+
+msgid "Minimum KOTavern version"
+msgstr "KOTavern の最小バージョン"
 
 msgid "Model"
 msgstr "モデル"
@@ -1636,6 +1732,9 @@ msgstr "このカードのロアブックにエントリーはありません。
 msgid "No entries yet. Entries activate when their keywords match the conversation."
 msgstr "エントリーがありません。会話にキーワードが一致すると有効になります。"
 
+msgid "No extension update sources."
+msgstr "拡張機能の更新元がありません。"
+
 msgid "No greeting"
 msgstr "あいさつなし"
 
@@ -1752,6 +1851,9 @@ msgstr "この会話だけ"
 
 msgid "Only when favorite"
 msgstr "お気に入りのみ"
+
+msgid "Open link"
+msgstr "リンクを開く"
 
 msgid "Open"
 msgstr "開く"
@@ -1878,6 +1980,9 @@ msgstr "ポスター"
 
 msgid "Presence penalty"
 msgstr "存在ペナルティ"
+
+msgid "Preset overrides take precedence over connection overrides. Imported context templates apply only to imported instruct templates. Story rendering remains managed by KOTavern."
+msgstr "プリセットの設定が接続の設定より優先されます。インポートしたコンテキストテンプレートはインポートした指示テンプレートにのみ適用されます。物語の表示は KOTavern が管理します。"
 
 msgid "Preset"
 msgstr "プリセット"
@@ -2011,6 +2116,9 @@ msgstr "ゆったり"
 msgid "Reload"
 msgstr "再読み込み"
 
+msgid "Reloading extensions cancels their pending tasks."
+msgstr "拡張機能を再読み込みすると保留中のタスクが取り消されます。"
+
 msgid "Remind me later"
 msgstr "後で通知"
 
@@ -2022,6 +2130,9 @@ msgstr "全体のデフォルトを解除"
 
 msgid "Remove Image"
 msgstr "画像を削除"
+
+msgid "Remove displayed translations from this chat?"
+msgstr "このチャットの表示用翻訳を削除しますか？"
 
 msgid "Remove the attached picture"
 msgstr "添付した画像を外す"
@@ -2046,6 +2157,9 @@ msgstr "置換（$1..$9）"
 
 msgid "Replace all current data with this backup?"
 msgstr "現在のすべてのデータをこのバックアップで置き換えますか？"
+
+msgid "Replace template?"
+msgstr "テンプレートを置き換えますか？"
 
 msgid "Reply order"
 msgstr "応答の順番"
@@ -2073,6 +2187,9 @@ msgstr "応答がトークン上限で途切れました。「続行」で続き
 
 msgid "Restart now"
 msgstr "今すぐ再起動"
+
+msgid "Restore declared source"
+msgstr "指定された取得元に戻す"
 
 msgid "Restore"
 msgstr "復元"
@@ -2266,6 +2383,9 @@ msgstr "もっと見る"
 msgid "Show on cards"
 msgstr "カードに表示"
 
+msgid "Show original chat"
+msgstr "元のチャットを表示"
+
 msgid "Show reasoning"
 msgstr "思考過程を表示"
 
@@ -2355,6 +2475,9 @@ msgstr "保持（メッセージ数）"
 
 msgid "Still"
 msgstr "静止"
+
+msgid "Stop the current operation first."
+msgstr "先に現在の操作を停止してください。"
 
 msgid "Stop"
 msgstr "停止"
@@ -2530,6 +2653,9 @@ msgstr "テーマ…"
 msgid "Thinking…"
 msgstr "考え中…"
 
+msgid "This changes the source of code running on your device."
+msgstr "端末で実行されるコードの取得元が変わります。"
+
 msgid "This chat"
 msgstr "このチャット"
 
@@ -2560,6 +2686,12 @@ msgstr "Top P（既定 1.0）"
 msgid "Translate / show original"
 msgstr "翻訳／原文を表示"
 
+msgid "Translate chat"
+msgstr "チャットを翻訳"
+
+msgid "Translate each untranslated message using the configured connection?"
+msgstr "設定済みの接続で未翻訳のメッセージを翻訳しますか？"
+
 msgid "Translate new replies"
 msgstr "新しい返信を翻訳"
 
@@ -2568,6 +2700,9 @@ msgstr "入力した内容を翻訳"
 
 msgid "Translating…"
 msgstr "翻訳中…"
+
+msgid "Translation connection"
+msgstr "翻訳用接続"
 
 msgid "Translation failed: "
 msgstr "翻訳に失敗しました: "
@@ -2623,6 +2758,24 @@ msgstr "無題"
 msgid "Up to date"
 msgstr "最新です"
 
+msgid "Update check failed"
+msgstr "更新の確認に失敗"
+
+msgid "Update check failed: "
+msgstr "更新の確認に失敗: "
+
+msgid "Update extension"
+msgstr "拡張機能を更新"
+
+msgid "Update from ZIP"
+msgstr "ZIP から更新"
+
+msgid "Update from folder"
+msgstr "フォルダーから更新"
+
+msgid "Update source"
+msgstr "更新元"
+
 msgid "Update"
 msgstr "更新"
 
@@ -2638,6 +2791,9 @@ msgstr "更新をインストールしました"
 msgid "Update now"
 msgstr "今すぐ更新"
 
+msgid "Updates available: "
+msgstr "利用可能な更新: "
+
 msgid "Updates"
 msgstr "更新"
 
@@ -2646,6 +2802,9 @@ msgstr "本を更新中…"
 
 msgid "Uppercase"
 msgstr "大文字"
+
+msgid "Use a GitHub repository in owner/name format."
+msgstr "owner/name 形式の GitHub リポジトリを使用してください。"
 
 msgid "User messages"
 msgstr "ユーザーメッセージ"
@@ -2805,6 +2964,9 @@ msgstr "オン"
 
 msgid "owner/name or https://…/extension.zip"
 msgstr "owner/name または https://…/extension.zip"
+
+msgid "owner/name"
+msgstr "owner/name"
 
 msgid "prompt"
 msgstr "プロンプト"

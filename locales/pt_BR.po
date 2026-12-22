@@ -4,6 +4,9 @@
 # Language: pt_BR
 # NOTE: msgid order matches the sorted extraction in tools (do not reorder).
 
+msgid "%d extensions"
+msgstr "%d extensões"
+
 msgid "%d groups"
 msgstr "%d grupos"
 
@@ -73,6 +76,9 @@ msgstr "Tipo de API"
 msgid "About / version"
 msgstr "Sobre / versão"
 
+msgid "About"
+msgstr "Sobre"
+
 msgid "Action bar"
 msgstr "Barra de ações"
 
@@ -136,6 +142,9 @@ msgstr "Todos os temas"
 msgid "Already generating. Stop the current response first."
 msgstr "Já há uma resposta sendo gerada. Pare-a antes de iniciar outra."
 
+msgid "Already up to date."
+msgstr "Já está atualizado."
+
 msgid "Already using this folder."
 msgstr "Já usando esta pasta."
 
@@ -147,6 +156,9 @@ msgstr "Sempre (sem limite)"
 
 msgid "Always visible"
 msgstr "Sempre visível"
+
+msgid "An extension operation is already in progress."
+msgstr "Já há uma operação de extensão em andamento."
 
 msgid "Another"
 msgstr "Outra"
@@ -201,6 +213,9 @@ msgstr "Assistente"
 
 msgid "Attach a picture"
 msgstr "Anexar uma imagem"
+
+msgid "Author"
+msgstr "Autoria"
 
 msgid "Author's Note"
 msgstr "Nota do autor"
@@ -313,6 +328,9 @@ msgstr "CSS anexado à folha de estilo do chat (custom_css do ST)"
 msgid "Calm"
 msgstr "Suave"
 
+msgid "Cancel chat translation"
+msgstr "Cancelar tradução da conversa"
+
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -348,6 +366,9 @@ msgstr "Encadear um Continuar quando a resposta atingir o limite de tokens"
 
 msgid "Change API Connection"
 msgstr "Trocar conexão de API"
+
+msgid "Change extension source"
+msgstr "Alterar fonte da extensão"
 
 msgid "Character"
 msgstr "Personagem"
@@ -439,6 +460,12 @@ msgstr "Verificar atualizações"
 msgid "Check for updates automatically"
 msgstr "Verificar atualizações automaticamente"
 
+msgid "Check updates"
+msgstr "Buscar atualizações"
+
+msgid "Checking extension updates…"
+msgstr "Buscando atualizações das extensões…"
+
 msgid "Checking for updates…"
 msgstr "Verificando atualizações…"
 
@@ -517,6 +544,9 @@ msgstr "Constante (sempre ativa)"
 msgid "Content"
 msgstr "Conteúdo"
 
+msgid "Context template"
+msgstr "Modelo de contexto"
+
 msgid "Context"
 msgstr "Contexto"
 
@@ -583,6 +613,9 @@ msgstr "Não foi possível interpretar o card de personagem."
 msgid "Could not parse the lorebook file."
 msgstr "Não foi possível interpretar o arquivo de lorebook."
 
+msgid "Could not read template."
+msgstr "Não foi possível ler o modelo."
+
 msgid "Could not read the image."
 msgstr "Não foi possível ler a imagem."
 
@@ -591,6 +624,12 @@ msgstr "Não foi possível ler este card de personagem."
 
 msgid "Could not read this picture."
 msgstr "Não foi possível ler esta imagem."
+
+msgid "Could not save message."
+msgstr "Não foi possível salvar a mensagem."
+
+msgid "Could not save template."
+msgstr "Não foi possível salvar o modelo."
 
 msgid "Could not save the image."
 msgstr "Não foi possível salvar a imagem."
@@ -637,8 +676,14 @@ msgstr "Criador"
 msgid "Creator Notes"
 msgstr "Notas do criador"
 
+msgid "Current connection"
+msgstr "Conexão atual"
+
 msgid "Current look"
 msgstr "Aparência atual"
+
+msgid "Current preset"
+msgstr "Preset atual"
 
 msgid "Custom"
 msgstr "Personalizado"
@@ -808,6 +853,18 @@ msgstr "Desativado"
 msgid "Display only"
 msgstr "Só exibição"
 
+msgid "Distribution"
+msgstr "Distribuição"
+
+msgid "Document truncated."
+msgstr "Documento truncado."
+
+msgid "Document unavailable."
+msgstr "Documento indisponível."
+
+msgid "Documentation"
+msgstr "Documentação"
+
 msgid "Done"
 msgstr "Pronto"
 
@@ -963,6 +1020,15 @@ msgstr "Exportando backup…"
 
 msgid "Extended samplers (top_k/top_a/min_p)"
 msgstr "Amostradores estendidos (top_k/top_a/min_p)"
+
+msgid "Extension API"
+msgstr "API de extensões"
+
+msgid "Extension ID"
+msgstr "ID da extensão"
+
+msgid "Extension updated: "
+msgstr "Extensão atualizada: "
 
 msgid "Extensions run code on your device and can read your data. Install only from people you trust."
 msgstr "Extensões executam código no seu aparelho e podem ler seus dados. Instale apenas de quem você confia."
@@ -1183,6 +1249,9 @@ msgstr "Histórico aparado para caber na janela de contexto do modelo."
 msgid "Home"
 msgstr "Início"
 
+msgid "Homepage"
+msgstr "Página inicial"
+
 msgid "How often the screen repaints while streaming"
 msgstr "Com que frequência a tela repinta durante o stream"
 
@@ -1201,8 +1270,14 @@ msgstr "Imagem"
 msgid "Image attached"
 msgstr "Imagem anexada"
 
+msgid "Images"
+msgstr "Imagens"
+
 msgid "Impersonate"
 msgstr "Personificar"
+
+msgid "Import SillyTavern template"
+msgstr "Importar modelo do SillyTavern"
 
 msgid "Import"
 msgstr "Importar"
@@ -1273,8 +1348,14 @@ msgstr "Na conversa, em uma profundidade"
 msgid "In-chat @ depth"
 msgstr "No chat @ profundidade"
 
+msgid "Included with KOTavern"
+msgstr "Incluídas no KOTavern"
+
 msgid "Indented"
 msgstr "Recuado"
+
+msgid "Inherit"
+msgstr "Herdar"
 
 msgid "Injected into the AI context"
 msgstr "Injetado no contexto da IA"
@@ -1294,11 +1375,17 @@ msgstr "Instalar fonte…"
 msgid "Install html_sandbox.html"
 msgstr "Instalar html_sandbox.html"
 
+msgid "Installed extensions"
+msgstr "Extensões instaladas"
+
 msgid "Installed"
 msgstr "Instalado"
 
 msgid "Installed version"
 msgstr "Versão instalada"
+
+msgid "Installing extension…"
+msgstr "Instalando extensão…"
 
 msgid "Instruct template"
 msgstr "Modelo de instrução"
@@ -1314,6 +1401,9 @@ msgstr "Cor inválida"
 
 msgid "Invalid folder."
 msgstr "Pasta inválida."
+
+msgid "Invalid template."
+msgstr "Modelo inválido."
 
 msgid "Inverted"
 msgstr "Invertido"
@@ -1362,6 +1452,9 @@ msgstr "Esquerda"
 
 msgid "Left out (scripts or empty): %d"
 msgstr "Deixadas de fora (scripts ou vazias): %d"
+
+msgid "License"
+msgstr "Licença"
 
 msgid "Light"
 msgstr "Claro"
@@ -1479,6 +1572,9 @@ msgstr "Min P"
 
 msgid "Minimal"
 msgstr "Mínimo"
+
+msgid "Minimum KOTavern version"
+msgstr "Versão mínima do KOTavern"
 
 msgid "Model"
 msgstr "Modelo"
@@ -1678,6 +1774,9 @@ msgstr "Sem entradas no lorebook deste card."
 msgid "No entries yet. Entries activate when their keywords match the conversation."
 msgstr "Sem entradas ainda. Entradas ativam quando suas palavras-chave combinam com a conversa."
 
+msgid "No extension update sources."
+msgstr "Nenhuma fonte de atualização de extensões."
+
 msgid "No greeting"
 msgstr "Sem saudação"
 
@@ -1800,6 +1899,9 @@ msgstr "Só nesta conversa"
 
 msgid "Only when favorite"
 msgstr "Só quando favorito"
+
+msgid "Open link"
+msgstr "Abrir link"
 
 msgid "Open"
 msgstr "Abrir"
@@ -1929,6 +2031,9 @@ msgstr "Pôster"
 
 msgid "Presence penalty"
 msgstr "Penalidade de presença"
+
+msgid "Preset overrides take precedence over connection overrides. Imported context templates apply only to imported instruct templates. Story rendering remains managed by KOTavern."
+msgstr "A configuração do Preset tem prioridade sobre a da conexão. Modelos de contexto importados só se aplicam a modelos de instrução importados. A apresentação da história continua a cargo do KOTavern."
 
 msgid "Preset"
 msgstr "Preset"
@@ -2068,6 +2173,9 @@ msgstr "Relaxado"
 msgid "Reload"
 msgstr "Recarregar"
 
+msgid "Reloading extensions cancels their pending tasks."
+msgstr "Recarregar extensões cancela suas tarefas pendentes."
+
 msgid "Remind me later"
 msgstr "Lembrar depois"
 
@@ -2079,6 +2187,9 @@ msgstr "Remover padrão global"
 
 msgid "Remove Image"
 msgstr "Remover imagem"
+
+msgid "Remove displayed translations from this chat?"
+msgstr "Remover as traduções exibidas nesta conversa?"
 
 msgid "Remove the attached picture"
 msgstr "Remover a imagem anexada"
@@ -2103,6 +2214,9 @@ msgstr "Substituir ($1..$9)"
 
 msgid "Replace all current data with this backup?"
 msgstr "Substituir todos os dados atuais por este backup?"
+
+msgid "Replace template?"
+msgstr "Substituir o modelo?"
 
 msgid "Reply order"
 msgstr "Ordem das respostas"
@@ -2130,6 +2244,9 @@ msgstr "A resposta foi cortada pelo limite de tokens - use Continuar para termin
 
 msgid "Restart now"
 msgstr "Reiniciar agora"
+
+msgid "Restore declared source"
+msgstr "Restaurar fonte original"
 
 msgid "Restore"
 msgstr "Restaurar"
@@ -2323,6 +2440,9 @@ msgstr "Mostrar mais"
 msgid "Show on cards"
 msgstr "Mostrar nos cards"
 
+msgid "Show original chat"
+msgstr "Mostrar conversa original"
+
 msgid "Show reasoning"
 msgstr "Mostrar raciocínio"
 
@@ -2412,6 +2532,9 @@ msgstr "Fixo (mensagens)"
 
 msgid "Still"
 msgstr "Estático"
+
+msgid "Stop the current operation first."
+msgstr "Pare a operação atual primeiro."
 
 msgid "Stop"
 msgstr "Parar"
@@ -2587,6 +2710,9 @@ msgstr "Temas…"
 msgid "Thinking…"
 msgstr "Pensando…"
 
+msgid "This changes the source of code running on your device."
+msgstr "Isso altera a fonte do código executado no seu dispositivo."
+
 msgid "This chat"
 msgstr "Este chat"
 
@@ -2617,6 +2743,12 @@ msgstr "Top P (padrão 1,0)"
 msgid "Translate / show original"
 msgstr "Traduzir / mostrar original"
 
+msgid "Translate chat"
+msgstr "Traduzir conversa"
+
+msgid "Translate each untranslated message using the configured connection?"
+msgstr "Traduzir cada mensagem sem tradução usando a conexão configurada?"
+
 msgid "Translate new replies"
 msgstr "Traduzir novas respostas"
 
@@ -2625,6 +2757,9 @@ msgstr "Traduzir o que eu digito"
 
 msgid "Translating…"
 msgstr "Traduzindo…"
+
+msgid "Translation connection"
+msgstr "Conexão de tradução"
 
 msgid "Translation failed: "
 msgstr "Falha na tradução: "
@@ -2689,6 +2824,24 @@ msgstr "Sem título"
 msgid "Up to date"
 msgstr "Atualizado"
 
+msgid "Update check failed"
+msgstr "Falha ao buscar atualizações"
+
+msgid "Update check failed: "
+msgstr "Falha ao buscar atualizações: "
+
+msgid "Update extension"
+msgstr "Atualizar extensão"
+
+msgid "Update from ZIP"
+msgstr "Atualizar por ZIP"
+
+msgid "Update from folder"
+msgstr "Atualizar por pasta"
+
+msgid "Update source"
+msgstr "Fonte de atualização"
+
 msgid "Update"
 msgstr "Atualizar"
 
@@ -2704,6 +2857,9 @@ msgstr "Atualização instalada"
 msgid "Update now"
 msgstr "Atualizar agora"
 
+msgid "Updates available: "
+msgstr "Atualizações disponíveis: "
+
 msgid "Updates"
 msgstr "Atualizações"
 
@@ -2712,6 +2868,9 @@ msgstr "Atualizando livro…"
 
 msgid "Uppercase"
 msgstr "Caixa alta"
+
+msgid "Use a GitHub repository in owner/name format."
+msgstr "Use um repositório GitHub no formato usuário/nome."
 
 msgid "User messages"
 msgstr "Suas mensagens"
@@ -2880,6 +3039,9 @@ msgstr "ligada"
 
 msgid "owner/name or https://…/extension.zip"
 msgstr "dono/nome ou https://…/extensao.zip"
+
+msgid "owner/name"
+msgstr "usuário/nome"
 
 msgid "prompt"
 msgstr "prompt"

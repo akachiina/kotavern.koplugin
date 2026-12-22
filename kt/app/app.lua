@@ -997,6 +997,9 @@ function App:close()
     -- A background update check must never open a dialog on a closed app:
     -- invalidate the pending callback and stop the poll.
     self._opened = false
+    close_step("extension operation", function()
+        if self._extension_operation then self:cancel_extension_operation(true) end
+    end)
     close_step("extensions", function() Extensions.unload_all(self) end)
     self._build_notice_token = (self._build_notice_token or 0) + 1
     self._build_notice_scanning = false
@@ -3754,6 +3757,9 @@ function App:show_extension_screen(screen_id, params)
 end
 
 function App:set_extension_enabled(id, on)
+    if self._extension_operation or self.state.is_generating then
+        Notify.toast(_("Stop the current operation first."),"notice");return
+    end
     local Extensions = require("kt/platform/extensions")
     if not Extensions.find(id, self.state.settings) then return end
     Extensions.set_enabled(self.state.settings, id, on)
@@ -3762,6 +3768,9 @@ function App:set_extension_enabled(id, on)
 end
 
 function App:set_extension_safe_mode(on)
+    if self._extension_operation or self.state.is_generating then
+        Notify.toast(_("Stop the current operation first."),"notice");return
+    end
     Extensions.enabled_map(self.state.settings)
     self.state.settings.extensions.safe_mode = on and true or nil
     Storage.save_settings(self.state.settings)
@@ -3769,73 +3778,33 @@ function App:set_extension_safe_mode(on)
     self:refresh(true)
 end
 
-local function install_done(app, id, err)
-    app:load_extensions()
-    app:refresh(true)
-    Notify.toast(id and (_("Extension installed: ") .. id .. "\n" .. _("Turn it on to use it."))
-            or (_("Install failed: ") .. tostring(err)), id and "done" or "problem")
-end
-
-local function confirm_install(app, proceed)
-    require("ktui/sheets").confirm(app, {
-        title = _("Install extension"),
-        text = _("Extensions run code on your device and can read your data. Install only from people you trust."),
-        ok_label = _("Install"),
-        on_ok = proceed,
-    })
-end
-
--- kind: "url" (owner/name or a .zip address), "file" (.zip) or "folder".
+-- The manager owns user-visible distribution transactions and cancellation.
 function App:install_extension(kind)
-    local Extensions = require("kt/platform/extensions")
-    local app = self
-    confirm_install(self, function()
-        if kind == "url" then
-            require("ktui/modals").input(_("Install extension"), "", _("owner/name or https://…/extension.zip"),
-                _("Install"), function(address)
-                    if tostring(address or ""):match("^%s*$") then return end
-                    Notify.toast(_("Downloading…"), "notice")
-                    UIManager:nextTick(function()
-                        Extensions.install_url(address, app.state.settings, function(id, err)
-                            install_done(app, id, err)
-                        end)
-                    end)
-                end)
-            return
-        end
-        app:choose_file_path(function(picked)
-            local path = tostring(picked)
-            if kind == "file" then
-                install_done(app, Extensions.install_zip(path, app.state.settings))
-            else
-                -- A folder is chosen through its manifest.
-                local folder = path:match("^(.*)/manifest%.json$") or path
-                install_done(app, Extensions.install_dir(folder, app.state.settings))
-            end
-        end)
-    end)
+    require("kt/app/extension_manager").install(self,kind)
+end
+
+function App:check_extension_updates(id)
+    require("kt/app/extension_manager").check(self,id)
 end
 
 function App:update_extension(id)
-    local Extensions = require("kt/platform/extensions")
-    local entry = Extensions.find(id, self.state.settings)
-    if not entry or not entry.repo then return end
-    local app = self
-    Notify.toast(_("Downloading…"), "notice")
-    UIManager:nextTick(function()
-        Extensions.install_url(entry.repo, app.state.settings, function(new_id, err)
-            install_done(app, new_id, err)
-        end)
-    end)
+    require("kt/app/extension_manager").apply(self,id)
+end
+
+function App:change_extension_source(id,reset)
+    require("kt/app/extension_manager").source(self,id,reset)
+end
+
+function App:set_extension_channel(id,channel)
+    require("kt/app/extension_manager").channel(self,id,channel)
+end
+
+function App:cancel_extension_operation(quiet)
+    return require("kt/app/extension_manager").cancel(self,quiet)
 end
 
 function App:remove_extension(id)
-    local Extensions = require("kt/platform/extensions")
-    local ok, err = Extensions.remove(id, self.state.settings)
-    self:load_extensions()
-    self:refresh(true)
-    Notify.toast(ok and (_("Extension removed: ") .. tostring(id))
-            or (_("Could not remove the extension: ") .. tostring(err)), ok and "done" or "problem")
+    require("kt/app/extension_manager").remove(self,id)
 end
 
 -- Generic background completion for extensions: the chat's own connection and

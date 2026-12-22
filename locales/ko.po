@@ -4,6 +4,9 @@
 # Language: ko
 # NOTE: msgid order matches the sorted extraction in tools (do not reorder).
 
+msgid "%d extensions"
+msgstr "확장 기능 %d개"
+
 msgid "%d groups"
 msgstr "그룹 %d개"
 
@@ -70,6 +73,9 @@ msgstr "API 유형"
 msgid "About / version"
 msgstr "정보 / 버전"
 
+msgid "About"
+msgstr "정보"
+
 msgid "Action bar"
 msgstr "작업 표시줄"
 
@@ -133,6 +139,9 @@ msgstr "모든 테마"
 msgid "Already generating. Stop the current response first."
 msgstr "생성 중입니다. 먼저 현재 응답을 중지하세요."
 
+msgid "Already up to date."
+msgstr "이미 최신 상태입니다."
+
 msgid "Already using this folder."
 msgstr "이미 이 폴더를 사용하고 있습니다."
 
@@ -144,6 +153,9 @@ msgstr "항상 (제한 없음)"
 
 msgid "Always visible"
 msgstr "항상 표시"
+
+msgid "An extension operation is already in progress."
+msgstr "확장 기능 작업이 진행 중입니다."
 
 msgid "Another"
 msgstr "다른 답"
@@ -186,6 +198,9 @@ msgstr "어시스턴트"
 
 msgid "Attach a picture"
 msgstr "이미지 첨부"
+
+msgid "Author"
+msgstr "제작자"
 
 msgid "Author's Note"
 msgstr "작가 메모"
@@ -295,6 +310,9 @@ msgstr "채팅 스타일시트에 추가할 CSS (ST custom_css)"
 msgid "Calm"
 msgstr "차분하게"
 
+msgid "Cancel chat translation"
+msgstr "채팅 번역 취소"
+
 msgid "Cancel"
 msgstr "취소"
 
@@ -330,6 +348,9 @@ msgstr "응답이 토큰 제한에 도달하면 자동으로 이어쓰기"
 
 msgid "Change API Connection"
 msgstr "API 연결 변경"
+
+msgid "Change extension source"
+msgstr "확장 기능 소스 변경"
 
 msgid "Character"
 msgstr "캐릭터"
@@ -421,6 +442,12 @@ msgstr "업데이트 확인"
 msgid "Check for updates automatically"
 msgstr "업데이트 자동 확인"
 
+msgid "Check updates"
+msgstr "업데이트 확인"
+
+msgid "Checking extension updates…"
+msgstr "확장 기능 업데이트 확인 중…"
+
 msgid "Checking for updates…"
 msgstr "업데이트 확인 중…"
 
@@ -499,6 +526,9 @@ msgstr "상시 활성"
 msgid "Content"
 msgstr "내용"
 
+msgid "Context template"
+msgstr "컨텍스트 템플릿"
+
 msgid "Context"
 msgstr "컨텍스트"
 
@@ -559,6 +589,9 @@ msgstr "캐릭터 카드를 분석하지 못했습니다."
 msgid "Could not parse the lorebook file."
 msgstr "로어북 파일을 분석하지 못했습니다."
 
+msgid "Could not read template."
+msgstr "템플릿을 읽을 수 없습니다."
+
 msgid "Could not read the image."
 msgstr "이미지를 읽지 못했습니다."
 
@@ -567,6 +600,12 @@ msgstr "이 캐릭터 카드를 읽지 못했습니다."
 
 msgid "Could not read this picture."
 msgstr "이 이미지를 읽을 수 없습니다."
+
+msgid "Could not save message."
+msgstr "메시지를 저장할 수 없습니다."
+
+msgid "Could not save template."
+msgstr "템플릿을 저장할 수 없습니다."
 
 msgid "Could not save the image."
 msgstr "이미지를 저장하지 못했습니다."
@@ -613,8 +652,14 @@ msgstr "제작자"
 msgid "Creator Notes"
 msgstr "제작자 메모"
 
+msgid "Current connection"
+msgstr "현재 연결"
+
 msgid "Current look"
 msgstr "현재 스타일"
+
+msgid "Current preset"
+msgstr "현재 프리셋"
 
 msgid "Custom"
 msgstr "사용자 지정"
@@ -784,6 +829,18 @@ msgstr "비활성화"
 msgid "Display only"
 msgstr "표시에만 적용"
 
+msgid "Distribution"
+msgstr "배포"
+
+msgid "Document truncated."
+msgstr "문서가 잘렸습니다."
+
+msgid "Document unavailable."
+msgstr "문서를 사용할 수 없습니다."
+
+msgid "Documentation"
+msgstr "문서"
+
 msgid "Done"
 msgstr "완료"
 
@@ -936,6 +993,15 @@ msgstr "백업 내보내는 중…"
 
 msgid "Extended samplers (top_k/top_a/min_p)"
 msgstr "확장 샘플러(top_k/top_a/min_p)"
+
+msgid "Extension API"
+msgstr "확장 기능 API"
+
+msgid "Extension ID"
+msgstr "확장 기능 ID"
+
+msgid "Extension updated: "
+msgstr "확장 기능 업데이트: "
 
 msgid "Extensions run code on your device and can read your data. Install only from people you trust."
 msgstr "확장 기능은 기기에서 코드를 실행하며 데이터를 읽을 수 있습니다. 신뢰할 수 있는 사람의 것만 설치하세요."
@@ -1147,6 +1213,9 @@ msgstr "추론 숨기기"
 msgid "History trimmed to fit the model's context window."
 msgstr "모델의 컨텍스트 창에 맞도록 기록을 줄였습니다."
 
+msgid "Homepage"
+msgstr "홈페이지"
+
 msgid "How often the screen repaints while streaming"
 msgstr "스트리밍 중 화면 새로고침 빈도"
 
@@ -1165,8 +1234,14 @@ msgstr "이미지"
 msgid "Image attached"
 msgstr "이미지 첨부됨"
 
+msgid "Images"
+msgstr "이미지"
+
 msgid "Impersonate"
 msgstr "사용자 대신 생성"
+
+msgid "Import SillyTavern template"
+msgstr "SillyTavern 템플릿 가져오기"
 
 msgid "Import"
 msgstr "가져오기"
@@ -1237,8 +1312,14 @@ msgstr "대화 안의 지정 깊이"
 msgid "In-chat @ depth"
 msgstr "채팅 내 @ 깊이"
 
+msgid "Included with KOTavern"
+msgstr "KOTavern에 포함됨"
+
 msgid "Indented"
 msgstr "들여쓰기"
+
+msgid "Inherit"
+msgstr "상속"
 
 msgid "Injected into the AI context"
 msgstr "AI 컨텍스트에 삽입"
@@ -1258,11 +1339,17 @@ msgstr "글꼴 설치…"
 msgid "Install html_sandbox.html"
 msgstr "html_sandbox.html 설치"
 
+msgid "Installed extensions"
+msgstr "설치된 확장 기능"
+
 msgid "Installed"
 msgstr "설치됨"
 
 msgid "Installed version"
 msgstr "설치된 버전"
+
+msgid "Installing extension…"
+msgstr "확장 기능 설치 중…"
 
 msgid "Instruct template"
 msgstr "인스트럭트 템플릿"
@@ -1278,6 +1365,9 @@ msgstr "잘못된 색상"
 
 msgid "Invalid folder."
 msgstr "잘못된 폴더입니다."
+
+msgid "Invalid template."
+msgstr "잘못된 템플릿입니다."
 
 msgid "Inverted"
 msgstr "반전"
@@ -1326,6 +1416,9 @@ msgstr "왼쪽"
 
 msgid "Left out (scripts or empty): %d"
 msgstr "제외됨(스크립트 또는 빈 항목): %d"
+
+msgid "License"
+msgstr "라이선스"
 
 msgid "Light"
 msgstr "밝게"
@@ -1440,6 +1533,9 @@ msgstr "Min P"
 
 msgid "Minimal"
 msgstr "최소"
+
+msgid "Minimum KOTavern version"
+msgstr "최소 KOTavern 버전"
 
 msgid "Model"
 msgstr "모델"
@@ -1636,6 +1732,9 @@ msgstr "이 카드의 로어북에 항목이 없습니다."
 msgid "No entries yet. Entries activate when their keywords match the conversation."
 msgstr "아직 항목이 없습니다. 키워드가 대화와 일치하면 항목이 활성화됩니다."
 
+msgid "No extension update sources."
+msgstr "확장 기능 업데이트 소스가 없습니다."
+
 msgid "No greeting"
 msgstr "인사말 없음"
 
@@ -1752,6 +1851,9 @@ msgstr "이 대화만"
 
 msgid "Only when favorite"
 msgstr "즐겨찾기일 때만"
+
+msgid "Open link"
+msgstr "링크 열기"
 
 msgid "Open"
 msgstr "열기"
@@ -1878,6 +1980,9 @@ msgstr "포스터"
 
 msgid "Presence penalty"
 msgstr "존재 페널티"
+
+msgid "Preset overrides take precedence over connection overrides. Imported context templates apply only to imported instruct templates. Story rendering remains managed by KOTavern."
+msgstr "프리셋 설정이 연결 설정보다 우선합니다. 가져온 컨텍스트 템플릿은 가져온 지시 템플릿에만 적용됩니다. 이야기 표시는 KOTavern이 관리합니다."
 
 msgid "Preset"
 msgstr "프리셋"
@@ -2011,6 +2116,9 @@ msgstr "여유롭게"
 msgid "Reload"
 msgstr "다시 불러오기"
 
+msgid "Reloading extensions cancels their pending tasks."
+msgstr "확장 기능을 다시 불러오면 대기 중인 작업이 취소됩니다."
+
 msgid "Remind me later"
 msgstr "나중에 알림"
 
@@ -2022,6 +2130,9 @@ msgstr "전체 기본값 해제"
 
 msgid "Remove Image"
 msgstr "이미지 제거"
+
+msgid "Remove displayed translations from this chat?"
+msgstr "이 채팅에 표시된 번역을 삭제할까요?"
 
 msgid "Remove the attached picture"
 msgstr "첨부한 이미지 제거"
@@ -2046,6 +2157,9 @@ msgstr "바꾸기 ($1..$9)"
 
 msgid "Replace all current data with this backup?"
 msgstr "현재 데이터를 모두 이 백업으로 대체하시겠습니까?"
+
+msgid "Replace template?"
+msgstr "템플릿을 교체할까요?"
 
 msgid "Reply order"
 msgstr "응답 순서"
@@ -2073,6 +2187,9 @@ msgstr "응답이 토큰 제한으로 잘렸습니다. 계속을 눌러 마무�
 
 msgid "Restart now"
 msgstr "지금 다시 시작"
+
+msgid "Restore declared source"
+msgstr "선언된 소스 복원"
 
 msgid "Restore"
 msgstr "복원"
@@ -2266,6 +2383,9 @@ msgstr "더 보기"
 msgid "Show on cards"
 msgstr "카드에 표시"
 
+msgid "Show original chat"
+msgstr "원본 채팅 표시"
+
 msgid "Show reasoning"
 msgstr "추론 표시"
 
@@ -2355,6 +2475,9 @@ msgstr "유지 (메시지 수)"
 
 msgid "Still"
 msgstr "정지"
+
+msgid "Stop the current operation first."
+msgstr "먼저 현재 작업을 중지하세요."
 
 msgid "Stop"
 msgstr "중지"
@@ -2530,6 +2653,9 @@ msgstr "테마…"
 msgid "Thinking…"
 msgstr "생각 중…"
 
+msgid "This changes the source of code running on your device."
+msgstr "기기에서 실행되는 코드의 소스가 변경됩니다."
+
 msgid "This chat"
 msgstr "이 채팅"
 
@@ -2560,6 +2686,12 @@ msgstr "Top P(기본 1.0)"
 msgid "Translate / show original"
 msgstr "번역 / 원문 보기"
 
+msgid "Translate chat"
+msgstr "채팅 번역"
+
+msgid "Translate each untranslated message using the configured connection?"
+msgstr "설정된 연결로 번역되지 않은 메시지를 모두 번역할까요?"
+
 msgid "Translate new replies"
 msgstr "새 답변 번역"
 
@@ -2568,6 +2700,9 @@ msgstr "내가 입력한 내용 번역"
 
 msgid "Translating…"
 msgstr "번역 중…"
+
+msgid "Translation connection"
+msgstr "번역 연결"
 
 msgid "Translation failed: "
 msgstr "번역 실패: "
@@ -2623,6 +2758,24 @@ msgstr "제목 없음"
 msgid "Up to date"
 msgstr "최신 상태"
 
+msgid "Update check failed"
+msgstr "업데이트 확인 실패"
+
+msgid "Update check failed: "
+msgstr "업데이트 확인 실패: "
+
+msgid "Update extension"
+msgstr "확장 기능 업데이트"
+
+msgid "Update from ZIP"
+msgstr "ZIP에서 업데이트"
+
+msgid "Update from folder"
+msgstr "폴더에서 업데이트"
+
+msgid "Update source"
+msgstr "업데이트 소스"
+
 msgid "Update"
 msgstr "업데이트"
 
@@ -2638,6 +2791,9 @@ msgstr "업데이트 설치됨"
 msgid "Update now"
 msgstr "지금 업데이트"
 
+msgid "Updates available: "
+msgstr "사용 가능한 업데이트: "
+
 msgid "Updates"
 msgstr "업데이트"
 
@@ -2646,6 +2802,9 @@ msgstr "책 업데이트 중…"
 
 msgid "Uppercase"
 msgstr "대문자"
+
+msgid "Use a GitHub repository in owner/name format."
+msgstr "owner/name 형식의 GitHub 저장소를 사용하세요."
 
 msgid "User messages"
 msgstr "사용자 메시지"
@@ -2805,6 +2964,9 @@ msgstr "켜짐"
 
 msgid "owner/name or https://…/extension.zip"
 msgstr "owner/name 또는 https://…/extension.zip"
+
+msgid "owner/name"
+msgstr "owner/name"
 
 msgid "prompt"
 msgstr "프롬프트"

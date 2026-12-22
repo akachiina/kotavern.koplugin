@@ -1,6 +1,7 @@
 {
+    "id": "textgen",
     "name": "Text completion",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "author": "KOTavern",
     "description": "Models served as plain text completion (llama.cpp, KoboldCpp, vLLM), with instruct templates.",
     "entry": "init.lua",
@@ -14,12 +15,32 @@
             "type": "choice",
             "default": "chatml",
             "options": [
-                { "value": "chatml", "label": "ChatML" },
-                { "value": "llama3", "label": "Llama 3" },
-                { "value": "mistral", "label": "Mistral" },
-                { "value": "alpaca", "label": "Alpaca" },
-                { "value": "plain", "label": "User: / Assistant:" }
+                {
+                    "value": "chatml",
+                    "label": "ChatML"
+                },
+                {
+                    "value": "llama3",
+                    "label": "Llama 3"
+                },
+                {
+                    "value": "mistral",
+                    "label": "Mistral"
+                },
+                {
+                    "value": "alpaca",
+                    "label": "Alpaca"
+                },
+                {
+                    "value": "plain",
+                    "label": "User: / Assistant:"
+                }
             ]
         }
-    ]
+    ],
+    "license": "MIT",
+    "repository": "https://github.com/akachiina/kotavern.koplugin",
+    "homepage": "https://github.com/akachiina/kotavern.koplugin/tree/main/extensions/textgen",
+    "readme": "README.md",
+    "changelog": "CHANGELOG.md"
 }

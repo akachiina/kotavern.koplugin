@@ -1,10 +1,16 @@
 {
+    "id": "visual_novel",
     "name": "Visual Novel",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "api": 3,
     "entry": "init.lua",
     "locales": "locales",
     "default_enabled": false,
     "author": "KOTavern",
-    "description": "An experimental visual novel stage with expressions, Persona sprites, galleries, cinematic framing and optional model-generated choices."
+    "description": "An experimental visual novel stage with expressions, Persona sprites, galleries, cinematic framing and optional model-generated choices.",
+    "license": "MIT",
+    "repository": "https://github.com/akachiina/kotavern.koplugin",
+    "homepage": "https://github.com/akachiina/kotavern.koplugin/tree/main/extensions/visual_novel",
+    "readme": "README.md",
+    "changelog": "CHANGELOG.md"
 }

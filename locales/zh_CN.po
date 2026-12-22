@@ -4,6 +4,9 @@
 # Language: zh_CN
 # NOTE: msgid order matches the sorted extraction in tools (do not reorder).
 
+msgid "%d extensions"
+msgstr "%d 个扩展"
+
 msgid "%d groups"
 msgstr "%d 个群组"
 
@@ -70,6 +73,9 @@ msgstr "API 类型"
 msgid "About / version"
 msgstr "关于／版本"
 
+msgid "About"
+msgstr "关于"
+
 msgid "Action bar"
 msgstr "操作栏"
 
@@ -133,6 +139,9 @@ msgstr "全部主题"
 msgid "Already generating. Stop the current response first."
 msgstr "正在生成，请先停止当前回复。"
 
+msgid "Already up to date."
+msgstr "已是最新版本。"
+
 msgid "Already using this folder."
 msgstr "已在使用此文件夹。"
 
@@ -144,6 +153,9 @@ msgstr "始终（无限制）"
 
 msgid "Always visible"
 msgstr "始终可见"
+
+msgid "An extension operation is already in progress."
+msgstr "已有扩展操作正在进行。"
 
 msgid "Another"
 msgstr "换一个"
@@ -186,6 +198,9 @@ msgstr "助手"
 
 msgid "Attach a picture"
 msgstr "附加图片"
+
+msgid "Author"
+msgstr "作者"
 
 msgid "Author's Note"
 msgstr "作者注"
@@ -295,6 +310,9 @@ msgstr "追加到聊天样式表的 CSS（ST custom_css）"
 msgid "Calm"
 msgstr "平静"
 
+msgid "Cancel chat translation"
+msgstr "取消聊天翻译"
+
 msgid "Cancel"
 msgstr "取消"
 
@@ -330,6 +348,9 @@ msgstr "回复达到令牌限制时自动续写"
 
 msgid "Change API Connection"
 msgstr "更改 API 连接"
+
+msgid "Change extension source"
+msgstr "更改扩展来源"
 
 msgid "Character"
 msgstr "角色"
@@ -421,6 +442,12 @@ msgstr "检查更新"
 msgid "Check for updates automatically"
 msgstr "自动检查更新"
 
+msgid "Check updates"
+msgstr "检查更新"
+
+msgid "Checking extension updates…"
+msgstr "正在检查扩展更新…"
+
 msgid "Checking for updates…"
 msgstr "正在检查更新…"
 
@@ -499,6 +526,9 @@ msgstr "始终启用"
 msgid "Content"
 msgstr "内容"
 
+msgid "Context template"
+msgstr "上下文模板"
+
 msgid "Context"
 msgstr "上下文"
 
@@ -559,6 +589,9 @@ msgstr "无法解析角色卡。"
 msgid "Could not parse the lorebook file."
 msgstr "无法解析世界书文件。"
 
+msgid "Could not read template."
+msgstr "无法读取模板。"
+
 msgid "Could not read the image."
 msgstr "无法读取图片。"
 
@@ -567,6 +600,12 @@ msgstr "无法读取此角色卡。"
 
 msgid "Could not read this picture."
 msgstr "无法读取此图片。"
+
+msgid "Could not save message."
+msgstr "无法保存消息。"
+
+msgid "Could not save template."
+msgstr "无法保存模板。"
 
 msgid "Could not save the image."
 msgstr "无法保存图片。"
@@ -613,8 +652,14 @@ msgstr "作者"
 msgid "Creator Notes"
 msgstr "创建者备注"
 
+msgid "Current connection"
+msgstr "当前连接"
+
 msgid "Current look"
 msgstr "当前样式"
+
+msgid "Current preset"
+msgstr "当前预设"
 
 msgid "Custom"
 msgstr "自定义"
@@ -784,6 +829,18 @@ msgstr "已禁用"
 msgid "Display only"
 msgstr "仅用于显示"
 
+msgid "Distribution"
+msgstr "分发"
+
+msgid "Document truncated."
+msgstr "文档已截断。"
+
+msgid "Document unavailable."
+msgstr "文档不可用。"
+
+msgid "Documentation"
+msgstr "文档"
+
 msgid "Done"
 msgstr "完成"
 
@@ -936,6 +993,15 @@ msgstr "正在导出备份…"
 
 msgid "Extended samplers (top_k/top_a/min_p)"
 msgstr "扩展采样器（top_k/top_a/min_p）"
+
+msgid "Extension API"
+msgstr "扩展 API"
+
+msgid "Extension ID"
+msgstr "扩展 ID"
+
+msgid "Extension updated: "
+msgstr "扩展已更新："
 
 msgid "Extensions run code on your device and can read your data. Install only from people you trust."
 msgstr "扩展会在你的设备上运行代码，并能读取你的数据。请只安装来自可信来源的扩展。"
@@ -1147,6 +1213,9 @@ msgstr "隐藏推理过程"
 msgid "History trimmed to fit the model's context window."
 msgstr "已裁剪历史记录以适应模型的上下文窗口。"
 
+msgid "Homepage"
+msgstr "主页"
+
 msgid "How often the screen repaints while streaming"
 msgstr "流式传输时屏幕的刷新频率"
 
@@ -1165,8 +1234,14 @@ msgstr "图片"
 msgid "Image attached"
 msgstr "已附图片"
 
+msgid "Images"
+msgstr "图片"
+
 msgid "Impersonate"
 msgstr "代替用户生成"
+
+msgid "Import SillyTavern template"
+msgstr "导入 SillyTavern 模板"
 
 msgid "Import"
 msgstr "导入"
@@ -1237,8 +1312,14 @@ msgstr "在聊天中指定深度"
 msgid "In-chat @ depth"
 msgstr "聊天中 @ 深度"
 
+msgid "Included with KOTavern"
+msgstr "KOTavern 内置"
+
 msgid "Indented"
 msgstr "缩进"
+
+msgid "Inherit"
+msgstr "继承"
 
 msgid "Injected into the AI context"
 msgstr "注入 AI 上下文"
@@ -1258,11 +1339,17 @@ msgstr "安装字体…"
 msgid "Install html_sandbox.html"
 msgstr "安装 html_sandbox.html"
 
+msgid "Installed extensions"
+msgstr "已安装的扩展"
+
 msgid "Installed"
 msgstr "已安装"
 
 msgid "Installed version"
 msgstr "已安装版本"
+
+msgid "Installing extension…"
+msgstr "正在安装扩展…"
 
 msgid "Instruct template"
 msgstr "指令模板"
@@ -1278,6 +1365,9 @@ msgstr "无效的颜色"
 
 msgid "Invalid folder."
 msgstr "无效的文件夹。"
+
+msgid "Invalid template."
+msgstr "模板无效。"
 
 msgid "Inverted"
 msgstr "反色"
@@ -1326,6 +1416,9 @@ msgstr "左"
 
 msgid "Left out (scripts or empty): %d"
 msgstr "已略过（脚本或空白）：%d"
+
+msgid "License"
+msgstr "许可证"
 
 msgid "Light"
 msgstr "浅色"
@@ -1440,6 +1533,9 @@ msgstr "Min P"
 
 msgid "Minimal"
 msgstr "简约"
+
+msgid "Minimum KOTavern version"
+msgstr "最低 KOTavern 版本"
 
 msgid "Model"
 msgstr "模型"
@@ -1636,6 +1732,9 @@ msgstr "此角色卡的世界书中没有条目。"
 msgid "No entries yet. Entries activate when their keywords match the conversation."
 msgstr "暂无条目。关键词匹配对话时，条目将被激活。"
 
+msgid "No extension update sources."
+msgstr "没有扩展更新来源。"
+
 msgid "No greeting"
 msgstr "无开场白"
 
@@ -1752,6 +1851,9 @@ msgstr "仅此对话"
 
 msgid "Only when favorite"
 msgstr "仅收藏时"
+
+msgid "Open link"
+msgstr "打开链接"
 
 msgid "Open"
 msgstr "打开"
@@ -1878,6 +1980,9 @@ msgstr "海报"
 
 msgid "Presence penalty"
 msgstr "存在惩罚"
+
+msgid "Preset overrides take precedence over connection overrides. Imported context templates apply only to imported instruct templates. Story rendering remains managed by KOTavern."
+msgstr "预设设置优先于连接设置。导入的上下文模板仅适用于导入的指令模板。故事呈现仍由 KOTavern 管理。"
 
 msgid "Preset"
 msgstr "预设"
@@ -2011,6 +2116,9 @@ msgstr "宽松"
 msgid "Reload"
 msgstr "重新加载"
 
+msgid "Reloading extensions cancels their pending tasks."
+msgstr "重新加载扩展会取消其待处理任务。"
+
 msgid "Remind me later"
 msgstr "稍后提醒我"
 
@@ -2022,6 +2130,9 @@ msgstr "取消全局默认"
 
 msgid "Remove Image"
 msgstr "移除图片"
+
+msgid "Remove displayed translations from this chat?"
+msgstr "移除此聊天中显示的译文？"
 
 msgid "Remove the attached picture"
 msgstr "移除已附图片"
@@ -2046,6 +2157,9 @@ msgstr "替换（$1..$9）"
 
 msgid "Replace all current data with this backup?"
 msgstr "用此备份替换当前所有数据？"
+
+msgid "Replace template?"
+msgstr "替换模板？"
 
 msgid "Reply order"
 msgstr "回复顺序"
@@ -2073,6 +2187,9 @@ msgstr "回复因达到令牌限制而截断，请使用“继续”完成。"
 
 msgid "Restart now"
 msgstr "立即重启"
+
+msgid "Restore declared source"
+msgstr "恢复声明的来源"
 
 msgid "Restore"
 msgstr "恢复"
@@ -2266,6 +2383,9 @@ msgstr "显示更多"
 msgid "Show on cards"
 msgstr "在卡片上显示"
 
+msgid "Show original chat"
+msgstr "显示原始聊天"
+
 msgid "Show reasoning"
 msgstr "显示推理过程"
 
@@ -2355,6 +2475,9 @@ msgstr "保持激活（消息数）"
 
 msgid "Still"
 msgstr "静止"
+
+msgid "Stop the current operation first."
+msgstr "请先停止当前操作。"
 
 msgid "Stop"
 msgstr "停止"
@@ -2530,6 +2653,9 @@ msgstr "主题…"
 msgid "Thinking…"
 msgstr "思考中…"
 
+msgid "This changes the source of code running on your device."
+msgstr "这会更改设备上运行代码的来源。"
+
 msgid "This chat"
 msgstr "此聊天"
 
@@ -2560,6 +2686,12 @@ msgstr "Top P（默认 1.0）"
 msgid "Translate / show original"
 msgstr "翻译／显示原文"
 
+msgid "Translate chat"
+msgstr "翻译聊天"
+
+msgid "Translate each untranslated message using the configured connection?"
+msgstr "使用配置的连接翻译每条未翻译的消息？"
+
 msgid "Translate new replies"
 msgstr "翻译新回复"
 
@@ -2568,6 +2700,9 @@ msgstr "翻译我输入的内容"
 
 msgid "Translating…"
 msgstr "正在翻译…"
+
+msgid "Translation connection"
+msgstr "翻译连接"
 
 msgid "Translation failed: "
 msgstr "翻译失败："
@@ -2623,6 +2758,24 @@ msgstr "未命名"
 msgid "Up to date"
 msgstr "已是最新版本"
 
+msgid "Update check failed"
+msgstr "检查更新失败"
+
+msgid "Update check failed: "
+msgstr "检查更新失败："
+
+msgid "Update extension"
+msgstr "更新扩展"
+
+msgid "Update from ZIP"
+msgstr "从 ZIP 更新"
+
+msgid "Update from folder"
+msgstr "从文件夹更新"
+
+msgid "Update source"
+msgstr "更新来源"
+
 msgid "Update"
 msgstr "更新"
 
@@ -2638,6 +2791,9 @@ msgstr "更新已安装"
 msgid "Update now"
 msgstr "立即更新"
 
+msgid "Updates available: "
+msgstr "可用更新："
+
 msgid "Updates"
 msgstr "更新"
 
@@ -2646,6 +2802,9 @@ msgstr "正在更新书籍…"
 
 msgid "Uppercase"
 msgstr "大写"
+
+msgid "Use a GitHub repository in owner/name format."
+msgstr "使用 owner/name 格式的 GitHub 仓库。"
 
 msgid "User messages"
 msgstr "用户消息"
@@ -2805,6 +2964,9 @@ msgstr "已启用"
 
 msgid "owner/name or https://…/extension.zip"
 msgstr "owner/name 或 https://…/extension.zip"
+
+msgid "owner/name"
+msgstr "owner/name"
 
 msgid "prompt"
 msgstr "提示词"
