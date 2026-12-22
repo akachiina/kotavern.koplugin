@@ -1,0 +1,77 @@
+msgid "Visual Novel"
+msgstr "视觉小说"
+
+msgid "Could not save visual state."
+msgstr "无法保存视觉状态。"
+
+msgid "Message not sent. Check connection or return to List."
+msgstr "消息未发送。请检查连接或返回列表。"
+
+msgid "Your reply"
+msgstr "你的回复"
+
+msgid "Send"
+msgstr "发送"
+
+msgid "Write my own reply"
+msgstr "自己撰写回复"
+
+msgid "Choose a reply"
+msgstr "选择回复"
+
+msgid "Sprite folder"
+msgstr "立绘文件夹"
+
+msgid "Extra expression ids"
+msgstr "额外表情 ID"
+
+msgid "Background ids"
+msgstr "背景 ID"
+
+msgid "Reload images"
+msgstr "重新加载图像"
+
+msgid "Return to native interface"
+msgstr "返回原生界面"
+
+msgid "Open a conversation in Visual Novel mode."
+msgstr "请在视觉小说模式中打开对话。"
+
+msgid "Story"
+msgstr "故事"
+
+msgid "Write a reply to begin."
+msgstr "撰写回复以开始。"
+
+msgid "Narration"
+msgstr "旁白"
+
+msgid "You"
+msgstr "你"
+
+msgid "Generating…"
+msgstr "生成中…"
+
+msgid "History"
+msgstr "历史记录"
+
+msgid "Choices"
+msgstr "选项"
+
+msgid "Write"
+msgstr "撰写"
+
+msgid "Menu"
+msgstr "菜单"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Older messages"
+msgstr "更早的消息"
+
+msgid "Newer messages"
+msgstr "更新的消息"
+
+msgid "Latest message"
+msgstr "最新消息"

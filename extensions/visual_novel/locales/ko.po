@@ -1,0 +1,77 @@
+msgid "Visual Novel"
+msgstr "비주얼 노벨"
+
+msgid "Could not save visual state."
+msgstr "시각 상태를 저장할 수 없습니다."
+
+msgid "Message not sent. Check connection or return to List."
+msgstr "메시지를 보내지 못했습니다. 연결을 확인하거나 목록으로 돌아가세요."
+
+msgid "Your reply"
+msgstr "내 답변"
+
+msgid "Send"
+msgstr "보내기"
+
+msgid "Write my own reply"
+msgstr "직접 답변 작성"
+
+msgid "Choose a reply"
+msgstr "답변 선택"
+
+msgid "Sprite folder"
+msgstr "스프라이트 폴더"
+
+msgid "Extra expression ids"
+msgstr "추가 표정 ID"
+
+msgid "Background ids"
+msgstr "배경 ID"
+
+msgid "Reload images"
+msgstr "이미지 다시 불러오기"
+
+msgid "Return to native interface"
+msgstr "기본 인터페이스로 돌아가기"
+
+msgid "Open a conversation in Visual Novel mode."
+msgstr "비주얼 노벨 모드에서 대화를 여세요."
+
+msgid "Story"
+msgstr "이야기"
+
+msgid "Write a reply to begin."
+msgstr "답변을 작성하여 시작하세요."
+
+msgid "Narration"
+msgstr "나레이션"
+
+msgid "You"
+msgstr "나"
+
+msgid "Generating…"
+msgstr "생성 중…"
+
+msgid "History"
+msgstr "기록"
+
+msgid "Choices"
+msgstr "선택지"
+
+msgid "Write"
+msgstr "작성"
+
+msgid "Menu"
+msgstr "메뉴"
+
+msgid "Save"
+msgstr "저장"
+
+msgid "Older messages"
+msgstr "이전 메시지"
+
+msgid "Newer messages"
+msgstr "이후 메시지"
+
+msgid "Latest message"
+msgstr "최신 메시지"

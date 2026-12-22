@@ -1,0 +1,77 @@
+msgid "Visual Novel"
+msgstr "ビジュアルノベル"
+
+msgid "Could not save visual state."
+msgstr "表示状態を保存できませんでした。"
+
+msgid "Message not sent. Check connection or return to List."
+msgstr "送信できませんでした。接続を確認するか、リストに戻ってください。"
+
+msgid "Your reply"
+msgstr "あなたの返答"
+
+msgid "Send"
+msgstr "送信"
+
+msgid "Write my own reply"
+msgstr "自分で返答を書く"
+
+msgid "Choose a reply"
+msgstr "返答を選択"
+
+msgid "Sprite folder"
+msgstr "立ち絵フォルダ"
+
+msgid "Extra expression ids"
+msgstr "追加の表情ID"
+
+msgid "Background ids"
+msgstr "背景ID"
+
+msgid "Reload images"
+msgstr "画像を再読み込み"
+
+msgid "Return to native interface"
+msgstr "通常の画面に戻る"
+
+msgid "Open a conversation in Visual Novel mode."
+msgstr "ビジュアルノベルモードで会話を開いてください。"
+
+msgid "Story"
+msgstr "物語"
+
+msgid "Write a reply to begin."
+msgstr "返答を書いて開始してください。"
+
+msgid "Narration"
+msgstr "地の文"
+
+msgid "You"
+msgstr "あなた"
+
+msgid "Generating…"
+msgstr "生成中…"
+
+msgid "History"
+msgstr "履歴"
+
+msgid "Choices"
+msgstr "選択肢"
+
+msgid "Write"
+msgstr "書く"
+
+msgid "Menu"
+msgstr "メニュー"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Older messages"
+msgstr "前のメッセージ"
+
+msgid "Newer messages"
+msgstr "次のメッセージ"
+
+msgid "Latest message"
+msgstr "最新のメッセージ"

@@ -1,0 +1,77 @@
+msgid "Visual Novel"
+msgstr "Roman visuel"
+
+msgid "Could not save visual state."
+msgstr "Impossible d’enregistrer l’état visuel."
+
+msgid "Message not sent. Check connection or return to List."
+msgstr "Message non envoyé. Vérifiez la connexion ou revenez à la liste."
+
+msgid "Your reply"
+msgstr "Votre réponse"
+
+msgid "Send"
+msgstr "Envoyer"
+
+msgid "Write my own reply"
+msgstr "Écrire ma propre réponse"
+
+msgid "Choose a reply"
+msgstr "Choisissez une réponse"
+
+msgid "Sprite folder"
+msgstr "Dossier de sprites"
+
+msgid "Extra expression ids"
+msgstr "Identifiants d’expressions supplémentaires"
+
+msgid "Background ids"
+msgstr "Identifiants de décors"
+
+msgid "Reload images"
+msgstr "Recharger les images"
+
+msgid "Return to native interface"
+msgstr "Retour à l’interface native"
+
+msgid "Open a conversation in Visual Novel mode."
+msgstr "Ouvrez une conversation en mode roman visuel."
+
+msgid "Story"
+msgstr "Histoire"
+
+msgid "Write a reply to begin."
+msgstr "Écrivez une réponse pour commencer."
+
+msgid "Narration"
+msgstr "Narration"
+
+msgid "You"
+msgstr "Vous"
+
+msgid "Generating…"
+msgstr "Génération…"
+
+msgid "History"
+msgstr "Historique"
+
+msgid "Choices"
+msgstr "Choix"
+
+msgid "Write"
+msgstr "Écrire"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Older messages"
+msgstr "Messages plus anciens"
+
+msgid "Newer messages"
+msgstr "Messages plus récents"
+
+msgid "Latest message"
+msgstr "Dernier message"

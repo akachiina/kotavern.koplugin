@@ -1,0 +1,10 @@
+{
+    "name": "Visual Novel",
+    "version": "0.1.0",
+    "api": 3,
+    "entry": "init.lua",
+    "locales": "locales",
+    "default_enabled": false,
+    "author": "KOTavern",
+    "description": "An experimental reading mode with character expressions, scenes and optional model-generated choices."
+}
