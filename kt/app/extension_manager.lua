@@ -135,7 +135,7 @@ function Manager.install(app, kind)
                 end
             end
             if kind=="url" then
-                Modals.input(_("Install extension"),"",_("owner/name or https://…/extension.zip"),_("Install"),perform)
+                Modals.input(_("Install extension"),"",_("https://…/extension.zip"),_("Install"),perform)
             else
                 app:choose_file_path(perform)
             end
@@ -150,7 +150,7 @@ function Manager.check(app, id, override, after)
     local targets = {}
     if id then
         local entry = Extensions.find(id,app.state.settings)
-        if entry and not entry.bundled then targets[1]=entry end
+        if entry and not entry.bundled and (override or Updates.source(entry,app.state.settings)) then targets[1]=entry end
     else
         for _, entry in ipairs(Extensions.list(app.state.settings)) do
             if Updates.source(entry,app.state.settings) then targets[#targets+1]=entry end
@@ -161,6 +161,7 @@ function Manager.check(app, id, override, after)
     local results=app.state.extension_update_results or {}
     app.state.extension_update_results=results
     local available, failures, i=0,0,0
+    local override_result
     local next_check
     next_check=function()
         if app._extension_operation~=op then return end
@@ -168,7 +169,7 @@ function Manager.check(app, id, override, after)
         if i>#targets then
             if not end_op(app,op) then return end
             refresh(app)
-            if after then after(results[id]);return end
+            if after then after(override_result or results[id]);return end
             if id and results[id] and results[id].error then
                 Notify.toast(_("Update check failed: ")..results[id].error,"problem")
             else
@@ -182,7 +183,8 @@ function Manager.check(app, id, override, after)
         app:refresh(true)
         local handle=Updates.check(entry,app.state.settings,function(candidate,err)
             if app._extension_operation~=op then return end
-            results[entry.id]=candidate or {error=tostring(err),id=entry.id}
+            local result=candidate or {error=tostring(err),id=entry.id}
+            if override then override_result=result else results[entry.id]=result end
             if candidate and candidate.available then available=available+1
             elseif not candidate then failures=failures+1 end
             -- Schedule the next request rather than recursively reentering
@@ -195,7 +197,7 @@ function Manager.check(app, id, override, after)
 end
 
 local function candidate_label(candidate)
-    return candidate.version or (candidate.commit and candidate.commit:sub(1,10)) or "?"
+    return candidate.version or "?"
 end
 
 local function verify_replacement(app, op, entry, updated)
@@ -231,15 +233,6 @@ function Manager.local_update(app,id,kind)
                         end
                         return true
                     end,
-                    after_replace=function()
-                        local ext=app.state.settings.extensions
-                        ext.installed_builds=ext.installed_builds or {}
-                        local old=ext.installed_builds[id]
-                        ext.installed_builds[id]=nil
-                        if require("kt/files/storage").save_settings(app.state.settings) then return true end
-                        ext.installed_builds[id]=old
-                        return false
-                    end,
                 }
                 local new_id,err
                 if kind=="file" then new_id,err=Extensions.install_zip(value,app.state.settings,id,options)
@@ -263,14 +256,14 @@ function Manager.apply(app, id, candidate, from_source)
     end
     if not candidate.available then Notify.toast(_("Already up to date."),"notice");return end
     local source=Updates.source(entry,app.state.settings)
-    local switched=not source or source.repo:lower()~=candidate.repo:lower()
-    if not from_source and (switched or not source or source.channel~=candidate.channel) then
+    local switched=not source or source.url~=candidate.url
+    if not from_source and switched then
         Manager.check(app,id);return
     end
     Sheets.confirm(app,{
         title=switched and _("Change extension source") or _("Update extension"),
         text=entry.name.." · "..(entry.version or "?").." → "..candidate_label(candidate)..
-            "\n"..candidate.repo.." · "..(candidate.channel=="commits" and _("Commits") or _("Stable"))..
+            "\n".._("Update source")..": "..candidate.url.."\n".._("Package")..": "..candidate.download_url..
             (switched and ("\n\n".._("This changes the source of code running on your device.")) or "")..warn_pending(app),
         ok_label=_("Update"),
         on_ok=function()
@@ -285,34 +278,25 @@ function Manager.apply(app, id, candidate, from_source)
     })
 end
 
-function Manager.channel(app,id,value)
-    if not guard(app) then return end
-    local entry=Extensions.find(id,app.state.settings)
-    local ok,err=Updates.set_channel(entry,app.state.settings,value)
-    if not ok then Notify.toast(tostring(err),"problem");return end
-    if app.state.extension_update_results then app.state.extension_update_results[id]=nil end
-    refresh(app)
-end
-
 function Manager.source(app,id,reset)
     if not guard(app) then return end
     local entry=Extensions.find(id,app.state.settings)
     if not entry or entry.bundled then return end
     local old=Updates.source(entry,app.state.settings)
-    local function selected(repo)
-        repo=Updates.normalize_repo(repo)
-        if not repo then Notify.toast(_("Use a GitHub repository in owner/name format."),"problem");return end
-        Sheets.show(app,{title=_("Update channel"),actions={
-            {label=_("Stable"),on_tap=function()
-                Manager.check(app,id,{repo=repo,channel="stable"},function(result) Manager.apply(app,id,result,true) end)
-            end},
-            {label=_("Commits"),on_tap=function()
-                Manager.check(app,id,{repo=repo,channel="commits"},function(result) Manager.apply(app,id,result,true) end)
-            end},
-        }})
+    local function selected(url)
+        url=Updates.normalize_url(url)
+        if not url then Notify.toast(_("Enter an HTTPS update index URL."),"problem");return end
+        Manager.check(app,id,{url=url},function(result) Manager.apply(app,id,result,true) end)
     end
-    if reset then selected(entry.repository or entry.repo);return end
-    Modals.input(_("Change extension source"),old and old.repo or "",_("owner/name"),_("Next"),selected)
+    if reset then
+        if entry.update_url then selected(entry.update_url);return end
+        local ok,err=Updates.clear_source(entry,app.state.settings)
+        if not ok then Notify.toast(tostring(err),"problem");return end
+        if app.state.extension_update_results then app.state.extension_update_results[id]=nil end
+        refresh(app)
+        return
+    end
+    Modals.input(_("Change extension source"),old and old.url or "",_("https://…/update.json"),_("Next"),selected)
 end
 
 function Manager.remove(app,id)

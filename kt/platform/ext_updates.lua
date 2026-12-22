@@ -1,143 +1,125 @@
--- Manual extension distribution. Network requests use the same detached
--- transfer as the host's remote resources. No periodic checks.
+-- Manual, author-published update feeds. Repository metadata is informational:
+-- no GitHub API requests, inferred archives, or automatic checks.
 local Extensions = require("kt/platform/extensions")
 local Storage = require("kt/files/storage")
 local BgCurl = require("kt/platform/bgcurl")
 local Util = require("kt/core/util")
 local Updates = {}
 
-function Updates.normalize_repo(value)
-    if type(value) ~= "string" then return nil end
-    value = value:match("^%s*(.-)%s*$")
-    value = value:match("^https://github%.com/([^/]+/[^/]+)/?$") or value
-    if not value:match("^[%w%-]+/[%w_.%-]+$") then return nil end
-    local repo = value:match("/(.+)$")
-    if repo == "." or repo == ".." then return nil end
-    return value
-end
+Updates.normalize_url = Extensions.normalize_https_url
 
-local function channel(value)
-    return value == "commits" and "commits" or "stable"
-end
-
-local function same_repo(a,b)
-    return a and b and a:lower() == b:lower()
-end
-
-local function states(settings)
+local function sources(settings)
     Extensions.enabled_map(settings)
     local ext = settings.extensions
     ext.sources = type(ext.sources) == "table" and ext.sources or {}
-    ext.installed_builds = type(ext.installed_builds) == "table" and ext.installed_builds or {}
-    return ext.sources, ext.installed_builds
+    return ext.sources
 end
 
 function Updates.source(entry, settings)
     if not entry or entry.bundled or entry.error then return nil end
-    local sources = states(settings)
-    local saved = sources[entry.id]
-    saved = type(saved) == "table" and saved or {}
-    local repo = Updates.normalize_repo(saved.repo or entry.repository or entry.repo)
-    if not repo then return nil end
-    return {repo=repo, channel=channel(saved.channel or entry.channel)}
+    local saved = sources(settings)[entry.id]
+    -- Old repository/channel preferences are deliberately ignored.
+    local url = Updates.normalize_url(type(saved) == "table" and saved.url)
+        or Updates.normalize_url(entry.update_url)
+    return url and {url=url} or nil
 end
 
-function Updates.set_channel(entry, settings, preference)
-    if preference ~= "stable" and preference ~= "commits" then return nil, "invalid channel" end
-    if not Updates.source(entry, settings) then return nil, "no update source" end
-    local sources = states(settings)
-    local old = sources[entry.id]
-    sources[entry.id] = {repo=type(old)=="table" and old.repo or nil, channel=preference}
+-- An explicit feed for an extension that did not declare one can be
+-- forgotten locally without obtaining another package.
+function Updates.clear_source(entry,settings)
+    if not entry or entry.bundled or entry.error or Updates.normalize_url(entry.update_url) then
+        return nil,"declared update feed must be restored through a verified update"
+    end
+    local map=sources(settings)
+    local previous=map[entry.id]
+    map[entry.id]=nil
     if Storage.save_settings(settings) then return true end
-    sources[entry.id] = old
-    return nil, "could not save update channel"
-end
-
--- A GitHub URL installation knows its actual source even if an older package
--- didn't declare one. A separately stored override never edits the manifest.
-function Updates.record_url(settings, id, repo, preference)
-    local sources = states(settings)
-    local old = sources[id]
-    sources[id] = {repo=repo, channel=channel(preference or "commits")}
-    if Storage.save_settings(settings) then return true end
-    sources[id] = old
-    return false
+    map[entry.id]=previous
+    return nil,"could not save update source"
 end
 
 local function version(value)
     if type(value) ~= "string" then return nil end
     local a,b,c = value:match("^v?(%d+)%.(%d+)%.(%d+)$")
-    if not a then return nil end
+    if not a or #a>9 or #b>9 or #c>9 then return nil end
     return tonumber(a),tonumber(b),tonumber(c)
 end
 
 local function newer(a,b)
     local x,y,z=version(a)
-    if not x then return false end
     local i,j,k=version(b)
-    if not i then return true end
+    if not x or not i then return false end
     return x>i or (x==i and (y>j or (y==j and z>k)))
 end
 Updates.version_gt = newer
 
-local function selected(entry, settings, source, payload)
-    local _, builds = states(settings)
-    local old = builds[entry.id]
-    old = type(old) == "table" and old or {}
-    local current = Updates.source(entry, settings)
-    local changed = not current or not same_repo(current.repo,source.repo) or current.channel~=source.channel
-    local item = {repo=source.repo,channel=source.channel, id=entry.id}
-    if source.channel == "stable" then
-        local best
-        for _, release in ipairs(payload) do
-            if type(release)=="table" and release.draft~=true and release.prerelease~=true and version(release.tag_name)
-                and (not best or newer(release.tag_name,best.tag_name)) then best=release end
+local function valid_digest(digest)
+    return type(digest)=="string" and #digest==64 and digest:match("^%x+$")~=nil
+end
+
+local function sha256_file(path)
+    local ok_sha, sha2 = pcall(require, "ffi/sha2")
+    if not ok_sha or not sha2 or not sha2.sha256 then return nil end
+    local f = io.open(path, "rb")
+    if not f then return nil end
+    local ok,digest = pcall(function()
+        local append = sha2.sha256()
+        while true do
+            local chunk = f:read(64 * 1024)
+            if not chunk then break end
+            append(chunk)
         end
-        if not best then return nil, "no stable versioned release found" end
-        item.version=best.tag_name:gsub("^v","")
-        item.tag=best.tag_name
-        item.notes=type(best.body)=="string" and best.body or ""
-        -- Source archive is the standard GitHub distribution. A release
-        -- must contain a manifest at its root, with the same version as tag.
-        item.download_url="https://github.com/"..source.repo.."/archive/refs/tags/"..item.tag..".zip"
-        item.available=changed or old.channel=="commits" or newer(item.version,entry.version)
-    else
-        local first=payload[1]
-        local sha=type(first)=="table" and first.sha
-        if type(sha)~="string" or #sha~=40 or not sha:match("^%x+$") then return nil,"could not read latest commit" end
-        item.commit=sha:lower()
-        item.download_url="https://github.com/"..source.repo.."/archive/"..item.commit..".zip"
-        item.available=changed or old.channel~="commits" or not same_repo(old.repo,source.repo) or old.commit~=item.commit
+        return append()
+    end)
+    f:close()
+    return ok and valid_digest(digest) and digest:lower() or nil
+end
+
+local function select_candidate(entry,settings,url,payload)
+    if type(payload)~="table" or payload.id~=(entry.manifest_id or entry.id) then
+        return nil,"update feed identity does not match"
     end
+    if not version(payload.version) or not version(entry.version) then
+        return nil,"update versions must be numeric major.minor.patch"
+    end
+    local download=Updates.normalize_url(payload.download)
+    if not download then return nil,"update download must be an HTTPS URL" end
+    if payload.sha256~=nil and not valid_digest(payload.sha256) then return nil,"invalid update SHA-256" end
+    if newer(entry.version,payload.version) then return nil,"update package is older than the installed extension" end
+    local current=Updates.source(entry,settings)
+    local changed=not current or current.url~=url
+    local item={
+        id=entry.id, url=url, version=payload.version, download_url=download,
+        sha256=payload.sha256 and payload.sha256:lower() or nil,
+        available=changed or newer(payload.version,entry.version),
+    }
     if not item.available then item.reason="Already up to date." end
     return item
 end
-Updates.select = selected
 
-local function get(url, options, cb)
-    local handle, err = BgCurl.get(url, options)
+local function get(url,options,cb)
+    local handle,err=BgCurl.get(url,options)
     if not handle then cb(nil,err or "download failed") end
     return handle
 end
 
-function Updates.check(entry, settings, cb, override)
+function Updates.check(entry,settings,cb,override)
     if not entry or entry.bundled or entry.error then cb(nil,"extension cannot be updated independently"); return end
-    local source = override and {repo=Updates.normalize_repo(override.repo),channel=channel(override.channel)} or Updates.source(entry,settings)
-    if not source or not source.repo then cb(nil,"repository must look like owner/name"); return end
-    local endpoint=source.channel=="stable" and "/releases?per_page=100" or "/commits?per_page=1"
-    return get("https://api.github.com/repos/"..source.repo..endpoint,{
-        max_time=25,max_bytes=4*1024*1024,user_agent="KOTavern",https_only=true,allowed_hosts={["api.github.com"]=true},
+    local source=override and {url=Updates.normalize_url(override.url)} or Updates.source(entry,settings)
+    if not source or not source.url then cb(nil,"no HTTPS update feed"); return end
+    return get(source.url,{
+        max_time=25,max_bytes=256*1024,user_agent="KOTavern",https_only=true,
         on_done=function(path,code,err)
             if not path then
-                local msg=(code==403 or code==429) and "GitHub access forbidden or rate limited. Try again later." or err
-                cb(nil,msg or "GitHub request failed"); return
+                cb(nil,(code==429 and "Update feed rate limited. Try again later.") or err or "update feed request failed")
+                return
             end
-            local f=io.open(path,"rb")
-            local body=f and f:read("*a") or ""
-            if f then f:close() end
+            local file=io.open(path,"rb")
+            local body=file and file:read("*a") or ""
+            if file then file:close() end
             local ok,payload=pcall(Util.decode_json,body)
-            if not ok or type(payload)~="table" or not body:match("^%s*%[") then cb(nil,"invalid GitHub response"); return end
-            cb(selected(entry,settings,source,payload))
+            if not ok or not body:match("^%s*{") then cb(nil,"invalid update feed"); return end
+            cb(select_candidate(entry,settings,source.url,payload))
         end,
     },cb)
 end
@@ -146,43 +128,43 @@ function Updates.install(entry,settings,candidate,cb,before_replace,verify_repla
     if not entry or entry.bundled or entry.error or not candidate or not candidate.available or candidate.id~=entry.id then
         cb(nil,"no applicable update"); return
     end
-    local repo=Updates.normalize_repo(candidate.repo)
-    if not repo then cb(nil,"invalid update source"); return end
-    local url
-    if candidate.channel=="stable" and version(candidate.version) and version(candidate.tag) and candidate.tag:gsub("^v","")==candidate.version then
-        url="https://github.com/"..repo.."/archive/refs/tags/"..candidate.tag..".zip"
-    elseif candidate.channel=="commits" and type(candidate.commit)=="string" and #candidate.commit==40 and candidate.commit:match("^%x+$") then
-        url="https://github.com/"..repo.."/archive/"..candidate.commit..".zip"
+    local feed=Updates.normalize_url(candidate.url)
+    local download=Updates.normalize_url(candidate.download_url)
+    if not feed or not download or not version(candidate.version) or not version(entry.version)
+        or newer(entry.version,candidate.version) or (candidate.sha256~=nil and not valid_digest(candidate.sha256)) then
+        cb(nil,"invalid update"); return
     end
-    if not url then cb(nil,"invalid update"); return end
     local current=Updates.source(entry,settings)
-    local switching=not current or not same_repo(current.repo,repo)
-    return get(url,{max_time=120,max_bytes=64*1024*1024,user_agent="KOTavern",https_only=true,allowed_hosts={["github.com"]=true,["codeload.github.com"]=true},
+    return get(download,{
+        max_time=120,max_bytes=64*1024*1024,user_agent="KOTavern",https_only=true,
         on_done=function(path,_,err)
-            if not path then cb(nil,err or "download failed"); return end
-            -- Re-read the installed identity after the asynchronous request.
+            if not path then cb(nil,err or "download failed");return end
             local installed=Extensions.find(entry.id,settings)
-            if not installed or installed.bundled or installed.version~=entry.version or installed.manifest_id~=entry.manifest_id then
+            local live_source=Updates.source(installed,settings)
+            if not installed or installed.bundled or installed.version~=entry.version
+                or installed.manifest_id~=entry.manifest_id
+                or (live_source and live_source.url)~=(current and current.url) then
                 cb(nil,"installed extension changed while downloading");return
             end
+            if candidate.sha256 then
+                local digest=sha256_file(path)
+                if not digest then cb(nil,"could not verify package SHA-256");return end
+                if digest~=candidate.sha256:lower() then cb(nil,"package SHA-256 does not match");return end
+            end
             local id,problem=Extensions.install_zip(path,settings,entry.id,{
-                expected_id=entry.id,manifest_id=entry.manifest_id,
-                require_id=switching or entry.manifest_id~=nil,
+                expected_id=entry.id,manifest_id=entry.manifest_id,require_id=true,
                 version=candidate.version,before_replace=before_replace,verify_replacement=verify_replacement,
-                validate=function(manifest)
-                    if not version(manifest.version) then return false,"package version must be numeric major.minor.patch" end
-                    if newer(entry.version,manifest.version) then return false,"package is older than installed extension" end
-                    return true
-                end,
+                -- Do not silently change the trusted feed if an update
+                -- changes its own manifest. An explicitly approved switch
+                -- may be persisted after activation has succeeded.
                 after_replace=function(id)
-                    local sources, builds=states(settings)
-                    local previous_source, previous_build=sources[id],builds[id]
+                    local map=sources(settings)
+                    local previous=map[id]
                     local fresh=Extensions.find(id,settings)
-                    local declared=fresh and Updates.normalize_repo(fresh.repo)
-                    sources[id]={repo=not same_repo(declared,repo) and repo or nil,channel=candidate.channel}
-                    builds[id]={repo=repo,channel=candidate.channel,commit=candidate.commit,version=candidate.version}
+                    local declared=fresh and Updates.normalize_url(fresh.update_url)
+                    map[id]=declared~=feed and {url=feed} or nil
                     if Storage.save_settings(settings) then return true end
-                    sources[id],builds[id]=previous_source,previous_build
+                    map[id]=previous
                     return false
                 end,
             })

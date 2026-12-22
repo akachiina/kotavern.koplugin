@@ -46,12 +46,11 @@ before using a new contract; choose a fallback or show a clear explanation.
 ## Manifest and lifecycle
 
 Installed packages can be updated manually through the manager. Bundled
-packages follow the KOTavern distribution. Stable updates use numeric
-major.minor.patch release tags and source archives; Commits uses the exact
-commit SHA. An alternative repository is an explicit user preference, not
-a change to the manifest. An update verifies identity and compatibility,
-keeps settings and activation state, and retains a backup until replacement
-succeeds. Packages must declare the installed ID to switch source.
+packages follow the KOTavern distribution. A repository is informational:
+the host never guesses archives, branches, releases, or build instructions.
+An update index explicitly tells the host where to download the author's
+prepared package. Updates verify identity and compatibility, keep settings
+and activation state, and retain a backup until replacement succeeds.
 
 | Field | Meaning |
 |---|---|
@@ -65,10 +64,48 @@ succeeds. Packages must declare the installed ID to switch source.
 | loading_order | Number; default 10. Lower loads first, then id. |
 | locales | Relative single directory containing .po files; e.g. locales/pt_BR.po. |
 | repository | Optional GitHub repository (`owner/name` or HTTPS URL); legacy `repo` is accepted. |
-| update.channel | Optional default update channel: stable (default) or commits. |
+| update.url | Optional HTTPS URL of the author-published update index. No URL means no declared network updater. |
 | license, homepage, documentation | Optional license identifier and project/documentation URLs. |
 | readme, changelog, icon | Optional relative local paths within the extension; README.md and CHANGELOG.md are discovered automatically. |
 | settings | Array of declarative settings; see below. |
+
+### Distributing updates
+
+In the installed extension's manifest, declare an explicit feed:
+
+```json
+{
+  "id": "reading_note",
+  "version": "1.2.0",
+  "api": 3,
+  "repository": "https://github.com/example/reading-note",
+  "update": { "url": "https://example.org/reading-note/update.json" }
+}
+```
+
+Publish this JSON at that URL when the package is ready:
+
+```json
+{
+  "id": "reading_note",
+  "version": "1.3.0",
+  "download": "https://example.org/reading-note/reading-note-1.3.0.zip"
+}
+```
+
+The index and downloadable ZIP use HTTPS. Use a numeric major.minor.patch
+version, the exact same stable ID and version inside the ZIP's manifest,
+and the public API range appropriate to the new package. An optional
+`sha256` field (64 hexadecimal characters) verifies the downloaded ZIP;
+it is an integrity check, not a signature or proof of trust. A release
+asset on GitHub or a package on another server works equally well. Build
+the ZIP however your project requires; the host does not build from source.
+
+A user can deliberately select an alternative HTTPS index: the package must
+declare the installed identity, and the source preference is only saved
+after successful verification and replacement. No implicit downgrades or
+periodic requests. Manual ZIP and folder updates remain available regardless
+of feed configuration.
 
 Settings rows: key, label, type, default, and optional hint, multiline,
 options, min, max, step, unit. Types toggle (bool/boolean), number

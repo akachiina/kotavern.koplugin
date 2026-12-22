@@ -925,6 +925,9 @@ msgstr "英語"
 msgid "Enter a name for this chat"
 msgstr "このチャットの名前を入力"
 
+msgid "Enter an HTTPS update index URL."
+msgstr "更新インデックスの HTTPS URL を入力してください。"
+
 msgid "Enter chat name"
 msgstr "チャット名を入力"
 
@@ -1102,8 +1105,8 @@ msgstr "頻度ペナルティ"
 msgid "From %s:"
 msgstr "%sより:"
 
-msgid "From GitHub or a web address"
-msgstr "GitHub または Web アドレスから"
+msgid "From a ZIP address"
+msgstr "ZIP のアドレスから"
 
 msgid "From a ZIP file"
 msgstr "ZIP ファイルから"
@@ -1894,6 +1897,9 @@ msgstr "その他"
 msgid "Outline user bubbles"
 msgstr "ユーザーの吹き出しに枠線を付ける"
 
+msgid "Package"
+msgstr "パッケージ"
+
 msgid "Page"
 msgstr "ページ"
 
@@ -2136,6 +2142,9 @@ msgstr "このチャットの表示用翻訳を削除しますか？"
 
 msgid "Remove the attached picture"
 msgstr "添付した画像を外す"
+
+msgid "Remove update source"
+msgstr "更新元を削除"
 
 msgid "Rename"
 msgstr "名前を変更"
@@ -2803,9 +2812,6 @@ msgstr "本を更新中…"
 msgid "Uppercase"
 msgstr "大文字"
 
-msgid "Use a GitHub repository in owner/name format."
-msgstr "owner/name 形式の GitHub リポジトリを使用してください。"
-
 msgid "User messages"
 msgstr "ユーザーメッセージ"
 
@@ -2941,6 +2947,9 @@ msgstr "themes/pages/にhtml_sandbox.htmlを作成しました"
 msgid "html_sandbox.html reset (backup kept)"
 msgstr "html_sandbox.htmlをリセットしました（バックアップを保持）"
 
+msgid "https://…/update.json"
+msgstr "https://…/update.json"
+
 msgid "included"
 msgstr "同梱"
 
@@ -2961,9 +2970,6 @@ msgstr "オフ"
 
 msgid "on"
 msgstr "オン"
-
-msgid "owner/name or https://…/extension.zip"
-msgstr "owner/name または https://…/extension.zip"
 
 msgid "owner/name"
 msgstr "owner/name"

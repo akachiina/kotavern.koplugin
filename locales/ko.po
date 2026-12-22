@@ -925,6 +925,9 @@ msgstr "영어"
 msgid "Enter a name for this chat"
 msgstr "이 채팅의 이름 입력"
 
+msgid "Enter an HTTPS update index URL."
+msgstr "HTTPS 업데이트 인덱스 URL을 입력하세요."
+
 msgid "Enter chat name"
 msgstr "채팅 이름 입력"
 
@@ -1102,8 +1105,8 @@ msgstr "빈도 페널티"
 msgid "From %s:"
 msgstr "%s에서:"
 
-msgid "From GitHub or a web address"
-msgstr "GitHub 또는 웹 주소에서"
+msgid "From a ZIP address"
+msgstr "ZIP 주소에서"
 
 msgid "From a ZIP file"
 msgstr "ZIP 파일에서"
@@ -1894,6 +1897,9 @@ msgstr "기타"
 msgid "Outline user bubbles"
 msgstr "사용자 말풍선 테두리 표시"
 
+msgid "Package"
+msgstr "패키지"
+
 msgid "Page"
 msgstr "페이지"
 
@@ -2136,6 +2142,9 @@ msgstr "이 채팅에 표시된 번역을 삭제할까요?"
 
 msgid "Remove the attached picture"
 msgstr "첨부한 이미지 제거"
+
+msgid "Remove update source"
+msgstr "업데이트 소스 제거"
 
 msgid "Rename"
 msgstr "이름 변경"
@@ -2803,9 +2812,6 @@ msgstr "책 업데이트 중…"
 msgid "Uppercase"
 msgstr "대문자"
 
-msgid "Use a GitHub repository in owner/name format."
-msgstr "owner/name 형식의 GitHub 저장소를 사용하세요."
-
 msgid "User messages"
 msgstr "사용자 메시지"
 
@@ -2941,6 +2947,9 @@ msgstr "themes/pages/에 html_sandbox.html을 만들었습니다"
 msgid "html_sandbox.html reset (backup kept)"
 msgstr "html_sandbox.html을 초기화했습니다 (백업 유지됨)"
 
+msgid "https://…/update.json"
+msgstr "https://…/update.json"
+
 msgid "included"
 msgstr "기본 포함"
 
@@ -2961,9 +2970,6 @@ msgstr "꺼짐"
 
 msgid "on"
 msgstr "켜짐"
-
-msgid "owner/name or https://…/extension.zip"
-msgstr "owner/name 또는 https://…/extension.zip"
 
 msgid "owner/name"
 msgstr "owner/name"

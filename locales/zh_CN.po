@@ -925,6 +925,9 @@ msgstr "英语"
 msgid "Enter a name for this chat"
 msgstr "输入此聊天的名称"
 
+msgid "Enter an HTTPS update index URL."
+msgstr "请输入更新索引的 HTTPS URL。"
+
 msgid "Enter chat name"
 msgstr "输入聊天名称"
 
@@ -1102,8 +1105,8 @@ msgstr "频率惩罚"
 msgid "From %s:"
 msgstr "摘自《%s》："
 
-msgid "From GitHub or a web address"
-msgstr "从 GitHub 或网址"
+msgid "From a ZIP address"
+msgstr "从 ZIP 地址"
 
 msgid "From a ZIP file"
 msgstr "从 ZIP 文件"
@@ -1894,6 +1897,9 @@ msgstr "其他"
 msgid "Outline user bubbles"
 msgstr "为用户气泡添加边框"
 
+msgid "Package"
+msgstr "软件包"
+
 msgid "Page"
 msgstr "页"
 
@@ -2136,6 +2142,9 @@ msgstr "移除此聊天中显示的译文？"
 
 msgid "Remove the attached picture"
 msgstr "移除已附图片"
+
+msgid "Remove update source"
+msgstr "移除更新来源"
 
 msgid "Rename"
 msgstr "重命名"
@@ -2803,9 +2812,6 @@ msgstr "正在更新书籍…"
 msgid "Uppercase"
 msgstr "大写"
 
-msgid "Use a GitHub repository in owner/name format."
-msgstr "使用 owner/name 格式的 GitHub 仓库。"
-
 msgid "User messages"
 msgstr "用户消息"
 
@@ -2941,6 +2947,9 @@ msgstr "html_sandbox.html 已在 themes/pages/ 中创建"
 msgid "html_sandbox.html reset (backup kept)"
 msgstr "html_sandbox.html 已重置（保留了备份）"
 
+msgid "https://…/update.json"
+msgstr "https://…/update.json"
+
 msgid "included"
 msgstr "内置"
 
@@ -2961,9 +2970,6 @@ msgstr "已停用"
 
 msgid "on"
 msgstr "已启用"
-
-msgid "owner/name or https://…/extension.zip"
-msgstr "owner/name 或 https://…/extension.zip"
 
 msgid "owner/name"
 msgstr "owner/name"

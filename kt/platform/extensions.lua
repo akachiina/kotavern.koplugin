@@ -76,6 +76,19 @@ local function valid_id(id)
 end
 Extensions.valid_id = valid_id
 
+-- Distribution URLs are explicit HTTPS locations, never repository aliases.
+-- Reject userinfo, fragments, spaces and alternate URL syntax.
+function Extensions.normalize_https_url(value)
+    if type(value) ~= "string" then return nil end
+    local url = value:match("^%s*(.-)%s*$")
+    if #url > 2048 or url:find("[%s%c]") or url:find("\\") or url:find("#", 1, true) then return nil end
+    local authority = url:match("^https://([^/%?]+)")
+    if not authority then return nil end
+    if not authority:match("^[%w%.%-]+$") and not authority:match("^[%w%.%-]+:%d+$")
+        and not authority:match("^%[[%x:%.]+%]$") and not authority:match("^%[[%x:%.]+%]:%d+$") then return nil end
+    return url
+end
+
 function Extensions.root()
     return Storage.kotavern_root() .. "/extensions"
 end
@@ -187,8 +200,7 @@ function Extensions.parse_manifest(dir, bundled)
         return relative_file(dir, value or fallback)
     end
     local repo = optional_string(data.repository) or optional_string(data.repo)
-    local channel = type(data.update) == "table" and data.update.channel or nil
-    if channel ~= "stable" and channel ~= "commits" then channel = "stable" end
+    local update_url = type(data.update) == "table" and Extensions.normalize_https_url(data.update.url) or nil
     local locales = type(data.locales) == "string" and data.locales:match("^[%w_%-]+$") or nil
     return {
         id = valid_id(data.id) and data.id or nil,
@@ -208,7 +220,7 @@ function Extensions.parse_manifest(dir, bundled)
         api_min = api_min,
         api_max = api_max,
         min_app = optional_string(data.min_app),
-        channel = channel,
+        update_url = update_url,
         entry = entry,
         locales = locales,
         data_version = tonumber(data.data_version) or 1,
@@ -595,7 +607,7 @@ end
 Extensions.extract_zip = extract_zip
 
 -- Resolve the folder that holds manifest.json: the archive root or a single
--- wrapping directory (GitHub zips put everything under repo-branch/).
+-- wrapping directory from an author-prepared package.
 function Extensions.resolve_manifest_dir(stage_dir)
     if has_file(stage_dir .. "/manifest.json") then return stage_dir end
     local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
@@ -646,7 +658,7 @@ function Extensions.install_dir(source, settings, id, options)
             return nil, "the new source must declare the installed extension id"
         end
         if options.version and manifest.version:gsub("^v", "") ~= options.version:gsub("^v", "") then
-            return nil, "package version does not match the release"
+            return nil, "package version does not match the update feed"
         end
         if options.validate then
             local ok, reason = options.validate(manifest)
@@ -668,20 +680,20 @@ function Extensions.install_dir(source, settings, id, options)
     if is_dir(old) and not is_dir(target) then
         if not os.rename(old, target) then return nil, "cannot recover the previous extension" end
     end
-    if is_dir(target) and not options.expected_id then return nil, "an extension already uses this id; use its update action" end
+    local update = is_dir(target)
+    if update and not options.expected_id then return nil, "an extension already uses this id; use its update action" end
     remove_tree(old)
     if not make_dir(stage) or not shell_ok("cp -R " .. quoted(source .. "/.") .. " " .. quoted(stage)) then
         remove_tree(stage)
         return nil, "cannot copy the extension"
     end
     if options.before_replace then
-        local ok, result = pcall(options.before_replace)
+        local ok, result = pcall(options.before_replace, id, manifest, update)
         if not ok or result == false then
             remove_tree(stage)
             return nil, "extension replacement cancelled"
         end
     end
-    local update = is_dir(target)
     if update and not os.rename(target, old) then
         remove_tree(stage)
         return nil, "cannot replace the installed copy"
@@ -727,7 +739,13 @@ end
 
 -- Install an extension from a .zip. Returns id, or nil + error.
 function Extensions.install_zip(zip_path, settings, name, options)
-    if not has_file(zip_path) then return nil, "file not found" end
+    local archive = io.open(zip_path, "rb")
+    if not archive then return nil, "file not found" end
+    local signature = archive:read(4)
+    archive:close()
+    if signature ~= "PK\003\004" and signature ~= "PK\005\006" then
+        return nil, "package must be a ZIP archive"
+    end
     local root = Extensions.root()
     if not make_dir(root) then return nil, "cannot create the extensions folder" end
     local stage = root .. "/.stage"
@@ -741,8 +759,8 @@ function Extensions.install_zip(zip_path, settings, name, options)
     end
     if not name then
         local manifest = Extensions.parse_manifest(dir, false)
-        -- A GitHub archive wraps everything in <repo>-<ref>/.
-        local folder = dir ~= stage and dir:match("([^/]+)$"):gsub("%-[%w%.]+$", "")
+        -- A prepared package may wrap its content in one directory.
+        local folder = dir ~= stage and dir:match("([^/]+)$")
         name = folder or (manifest and manifest.name:lower():gsub("[^%w]+", "-"))
     end
     local id, install_err = Extensions.install_dir(dir, settings, name, options)
@@ -750,39 +768,21 @@ function Extensions.install_zip(zip_path, settings, name, options)
     return id, install_err
 end
 
--- "owner/name[@ref]" or a GitHub page becomes its archive; any other http(s)
--- address is taken as the zip itself.
-function Extensions.archive_url(address)
-    address = tostring(address or ""):match("^%s*(.-)%s*$")
-    local repo, ref = address:match("^([%w%._%-]+/[%w%._%-]+)@([%w%._%-]+)$")
-    repo = repo or address:match("^([%w%._%-]+/[%w%._%-]+)$")
-        or address:match("^https://github%.com/([%w%._%-]+/[%w%._%-]+)/?$")
-    if repo then
-        return "https://github.com/" .. repo .. "/archive/" .. (ref or "HEAD") .. ".zip"
-    end
-    if address:match("^https?://") then return address end
-    return nil
-end
+-- Manual installation accepts the exact package URL. Repository pages and
+-- owner/name are not package locations; never infer a source archive.
+Extensions.archive_url = Extensions.normalize_https_url
 
-function Extensions.install_url(address, settings, cb, before_replace)
+function Extensions.install_url(address, settings, cb, before_replace, verify_replacement)
     local url = Extensions.archive_url(address)
-    if not url then cb(nil, "only http(s) URLs and owner/name are supported"); return end
+    if not url then cb(nil, "package must be an HTTPS URL"); return end
     local handle, err = require("kt/platform/bgcurl").get(url, {
-        max_time = 120, max_bytes = 64 * 1024 * 1024, user_agent = "KOTavern",
+        max_time = 120, max_bytes = 64 * 1024 * 1024, user_agent = "KOTavern", https_only = true,
         on_done = function(path, _, problem)
             if not path then cb(nil, problem or "download failed"); return end
-            local actual = url:match("^https://github%.com/([^/]+/[^/]+)/archive/")
-                or url:match("^https://github%.com/([^/]+/[^/]+)/releases/download/")
-                or url:match("^https://codeload%.github%.com/([^/]+/[^/]+)/zip/")
-            local repo = actual and actual:match("/(.+)$")
-            local channel = url:find("/releases/download/", 1, true) and "stable" or "commits"
-            local id, err = Extensions.install_zip(path, settings, repo, {
+            cb(Extensions.install_zip(path, settings, nil, {
                 before_replace = before_replace,
-                after_replace = actual and function(installed)
-                    return require("kt/platform/ext_updates").record_url(settings, installed, actual, channel)
-                end or nil,
-            })
-            cb(id, err)
+                verify_replacement = verify_replacement,
+            }))
         end,
     })
     if not handle then cb(nil, err or "download failed") end

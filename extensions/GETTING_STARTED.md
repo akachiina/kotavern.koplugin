@@ -111,9 +111,10 @@ state and settings are retained.
 Use a stable ASCII manifest id, lowercase letters, numbers, underscores or
 hyphens, beginning with a letter or digit. A ZIP may hold the two files at
 its root or in a single wrapping folder. Include all extension-owned assets
-and locale files in that same directory. A GitHub repository can be installed
-as owner/name or owner/name@tag, and an HTTP(S) ZIP URL is also supported.
-Set repository in the manifest to enable manual Stable or Commits checks.
+and locale files in that same directory. Install from a local ZIP, a folder,
+or an explicit HTTPS address of the prepared ZIP. Set `update.url` in the
+manifest if you want to support manual network updates. Repository metadata
+is informational; see the update index format in [API.md](API.md#distributing-updates).
 Add a local README.md, CHANGELOG.md and optional icon if helpful. Do not rely on the repository or ZIP name to keep
 the ID stable. A bundled ID is reserved and cannot be overwritten.
 
@@ -138,9 +139,10 @@ continuous animation loops.
 
 ## Trust and updates
 
-Release a standalone package with a numeric version matching its GitHub tag.
-Users can select a different compatible source, but it must declare the same
-identity. Updates are manual and cancellable; there is no periodic check.
+Publish a prepared standalone ZIP and the update index after the package is
+ready. The index version must match the package manifest. Users can select
+a different compatible index, but it must declare the same identity.
+Updates are manual and cancellable; there is no periodic check.
 
 Extensions run in-process without a sandbox and have the same device access
 as KOTavern. Install trusted code. Use the public API and your own modules so

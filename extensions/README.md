@@ -12,7 +12,7 @@ and a Lua entry file. This folder has the bundled ones; installed ones live in
 
 Settings → Extensions → **＋ Install**:
 
-- a GitHub repository (`owner/name` or `owner/name@tag`) or a ZIP address;
+- an explicit HTTPS address of the prepared ZIP package;
 - a ZIP file on the device;
 - a folder (pick its `manifest.json`).
 
@@ -22,11 +22,12 @@ metadata and managed resources are preserved. **Safe mode** (same menu) loads on
 
 ## Updating
 
-Open an installed extension → Distribution. Check for updates, choose Stable
-(GitHub releases) or Commits, or update from a ZIP or folder. The manager
-validates the package identity, version and API compatibility before replacing
-it. Settings, data and activation preferences survive updates. Alternative
-repositories require confirmation. Included extensions update with KOTavern.
+Open an installed extension → Distribution. Check for updates if the author
+provides an update index, or update from a ZIP or folder. The index explicitly
+identifies the prepared ZIP; a repository link is never used to guess it.
+The manager validates package identity, version and API compatibility before
+replacing it. Settings, data and activation preferences survive updates.
+Alternative indices require confirmation. Included extensions update with KOTavern.
 README and CHANGELOG can be read offline in the manager.
 
 ## Writing one

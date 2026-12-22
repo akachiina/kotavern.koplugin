@@ -4,7 +4,6 @@ local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
 local Kit = require("ktui/kit")
 local Widgets = require("ktui/widgets")
-local Scroll = require("ktui/scroll")
 local Extensions = require("kt/platform/extensions")
 local Updates = require("kt/platform/ext_updates")
 local Icons = require("ktui/icons")
@@ -169,9 +168,9 @@ function Manager.details(app, entry)
     line(_("Minimum KOTavern version"),entry.min_app)
     line(_("Repository"),entry.repository)
     if source then
-        line(_("Update source"),source.repo)
-        line(_("Update channel"),source.channel=="commits" and _("Commits") or _("Stable"))
-    elseif entry.bundled then line(_("Update source"),_("Included with KOTavern")) end
+        line(_("Update source"),source.url)
+    elseif entry.bundled then line(_("Update source"),_("Included with KOTavern"))
+    else line(_("Update source"),_("None")) end
     line(_("Homepage"),entry.homepage)
     line(_("Documentation"),entry.documentation)
     local viewer
@@ -188,24 +187,18 @@ function Manager.distribution(app,entry)
     if source then
         actions[#actions+1]={label=_("Check for updates"),on_tap=function()app:check_extension_updates(entry.id)end}
         if candidate and candidate.available then
-            actions[#actions+1]={label=_("Update"),value=candidate.version or candidate.commit:sub(1,10),
+            actions[#actions+1]={label=_("Update"),value=candidate.version,
                 on_tap=function()app:update_extension(entry.id)end}
         elseif candidate and candidate.error then
             actions[#actions+1]={label=_("Update check failed"),on_tap=function()require("ktui/modals").info(candidate.error)end}
         elseif candidate then actions[#actions+1]={label=_("Already up to date."),enabled=false} end
-        actions[#actions+1]={label=_("Update channel"),value=source.channel=="commits" and _("Commits") or _("Stable"),
-            on_tap=function()
-                require("ktui/sheets").show(app,{title=_("Update channel"),actions={
-                    {label=_("Stable"),checked=source.channel=="stable",on_tap=function()app:set_extension_channel(entry.id,"stable")end},
-                    {label=_("Commits"),checked=source.channel=="commits",on_tap=function()app:set_extension_channel(entry.id,"commits")end},
-                }})
-            end}
     end
-    actions[#actions+1]={label=_("Change extension source"),value=source and source.repo or _("None"),
+    actions[#actions+1]={label=_("Change extension source"),value=source and source.url or _("None"),
         on_tap=function()app:change_extension_source(entry.id,false)end}
-    local declared=Updates.normalize_repo(entry.repository)
-    if source and declared and declared:lower()~=source.repo:lower() then
-        actions[#actions+1]={label=_("Restore declared source"),on_tap=function()app:change_extension_source(entry.id,true)end}
+    local declared=Updates.normalize_url(entry.update_url)
+    if source and declared~=source.url then
+        actions[#actions+1]={label=declared and _("Restore declared source") or _("Remove update source"),
+            on_tap=function()app:change_extension_source(entry.id,true)end}
     end
     actions[#actions+1]={label=_("Update from ZIP"),on_tap=function()
         require("kt/app/extension_manager").local_update(app,entry.id,"file")end}
@@ -266,7 +259,7 @@ end
 function Manager.install_menu(app)
     local safe = (app.state.settings.extensions or {}).safe_mode == true
     require("ktui/sheets").show(app, { title = _("Install extension"), actions = {
-        { label = _("From GitHub or a web address"), on_tap = function() app:install_extension("url") end },
+        { label = _("From a ZIP address"), on_tap = function() app:install_extension("url") end },
         { label = _("From a ZIP file"), on_tap = function() app:install_extension("file") end },
         { label = _("From a folder (its manifest.json)"), on_tap = function() app:install_extension("folder") end },
         { header = true, label = _("Recovery") },
@@ -300,16 +293,21 @@ function Manager.draw(view,bb,x,y,w,h,scroll)
     local op=app.state.extension_transfer
     local toolbar=Theme.btn_h()+u(12)
     local button_label=op and _("Cancel") or _("Check updates")
-    local bw=math.min(inner,Kit.button_w(button_label))
+    local has_source=false
+    for _,entry in ipairs(entries) do
+        if Updates.source(entry,app.state.settings) then has_source=true;break end
+    end
+    local show_button=op or has_source
+    local bw=show_button and math.min(inner,Kit.button_w(button_label)) or 0
     local function chrome()
     P.rect(bb,x,y,w,toolbar,Theme.bg)
     P.rect(bb,x,footer_y,w,warning_h,Theme.bg)
     Kit.rule(bb,x,footer_y,w,Theme.ink)
     P.paragraph(bb,warning,x+pad,footer_y+u(10),inner,warning_h-u(20),"quote")
-    Kit.button(view,bb,{x=x+w-pad-bw,y=y+u(6),w=bw,h=Theme.btn_h(),label=button_label,
+    if show_button then Kit.button(view,bb,{x=x+w-pad-bw,y=y+u(6),w=bw,h=Theme.btn_h(),label=button_label,
         kind="secondary",id="extensions:check",on_tap=function()
             if op then app:cancel_extension_operation()else app:check_extension_updates()end
-        end})
+        end}) end
     local available=0
     for _,result in pairs(app.state.extension_update_results or {})do if result.available then available=available+1 end end
     local status=op and op.text or (available>0 and (_("Updates available: ")..available) or (_("%d extensions"):format(#entries)))
@@ -322,15 +320,17 @@ function Manager.draw(view,bb,x,y,w,h,scroll)
     local ly=y+toolbar
     local lh=math.max(0,footer_y-ly)
 
-    local row_h=math.max(u(94),Theme.line_h("name")+2*Theme.line_h("support")+u(20))
+    local row_h=math.max(u(86),Theme.line_h("name")+2*Theme.line_h("support")+u(20))
     local items={}
     for _i,bundled in ipairs{true,false}do
         local group={}
         for _,entry in ipairs(entries)do if entry.bundled==bundled then group[#group+1]=entry end end
         if #group>0 then
-            items[#items+1]={heading=bundled and _("Included with KOTavern") or _("Installed extensions"),h=Kit.section_h()}
+            local heading={heading=bundled and _("Included with KOTavern") or _("Installed extensions"),
+                h=Kit.section_h(),keep_next=true}
+            items[#items+1]=heading
             for _,entry in ipairs(group)do
-                items[#items+1]={entry=entry,problem=problems[entry.id],h=row_h}
+                items[#items+1]={entry=entry,problem=problems[entry.id],h=row_h,group=heading}
             end
         end
     end
@@ -339,7 +339,9 @@ function Manager.draw(view,bb,x,y,w,h,scroll)
         chrome()
         return 0
     end
-    local max_scroll=Scroll.scrolled_list_var(view,bb,items,x,ly,w,lh,scroll,0,function(item,top)
+    local max_scroll=Kit.paged_list(view,bb,{
+        x=x,y=ly,w=w,h=lh,items=items,row_h=row_h,scroll=scroll,
+        slot=app:scroll_key(),app=app,draw=function(item,top)
         if item.heading then Kit.section(bb,x+pad,top,inner,item.heading);return end
         local entry,problem=item.entry,item.problem
         local state=problem and ("! ".._("error")) or entry.enabled and ("● ".._("on")) or ("○ ".._("off"))
@@ -368,7 +370,7 @@ function Manager.draw(view,bb,x,y,w,h,scroll)
         P.text(bb,Widgets.fit_text(Widgets.sanitize(entry.name),text_w,"name"),start,line,text_w,"name")
         P.text(bb,Widgets.fit_text(origin(entry),text_w,"support"),start,line+name_h,text_w,"support",{color=Theme.muted})
         local result=(app.state.extension_update_results or {})[entry.id]
-        local subtitle=problem or (result and result.available and (_("Update available").." · "..(result.version or result.commit:sub(1,10))))
+        local subtitle=problem or (result and result.available and (_("Update available").." · "..result.version))
             or (result and result.error and _("Update check failed")) or entry.description or ""
         P.text(bb,Widgets.fit_text(Widgets.sanitize(subtitle),text_w,"support"),start,line+name_h+sub_h,text_w,"support",{color=Theme.muted})
         P.text(bb,state,x+w-pad-state_w,line+math.floor(name_h/2),state_w,"control_bold")
@@ -382,7 +384,7 @@ function Manager.draw(view,bb,x,y,w,h,scroll)
                 app:set_extension_enabled(entry.id,not entry.enabled)
             end,"ext_toggle:"..entry.id)
         end
-    end)
+    end})
     chrome()
     return max_scroll
 end

@@ -949,6 +949,9 @@ msgstr "Inglés"
 msgid "Enter a name for this chat"
 msgstr "Dale un nombre a este chat"
 
+msgid "Enter an HTTPS update index URL."
+msgstr "Introduce la URL HTTPS del índice de actualizaciones."
+
 msgid "Enter chat name"
 msgstr "Escribe el nombre del chat"
 
@@ -1135,8 +1138,8 @@ msgstr "Penalización por frecuencia"
 msgid "From %s:"
 msgstr "De %s:"
 
-msgid "From GitHub or a web address"
-msgstr "Desde GitHub o una dirección web"
+msgid "From a ZIP address"
+msgstr "Desde una dirección ZIP"
 
 msgid "From a ZIP file"
 msgstr "Desde un archivo ZIP"
@@ -1945,6 +1948,9 @@ msgstr "Otros"
 msgid "Outline user bubbles"
 msgstr "Contornear burbujas del usuario"
 
+msgid "Package"
+msgstr "Paquete"
+
 msgid "Page"
 msgstr "Página"
 
@@ -2193,6 +2199,9 @@ msgstr "¿Quitar las traducciones que se muestran en este chat?"
 
 msgid "Remove the attached picture"
 msgstr "Quitar la imagen adjunta"
+
+msgid "Remove update source"
+msgstr "Quitar origen de actualización"
 
 msgid "Rename"
 msgstr "Renombrar"
@@ -2869,9 +2878,6 @@ msgstr "Actualizando libro…"
 msgid "Uppercase"
 msgstr "Mayúsculas"
 
-msgid "Use a GitHub repository in owner/name format."
-msgstr "Usa un repositorio de GitHub en formato propietario/nombre."
-
 msgid "User messages"
 msgstr "Tus mensajes"
 
@@ -3016,6 +3022,9 @@ msgstr "html_sandbox.html creado en themes/pages/"
 msgid "html_sandbox.html reset (backup kept)"
 msgstr "html_sandbox.html restablecido (copia guardada)"
 
+msgid "https://…/update.json"
+msgstr "https://…/update.json"
+
 msgid "included"
 msgstr "incluida"
 
@@ -3036,9 +3045,6 @@ msgstr "desactivada"
 
 msgid "on"
 msgstr "activada"
-
-msgid "owner/name or https://…/extension.zip"
-msgstr "propietario/nombre o https://…/extension.zip"
 
 msgid "owner/name"
 msgstr "propietario/nombre"

@@ -3795,10 +3795,6 @@ function App:change_extension_source(id,reset)
     require("kt/app/extension_manager").source(self,id,reset)
 end
 
-function App:set_extension_channel(id,channel)
-    require("kt/app/extension_manager").channel(self,id,channel)
-end
-
 function App:cancel_extension_operation(quiet)
     return require("kt/app/extension_manager").cancel(self,quiet)
 end

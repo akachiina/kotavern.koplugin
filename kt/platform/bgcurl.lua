@@ -28,8 +28,8 @@ function BgCurl.get(url, opts)
         os.remove(body_file)
         os.remove(status_file)
     end
-    local cmd = "curl -s -L --max-time " .. tostring(max_time) .. " --connect-timeout 10"
-    if opts.https_only then cmd = cmd .. " --proto =https --proto-redir =https" end
+    local cmd = (opts.https_only and "curl -q" or "curl") .. " -s -L --max-time " .. tostring(max_time) .. " --connect-timeout 10"
+    if opts.https_only then cmd = cmd .. " --proto =https --proto-redir =https --globoff --max-redirs 5" end
     if opts.max_bytes then cmd = cmd .. " --max-filesize " .. tostring(opts.max_bytes) end
     if opts.user_agent then cmd = cmd .. " -A " .. quote(opts.user_agent) end
     cmd = cmd .. " -o " .. quote(body_file) .. ' -w "%{http_code} %{url_effective}\\n" ' .. quote(url)
