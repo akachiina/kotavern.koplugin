@@ -1,7 +1,7 @@
 {
     "id": "visual_novel",
     "name": "Visual Novel",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "api": 3,
     "entry": "init.lua",
     "locales": "locales",

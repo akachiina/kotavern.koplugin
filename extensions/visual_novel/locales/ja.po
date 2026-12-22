@@ -2,10 +2,10 @@ msgid "Visual Novel"
 msgstr "ビジュアルノベル"
 
 msgid "Could not save visual state."
-msgstr "表示状態を保存できませんでした。"
+msgstr "シーンを保存できませんでした。"
 
 msgid "Message not sent. Check connection or return to List."
-msgstr "送信できませんでした。接続を確認するか、リストに戻ってください。"
+msgstr "メッセージを送信できませんでした。接続を確認するか、リストモードに戻ってください。"
 
 msgid "Your reply"
 msgstr "あなたの返答"
@@ -20,19 +20,19 @@ msgid "Choose a reply"
 msgstr "返答を選択"
 
 msgid "Sprite folder"
-msgstr "立ち絵フォルダ"
+msgstr "キャラクターの立ち絵セット"
 
 msgid "Extra expression ids"
-msgstr "追加の表情ID"
+msgstr "追加の表情名"
 
 msgid "Background ids"
-msgstr "背景ID"
+msgstr "背景名"
 
 msgid "Reload images"
 msgstr "画像を再読み込み"
 
 msgid "Return to native interface"
-msgstr "通常の画面に戻る"
+msgstr "ビジュアルノベルモードを終了"
 
 msgid "Open a conversation in Visual Novel mode."
 msgstr "ビジュアルノベルモードで会話を開いてください。"
@@ -41,7 +41,7 @@ msgid "Story"
 msgstr "物語"
 
 msgid "Write a reply to begin."
-msgstr "返答を書いて開始してください。"
+msgstr "返答を書くと物語が始まります。"
 
 msgid "Narration"
 msgstr "地の文"
@@ -68,10 +68,10 @@ msgid "Save"
 msgstr "保存"
 
 msgid "Older messages"
-msgstr "前のメッセージ"
+msgstr "以前のメッセージ"
 
 msgid "Newer messages"
-msgstr "次のメッセージ"
+msgstr "より新しいメッセージ"
 
 msgid "Latest message"
 msgstr "最新のメッセージ"
@@ -86,40 +86,40 @@ msgid "Stage settings"
 msgstr "シーン設定"
 
 msgid "Sprite scale"
-msgstr "スプライト倍率"
+msgstr "立ち絵の大きさ"
 
 msgid "Letterbox"
-msgstr "レターボックス"
+msgstr "シネマ風の帯"
 
 msgid "Letterbox direction"
-msgstr "帯の向き"
+msgstr "帯の位置"
 
 msgid "Vertical"
-msgstr "縦"
+msgstr "左右"
 
 msgid "Horizontal"
-msgstr "横"
+msgstr "上下"
 
 msgid "Speaker focus"
-msgstr "話者を強調"
+msgstr "話しているキャラを強調"
 
 msgid "Show persona"
 msgstr "ペルソナを表示"
 
 msgid "Hide inactive persona"
-msgstr "非発言時のペルソナを隠す"
+msgstr "自分の発言時だけペルソナを表示"
 
 msgid "NVL reading"
-msgstr "NVL 読書モード"
+msgstr "文章を広い枠で表示（NVL）"
 
 msgid "Use card portrait"
-msgstr "カードの立ち絵を使用"
+msgstr "カード画像を立ち絵の代わりに使う"
 
 msgid "Vary expression sprites"
-msgstr "表情差分を切り替える"
+msgstr "同じ表情の立ち絵をランダムに切り替える"
 
 msgid "Stage tone"
-msgstr "シーンの明るさ"
+msgstr "下地の色"
 
 msgid "Light"
 msgstr "明るい"
@@ -131,28 +131,28 @@ msgid "Dark"
 msgstr "暗い"
 
 msgid "Sprite packs"
-msgstr "スプライトパック"
+msgstr "立ち絵セット"
 
 msgid "Persona folder"
-msgstr "ペルソナフォルダ"
+msgstr "ペルソナの立ち絵セット"
 
 msgid "Fallback expression"
-msgstr "既定の表情"
+msgstr "表情が見つからないとき"
 
 msgid "Expression method"
 msgstr "表情の選択方法"
 
 msgid "Model tools"
-msgstr "モデルのツール"
+msgstr "AIのツール呼び出し"
 
 msgid "Manual"
 msgstr "手動"
 
 msgid "Main API classifier (extra request)"
-msgstr "メインAPI分類（追加リクエスト）"
+msgstr "AIで判定（追加リクエスト）"
 
 msgid "Classifier instructions"
-msgstr "分類器への指示"
+msgstr "表情を選ぶための指示"
 
 msgid "Character expressions"
 msgstr "キャラクターの表情"
@@ -164,10 +164,10 @@ msgid "Backgrounds"
 msgstr "背景"
 
 msgid "Hide dialogue"
-msgstr "会話を隠す"
+msgstr "メッセージ欄を隠す"
 
 msgid "No images found. Configure a sprite pack first."
-msgstr "画像がありません。先にスプライトパックを設定してください。"
+msgstr "画像が見つかりません。立ち絵セットを選んでください。"
 
 msgid "Back"
 msgstr "戻る"
@@ -179,16 +179,16 @@ msgid "Costumes"
 msgstr "衣装"
 
 msgid "Costume folders"
-msgstr "衣装フォルダ"
+msgstr "衣装別の立ち絵セット"
 
 msgid "Invalid sprite folder."
-msgstr "無効なスプライトフォルダです。"
+msgstr "立ち絵セット名が正しくありません。"
 
 msgid "Letterbox tone"
-msgstr "帯の色調"
+msgstr "帯の色"
 
 msgid "Classify Persona too"
-msgstr "ペルソナも分類"
+msgstr "ペルソナの表情も選ぶ"
 
 msgid "Default background"
 msgstr "既定の背景"
@@ -200,19 +200,532 @@ msgid "Current connection"
 msgstr "現在の接続"
 
 msgid "Classifier connection"
-msgstr "分類器の接続"
+msgstr "表情判定に使う接続"
 
 msgid "Resources imported."
-msgstr "リソースを読み込みました。"
+msgstr "画像を読み込みました。"
 
 msgid "Import sprite"
-msgstr "スプライトを読み込む"
+msgstr "立ち絵を読み込む"
 
 msgid "Import background"
 msgstr "背景を読み込む"
 
 msgid "Import sprite pack (ZIP)"
-msgstr "スプライトパックを読み込む (ZIP)"
+msgstr "立ち絵セットを読み込む（ZIP）"
 
 msgid "New sprite folder"
-msgstr "新しいスプライトフォルダ"
+msgstr "新しい立ち絵セット名"
+
+msgid "Choose sprite pack"
+msgstr "立ち絵セットを選ぶ"
+
+msgid "Active pack"
+msgstr "使用中のセット"
+
+msgid "No sprite packs found. Import images or a ZIP first."
+msgstr "立ち絵セットがありません。画像かZIPを読み込んでください。"
+
+msgid "No character expressions found. Choose a sprite pack."
+msgstr "キャラクターの表情がありません。立ち絵セットを選んでください。"
+
+msgid "No Persona expressions found. Choose a Persona pack."
+msgstr "ペルソナの表情がありません。ペルソナの立ち絵セットを選んでください。"
+
+msgid "No backgrounds found. Import an image."
+msgstr "背景画像がありません。画像を読み込んでください。"
+
+msgid "No matching images."
+msgstr "検索に一致する画像がありません。"
+
+msgid "Imported pack has no supported images."
+msgstr "読み込んだセットに対応形式の画像がありません。"
+
+msgid "Choose the folder containing expressions."
+msgstr "表情画像が入っているフォルダを選んでください。"
+
+msgid "Import failed. Check the file or choose another pack name."
+msgstr "読み込めませんでした。ファイルを確認するか、別のセット名を指定してください。"
+
+msgid "Invalid pack name."
+msgstr "セット名が正しくありません。"
+
+msgid "Images imported."
+msgstr "画像を読み込みました。"
+
+msgid "%d usable images · %d ignored"
+msgstr "利用可能な画像：%d・除外：%d"
+
+msgid "Manage images"
+msgstr "画像を管理"
+
+msgid "Remove imported image"
+msgstr "読み込んだ画像を削除"
+
+msgid "Remove this image from the managed pack?"
+msgstr "この画像を読み込んだセットから削除しますか？"
+
+msgid "Image removed."
+msgstr "画像を削除しました。"
+
+msgid "Could not remove image."
+msgstr "画像を削除できませんでした。"
+
+msgid "Replace image"
+msgstr "画像を置き換える"
+
+msgid "Replace an existing imported image?"
+msgstr "読み込み済みの画像を置き換えますか？"
+
+msgid "Previous"
+msgstr "前へ"
+
+msgid "Next"
+msgstr "次へ"
+
+msgid "Continue"
+msgstr "続行"
+
+msgid "Regenerate"
+msgstr "再生成"
+
+msgid "No suggested replies. Write your own or continue."
+msgstr "返答候補がありません。自分で返答を書くか、続きを生成してください。"
+
+msgid "Reply preview"
+msgstr "返答のプレビュー"
+
+msgid "Send this reply"
+msgstr "この返答を送信"
+
+msgid "Back to choices"
+msgstr "選択肢に戻る"
+
+msgid "Expression classification failed. Keeping the previous expression."
+msgstr "表情を判定できなかったため、前の表情を表示します。"
+
+msgid "Background brightness"
+msgstr "背景の明るさ"
+
+msgid "Darken background"
+msgstr "背景を暗くする"
+
+msgid "Lighten background"
+msgstr "背景を明るくする"
+
+msgid "No tint"
+msgstr "補正なし"
+
+msgid "Default"
+msgstr "デフォルト"
+
+msgid "Cast settings"
+msgstr "登場人物の設定"
+
+msgid "Visible characters"
+msgstr "表示するキャラクター"
+
+msgid "Maximum actors"
+msgstr "表示人数の上限"
+
+msgid "Actor packs"
+msgstr "登場人物の立ち絵セット"
+
+msgid "Actor position"
+msgstr "キャラクターの位置"
+
+msgid "Position X"
+msgstr "横位置（X）"
+
+msgid "Position Y"
+msgstr "縦位置（Y）"
+
+msgid "Actor size"
+msgstr "キャラクターの大きさ"
+
+msgid "Reset position"
+msgstr "位置をリセット"
+
+msgid "Show actor"
+msgstr "キャラクターを表示"
+
+msgid "Hide actor"
+msgstr "キャラクターを隠す"
+
+msgid "No actors found."
+msgstr "登場人物がいません。"
+
+msgid "Character"
+msgstr "キャラクター"
+
+msgid "Show scene"
+msgstr "シーンを表示"
+
+msgid "Exit Visual Novel"
+msgstr "ビジュアルノベルモードを終了"
+
+msgid "Gallery"
+msgstr "ギャラリー"
+
+msgid "Scene"
+msgstr "シーン"
+
+msgid "Reading"
+msgstr "読書"
+
+msgid "Expressions"
+msgstr "表情"
+
+msgid "Look"
+msgstr "外観"
+
+msgid "Current expression"
+msgstr "現在の表情"
+
+msgid "No sprite assigned"
+msgstr "立ち絵未設定"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Confirm"
+msgstr "確認"
+
+msgid "Neutral"
+msgstr "通常"
+
+msgid "Admiration"
+msgstr "感服"
+
+msgid "Amusement"
+msgstr "面白がる"
+
+msgid "Anger"
+msgstr "怒り"
+
+msgid "Annoyance"
+msgstr "いら立ち"
+
+msgid "Approval"
+msgstr "賛同"
+
+msgid "Caring"
+msgstr "気遣い"
+
+msgid "Confusion"
+msgstr "困惑"
+
+msgid "Curiosity"
+msgstr "好奇心"
+
+msgid "Desire"
+msgstr "欲求"
+
+msgid "Disappointment"
+msgstr "落胆"
+
+msgid "Disapproval"
+msgstr "反感"
+
+msgid "Disgust"
+msgstr "嫌悪"
+
+msgid "Embarrassment"
+msgstr "照れ"
+
+msgid "Excitement"
+msgstr "わくわく"
+
+msgid "Fear"
+msgstr "恐れ"
+
+msgid "Gratitude"
+msgstr "感謝"
+
+msgid "Grief"
+msgstr "深い悲しみ"
+
+msgid "Joy"
+msgstr "喜び"
+
+msgid "Love"
+msgstr "愛情"
+
+msgid "Nervousness"
+msgstr "緊張"
+
+msgid "Optimism"
+msgstr "楽観"
+
+msgid "Pride"
+msgstr "誇らしげ"
+
+msgid "Realization"
+msgstr "気づき"
+
+msgid "Relief"
+msgstr "安堵"
+
+msgid "Remorse"
+msgstr "後悔"
+
+msgid "Sadness"
+msgstr "悲しみ"
+
+msgid "Surprise"
+msgstr "驚き"
+
+msgid "Dialogue box height"
+msgstr "メッセージ欄の高さ"
+
+msgid "Strength"
+msgstr "強さ"
+
+msgid "Hide inactive actors"
+msgstr "発言していないキャラクターを隠す"
+
+msgid "Show all actors"
+msgstr "すべてのキャラクターを表示"
+
+msgid "Quick replies"
+msgstr "クイック返信"
+
+msgid "No quick replies configured."
+msgstr "クイック返信が設定されていません。"
+
+msgid "Classifier response format"
+msgstr "AIの応答形式"
+
+msgid "Plain identifier"
+msgstr "表情名のみ"
+
+msgid "JSON response"
+msgstr "JSON形式"
+
+msgid "Available images only"
+msgstr "利用できる画像のみ"
+
+msgid "Extra classifier instructions"
+msgstr "AIへの追加指示"
+
+msgid "Choose actor"
+msgstr "キャラクターを選ぶ"
+
+msgid "Select"
+msgstr "選択"
+
+msgid "Clear search"
+msgstr "検索をクリア"
+
+msgid "No expression selected"
+msgstr "表情未選択"
+
+msgid "Pack contains no supported images."
+msgstr "セットに対応形式の画像がありません。"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Use this pack by default"
+msgstr "このパックを標準にする"
+
+msgid "Restore default pack"
+msgstr "既定のパックに戻す"
+
+msgid "Default pack saved."
+msgstr "既定のパックを保存しました。"
+
+msgid "Import as named expression"
+msgstr "名前を付けて表情を取り込む"
+
+msgid "Unsupported image"
+msgstr "非対応の画像"
+
+msgid "No character assigned"
+msgstr "キャラクターが未設定"
+
+msgid "No pictures in this pack."
+msgstr "このパックに画像はありません。"
+
+msgid "Current pack"
+msgstr "現在のパック"
+
+msgid "Visual Novel settings"
+msgstr "ビジュアルノベルの設定"
+
+msgid "Global defaults"
+msgstr "共通の初期設定"
+
+msgid "Defaults apply to conversations that have no individual override."
+msgstr "個別設定のない会話に適用されます。"
+
+msgid "Manage sprites"
+msgstr "立ち絵の管理"
+
+msgid "Manage backgrounds"
+msgstr "背景の管理"
+
+msgid "Choose default sprite pack"
+msgstr "既定の立ち絵パックを選ぶ"
+
+msgid "Choose default Persona pack"
+msgstr "既定のペルソナパックを選ぶ"
+
+msgid "Automatic (character name)"
+msgstr "自動（キャラクター名）"
+
+msgid "None"
+msgstr "なし"
+
+msgid "Browse packs"
+msgstr "パックを探す"
+
+msgid "Pack name"
+msgstr "パック名"
+
+msgid "Open pack"
+msgstr "パックを開く"
+
+msgid "Valid images"
+msgstr "有効な画像"
+
+msgid "Rejected files"
+msgstr "拒否されたファイル"
+
+msgid "No usable images found."
+msgstr "使用できる画像が見つかりません。"
+
+msgid "More folders exist. Narrow the selection."
+msgstr "ほかにもフォルダーがあります。選択範囲を絞ってください。"
+
+msgid "Refresh packs"
+msgstr "パック一覧を更新"
+
+msgid "Imported file"
+msgstr "取り込んだファイル"
+
+msgid "Packaged file"
+msgstr "同梱ファイル"
+
+msgid "Delete imported image"
+msgstr "取り込んだ画像を削除"
+
+msgid "Replace the selected imported image?"
+msgstr "選択した取り込み画像を置き換えますか？"
+
+msgid "Delete the selected imported image?"
+msgstr "選択した取り込み画像を削除しますか？"
+
+msgid "Package assets cannot be deleted."
+msgstr "同梱素材は削除できません。"
+
+msgid "Empty pack directories cannot be removed through the resource API."
+msgstr "リソース API では空のパックフォルダーを削除できません。"
+
+msgid "Could not save settings."
+msgstr "設定を保存できませんでした。"
+
+msgid "Resource import failed."
+msgstr "素材を取り込めませんでした。"
+
+msgid "Image rejected."
+msgstr "画像を取り込めませんでした。"
+
+msgid "Use as default sprite pack"
+msgstr "既定の立ち絵パックにする"
+
+msgid "Use as default Persona pack"
+msgstr "既定のペルソナパックにする"
+
+msgid "Global appearance"
+msgstr "共通の表示設定"
+
+msgid "Classifier"
+msgstr "表情の判定"
+
+msgid "Assets"
+msgstr "素材"
+
+msgid "No packs found."
+msgstr "パックが見つかりません。"
+
+msgid "Clear default"
+msgstr "既定の選択を解除"
+
+msgid "Default sprite pack"
+msgstr "既定の立ち絵パック"
+
+msgid "Default Persona pack"
+msgstr "既定のペルソナパック"
+
+msgid "Jump"
+msgstr "メッセージへ移動"
+
+msgid "Character name"
+msgstr "キャラクター名"
+
+msgid "Add character default"
+msgstr "キャラクターの既定パックを追加"
+
+msgid "Character pack defaults"
+msgstr "キャラクターごとの既定パック"
+
+msgid "Assign to character"
+msgstr "キャラクターに割り当てる"
+
+msgid "Parent folder"
+msgstr "上のフォルダー"
+
+msgid "Import named expression"
+msgstr "名前を付けて表情を取り込む"
+
+msgid "Image filename (e.g. joy-3.png)"
+msgstr "画像ファイル名（例：joy-3.png）"
+
+msgid "Invalid image filename."
+msgstr "画像ファイル名が無効です。"
+
+msgid "An image already uses this expression ID. Choose its exact filename or a new variant."
+msgstr "この表情 ID はすでに使われています。同じファイル名か、新しいバリエーションを指定してください。"
+
+msgid "Override packaged image?"
+msgstr "同梱画像を上書きしますか？"
+
+msgid "The new image is checked after import. Choose the same image format."
+msgstr "新しい画像は取り込み後に確認されます。同じ画像形式を選んでください。"
+
+msgid "Could not delete image."
+msgstr "画像を削除できませんでした。"
+
+msgid "Unsupported image format"
+msgstr "非対応の画像形式"
+
+msgid "Image file too large"
+msgstr "画像ファイルが大きすぎます"
+
+msgid "Image dimensions exceed limit"
+msgstr "画像の寸法が上限を超えています"
+
+msgid "Duplicate expression ID"
+msgstr "表情 ID が重複しています"
+
+msgid "Image limit reached"
+msgstr "画像数の上限に達しました"
+
+msgid "Image unavailable"
+msgstr "画像が利用できません"
+
+msgid "A resource already has this name."
+msgstr "同名の素材がすでにあります。"
+
+msgid "Image file too large or invalid"
+msgstr "画像ファイルが大きすぎるか無効です"
+
+msgid "Maximum visible characters"
+msgstr "表示するキャラクターの上限"
+
+msgid "Hide muted characters"
+msgstr "ミュート中のキャラクターを非表示"

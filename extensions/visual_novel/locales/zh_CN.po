@@ -2,10 +2,10 @@ msgid "Visual Novel"
 msgstr "视觉小说"
 
 msgid "Could not save visual state."
-msgstr "无法保存视觉状态。"
+msgstr "无法保存场景。"
 
 msgid "Message not sent. Check connection or return to List."
-msgstr "消息未发送。请检查连接或返回列表。"
+msgstr "消息发送失败。请检查连接或返回列表模式。"
 
 msgid "Your reply"
 msgstr "你的回复"
@@ -14,34 +14,34 @@ msgid "Send"
 msgstr "发送"
 
 msgid "Write my own reply"
-msgstr "自己撰写回复"
+msgstr "自己写回复"
 
 msgid "Choose a reply"
 msgstr "选择回复"
 
 msgid "Sprite folder"
-msgstr "立绘文件夹"
+msgstr "角色立绘包"
 
 msgid "Extra expression ids"
-msgstr "额外表情 ID"
+msgstr "额外表情名称"
 
 msgid "Background ids"
-msgstr "背景 ID"
+msgstr "背景名称"
 
 msgid "Reload images"
 msgstr "重新加载图像"
 
 msgid "Return to native interface"
-msgstr "返回原生界面"
+msgstr "退出视觉小说模式"
 
 msgid "Open a conversation in Visual Novel mode."
-msgstr "请在视觉小说模式中打开对话。"
+msgstr "请在视觉小说模式下打开对话。"
 
 msgid "Story"
 msgstr "故事"
 
 msgid "Write a reply to begin."
-msgstr "撰写回复以开始。"
+msgstr "写一条回复，开始故事吧。"
 
 msgid "Narration"
 msgstr "旁白"
@@ -50,10 +50,10 @@ msgid "You"
 msgstr "你"
 
 msgid "Generating…"
-msgstr "生成中…"
+msgstr "正在生成…"
 
 msgid "History"
-msgstr "历史记录"
+msgstr "历史"
 
 msgid "Choices"
 msgstr "选项"
@@ -71,7 +71,7 @@ msgid "Older messages"
 msgstr "更早的消息"
 
 msgid "Newer messages"
-msgstr "更新的消息"
+msgstr "较新的消息"
 
 msgid "Latest message"
 msgstr "最新消息"
@@ -86,40 +86,40 @@ msgid "Stage settings"
 msgstr "场景设置"
 
 msgid "Sprite scale"
-msgstr "立绘缩放"
+msgstr "立绘大小"
 
 msgid "Letterbox"
-msgstr "电影遮幅"
+msgstr "电影式遮幅"
 
 msgid "Letterbox direction"
-msgstr "遮幅方向"
+msgstr "遮幅位置"
 
 msgid "Vertical"
-msgstr "竖向"
+msgstr "左右两侧"
 
 msgid "Horizontal"
-msgstr "横向"
+msgstr "上下两侧"
 
 msgid "Speaker focus"
-msgstr "说话者聚焦"
+msgstr "突出当前说话者"
 
 msgid "Show persona"
-msgstr "显示用户角色"
+msgstr "显示用户人设"
 
 msgid "Hide inactive persona"
-msgstr "隐藏未发言的用户角色"
+msgstr "仅在自己发言时显示用户人设"
 
 msgid "NVL reading"
-msgstr "NVL 阅读"
+msgstr "扩大文本区域（NVL）"
 
 msgid "Use card portrait"
-msgstr "使用角色卡肖像"
+msgstr "使用角色卡头像"
 
 msgid "Vary expression sprites"
-msgstr "切换表情变体"
+msgstr "轮换同一表情的立绘"
 
 msgid "Stage tone"
-msgstr "场景色调"
+msgstr "底色"
 
 msgid "Light"
 msgstr "浅色"
@@ -134,40 +134,40 @@ msgid "Sprite packs"
 msgstr "立绘包"
 
 msgid "Persona folder"
-msgstr "用户角色文件夹"
+msgstr "用户人设的立绘包"
 
 msgid "Fallback expression"
-msgstr "默认表情"
+msgstr "找不到表情时的默认表情"
 
 msgid "Expression method"
 msgstr "表情选择方式"
 
 msgid "Model tools"
-msgstr "模型工具"
+msgstr "通过 AI 工具调用"
 
 msgid "Manual"
 msgstr "手动"
 
 msgid "Main API classifier (extra request)"
-msgstr "主 API 分类器（额外请求）"
+msgstr "由 AI 判断（额外请求）"
 
 msgid "Classifier instructions"
-msgstr "分类器指令"
+msgstr "表情选择提示词"
 
 msgid "Character expressions"
 msgstr "角色表情"
 
 msgid "Persona expressions"
-msgstr "用户角色表情"
+msgstr "用户人设表情"
 
 msgid "Backgrounds"
 msgstr "背景"
 
 msgid "Hide dialogue"
-msgstr "隐藏对话"
+msgstr "隐藏对话框"
 
 msgid "No images found. Configure a sprite pack first."
-msgstr "未找到图片。请先配置立绘包。"
+msgstr "没有可用图片。请先选择立绘包。"
 
 msgid "Back"
 msgstr "返回"
@@ -179,16 +179,16 @@ msgid "Costumes"
 msgstr "服装"
 
 msgid "Costume folders"
-msgstr "服装文件夹"
+msgstr "服装立绘包"
 
 msgid "Invalid sprite folder."
-msgstr "立绘文件夹无效。"
+msgstr "立绘包名称无效。"
 
 msgid "Letterbox tone"
-msgstr "遮幅色调"
+msgstr "遮幅颜色"
 
 msgid "Classify Persona too"
-msgstr "同时分类用户角色"
+msgstr "同时选择用户人设的表情"
 
 msgid "Default background"
 msgstr "默认背景"
@@ -200,10 +200,10 @@ msgid "Current connection"
 msgstr "当前连接"
 
 msgid "Classifier connection"
-msgstr "分类器连接"
+msgstr "表情选择使用的连接"
 
 msgid "Resources imported."
-msgstr "资源已导入。"
+msgstr "图片已导入。"
 
 msgid "Import sprite"
 msgstr "导入立绘"
@@ -215,4 +215,517 @@ msgid "Import sprite pack (ZIP)"
 msgstr "导入立绘包（ZIP）"
 
 msgid "New sprite folder"
-msgstr "新建立绘文件夹"
+msgstr "新立绘包名称"
+
+msgid "Choose sprite pack"
+msgstr "选择立绘包"
+
+msgid "Active pack"
+msgstr "当前立绘包"
+
+msgid "No sprite packs found. Import images or a ZIP first."
+msgstr "没有立绘包。请先导入图片或 ZIP。"
+
+msgid "No character expressions found. Choose a sprite pack."
+msgstr "没有角色表情。请选择立绘包。"
+
+msgid "No Persona expressions found. Choose a Persona pack."
+msgstr "没有用户人设的表情。请选择用户人设的立绘包。"
+
+msgid "No backgrounds found. Import an image."
+msgstr "没有背景。请导入图片。"
+
+msgid "No matching images."
+msgstr "没有匹配的图片。"
+
+msgid "Imported pack has no supported images."
+msgstr "导入的立绘包没有受支持的图片。"
+
+msgid "Choose the folder containing expressions."
+msgstr "请选择存放表情图片的文件夹。"
+
+msgid "Import failed. Check the file or choose another pack name."
+msgstr "导入失败。请检查文件或使用其他立绘包名称。"
+
+msgid "Invalid pack name."
+msgstr "立绘包名称无效。"
+
+msgid "Images imported."
+msgstr "图片已导入。"
+
+msgid "%d usable images · %d ignored"
+msgstr "%d 张可用图片 · %d 张已忽略"
+
+msgid "Manage images"
+msgstr "管理图片"
+
+msgid "Remove imported image"
+msgstr "移除导入的图片"
+
+msgid "Remove this image from the managed pack?"
+msgstr "从导入的立绘包中移除此图片？"
+
+msgid "Image removed."
+msgstr "图片已移除。"
+
+msgid "Could not remove image."
+msgstr "无法移除图片。"
+
+msgid "Replace image"
+msgstr "替换图片"
+
+msgid "Replace an existing imported image?"
+msgstr "替换已导入的图片？"
+
+msgid "Previous"
+msgstr "上一个"
+
+msgid "Next"
+msgstr "下一个"
+
+msgid "Continue"
+msgstr "继续"
+
+msgid "Regenerate"
+msgstr "重新生成"
+
+msgid "No suggested replies. Write your own or continue."
+msgstr "没有建议回复。请自行回复或继续。"
+
+msgid "Reply preview"
+msgstr "回复预览"
+
+msgid "Send this reply"
+msgstr "发送这条回复"
+
+msgid "Back to choices"
+msgstr "返回选项"
+
+msgid "Expression classification failed. Keeping the previous expression."
+msgstr "无法判断表情，将保留之前的表情。"
+
+msgid "Background brightness"
+msgstr "背景亮度"
+
+msgid "Darken background"
+msgstr "调暗背景"
+
+msgid "Lighten background"
+msgstr "调亮背景"
+
+msgid "No tint"
+msgstr "无调整"
+
+msgid "Default"
+msgstr "默认"
+
+msgid "Cast settings"
+msgstr "登场角色设置"
+
+msgid "Visible characters"
+msgstr "可见角色"
+
+msgid "Maximum actors"
+msgstr "最大角色数"
+
+msgid "Actor packs"
+msgstr "角色立绘包"
+
+msgid "Actor position"
+msgstr "角色位置"
+
+msgid "Position X"
+msgstr "水平位置（X）"
+
+msgid "Position Y"
+msgstr "垂直位置（Y）"
+
+msgid "Actor size"
+msgstr "角色大小"
+
+msgid "Reset position"
+msgstr "重置位置"
+
+msgid "Show actor"
+msgstr "显示角色"
+
+msgid "Hide actor"
+msgstr "隐藏角色"
+
+msgid "No actors found."
+msgstr "没有登场角色。"
+
+msgid "Character"
+msgstr "角色"
+
+msgid "Show scene"
+msgstr "显示场景"
+
+msgid "Exit Visual Novel"
+msgstr "退出视觉小说模式"
+
+msgid "Gallery"
+msgstr "图库"
+
+msgid "Scene"
+msgstr "场景"
+
+msgid "Reading"
+msgstr "阅读"
+
+msgid "Expressions"
+msgstr "表情"
+
+msgid "Look"
+msgstr "外观"
+
+msgid "Current expression"
+msgstr "当前表情"
+
+msgid "No sprite assigned"
+msgstr "未设置立绘"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Confirm"
+msgstr "确认"
+
+msgid "Neutral"
+msgstr "中性"
+
+msgid "Admiration"
+msgstr "钦佩"
+
+msgid "Amusement"
+msgstr "觉得好笑"
+
+msgid "Anger"
+msgstr "愤怒"
+
+msgid "Annoyance"
+msgstr "烦躁"
+
+msgid "Approval"
+msgstr "赞同"
+
+msgid "Caring"
+msgstr "关怀"
+
+msgid "Confusion"
+msgstr "困惑"
+
+msgid "Curiosity"
+msgstr "好奇"
+
+msgid "Desire"
+msgstr "渴望"
+
+msgid "Disappointment"
+msgstr "失望"
+
+msgid "Disapproval"
+msgstr "不赞同"
+
+msgid "Disgust"
+msgstr "厌恶"
+
+msgid "Embarrassment"
+msgstr "尴尬"
+
+msgid "Excitement"
+msgstr "兴奋"
+
+msgid "Fear"
+msgstr "害怕"
+
+msgid "Gratitude"
+msgstr "感激"
+
+msgid "Grief"
+msgstr "悲痛"
+
+msgid "Joy"
+msgstr "喜悦"
+
+msgid "Love"
+msgstr "爱"
+
+msgid "Nervousness"
+msgstr "紧张"
+
+msgid "Optimism"
+msgstr "乐观"
+
+msgid "Pride"
+msgstr "自豪"
+
+msgid "Realization"
+msgstr "恍然大悟"
+
+msgid "Relief"
+msgstr "如释重负"
+
+msgid "Remorse"
+msgstr "懊悔"
+
+msgid "Sadness"
+msgstr "悲伤"
+
+msgid "Surprise"
+msgstr "惊讶"
+
+msgid "Dialogue box height"
+msgstr "对话框高度"
+
+msgid "Strength"
+msgstr "强度"
+
+msgid "Hide inactive actors"
+msgstr "隐藏未发言的角色"
+
+msgid "Show all actors"
+msgstr "显示所有角色"
+
+msgid "Quick replies"
+msgstr "快捷回复"
+
+msgid "No quick replies configured."
+msgstr "尚未设置快捷回复。"
+
+msgid "Classifier response format"
+msgstr "AI 回复格式"
+
+msgid "Plain identifier"
+msgstr "仅表情名称"
+
+msgid "JSON response"
+msgstr "JSON 回复"
+
+msgid "Available images only"
+msgstr "仅限可用图片"
+
+msgid "Extra classifier instructions"
+msgstr "AI 额外指示"
+
+msgid "Choose actor"
+msgstr "选择角色"
+
+msgid "Select"
+msgstr "选择"
+
+msgid "Clear search"
+msgstr "清空搜索"
+
+msgid "No expression selected"
+msgstr "未选择表情"
+
+msgid "Pack contains no supported images."
+msgstr "立绘包没有受支持的图片。"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Use this pack by default"
+msgstr "将此资源包设为默认"
+
+msgid "Restore default pack"
+msgstr "恢复默认资源包"
+
+msgid "Default pack saved."
+msgstr "默认资源包已保存。"
+
+msgid "Import as named expression"
+msgstr "以指定表情名称导入"
+
+msgid "Unsupported image"
+msgstr "不支持的图片"
+
+msgid "No character assigned"
+msgstr "未分配角色"
+
+msgid "No pictures in this pack."
+msgstr "此资源包中没有图片。"
+
+msgid "Current pack"
+msgstr "当前资源包"
+
+msgid "Visual Novel settings"
+msgstr "视觉小说设置"
+
+msgid "Global defaults"
+msgstr "全局默认设置"
+
+msgid "Defaults apply to conversations that have no individual override."
+msgstr "默认设置适用于未单独配置的对话。"
+
+msgid "Manage sprites"
+msgstr "管理立绘"
+
+msgid "Manage backgrounds"
+msgstr "管理背景"
+
+msgid "Choose default sprite pack"
+msgstr "选择默认立绘包"
+
+msgid "Choose default Persona pack"
+msgstr "选择默认用户人设包"
+
+msgid "Automatic (character name)"
+msgstr "自动（角色名）"
+
+msgid "None"
+msgstr "无"
+
+msgid "Browse packs"
+msgstr "浏览资源包"
+
+msgid "Pack name"
+msgstr "资源包名称"
+
+msgid "Open pack"
+msgstr "打开资源包"
+
+msgid "Valid images"
+msgstr "有效图片"
+
+msgid "Rejected files"
+msgstr "已拒绝的文件"
+
+msgid "No usable images found."
+msgstr "未找到可用的图片。"
+
+msgid "More folders exist. Narrow the selection."
+msgstr "还有更多文件夹，请缩小选择范围。"
+
+msgid "Refresh packs"
+msgstr "刷新资源包列表"
+
+msgid "Imported file"
+msgstr "已导入的文件"
+
+msgid "Packaged file"
+msgstr "随包提供的文件"
+
+msgid "Delete imported image"
+msgstr "删除导入的图片"
+
+msgid "Replace the selected imported image?"
+msgstr "替换所选的导入图片吗？"
+
+msgid "Delete the selected imported image?"
+msgstr "删除所选的导入图片吗？"
+
+msgid "Package assets cannot be deleted."
+msgstr "无法删除随包提供的资源。"
+
+msgid "Empty pack directories cannot be removed through the resource API."
+msgstr "资源 API 无法删除空资源包文件夹。"
+
+msgid "Could not save settings."
+msgstr "无法保存设置。"
+
+msgid "Resource import failed."
+msgstr "资源导入失败。"
+
+msgid "Image rejected."
+msgstr "图片被拒绝。"
+
+msgid "Use as default sprite pack"
+msgstr "设为默认立绘包"
+
+msgid "Use as default Persona pack"
+msgstr "设为默认用户人设包"
+
+msgid "Global appearance"
+msgstr "全局外观"
+
+msgid "Classifier"
+msgstr "表情分类"
+
+msgid "Assets"
+msgstr "资源"
+
+msgid "No packs found."
+msgstr "未找到资源包。"
+
+msgid "Clear default"
+msgstr "清除默认选择"
+
+msgid "Default sprite pack"
+msgstr "默认立绘包"
+
+msgid "Default Persona pack"
+msgstr "默认用户人设包"
+
+msgid "Jump"
+msgstr "跳到消息"
+
+msgid "Character name"
+msgstr "角色名"
+
+msgid "Add character default"
+msgstr "添加角色默认资源包"
+
+msgid "Character pack defaults"
+msgstr "各角色的默认资源包"
+
+msgid "Assign to character"
+msgstr "分配给角色"
+
+msgid "Parent folder"
+msgstr "上级文件夹"
+
+msgid "Import named expression"
+msgstr "以指定表情名称导入"
+
+msgid "Image filename (e.g. joy-3.png)"
+msgstr "图片文件名（例如 joy-3.png）"
+
+msgid "Invalid image filename."
+msgstr "图片文件名无效。"
+
+msgid "An image already uses this expression ID. Choose its exact filename or a new variant."
+msgstr "已有图片使用此表情 ID，请指定原文件名或选择新的变体。"
+
+msgid "Override packaged image?"
+msgstr "覆盖随包提供的图片吗？"
+
+msgid "The new image is checked after import. Choose the same image format."
+msgstr "新图片将在导入后检查，请选择相同的图片格式。"
+
+msgid "Could not delete image."
+msgstr "无法删除图片。"
+
+msgid "Unsupported image format"
+msgstr "不支持的图片格式"
+
+msgid "Image file too large"
+msgstr "图片文件过大"
+
+msgid "Image dimensions exceed limit"
+msgstr "图片尺寸超出限制"
+
+msgid "Duplicate expression ID"
+msgstr "表情 ID 重复"
+
+msgid "Image limit reached"
+msgstr "已达到图片数量上限"
+
+msgid "Image unavailable"
+msgstr "图片不可用"
+
+msgid "A resource already has this name."
+msgstr "已有同名资源。"
+
+msgid "Image file too large or invalid"
+msgstr "图片文件过大或无效"
+
+msgid "Maximum visible characters"
+msgstr "可见角色数量上限"
+
+msgid "Hide muted characters"
+msgstr "隐藏已静音的角色"

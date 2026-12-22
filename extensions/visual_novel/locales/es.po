@@ -2,10 +2,10 @@ msgid "Visual Novel"
 msgstr "Novela visual"
 
 msgid "Could not save visual state."
-msgstr "No se pudo guardar el estado visual."
+msgstr "No se pudo guardar la escena."
 
 msgid "Message not sent. Check connection or return to List."
-msgstr "Mensaje no enviado. Comprueba la conexión o vuelve a Lista."
+msgstr "No se pudo enviar el mensaje. Comprueba la conexión o vuelve al modo Lista."
 
 msgid "Your reply"
 msgstr "Tu respuesta"
@@ -14,28 +14,28 @@ msgid "Send"
 msgstr "Enviar"
 
 msgid "Write my own reply"
-msgstr "Escribir mi propia respuesta"
+msgstr "Escribir mi respuesta"
 
 msgid "Choose a reply"
 msgstr "Elige una respuesta"
 
 msgid "Sprite folder"
-msgstr "Carpeta de sprites"
+msgstr "Paquete de sprites del personaje"
 
 msgid "Extra expression ids"
-msgstr "IDs de expresiones adicionales"
+msgstr "Nombres de expresiones adicionales"
 
 msgid "Background ids"
-msgstr "IDs de fondos"
+msgstr "Nombres de fondos"
 
 msgid "Reload images"
 msgstr "Recargar imágenes"
 
 msgid "Return to native interface"
-msgstr "Volver a la interfaz nativa"
+msgstr "Salir del modo novela visual"
 
 msgid "Open a conversation in Visual Novel mode."
-msgstr "Abre una conversación en modo novela visual."
+msgstr "Abre una conversación en el modo novela visual."
 
 msgid "Story"
 msgstr "Historia"
@@ -71,7 +71,7 @@ msgid "Older messages"
 msgstr "Mensajes anteriores"
 
 msgid "Newer messages"
-msgstr "Mensajes posteriores"
+msgstr "Mensajes más recientes"
 
 msgid "Latest message"
 msgstr "Último mensaje"
@@ -83,43 +83,43 @@ msgid "Off"
 msgstr "Desactivado"
 
 msgid "Stage settings"
-msgstr "Ajustes de escena"
+msgstr "Ajustes de la escena"
 
 msgid "Sprite scale"
-msgstr "Escala de sprites"
+msgstr "Tamaño de los sprites"
 
 msgid "Letterbox"
 msgstr "Barras cinematográficas"
 
 msgid "Letterbox direction"
-msgstr "Dirección de barras"
+msgstr "Posición de las barras"
 
 msgid "Vertical"
-msgstr "Vertical"
+msgstr "A los lados"
 
 msgid "Horizontal"
-msgstr "Horizontal"
+msgstr "Arriba y abajo"
 
 msgid "Speaker focus"
-msgstr "Enfoque del hablante"
+msgstr "Destacar a quien habla"
 
 msgid "Show persona"
-msgstr "Mostrar Persona"
+msgstr "Mostrar la Persona"
 
 msgid "Hide inactive persona"
-msgstr "Ocultar Persona inactiva"
+msgstr "Mostrar la Persona solo cuando hablas"
 
 msgid "NVL reading"
-msgstr "Lectura NVL"
+msgstr "Texto ampliado (NVL)"
 
 msgid "Use card portrait"
 msgstr "Usar retrato de la tarjeta"
 
 msgid "Vary expression sprites"
-msgstr "Variar sprites de expresión"
+msgstr "Alternar imágenes de una misma expresión"
 
 msgid "Stage tone"
-msgstr "Tono de escena"
+msgstr "Color de fondo"
 
 msgid "Light"
 msgstr "Claro"
@@ -134,40 +134,40 @@ msgid "Sprite packs"
 msgstr "Paquetes de sprites"
 
 msgid "Persona folder"
-msgstr "Carpeta de Persona"
+msgstr "Paquete de sprites de la Persona"
 
 msgid "Fallback expression"
-msgstr "Expresión predeterminada"
+msgstr "Expresión de reserva"
 
 msgid "Expression method"
-msgstr "Método de expresión"
+msgstr "Cómo elegir las expresiones"
 
 msgid "Model tools"
-msgstr "Herramientas del modelo"
+msgstr "Mediante herramientas de la IA"
 
 msgid "Manual"
 msgstr "Manual"
 
 msgid "Main API classifier (extra request)"
-msgstr "Clasificador de API principal (solicitud extra)"
+msgstr "Mediante IA (consulta adicional)"
 
 msgid "Classifier instructions"
-msgstr "Instrucciones del clasificador"
+msgstr "Instrucciones para elegir expresiones"
 
 msgid "Character expressions"
 msgstr "Expresiones del personaje"
 
 msgid "Persona expressions"
-msgstr "Expresiones de Persona"
+msgstr "Expresiones de la Persona"
 
 msgid "Backgrounds"
 msgstr "Fondos"
 
 msgid "Hide dialogue"
-msgstr "Ocultar diálogo"
+msgstr "Ocultar el cuadro de diálogo"
 
 msgid "No images found. Configure a sprite pack first."
-msgstr "No se encontraron imágenes. Configura primero un paquete de sprites."
+msgstr "No hay imágenes disponibles. Elige un paquete de sprites."
 
 msgid "Back"
 msgstr "Atrás"
@@ -176,19 +176,19 @@ msgid "Search"
 msgstr "Buscar"
 
 msgid "Costumes"
-msgstr "Vestuario"
+msgstr "Atuendos"
 
 msgid "Costume folders"
-msgstr "Carpetas de vestuario"
+msgstr "Paquetes de atuendos"
 
 msgid "Invalid sprite folder."
-msgstr "Carpeta de sprites no válida."
+msgstr "El nombre del paquete de sprites no es válido."
 
 msgid "Letterbox tone"
-msgstr "Tono de barras"
+msgstr "Color de las barras"
 
 msgid "Classify Persona too"
-msgstr "Clasificar también la Persona"
+msgstr "Elegir también la expresión de la Persona"
 
 msgid "Default background"
 msgstr "Fondo predeterminado"
@@ -200,10 +200,10 @@ msgid "Current connection"
 msgstr "Conexión actual"
 
 msgid "Classifier connection"
-msgstr "Conexión del clasificador"
+msgstr "Conexión para elegir expresiones"
 
 msgid "Resources imported."
-msgstr "Recursos importados."
+msgstr "Imágenes importadas."
 
 msgid "Import sprite"
 msgstr "Importar sprite"
@@ -215,4 +215,517 @@ msgid "Import sprite pack (ZIP)"
 msgstr "Importar paquete de sprites (ZIP)"
 
 msgid "New sprite folder"
-msgstr "Nueva carpeta de sprites"
+msgstr "Nombre del nuevo paquete"
+
+msgid "Choose sprite pack"
+msgstr "Elegir paquete de sprites"
+
+msgid "Active pack"
+msgstr "Paquete activo"
+
+msgid "No sprite packs found. Import images or a ZIP first."
+msgstr "No hay paquetes de sprites. Importa primero imágenes o un ZIP."
+
+msgid "No character expressions found. Choose a sprite pack."
+msgstr "No hay expresiones del personaje. Elige un paquete de sprites."
+
+msgid "No Persona expressions found. Choose a Persona pack."
+msgstr "No hay expresiones de la Persona. Elige un paquete para ella."
+
+msgid "No backgrounds found. Import an image."
+msgstr "No hay fondos. Importa una imagen."
+
+msgid "No matching images."
+msgstr "Ninguna imagen coincide con la búsqueda."
+
+msgid "Imported pack has no supported images."
+msgstr "El paquete importado no contiene imágenes compatibles."
+
+msgid "Choose the folder containing expressions."
+msgstr "Elige la carpeta que contiene las expresiones."
+
+msgid "Import failed. Check the file or choose another pack name."
+msgstr "No se pudo importar. Comprueba el archivo o elige otro nombre para el paquete."
+
+msgid "Invalid pack name."
+msgstr "Nombre de paquete no válido."
+
+msgid "Images imported."
+msgstr "Imágenes importadas."
+
+msgid "%d usable images · %d ignored"
+msgstr "%d imágenes válidas · %d ignoradas"
+
+msgid "Manage images"
+msgstr "Gestionar imágenes"
+
+msgid "Remove imported image"
+msgstr "Eliminar imagen importada"
+
+msgid "Remove this image from the managed pack?"
+msgstr "¿Eliminar esta imagen del paquete importado?"
+
+msgid "Image removed."
+msgstr "Imagen eliminada."
+
+msgid "Could not remove image."
+msgstr "No se pudo eliminar la imagen."
+
+msgid "Replace image"
+msgstr "Reemplazar imagen"
+
+msgid "Replace an existing imported image?"
+msgstr "¿Reemplazar una imagen ya importada?"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "Continue"
+msgstr "Continuar"
+
+msgid "Regenerate"
+msgstr "Regenerar"
+
+msgid "No suggested replies. Write your own or continue."
+msgstr "No hay respuestas sugeridas. Escribe la tuya o continúa."
+
+msgid "Reply preview"
+msgstr "Vista previa de la respuesta"
+
+msgid "Send this reply"
+msgstr "Enviar esta respuesta"
+
+msgid "Back to choices"
+msgstr "Volver a las opciones"
+
+msgid "Expression classification failed. Keeping the previous expression."
+msgstr "No se pudo elegir la expresión. Se mantiene la anterior."
+
+msgid "Background brightness"
+msgstr "Brillo del fondo"
+
+msgid "Darken background"
+msgstr "Oscurecer el fondo"
+
+msgid "Lighten background"
+msgstr "Aclarar el fondo"
+
+msgid "No tint"
+msgstr "Sin cambios"
+
+msgid "Default"
+msgstr "Predeterminado"
+
+msgid "Cast settings"
+msgstr "Ajustes de personajes"
+
+msgid "Visible characters"
+msgstr "Personajes visibles"
+
+msgid "Maximum actors"
+msgstr "Máximo de personajes"
+
+msgid "Actor packs"
+msgstr "Paquetes de los personajes"
+
+msgid "Actor position"
+msgstr "Posición del personaje"
+
+msgid "Position X"
+msgstr "Posición X"
+
+msgid "Position Y"
+msgstr "Posición Y"
+
+msgid "Actor size"
+msgstr "Tamaño del personaje"
+
+msgid "Reset position"
+msgstr "Restablecer posición"
+
+msgid "Show actor"
+msgstr "Mostrar personaje"
+
+msgid "Hide actor"
+msgstr "Ocultar personaje"
+
+msgid "No actors found."
+msgstr "No hay personajes."
+
+msgid "Character"
+msgstr "Personaje"
+
+msgid "Show scene"
+msgstr "Mostrar escena"
+
+msgid "Exit Visual Novel"
+msgstr "Salir del modo novela visual"
+
+msgid "Gallery"
+msgstr "Galería"
+
+msgid "Scene"
+msgstr "Escena"
+
+msgid "Reading"
+msgstr "Lectura"
+
+msgid "Expressions"
+msgstr "Expresiones"
+
+msgid "Look"
+msgstr "Apariencia"
+
+msgid "Current expression"
+msgstr "Expresión actual"
+
+msgid "No sprite assigned"
+msgstr "Sin sprite asignado"
+
+msgid "Remove"
+msgstr "Eliminar"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Confirm"
+msgstr "Confirmar"
+
+msgid "Neutral"
+msgstr "Neutral"
+
+msgid "Admiration"
+msgstr "Admiración"
+
+msgid "Amusement"
+msgstr "Diversión"
+
+msgid "Anger"
+msgstr "Enfado"
+
+msgid "Annoyance"
+msgstr "Molestia"
+
+msgid "Approval"
+msgstr "Aprobación"
+
+msgid "Caring"
+msgstr "Ternura"
+
+msgid "Confusion"
+msgstr "Confusión"
+
+msgid "Curiosity"
+msgstr "Curiosidad"
+
+msgid "Desire"
+msgstr "Deseo"
+
+msgid "Disappointment"
+msgstr "Decepción"
+
+msgid "Disapproval"
+msgstr "Desaprobación"
+
+msgid "Disgust"
+msgstr "Asco"
+
+msgid "Embarrassment"
+msgstr "Vergüenza"
+
+msgid "Excitement"
+msgstr "Entusiasmo"
+
+msgid "Fear"
+msgstr "Miedo"
+
+msgid "Gratitude"
+msgstr "Gratitud"
+
+msgid "Grief"
+msgstr "Duelo"
+
+msgid "Joy"
+msgstr "Alegría"
+
+msgid "Love"
+msgstr "Amor"
+
+msgid "Nervousness"
+msgstr "Nerviosismo"
+
+msgid "Optimism"
+msgstr "Optimismo"
+
+msgid "Pride"
+msgstr "Orgullo"
+
+msgid "Realization"
+msgstr "Comprensión repentina"
+
+msgid "Relief"
+msgstr "Alivio"
+
+msgid "Remorse"
+msgstr "Remordimiento"
+
+msgid "Sadness"
+msgstr "Tristeza"
+
+msgid "Surprise"
+msgstr "Sorpresa"
+
+msgid "Dialogue box height"
+msgstr "Altura del cuadro de diálogo"
+
+msgid "Strength"
+msgstr "Intensidad"
+
+msgid "Hide inactive actors"
+msgstr "Ocultar personajes inactivos"
+
+msgid "Show all actors"
+msgstr "Mostrar todos los personajes"
+
+msgid "Quick replies"
+msgstr "Respuestas rápidas"
+
+msgid "No quick replies configured."
+msgstr "No hay respuestas rápidas configuradas."
+
+msgid "Classifier response format"
+msgstr "Formato de respuesta de la IA"
+
+msgid "Plain identifier"
+msgstr "Solo el nombre de la expresión"
+
+msgid "JSON response"
+msgstr "Respuesta JSON"
+
+msgid "Available images only"
+msgstr "Solo imágenes disponibles"
+
+msgid "Extra classifier instructions"
+msgstr "Instrucciones adicionales para la IA"
+
+msgid "Choose actor"
+msgstr "Elegir personaje"
+
+msgid "Select"
+msgstr "Seleccionar"
+
+msgid "Clear search"
+msgstr "Borrar búsqueda"
+
+msgid "No expression selected"
+msgstr "Ninguna expresión seleccionada"
+
+msgid "Pack contains no supported images."
+msgstr "El paquete no contiene imágenes compatibles."
+
+msgid "Stop"
+msgstr "Detener"
+
+msgid "Use this pack by default"
+msgstr "Usar este paquete por defecto"
+
+msgid "Restore default pack"
+msgstr "Restaurar paquete predeterminado"
+
+msgid "Default pack saved."
+msgstr "Paquete predeterminado guardado."
+
+msgid "Import as named expression"
+msgstr "Importar con un nombre de expresión"
+
+msgid "Unsupported image"
+msgstr "Imagen no compatible"
+
+msgid "No character assigned"
+msgstr "No hay ningún personaje asignado"
+
+msgid "No pictures in this pack."
+msgstr "Este paquete no contiene imágenes."
+
+msgid "Current pack"
+msgstr "Paquete actual"
+
+msgid "Visual Novel settings"
+msgstr "Ajustes de Visual Novel"
+
+msgid "Global defaults"
+msgstr "Valores predeterminados globales"
+
+msgid "Defaults apply to conversations that have no individual override."
+msgstr "Los valores predeterminados se aplican a las conversaciones sin ajustes propios."
+
+msgid "Manage sprites"
+msgstr "Gestionar sprites"
+
+msgid "Manage backgrounds"
+msgstr "Gestionar fondos"
+
+msgid "Choose default sprite pack"
+msgstr "Elegir paquete de sprites predeterminado"
+
+msgid "Choose default Persona pack"
+msgstr "Elegir paquete de Persona predeterminado"
+
+msgid "Automatic (character name)"
+msgstr "Automático (nombre del personaje)"
+
+msgid "None"
+msgstr "Ninguno"
+
+msgid "Browse packs"
+msgstr "Explorar paquetes"
+
+msgid "Pack name"
+msgstr "Nombre del paquete"
+
+msgid "Open pack"
+msgstr "Abrir paquete"
+
+msgid "Valid images"
+msgstr "Imágenes válidas"
+
+msgid "Rejected files"
+msgstr "Archivos rechazados"
+
+msgid "No usable images found."
+msgstr "No se encontraron imágenes utilizables."
+
+msgid "More folders exist. Narrow the selection."
+msgstr "Hay más carpetas. Limita la selección."
+
+msgid "Refresh packs"
+msgstr "Actualizar lista de paquetes"
+
+msgid "Imported file"
+msgstr "Archivo importado"
+
+msgid "Packaged file"
+msgstr "Archivo incluido"
+
+msgid "Delete imported image"
+msgstr "Eliminar imagen importada"
+
+msgid "Replace the selected imported image?"
+msgstr "¿Reemplazar la imagen importada seleccionada?"
+
+msgid "Delete the selected imported image?"
+msgstr "¿Eliminar la imagen importada seleccionada?"
+
+msgid "Package assets cannot be deleted."
+msgstr "No se pueden eliminar los recursos incluidos."
+
+msgid "Empty pack directories cannot be removed through the resource API."
+msgstr "La API de recursos no permite eliminar carpetas de paquetes vacías."
+
+msgid "Could not save settings."
+msgstr "No se pudieron guardar los ajustes."
+
+msgid "Resource import failed."
+msgstr "No se pudieron importar los recursos."
+
+msgid "Image rejected."
+msgstr "Imagen rechazada."
+
+msgid "Use as default sprite pack"
+msgstr "Usar como paquete de sprites predeterminado"
+
+msgid "Use as default Persona pack"
+msgstr "Usar como paquete de Persona predeterminado"
+
+msgid "Global appearance"
+msgstr "Apariencia global"
+
+msgid "Classifier"
+msgstr "Clasificación"
+
+msgid "Assets"
+msgstr "Recursos"
+
+msgid "No packs found."
+msgstr "No se encontraron paquetes."
+
+msgid "Clear default"
+msgstr "Quitar valor predeterminado"
+
+msgid "Default sprite pack"
+msgstr "Paquete de sprites predeterminado"
+
+msgid "Default Persona pack"
+msgstr "Paquete de Persona predeterminado"
+
+msgid "Jump"
+msgstr "Ir a mensaje"
+
+msgid "Character name"
+msgstr "Nombre del personaje"
+
+msgid "Add character default"
+msgstr "Añadir paquete predeterminado de personaje"
+
+msgid "Character pack defaults"
+msgstr "Paquetes predeterminados por personaje"
+
+msgid "Assign to character"
+msgstr "Asignar a un personaje"
+
+msgid "Parent folder"
+msgstr "Carpeta superior"
+
+msgid "Import named expression"
+msgstr "Importar con un nombre de expresión"
+
+msgid "Image filename (e.g. joy-3.png)"
+msgstr "Nombre del archivo de imagen (p. ej., joy-3.png)"
+
+msgid "Invalid image filename."
+msgstr "Nombre de archivo de imagen no válido."
+
+msgid "An image already uses this expression ID. Choose its exact filename or a new variant."
+msgstr "Una imagen ya utiliza ese identificador de expresión. Usa su nombre de archivo exacto o una variante nueva."
+
+msgid "Override packaged image?"
+msgstr "¿Sustituir la imagen incluida?"
+
+msgid "The new image is checked after import. Choose the same image format."
+msgstr "La imagen nueva se comprueba tras importarla. Elige el mismo formato de imagen."
+
+msgid "Could not delete image."
+msgstr "No se pudo eliminar la imagen."
+
+msgid "Unsupported image format"
+msgstr "Formato de imagen no compatible"
+
+msgid "Image file too large"
+msgstr "Archivo de imagen demasiado grande"
+
+msgid "Image dimensions exceed limit"
+msgstr "La imagen supera las dimensiones permitidas"
+
+msgid "Duplicate expression ID"
+msgstr "Identificador de expresión duplicado"
+
+msgid "Image limit reached"
+msgstr "Se alcanzó el límite de imágenes"
+
+msgid "Image unavailable"
+msgstr "Imagen no disponible"
+
+msgid "A resource already has this name."
+msgstr "Ya hay un recurso con ese nombre."
+
+msgid "Image file too large or invalid"
+msgstr "Archivo de imagen demasiado grande o no válido"
+
+msgid "Maximum visible characters"
+msgstr "Máximo de personajes visibles"
+
+msgid "Hide muted characters"
+msgstr "Ocultar personajes silenciados"

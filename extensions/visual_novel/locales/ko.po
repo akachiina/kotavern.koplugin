@@ -2,10 +2,10 @@ msgid "Visual Novel"
 msgstr "비주얼 노벨"
 
 msgid "Could not save visual state."
-msgstr "시각 상태를 저장할 수 없습니다."
+msgstr "장면을 저장하지 못했습니다."
 
 msgid "Message not sent. Check connection or return to List."
-msgstr "메시지를 보내지 못했습니다. 연결을 확인하거나 목록으로 돌아가세요."
+msgstr "메시지를 보내지 못했습니다. 연결을 확인하거나 목록 모드로 돌아가세요."
 
 msgid "Your reply"
 msgstr "내 답변"
@@ -14,25 +14,25 @@ msgid "Send"
 msgstr "보내기"
 
 msgid "Write my own reply"
-msgstr "직접 답변 작성"
+msgstr "직접 답변 쓰기"
 
 msgid "Choose a reply"
 msgstr "답변 선택"
 
 msgid "Sprite folder"
-msgstr "스프라이트 폴더"
+msgstr "캐릭터 스프라이트 팩"
 
 msgid "Extra expression ids"
-msgstr "추가 표정 ID"
+msgstr "추가 표정 이름"
 
 msgid "Background ids"
-msgstr "배경 ID"
+msgstr "배경 이름"
 
 msgid "Reload images"
 msgstr "이미지 다시 불러오기"
 
 msgid "Return to native interface"
-msgstr "기본 인터페이스로 돌아가기"
+msgstr "비주얼 노벨 모드 나가기"
 
 msgid "Open a conversation in Visual Novel mode."
 msgstr "비주얼 노벨 모드에서 대화를 여세요."
@@ -41,7 +41,7 @@ msgid "Story"
 msgstr "이야기"
 
 msgid "Write a reply to begin."
-msgstr "답변을 작성하여 시작하세요."
+msgstr "답변을 쓰면 이야기가 시작됩니다."
 
 msgid "Narration"
 msgstr "나레이션"
@@ -59,7 +59,7 @@ msgid "Choices"
 msgstr "선택지"
 
 msgid "Write"
-msgstr "작성"
+msgstr "쓰기"
 
 msgid "Menu"
 msgstr "메뉴"
@@ -71,7 +71,7 @@ msgid "Older messages"
 msgstr "이전 메시지"
 
 msgid "Newer messages"
-msgstr "이후 메시지"
+msgstr "더 최근 메시지"
 
 msgid "Latest message"
 msgstr "최신 메시지"
@@ -89,37 +89,37 @@ msgid "Sprite scale"
 msgstr "스프라이트 크기"
 
 msgid "Letterbox"
-msgstr "레터박스"
+msgstr "영화 화면 테두리"
 
 msgid "Letterbox direction"
-msgstr "레터박스 방향"
+msgstr "테두리 위치"
 
 msgid "Vertical"
-msgstr "세로"
+msgstr "좌우"
 
 msgid "Horizontal"
-msgstr "가로"
+msgstr "상하"
 
 msgid "Speaker focus"
-msgstr "화자 강조"
+msgstr "말하는 캐릭터 강조"
 
 msgid "Show persona"
 msgstr "페르소나 표시"
 
 msgid "Hide inactive persona"
-msgstr "비활성 페르소나 숨기기"
+msgstr "내가 말할 때만 페르소나 표시"
 
 msgid "NVL reading"
-msgstr "NVL 읽기"
+msgstr "넓은 텍스트 창 (NVL)"
 
 msgid "Use card portrait"
-msgstr "카드 초상화 사용"
+msgstr "캐릭터 카드 이미지 사용"
 
 msgid "Vary expression sprites"
-msgstr "표정 변형 사용"
+msgstr "같은 표정의 이미지 바꿔 쓰기"
 
 msgid "Stage tone"
-msgstr "장면 색조"
+msgstr "바탕색"
 
 msgid "Light"
 msgstr "밝게"
@@ -134,25 +134,25 @@ msgid "Sprite packs"
 msgstr "스프라이트 팩"
 
 msgid "Persona folder"
-msgstr "페르소나 폴더"
+msgstr "페르소나 스프라이트 팩"
 
 msgid "Fallback expression"
-msgstr "기본 표정"
+msgstr "표정이 없을 때 사용할 이미지"
 
 msgid "Expression method"
 msgstr "표정 선택 방식"
 
 msgid "Model tools"
-msgstr "모델 도구"
+msgstr "AI 도구 호출로 선택"
 
 msgid "Manual"
 msgstr "수동"
 
 msgid "Main API classifier (extra request)"
-msgstr "기본 API 분류기 (추가 요청)"
+msgstr "AI로 판별 (추가 요청)"
 
 msgid "Classifier instructions"
-msgstr "분류기 지침"
+msgstr "표정 선택 지침"
 
 msgid "Character expressions"
 msgstr "캐릭터 표정"
@@ -164,10 +164,10 @@ msgid "Backgrounds"
 msgstr "배경"
 
 msgid "Hide dialogue"
-msgstr "대화 숨기기"
+msgstr "대사창 숨기기"
 
 msgid "No images found. Configure a sprite pack first."
-msgstr "이미지가 없습니다. 먼저 스프라이트 팩을 설정하세요."
+msgstr "이미지가 없습니다. 먼저 스프라이트 팩을 선택하세요."
 
 msgid "Back"
 msgstr "뒤로"
@@ -179,16 +179,16 @@ msgid "Costumes"
 msgstr "의상"
 
 msgid "Costume folders"
-msgstr "의상 폴더"
+msgstr "의상 팩"
 
 msgid "Invalid sprite folder."
-msgstr "잘못된 스프라이트 폴더입니다."
+msgstr "스프라이트 팩 이름이 올바르지 않습니다."
 
 msgid "Letterbox tone"
-msgstr "레터박스 색조"
+msgstr "테두리 색상"
 
 msgid "Classify Persona too"
-msgstr "페르소나도 분류"
+msgstr "페르소나 표정도 선택"
 
 msgid "Default background"
 msgstr "기본 배경"
@@ -200,10 +200,10 @@ msgid "Current connection"
 msgstr "현재 연결"
 
 msgid "Classifier connection"
-msgstr "분류기 연결"
+msgstr "표정 선택에 사용할 연결"
 
 msgid "Resources imported."
-msgstr "리소스를 가져왔습니다."
+msgstr "이미지를 가져왔습니다."
 
 msgid "Import sprite"
 msgstr "스프라이트 가져오기"
@@ -215,4 +215,517 @@ msgid "Import sprite pack (ZIP)"
 msgstr "스프라이트 팩 가져오기 (ZIP)"
 
 msgid "New sprite folder"
-msgstr "새 스프라이트 폴더"
+msgstr "새 스프라이트 팩 이름"
+
+msgid "Choose sprite pack"
+msgstr "스프라이트 팩 선택"
+
+msgid "Active pack"
+msgstr "사용 중인 팩"
+
+msgid "No sprite packs found. Import images or a ZIP first."
+msgstr "스프라이트 팩이 없습니다. 먼저 이미지나 ZIP을 가져오세요."
+
+msgid "No character expressions found. Choose a sprite pack."
+msgstr "캐릭터 표정이 없습니다. 스프라이트 팩을 선택하세요."
+
+msgid "No Persona expressions found. Choose a Persona pack."
+msgstr "페르소나 표정이 없습니다. 페르소나 팩을 선택하세요."
+
+msgid "No backgrounds found. Import an image."
+msgstr "배경이 없습니다. 이미지를 가져오세요."
+
+msgid "No matching images."
+msgstr "검색 결과가 없습니다."
+
+msgid "Imported pack has no supported images."
+msgstr "가져온 팩에 지원되는 이미지가 없습니다."
+
+msgid "Choose the folder containing expressions."
+msgstr "표정 이미지가 들어 있는 폴더를 선택하세요."
+
+msgid "Import failed. Check the file or choose another pack name."
+msgstr "가져오지 못했습니다. 파일을 확인하거나 다른 팩 이름을 선택하세요."
+
+msgid "Invalid pack name."
+msgstr "팩 이름이 올바르지 않습니다."
+
+msgid "Images imported."
+msgstr "이미지를 가져왔습니다."
+
+msgid "%d usable images · %d ignored"
+msgstr "사용 가능 %d개 · 제외 %d개"
+
+msgid "Manage images"
+msgstr "이미지 관리"
+
+msgid "Remove imported image"
+msgstr "가져온 이미지 삭제"
+
+msgid "Remove this image from the managed pack?"
+msgstr "이 이미지를 가져온 팩에서 삭제할까요?"
+
+msgid "Image removed."
+msgstr "이미지를 삭제했습니다."
+
+msgid "Could not remove image."
+msgstr "이미지를 삭제하지 못했습니다."
+
+msgid "Replace image"
+msgstr "이미지 교체"
+
+msgid "Replace an existing imported image?"
+msgstr "이미 가져온 이미지를 교체할까요?"
+
+msgid "Previous"
+msgstr "이전"
+
+msgid "Next"
+msgstr "다음"
+
+msgid "Continue"
+msgstr "계속"
+
+msgid "Regenerate"
+msgstr "다시 생성"
+
+msgid "No suggested replies. Write your own or continue."
+msgstr "추천 답변이 없습니다. 직접 쓰거나 계속하세요."
+
+msgid "Reply preview"
+msgstr "답변 미리보기"
+
+msgid "Send this reply"
+msgstr "이 답변 보내기"
+
+msgid "Back to choices"
+msgstr "선택지로 돌아가기"
+
+msgid "Expression classification failed. Keeping the previous expression."
+msgstr "표정을 선택하지 못했습니다. 이전 표정을 유지합니다."
+
+msgid "Background brightness"
+msgstr "배경 밝기"
+
+msgid "Darken background"
+msgstr "배경 어둡게"
+
+msgid "Lighten background"
+msgstr "배경 밝게"
+
+msgid "No tint"
+msgstr "효과 없음"
+
+msgid "Default"
+msgstr "기본값"
+
+msgid "Cast settings"
+msgstr "등장인물 설정"
+
+msgid "Visible characters"
+msgstr "표시할 캐릭터"
+
+msgid "Maximum actors"
+msgstr "최대 등장인물 수"
+
+msgid "Actor packs"
+msgstr "등장인물 스프라이트 팩"
+
+msgid "Actor position"
+msgstr "캐릭터 위치"
+
+msgid "Position X"
+msgstr "가로 위치 (X)"
+
+msgid "Position Y"
+msgstr "세로 위치 (Y)"
+
+msgid "Actor size"
+msgstr "캐릭터 크기"
+
+msgid "Reset position"
+msgstr "위치 초기화"
+
+msgid "Show actor"
+msgstr "캐릭터 표시"
+
+msgid "Hide actor"
+msgstr "캐릭터 숨기기"
+
+msgid "No actors found."
+msgstr "등장인물이 없습니다."
+
+msgid "Character"
+msgstr "캐릭터"
+
+msgid "Show scene"
+msgstr "장면 표시"
+
+msgid "Exit Visual Novel"
+msgstr "비주얼 노벨 모드 나가기"
+
+msgid "Gallery"
+msgstr "갤러리"
+
+msgid "Scene"
+msgstr "장면"
+
+msgid "Reading"
+msgstr "읽기"
+
+msgid "Expressions"
+msgstr "표정"
+
+msgid "Look"
+msgstr "모양"
+
+msgid "Current expression"
+msgstr "현재 표정"
+
+msgid "No sprite assigned"
+msgstr "지정된 스프라이트 없음"
+
+msgid "Remove"
+msgstr "제거"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Confirm"
+msgstr "확인"
+
+msgid "Neutral"
+msgstr "무표정"
+
+msgid "Admiration"
+msgstr "감탄"
+
+msgid "Amusement"
+msgstr "재미"
+
+msgid "Anger"
+msgstr "분노"
+
+msgid "Annoyance"
+msgstr "짜증"
+
+msgid "Approval"
+msgstr "찬성"
+
+msgid "Caring"
+msgstr "배려"
+
+msgid "Confusion"
+msgstr "혼란"
+
+msgid "Curiosity"
+msgstr "호기심"
+
+msgid "Desire"
+msgstr "욕망"
+
+msgid "Disappointment"
+msgstr "실망"
+
+msgid "Disapproval"
+msgstr "못마땅함"
+
+msgid "Disgust"
+msgstr "혐오"
+
+msgid "Embarrassment"
+msgstr "민망함"
+
+msgid "Excitement"
+msgstr "들뜸"
+
+msgid "Fear"
+msgstr "두려움"
+
+msgid "Gratitude"
+msgstr "감사"
+
+msgid "Grief"
+msgstr "비통함"
+
+msgid "Joy"
+msgstr "기쁨"
+
+msgid "Love"
+msgstr "사랑"
+
+msgid "Nervousness"
+msgstr "긴장"
+
+msgid "Optimism"
+msgstr "낙관"
+
+msgid "Pride"
+msgstr "자부심"
+
+msgid "Realization"
+msgstr "깨달음"
+
+msgid "Relief"
+msgstr "안도"
+
+msgid "Remorse"
+msgstr "후회"
+
+msgid "Sadness"
+msgstr "슬픔"
+
+msgid "Surprise"
+msgstr "놀람"
+
+msgid "Dialogue box height"
+msgstr "대사창 높이"
+
+msgid "Strength"
+msgstr "강도"
+
+msgid "Hide inactive actors"
+msgstr "말하지 않는 캐릭터 숨기기"
+
+msgid "Show all actors"
+msgstr "모든 캐릭터 표시"
+
+msgid "Quick replies"
+msgstr "빠른 답장"
+
+msgid "No quick replies configured."
+msgstr "빠른 답장이 설정되어 있지 않습니다."
+
+msgid "Classifier response format"
+msgstr "AI 응답 형식"
+
+msgid "Plain identifier"
+msgstr "표정 이름만"
+
+msgid "JSON response"
+msgstr "JSON 응답"
+
+msgid "Available images only"
+msgstr "사용 가능한 이미지만"
+
+msgid "Extra classifier instructions"
+msgstr "AI 추가 지침"
+
+msgid "Choose actor"
+msgstr "캐릭터 선택"
+
+msgid "Select"
+msgstr "선택"
+
+msgid "Clear search"
+msgstr "검색어 지우기"
+
+msgid "No expression selected"
+msgstr "선택된 표정 없음"
+
+msgid "Pack contains no supported images."
+msgstr "팩에 지원되는 이미지가 없습니다."
+
+msgid "Stop"
+msgstr "중지"
+
+msgid "Use this pack by default"
+msgstr "이 팩을 기본값으로 사용"
+
+msgid "Restore default pack"
+msgstr "기본 팩 복원"
+
+msgid "Default pack saved."
+msgstr "기본 팩을 저장했습니다."
+
+msgid "Import as named expression"
+msgstr "표정 이름을 지정해 가져오기"
+
+msgid "Unsupported image"
+msgstr "지원하지 않는 이미지"
+
+msgid "No character assigned"
+msgstr "지정된 캐릭터 없음"
+
+msgid "No pictures in this pack."
+msgstr "이 팩에 이미지가 없습니다."
+
+msgid "Current pack"
+msgstr "현재 팩"
+
+msgid "Visual Novel settings"
+msgstr "비주얼 노벨 설정"
+
+msgid "Global defaults"
+msgstr "전역 기본값"
+
+msgid "Defaults apply to conversations that have no individual override."
+msgstr "개별 설정이 없는 대화에 적용됩니다."
+
+msgid "Manage sprites"
+msgstr "스프라이트 관리"
+
+msgid "Manage backgrounds"
+msgstr "배경 관리"
+
+msgid "Choose default sprite pack"
+msgstr "기본 스프라이트 팩 선택"
+
+msgid "Choose default Persona pack"
+msgstr "기본 페르소나 팩 선택"
+
+msgid "Automatic (character name)"
+msgstr "자동 (캐릭터 이름)"
+
+msgid "None"
+msgstr "없음"
+
+msgid "Browse packs"
+msgstr "팩 찾아보기"
+
+msgid "Pack name"
+msgstr "팩 이름"
+
+msgid "Open pack"
+msgstr "팩 열기"
+
+msgid "Valid images"
+msgstr "사용 가능한 이미지"
+
+msgid "Rejected files"
+msgstr "제외된 파일"
+
+msgid "No usable images found."
+msgstr "사용할 수 있는 이미지를 찾지 못했습니다."
+
+msgid "More folders exist. Narrow the selection."
+msgstr "폴더가 더 있습니다. 검색 범위를 좁혀 주세요."
+
+msgid "Refresh packs"
+msgstr "팩 목록 새로고침"
+
+msgid "Imported file"
+msgstr "가져온 파일"
+
+msgid "Packaged file"
+msgstr "기본 제공 파일"
+
+msgid "Delete imported image"
+msgstr "가져온 이미지 삭제"
+
+msgid "Replace the selected imported image?"
+msgstr "선택한 가져온 이미지를 교체할까요?"
+
+msgid "Delete the selected imported image?"
+msgstr "선택한 가져온 이미지를 삭제할까요?"
+
+msgid "Package assets cannot be deleted."
+msgstr "기본 제공 리소스는 삭제할 수 없습니다."
+
+msgid "Empty pack directories cannot be removed through the resource API."
+msgstr "리소스 API로는 빈 팩 폴더를 삭제할 수 없습니다."
+
+msgid "Could not save settings."
+msgstr "설정을 저장하지 못했습니다."
+
+msgid "Resource import failed."
+msgstr "리소스를 가져오지 못했습니다."
+
+msgid "Image rejected."
+msgstr "이미지를 사용할 수 없습니다."
+
+msgid "Use as default sprite pack"
+msgstr "기본 스프라이트 팩으로 사용"
+
+msgid "Use as default Persona pack"
+msgstr "기본 페르소나 팩으로 사용"
+
+msgid "Global appearance"
+msgstr "전역 화면 설정"
+
+msgid "Classifier"
+msgstr "표정 분류"
+
+msgid "Assets"
+msgstr "리소스"
+
+msgid "No packs found."
+msgstr "팩을 찾지 못했습니다."
+
+msgid "Clear default"
+msgstr "기본값 해제"
+
+msgid "Default sprite pack"
+msgstr "기본 스프라이트 팩"
+
+msgid "Default Persona pack"
+msgstr "기본 페르소나 팩"
+
+msgid "Jump"
+msgstr "메시지로 이동"
+
+msgid "Character name"
+msgstr "캐릭터 이름"
+
+msgid "Add character default"
+msgstr "캐릭터 기본 팩 추가"
+
+msgid "Character pack defaults"
+msgstr "캐릭터별 기본 팩"
+
+msgid "Assign to character"
+msgstr "캐릭터에 지정"
+
+msgid "Parent folder"
+msgstr "상위 폴더"
+
+msgid "Import named expression"
+msgstr "표정 이름을 지정해 가져오기"
+
+msgid "Image filename (e.g. joy-3.png)"
+msgstr "이미지 파일 이름 (예: joy-3.png)"
+
+msgid "Invalid image filename."
+msgstr "잘못된 이미지 파일 이름입니다."
+
+msgid "An image already uses this expression ID. Choose its exact filename or a new variant."
+msgstr "이미 사용 중인 표정 ID입니다. 기존 파일 이름을 그대로 사용하거나 새 변형을 지정하세요."
+
+msgid "Override packaged image?"
+msgstr "기본 제공 이미지를 덮어쓸까요?"
+
+msgid "The new image is checked after import. Choose the same image format."
+msgstr "새 이미지는 가져온 후 검사합니다. 동일한 이미지 형식을 선택하세요."
+
+msgid "Could not delete image."
+msgstr "이미지를 삭제하지 못했습니다."
+
+msgid "Unsupported image format"
+msgstr "지원하지 않는 이미지 형식"
+
+msgid "Image file too large"
+msgstr "이미지 파일이 너무 큽니다"
+
+msgid "Image dimensions exceed limit"
+msgstr "이미지 크기가 허용 범위를 초과했습니다"
+
+msgid "Duplicate expression ID"
+msgstr "중복된 표정 ID"
+
+msgid "Image limit reached"
+msgstr "이미지 개수 제한에 도달했습니다"
+
+msgid "Image unavailable"
+msgstr "이미지를 사용할 수 없습니다"
+
+msgid "A resource already has this name."
+msgstr "이미 같은 이름의 리소스가 있습니다."
+
+msgid "Image file too large or invalid"
+msgstr "이미지 파일이 너무 크거나 잘못되었습니다"
+
+msgid "Maximum visible characters"
+msgstr "최대 표시 캐릭터 수"
+
+msgid "Hide muted characters"
+msgstr "음소거된 캐릭터 숨기기"

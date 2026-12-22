@@ -2,103 +2,72 @@
 
 An opt-in, e-ink conversation mode inspired by
 [Prome's visual novel stage](https://github.com/Bronya-Rand/Prome-VN-Extension).
-This is an independent Lua implementation: no Prome code or artwork is
-included. Enable Visual Novel under Settings → Extensions, then select
-Visual Novel in the chat mode picker. It uses the same conversation and
-connection as List and Book.
+It is an independent Lua implementation using KOTavern's public extension
+API v3; it does not include Prome's code or artwork.
 
-The scene fills the immersive extension surface on capable v3 hosts.
-The host keeps a compact Back strip; older hosts retain normal navigation. Tap the dialogue or swipe
-to read, use History to jump to older messages, or open Choices and Write
-to respond. Choices are ordinary user messages only after selection.
-Menu → Conversation actions uses native commands including continuation,
-regeneration and swipe navigation. Stop is available during generation on
-hosts with chat.commands.
-Menu → Hide dialogue leaves the stage visible; tap the stage to restore it.
-Menu → Stage settings lets you adjust sprite size, speaker focus, Persona
-visibility, letterbox direction, tone and size, card fallback and NVL reading
-(a larger text area for long passages). No ticker or continuous animations.
+Enable Visual Novel in Settings → Extensions. Open its settings from the
+extension manager or the Library shortcut, even without an active chat.
+Import sprite packs, assign default packs to character names, choose
+backgrounds, and customize appearance and expression classification there.
+Select Visual Novel in a conversation's mode picker to enter the stage.
 
-## Images and costumes
+Tap or swipe the dialogue to advance; use the previous/next controls to
+revisit passages. History opens a paginated transcript. Write and available
+Choices use the normal chat send flow; choices require explicit confirmation.
+The conversation menu exposes supported native actions, including Continue,
+Regenerate and Stop. The stage can hide dialogue, enlarge the reading area,
+adjust the background tone, set letterbox framing and focus speakers.
+Nothing animates continuously.
 
-For a character named Aurora, copy a SillyTavern sprite pack into
-`sprites/Aurora/` inside this extension's folder (e.g. `neutral.png`,
-`joy.png`, `surprise.png`). Copy backgrounds into `backgrounds/`.
-Under Menu → Sprite packs:
+## Images, expressions and cast
 
-- Sprite folder chooses a pack; subfolders such as `Aurora/winter` work.
-- Persona folder selects an optional second sprite pack.
-- Costume folders accepts comma-separated pack paths; select one from
-  Costumes to switch outfits without changing the conversation.
-- Extra expression ids and Background ids accept comma-separated names
-  without extensions. For example `joy-1,joy-2,worried` and `library,harbour`.
-  Standard expression names are already recognized.
-- Fallback expression sets the sprite to prefer when no expression is known.
-- Default background sets the initial scene before a background is selected.
-- Reload images refreshes the catalog after copying files.
+Import a ZIP or individual PNG, JPEG or WebP files using the native picker.
+A ZIP must contain one identifiable pack, either flat or in a single nested
+folder. Archives without images or ambiguous packs are rejected. A successful
+import makes the pack available; imported files remain in managed extension
+storage across updates. The importer has bounded file and image sizes
+(8 MiB, 2048 pixels per side, three megapixels maximum). Smaller images
+are recommended for e-ink devices.
 
-Menu → Character expressions, Persona expressions or Backgrounds opens a
-searchable image gallery. Tap a thumbnail to select it for the displayed
-message. The selection is stored with that message and stays with its
-current swipe. Vary expression sprites enables selection of a saved
-variant on each successful model-directed expression change.
+SillyTavern expression names such as `neutral.png`, `joy.png` and
+`surprise.png` work, as do named custom expressions, numbered variants
+and costume folders. The image manager can import, replace and remove
+individual managed files. No remote image download.
+Select defaults in the settings, or override packs and visual state per
+conversation or actor from the stage menu. Galleries support search and
+manual selection. If no sprite is available, the card portrait (when
+enabled) or a text-only presentation is used.
 
-On current v3 hosts, sprite and background folders are discovered through
-the public resource catalog. Menu → Sprite packs offers individual sprite,
-background and ZIP import through the native picker; managed files survive
-extension updates. PNG, JPEG and WebP are accepted (8 MiB compressed,
-2048 pixels per side, three megapixels maximum); older hosts support PNG
-packs with explicit IDs. Use smaller images on a Kindle. A supported card portrait
-is the optional fallback; without a sprite/portrait, text still works.
-The two actors are character and Persona; this is not a group-chat engine.
+Group conversations use the public participant list and recently active
+speakers, with up to six visible actors. Configure each actor's pack,
+visibility, position and scale; optionally hide inactive or muted actors.
+The Persona can have its own sprite. Expression and scene state belong
+to the message and active response swipe, not to a separate chat format.
 
-Reference: [SillyTavern expressions](https://docs.sillytavern.app/extensions/expression-images/)
-stores sprites separately by character display name. Extract flat ZIP
-packs yourself. Character Card v3 also defines optional
-[emotion/background assets](https://github.com/kwaroran/character-card-spec-v3/blob/main/SPEC_V3.md).
-The current KOTavern CHARX importer retains the main portrait, not embedded
-sprites and backgrounds. Export those separately. The new resource import
-accepts a ZIP with files relative to the chosen sprite folder; choose the
-folder that contains the expression files. No remote image download.
+Reference: [SillyTavern expressions](https://docs.sillytavern.app/extensions/expression-images/).
+KOTavern does not currently import embedded CHARX emotion/background assets;
+export these as separate image packs.
 
-## Expressions and scene tools
+## Model controls
 
-Menu → Expression method has three modes:
+Choose Manual, Model tools or Main API classifier. Model tools select
+available expression/background identifiers and can offer choices when the
+connection supports function calling. The classifier optionally makes a
+short extra request on a selected connection; this can add latency or cost.
+Its instructions and available-expression filtering can be configured.
+Invalid resources are ignored; canceled generations and outdated classifier
+results do not alter stored visual state.
 
-- **Model tools** (default): use the existing request to select an expression
-  or Persona expression. No extra request. Enable Function calling in a
-  compatible connection.
-- **Manual**: use the galleries.
-- **Main API classifier**: after each completed assistant reply, ask the
-  current connection for an expression id in a separate short request.
-  Optionally classify the user Persona in that same request.
-  This is opt-in and may have additional latency or cost. Classifier
-  instructions can be customized. Results are discarded if the conversation,
-  message, active swipe or request lifetime changes. Invalid ids are ignored.
+## Boundaries
 
-Background and choices tools can be offered independently of expression
-method. The model selects only available ids from the catalog; it never
-receives or supplies a filesystem path. Cancelled/failed generations do
-not commit staged changes. Older or edited messages cannot reuse stale
-visual state. Without tools, normal chat still works.
+The extension uses public API v3 contracts, including immersive surfaces,
+native commands, text pagination, resources, participants and scoped tools.
+The host owns the escape strip. Older hosts retain their supported behavior.
+The global configuration entry uses the existing settings and Library
+placements; there is no public home-screen placement.
 
-## API v3 boundaries
-
-This is a public API consumer. On newer v3 hosts it feature-detects immersive
-screens, native conversation actions, exact host text pagination, display-hook
-text, the resource catalog and scoped tools. Older hosts preserve the
-original experimental behavior.
-
-The host owns the compact escape strip. Focus uses static scaling and paint
-order, not image darkening. Stage tone is a backdrop, not an image filter.
-Per-image filters, true chrome-free fullscreen, local ONNX/WebLLM,
-additional actor placement beyond the current character + optional Persona,
-and direct extraction of Character Card v3 CHARX assets remain outside
-the implementation. There is no continuous animation or independent save
-format. The group's public actor metadata is available on new hosts, but
-this extension does not yet render an arbitrary group cast.
-
-When the host supports availability predicates, VN-specific tools are
-advertised only in this mode and only with applicable resources. Uses the
-stored message/swipe identity for visual metadata. Native List and Book
-remain available.
+The Prome browser-specific per-layer filters, shadows, animations, local
+ONNX/WebLLM classification, provider-enforced structured output, SillyTavern
+Quick Replies and direct CHARX asset import are not reproduced. Background
+tone and static actor focus are designed for e-ink rather than continuous
+effects. List and Book remain usable with the same conversation.
