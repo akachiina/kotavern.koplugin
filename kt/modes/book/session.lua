@@ -281,6 +281,8 @@ local function finish_reload(pos, has_messages)
     clear_notice()
     state.reload_token = (state.reload_token or 0) + 1
 
+    if state.close_on_reopen then return Session.close_now() end
+
     -- The reader that came back must be OUR book: if the plugin failed to
     -- attach (or the user navigated elsewhere), do not drive it.
     if not ui or not ui.document
@@ -469,6 +471,7 @@ do_refresh = function(opts)
         state.reload_kind = nil
         state.write_error = nil
         clear_notice()
+        if state.close_on_reopen then return Session.close_now() end
         local ReaderUI = require("apps/reader/readerui")
         if not state.ui or ReaderUI.instance ~= state.ui or not state.ui.document then
             Session.teardown()
@@ -940,6 +943,12 @@ end
 -- never recorded "book:closed" still says which step it entered. The
 -- snapshots include RSS and available memory without any chat content.
 function Session.close_now()
+    if state.reloading and not state.ui then
+        -- KOReader has already queued a new reader. Tearing down now would
+        -- let it open over the canvas as an unrelated, read-only document.
+        state.close_on_reopen = true
+        return true
+    end
     local Diag = require("kt/platform/diag")
     local function step(name)
         Diag.note("book:" .. name)
@@ -1008,6 +1017,7 @@ function Session.teardown(ui)
     local return_to_list = state.return_to_list
     local after_list = state.after_list
     state.after_list = nil
+    state.close_on_reopen = nil
     state.departing = nil
     clear_notice()
 
