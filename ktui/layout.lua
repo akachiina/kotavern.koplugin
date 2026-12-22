@@ -10,6 +10,7 @@ local LIST_SHARE = 0.34
 function Layout.compute(w, h, o)
     local top = o.header_h
     local body_h = h - top
+    if o.immersive then return {content={x=0,y=top,w=w,h=body_h}} end
     if w <= h then
         if o.page == "chat" then
             return { content = { x = 0, y = top, w = w, h = body_h } }

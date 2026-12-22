@@ -48,11 +48,47 @@ local function painter(view, bb, ox, oy, w, h)
         Canvas.text(bb, str, ox + px(x), oy + px(y), px(tw), role, align)
     end
     function self.paragraph(str, x, y, tw, th, role)
-        P.paragraph(bb, tostring(str), ox + px(x), oy + px(y), px(tw), px(th), role or "serif")
+        local size=P.paragraph(bb, tostring(str), ox + px(x), oy + px(y), px(tw), px(th), role or "serif")
+        return {w=math.ceil(size.w/scale),h=math.ceil(size.h/scale)}
     end
-    function self.image(path, x, y, iw, ih)
+    function self.measure(str,tw,role)
+        if type(tw)~="number" or tw~=tw or px(tw)<1 or tw>self.w*2 then return nil,"invalid_width" end
+        local lines,line_h,extra=P.paragraph_metrics(str,px(tw),role or "serif")
+        return {lines=lines,line_height=math.ceil(line_h/scale),
+            height=math.ceil((lines*line_h+(lines>0 and extra or 0))/scale)}
+    end
+    function self.paginate(str,tw,th,role)
+        if type(tw)~="number" or type(th)~="number" or tw~=tw or th~=th
+            or px(tw)<1 or px(th)<1 or tw>self.w*2 or th>self.h*2 then return nil,"invalid_geometry" end
+        return P.paragraph_pages(str,px(tw),px(th),role or "serif")
+    end
+    function self.image(path, x, y, iw, ih, opts)
         view.dithered = true
-        return P.image(bb, path, ox + px(x), oy + px(y), px(iw), px(ih), { cover = true })
+        if opts==nil then return P.image(bb,path,ox+px(x),oy+px(y),px(iw),px(ih),{cover=true}) end
+        if type(opts)~="table" or iw<=0 or ih<=0 or x<0 or y<0 or x+iw>self.w or y+ih>self.h then return false,"invalid_geometry" end
+        if opts.fit~=nil and opts.fit~="contain" and opts.fit~="cover" then return false,"invalid_fit" end
+        local info,err=P.image_info(path)
+        if not info then return false,err end
+        -- Bound decoded and scaled images for low-memory devices. Existing
+        -- v3 calls retain their legacy path; the new options use safe metadata.
+        if not info.bytes or info.bytes>8*1024*1024 or info.width>4096 or info.height>4096
+            or info.width*info.height>4*1024*1024 then return false,"image_too_large" end
+        local ax=math.max(0,math.min(1,tonumber(opts.align_x) or .5))
+        local ay=math.max(0,math.min(1,tonumber(opts.align_y) or .5))
+        local factor=opts.fit=="contain" and math.min(px(iw)/info.width,px(ih)/info.height)
+            or math.max(px(iw)/info.width,px(ih)/info.height)
+        if info.width*info.height*factor*factor>4*1024*1024 then return false,"scaled_image_too_large" end
+        if opts.fit=="contain" then
+            local nw,nh=math.floor(info.width*factor),math.floor(info.height*factor)
+            if nw<1 or nh<1 then return false,"invalid_geometry" end
+            return P.image(bb,path,ox+px(x)+math.floor((px(iw)-nw)*ax),
+                oy+px(y)+math.floor((px(ih)-nh)*ay),nw,nh,{cover=true})
+        end
+        return P.image(bb,path,ox+px(x),oy+px(y),px(iw),px(ih),{cover=true,align_x=ax,align_y=ay})
+    end
+    function self.overlay(x,y,rw,rh,color,opacity)
+        if x<0 or y<0 or rw<=0 or rh<=0 or x+rw>self.w or y+rh>self.h then return false,"invalid_geometry" end
+        return P.overlay(bb,ox+px(x),oy+px(y),px(rw),px(rh),Canvas.token(color),opacity)
     end
     function self.tap(x, y, tw, th, fn, id)
         P.hit(view, ox + px(x), oy + px(y), px(tw), px(th), fn, "ext:" .. tostring(id or "tap"))
@@ -81,10 +117,17 @@ local HEIGHT = {
 
 local DRAW = {}
 
+local function option(item)
+    if type(item)~="table" then return item,tostring(item) end
+    local value=item.value
+    if value==nil then value=item end
+    return value,tostring(item.label or value)
+end
+
 function DRAW.tabs(view, bb, item, x, y, w)
     local tabs = {}
     for i, tab in ipairs(item.items or {}) do
-        local value, label = tab.value or tab, tab.label or tostring(tab)
+        local value, label = option(tab)
         tabs[i] = { label = label, active = value == read(item.active), id = "ext:" .. label,
             on_tap = function()
                 if item.on_select then item.on_select(value) end
@@ -111,7 +154,7 @@ function DRAW.choices(view, bb, item, x, y, w, h)
     local bw = math.floor((w - gap * (#items - 1)) / math.max(1, #items))
     local current = read(item.get)
     for i, choice in ipairs(items) do
-        local value, label = choice.value or choice, choice.label or tostring(choice)
+        local value, label = option(choice)
         local bx, by, bh = x + (i - 1) * (bw + gap), y + u(8), h - u(16)
         P.stroke(bb, bx, by, bw, bh, value == current and u(3) or math.max(1, u(1)), Theme.ink)
         P.center_text_box(bb, label, bx, by, bw, bh, value == current and "control_bold" or "control")

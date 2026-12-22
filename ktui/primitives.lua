@@ -442,8 +442,43 @@ function P.paragraph_metrics(text, width, role, opts)
     }
     local lines = #(widget.vertical_string_list or {})
     local line_height = widget.line_height_px or 1
+    local extra=widget.line_glyph_extra_height or 0
     widget:free()
-    return lines, line_height
+    return lines, line_height, extra
+end
+
+-- Paginator uses the same native line layout as paragraph(). The strings
+-- are presentation-only; soft-wrap whitespace may be omitted at line seams.
+function P.paragraph_pages(text,width,height,role,opts)
+    if width<=0 or height<=0 then return nil,"invalid_geometry" end
+    opts=opts or {}
+    local widget=TextBoxWidget:new{
+        text=tostring(text or ""),face=opts.face or Theme.face(role),
+        bold=opts.bold,width=width,height=1,
+        height_adjust=false,line_height=opts.line_height,
+    }
+    local result={}
+    local line_height=widget:getLineHeight()
+    local per=math.floor((height-(widget.line_glyph_extra_height or 0))/line_height)
+    if per<1 then widget:free();return nil,"insufficient_height" end
+    local lines=widget.vertical_string_list or {}
+    local chars=widget.charlist or {}
+    for i=1,#lines,per do
+        local page={}
+        for j=i,math.min(#lines,i+per-1) do
+            local line=lines[j]
+            local text_line=""
+            if line.end_offset and line.end_offset>=line.offset then
+                if widget.use_xtext then text_line=widget._xtext:getText(line.offset,line.end_offset)
+                else text_line=table.concat(chars,"",line.offset,line.end_offset) end
+            end
+            page[#page+1]=text_line or ""
+        end
+        result[#result+1]=table.concat(page,"\n")
+    end
+    widget:free()
+    if #result==0 then result[1]="" end
+    return result
 end
 
 -- Height paint WILL occupy (not the nominal lines*line_h): the widget
@@ -634,8 +669,10 @@ function P.image(bb, file, x, y, w, h, opts)
                             if bw > 0 and bh > 0 then
                                 local fw = math.min(w, bw)
                                 local fh = math.min(h, bh)
-                                local sx = math.floor((bw - fw) / 2)
-                                local sy = math.floor((bh - fh) / 2)
+                                local ax=math.max(0,math.min(1,tonumber(opts.align_x) or .5))
+                                local ay=math.max(0,math.min(1,tonumber(opts.align_y) or .5))
+                                local sx = math.floor((bw - fw) * ax)
+                                local sy = math.floor((bh - fh) * ay)
                                 -- Alpha-carrying sources blend; raw blit as
                                 -- the fallback (opaque covers look identical).
                                 local okb = pcall(function()
@@ -784,10 +821,40 @@ local function webp_dims(file)
     return nil
 end
 
+local function jpeg_dims(file)
+    local f=io.open(file,"rb")
+    if not f then return nil end
+    local function read()
+        if f:read(2)~="\255\216" then return nil end
+        for _=1,512 do
+            local marker=f:read(1)
+            if marker~="\255" then return nil end
+            repeat marker=f:read(1) until marker~="\255"
+            if not marker then return nil end
+            local n=marker:byte()
+            if n==0xd9 or n==0xda then return nil end
+            local len=f:read(2)
+            if not len or #len~=2 then return nil end
+            local size=len:byte(1)*256+len:byte(2)
+            if size<2 then return nil end
+            if n>=0xc0 and n<=0xcf and n~=0xc4 and n~=0xc8 and n~=0xcc then
+                local d=f:read(5)
+                if not d or #d~=5 then return nil end
+                local h,w=d:byte(2)*256+d:byte(3),d:byte(4)*256+d:byte(5)
+                if w>0 and h>0 then return w,h end
+                return nil
+            end
+            if not f:seek("cur",size-2) then return nil end
+        end
+    end
+    local w,h=read();f:close();return w,h
+end
+
 -- image_dims returns the intrinsic pixel size of PNG or WebP files
 -- (remote thumbnails are typically WebP; png_dims cannot read them).
 function P.image_dims(file)
     if not file or file == "" then return nil end
+    if file:lower():match("%.jpe?g$") then return jpeg_dims(file) end
     if file:lower():match("%.png$") then
         return png_dims(file)
     end
@@ -800,6 +867,26 @@ function P.image_dims(file)
     local w, h = png_dims(file)
     if w then return w, h end
     return webp_dims(file)
+end
+
+-- Metadata without decoding an image. Header dimensions are encoded pixels
+-- (EXIF orientation may change the decoder's presentation).
+function P.image_info(file)
+    if type(file)~="string" then return nil,"invalid_path" end
+    local f=io.open(file,"rb")
+    if not f then return nil,"file_not_found" end
+    local bytes=f:seek("end");f:close()
+    local ok,w,h=pcall(P.image_dims,file)
+    if not ok or not w or not h then return nil,"unsupported_image" end
+    return {width=w,height=h,bytes=bytes}
+end
+
+function P.overlay(bb,x,y,w,h,color,opacity)
+    local c=color:getColorRGB32()
+    local alpha=math.floor(math.max(0,math.min(1,tonumber(opacity) or 1))*255+.5)
+    if alpha==0 then return true end
+    bb:blendRectRGB32(x,y,w,h,BB_LIB.ColorRGB32(c.r,c.g,c.b,alpha))
+    return true
 end
 
 function P.image_dimensions(file, max_width, max_height)

@@ -125,7 +125,22 @@ function AppView:onTapKotavern(_, ges)
     for i = #self.hitboxes, 1, -1 do
         local box = self.hitboxes[i]
         if P.contains(box, x, y) then
-            box.callback(x, y)
+            if self.app.state.page=="extension_screen" and type(box.label)=="string"
+                and box.label:sub(1,4)=="ext:" and box.label~="ext:host_back" then
+                local spec=require("kt/platform/extensions").screen(self.app.state.extension_screen or "")
+                if spec then
+                    spec.ui_callbacks=spec.ui_callbacks or {}
+                    local entry=spec.ui_callbacks[box.label]
+                    if not entry then entry={owner=spec.owner,failures=0} end
+                    entry.fn=box.callback
+                    require("kt/platform/events").guard(entry,"screen.action",x,y)
+                    entry.fn=nil
+                    if entry.failures>0 and not spec.ui_callbacks[box.label] then
+                        local count=spec.ui_callback_count or 0
+                        if count<64 then spec.ui_callbacks[box.label]=entry;spec.ui_callback_count=count+1 end
+                    end
+                end
+            else box.callback(x,y) end
             return true
         end
     end
@@ -624,7 +639,11 @@ function AppView:paintTo(bb, x, y)
     -- (back/close) win over the pages' (hitboxes are checked in reverse
     -- registration order). This mirrors the chat's bottom action bar.
     -- Header.height accounts for the dashboard's contextual pill toolbar.
-    local content_top = y + Header.height(self)
+    local spec=self.app.state.page=="extension_screen"
+        and require("kt/platform/extensions").screen(self.app.state.extension_screen or "")
+    local immersive=spec and spec.chrome=="immersive"
+    local escape_h=immersive and math.max(Theme.scale(48),Theme.line_h("control_bold")+Theme.scale(12)) or 0
+    local content_top = y + (immersive and escape_h or Header.height(self))
 
     -- Everything under the header (content + nav). Async repaints — the
     -- thumbnail queue and image decoders — scope their refresh to this region
@@ -638,7 +657,7 @@ function AppView:paintTo(bb, x, y)
     local wide = m.screen_w > m.screen_h
     local layout = Layout.compute(m.screen_w, m.screen_h, {
         header_h = content_top - y, nav_h = m.nav_h, page = self.app.state.page,
-        rail_w = wide and Nav.rail_w() or 0, pane_min = Theme.scale(200),
+        rail_w = wide and Nav.rail_w() or 0, pane_min = Theme.scale(200), immersive=immersive,
     })
     local c = layout.content
     -- Content-only region for async content repaints (thumbnails, image
@@ -662,8 +681,19 @@ function AppView:paintTo(bb, x, y)
         Nav.draw(self, bb, x + r.x, y + r.y, r.w, r.h)
     end
 
-    -- Header on top
-    Header.draw(self, bb, x, y, m.screen_w)
+    -- A custom screen can reclaim navigation space, never the host escape.
+    if immersive then
+        self.koreader_menu_zone=nil
+        P.rect(bb,x,y,m.screen_w,escape_h,Theme.bg)
+        local back_w=math.min(m.screen_w,Theme.scale(100))
+        P.center_text_box(bb,"‹ "..require("kt/core/i18n").t("Back"),x,y,back_w,escape_h,"control_bold")
+        P.hit(self,x,y,back_w,escape_h,function() self.app:go_back(true) end,"ext:host_back")
+        P.text(bb,tostring(spec.title or ""),x+back_w+Theme.scale(8),y+Theme.scale(10),
+            math.max(1,m.screen_w-back_w-Theme.scale(16)),"control_bold")
+        P.rect(bb,x,y+escape_h-1,m.screen_w,1,Theme.ink)
+    else
+        Header.draw(self, bb, x, y, m.screen_w)
+    end
 
     -- Modal action sheet on top of everything (hits registered last win).
     if self.app.state.sheet then

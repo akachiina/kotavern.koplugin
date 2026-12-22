@@ -42,6 +42,17 @@ function Tasks.invalidate(id)
     Tasks.cancel_all(id)
 end
 
+local function snapshot(value,stack)
+    if type(value)~="table" then return value end
+    stack=stack or {}
+    if stack[value] then error("cyclic request data") end
+    stack[value]=true
+    local out={}
+    for k,v in pairs(value) do out[k]=snapshot(v,stack) end
+    stack[value]=nil
+    return out
+end
+
 local function queue_for(ext_id)
     local queue = Tasks._queues[ext_id]
     if not queue then
@@ -130,11 +141,13 @@ function Tasks.start(ext_id, spec, owner)
     if type(Tasks._runner) ~= "function" then
         return nil, "no request runner"
     end
+    local copied,messages,opts=pcall(function() return snapshot(spec.messages),snapshot(spec.opts or {}) end)
+    if not copied then return nil,"invalid request data" end
     local queue = queue_for(ext_id)
     if queue.cancelling then return nil, "extension tasks are being cancelled" end
     local context
     if Tasks._prepare then
-        local ok, value = pcall(Tasks._prepare)
+        local ok, value = pcall(Tasks._prepare, spec)
         if not ok then return nil, tostring(value) end
         context = value
     end
@@ -144,8 +157,8 @@ function Tasks.start(ext_id, spec, owner)
         ext = ext_id,
         name = tostring(spec.name or "task"),
         status = "queued",
-        messages = spec.messages,
-        opts = spec.opts or {},
+        messages = messages,
+        opts = opts,
         on_done = spec.on_done,
         on_error = spec.on_error,
         on_cancel = spec.on_cancel,

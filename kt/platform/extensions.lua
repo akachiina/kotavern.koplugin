@@ -271,7 +271,7 @@ function Extensions.schema_spec(entry, api)
             options = item.options,
             multiline = item.multiline,
             get = function() return api.store.get(item.key, item.default) end,
-            set = function(value) api.store.set(item.key, value) end,
+            set = function(value) return api.store.set(item.key, value) end,
         }
     end
     local title = tostring(entry.name or entry.id or "")
@@ -350,8 +350,8 @@ function Extensions.load_all(app)
     Extensions._app = app
     Tasks.set_runner(function(messages, opts, cb, context)
         return app:extension_request(messages, opts, cb, context)
-    end, app.extension_request_context and function()
-        return app:extension_request_context()
+    end, app.extension_request_context and function(spec)
+        return app:extension_request_context(spec)
     end)
     local safe = type(settings.extensions) == "table" and settings.extensions.safe_mode
     local entries = Extensions.list(settings)
@@ -442,6 +442,8 @@ function Extensions.actions(where, ctx)
                 id = item.id, owner = item.owner, label = item.label, icon = item.icon,
                 section = item.section, order = item.order,
                 on_tap = function()
+                    if ExtApi.registry("actions"):get(item.id)~=item then return end
+                    if ctx and ctx.path and Extensions._app and Extensions._app.state.current_chat_path~=ctx.path then return end
                     local ok, err = pcall(item.run, ctx)
                     if not ok then
                         log_warn("action failed", item.id, tostring(err))

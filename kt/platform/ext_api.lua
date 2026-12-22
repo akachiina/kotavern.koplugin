@@ -12,6 +12,7 @@ local Events = require("kt/platform/events")
 local Registry = require("kt/platform/registry")
 local Tasks = require("kt/platform/ext_tasks")
 local Providers = require("kt/providers/registry")
+local Context = require("kt/platform/ext_context")
 
 local ExtApi = {}
 
@@ -20,7 +21,11 @@ ExtApi.FEATURES = {
     ["events"] = true, ["hooks"] = true, ["chat"] = true, ["store"] = true,
     ["generate"] = true, ["macros"] = true, ["actions"] = true, ["screens"] = true,
     ["modes"] = true, ["providers"] = true, ["services"] = true, ["ui.canvas"] = true,
-    themes = true,
+    themes = true, ["chat.commands"] = true, ["chat.participants"] = true,
+    ["chat.display_text"] = true, ["modes.select"] = true, ["connections"] = true,
+    ["tools.availability"] = true, ["generation.identity"] = true,
+    ["screens.immersive"] = true, ["ui.canvas.metrics"] = true, ["defer"] = true,
+    ["ui.canvas.image"] = true, ["resources"] = true,
 }
 
 local contributions
@@ -41,11 +46,23 @@ local TOOL_RESULT_LIMIT = 8000
 
 -- What a generation offers the model: { list, run(call) }, nil without tools.
 -- `ctx` is handed to each tool next to the decoded arguments.
-function ExtApi.tools(ctx)
+function ExtApi.tools(ctx, current)
     local list, offered = {}, {}
+    local function snapshot(context)
+        local out={}
+        for k,v in pairs(context or {}) do out[k]=v end
+        return out
+    end
+    local function available(tool, context)
+        if not tool.available then return true end
+        local ok,result=Events.guard(tool.available,"tool.available",snapshot(context))
+        return ok and result==true
+    end
     for _i, tool in ipairs(contributions.tools:list()) do
-        offered[tool.id] = tool
-        list[#list + 1] = { name = tool.id, description = tool.description, parameters = tool.parameters }
+        if available(tool, ctx) then
+            offered[tool.id] = tool
+            list[#list + 1] = { name = tool.id, description = tool.description, parameters = tool.parameters }
+        end
     end
     if not list[1] then return nil end
     return {
@@ -54,13 +71,19 @@ function ExtApi.tools(ctx)
             if type(call) ~= "table" or type(call.name) ~= "string" then return "Error: invalid tool call" end
             local tool = contributions.tools:get(call.name)
             if not tool or offered[call.name] ~= tool then return "Error: unknown or unavailable tool" end
+            local now=ctx
+            if current then now=current() end
+            if current and (not now or now.path~=ctx.path or now.generation_id~=ctx.generation_id) then
+                return "Error: generation context changed"
+            end
+            if not available(tool,now) then return "Error: tool is no longer available" end
             local decoded, args = pcall(require("kt/core/util").decode_json, call.arguments)
             if not decoded or type(args) ~= "table" or type(call.arguments) ~= "string"
                     or not call.arguments:match("^%s*{") then
                 return "Error: invalid tool arguments (expected a JSON object)"
             end
             local ok, result = pcall(function()
-                return tostring(tool.run(args, ctx) or ""):sub(1, TOOL_RESULT_LIMIT)
+                return tostring(tool.run(args, snapshot(now)) or ""):sub(1, TOOL_RESULT_LIMIT)
             end)
             if not ok then
                 local ok_log, logger = pcall(require, "logger")
@@ -189,6 +212,12 @@ function ExtApi.build(app, entry)
     local api = { id = id, version = 3, dir = entry.dir }
 
     function api.has(feature) return ExtApi.FEATURES[feature] == true end
+    function api.features()
+        local out={}
+        for feature,enabled in pairs(ExtApi.FEATURES) do if enabled then out[#out+1]=feature end end
+        table.sort(out)
+        return out
+    end
 
     function api.log(message)
         pcall(Storage.append_debug, "[extension:" .. id .. "] " .. tostring(message))
@@ -256,7 +285,7 @@ function ExtApi.build(app, entry)
     function api.store.ref(key, default)
         return {
             get = function() return api.store.get(key, default) end,
-            set = function(value) api.store.set(key, value) end,
+            set = function(value) return api.store.set(key, value) end,
         }
     end
 
@@ -341,8 +370,25 @@ function ExtApi.build(app, entry)
         if app.refresh then app:refresh(true) end
     end
 
+    local function rendered(msg)
+        if not msg then return nil,"message_not_found" end
+        if app._extension_display_guard then return nil,"recursive_display_request" end
+        app._extension_display_guard=true
+        local ok,text=pcall(app.reader_text,app,msg,msg.content or "")
+        app._extension_display_guard=nil
+        if not ok then return nil,"display_failed" end
+        return text
+    end
+
     api.chat = {
         path = chat_path,
+        status = function() return Context.status(app) end,
+        commands = function(message_id) return Context.commands(app,message_id) end,
+        run = function(command,options) return Context.run(app,command,options) end,
+        participants = function() return Context.participants(app) end,
+        participant = function(actor_id) return copy(Context.participant(app,actor_id)) end,
+        message = function(message_id) return copy(find_message(message_id)) end,
+        display_text = function(message_id) return rendered(find_message(message_id)) end,
         -- Recover deferred input on the next composer open, including after
         -- extension unload. expected enables a compare-and-set clear.
         draft = function(path)
@@ -352,14 +398,16 @@ function ExtApi.build(app, entry)
             return app:set_chat_draft(text, path, expected)
         end,
         count = function() return #(app.state.messages or {}) end,
-        messages = function(first, limit)
+        messages = function(first, limit, options)
             local messages = app.state.messages or {}
-            if first == nil and limit == nil then return copy(messages) end
+            if first == nil and limit == nil and not (options and options.display) then return copy(messages) end
             first = math.max(1, math.floor(tonumber(first) or 1))
             limit = math.max(0, math.floor(tonumber(limit) or #messages))
             local out = {}
             for i = first, math.min(#messages, first + limit - 1) do
-                out[#out + 1] = copy(messages[i])
+                local message=copy(messages[i])
+                if options and options.display then message.display_text=rendered(messages[i]) end
+                out[#out + 1] = message
             end
             return out
         end,
@@ -372,7 +420,7 @@ function ExtApi.build(app, entry)
             local conn = app.state.current_connection
             if not conn then return nil end
             local out = copy(conn)
-            out.api_key, out.headers = nil, nil
+            out.api_key, out.headers, out.extra_headers = nil, nil, nil
             return out
         end,
         choose_connection = function()
@@ -468,6 +516,60 @@ function ExtApi.build(app, entry)
         refresh = refresh_display,
     }
 
+    local function guarded_ui(fn, path)
+        if type(fn)~="function" then return fn end
+        return function(...)
+            if not Tasks.active(id,task_owner) or chat_path()~=path then return end
+            local ok,result=pcall(fn,...)
+            if not ok then api.log("UI callback failed: "..tostring(result));return end
+            return result
+        end
+    end
+
+    function api.defer(fn)
+        if type(fn)~="function" or not Tasks.active(id,task_owner) then return false,"unavailable" end
+        require("ui/uimanager"):nextTick(guarded_ui(fn,chat_path()))
+        return true
+    end
+
+    local resources
+    local function resource_api()
+        if not resources then
+            resources=require("kt/platform/ext_resources").build(entry.dir,
+                Storage.kotavern_root().."/extension_resources/"..id,
+                require("libs/libkoreader-lfs"),require("kt/core/util").uuid)
+        end
+        return resources
+    end
+    api.resources = {
+        list=function(prefix,source) return resource_api().list(prefix,source) end,
+        path=function(name,source) return resource_api().path(name,source) end,
+        remove=function(name)
+            if not Tasks.active(id,task_owner) then return false,"extension_unloaded" end
+            return resource_api().remove(name)
+        end,
+        import=function(spec)
+            if not Tasks.active(id,task_owner) or not app.choose_file_path then return false,"unavailable" end
+            if type(spec)~="table" or type(spec.on_done)~="function" then return false,"invalid_import_spec" end
+            local opts=copy(spec)
+            local owner_path=chat_path()
+            app:choose_file_path(guarded_ui(function(source)
+                local ok,entry_or_err,err=pcall(resource_api().import_selected,source,opts)
+                if not ok then opts.on_done(nil,"import_failed") else opts.on_done(entry_or_err,err) end
+            end,owner_path))
+            return true
+        end,
+    }
+
+    api.connections = {
+        current = function() return Context.connection_info(app.state.current_connection) end,
+        list = function()
+            local out={}
+            for _,conn in ipairs(Storage.list_connections()) do out[#out+1]=Context.connection_info(conn) end
+            return out
+        end,
+    }
+
     -- === Background generation ===========================================
 
     -- One request in flight per extension, the rest wait in order.
@@ -482,12 +584,33 @@ function ExtApi.build(app, entry)
 
     -- === Registrations ====================================================
 
+    local event_names={"app.suspend","chat.opened","generation.started","generation.delta","generation.finished",
+        "message.added","message.changed","message.swiped","message.deleted"}
+    local hook_names={"input","reply","display","prompt.build"}
+    local function known(names,name)
+        for _,value in ipairs(names) do if value==name then return true end end
+        return false
+    end
     api.events = {
-        on = function(name, fn) Events.on(name, fn, id) end,
+        list=function() return copy(event_names) end,
+        on = function(name, fn)
+            if type(fn)~="function" then return false,"invalid_callback" end
+            if not known(event_names,name) then api.log("Unknown event: "..tostring(name));return false,"unknown_event" end
+            Events.on(name, fn, id)
+            return true
+        end,
     }
     api.hooks = {
+        list=function() return copy(hook_names) end,
         add = function(name, fn, opts)
-            Events.add_hook(name, fn, { owner = id, priority = opts and opts.priority })
+            if type(fn)~="function" then return false,"invalid_callback" end
+            if not known(hook_names,name) then api.log("Unknown hook: "..tostring(name));return false,"unknown_hook" end
+            local priority=opts and opts.priority
+            if priority~=nil and (type(priority)~="number" or priority~=priority or math.abs(priority)==math.huge) then
+                return false,"invalid_priority"
+            end
+            Events.add_hook(name, fn, { owner = id, priority = priority })
+            return true
         end,
     }
     api.macros = {
@@ -501,11 +624,15 @@ function ExtApi.build(app, entry)
             assert(type(spec.name) == "string" and spec.name:match("^[%w_%-]+$"), "invalid tool name")
             assert(type(spec.run) == "function", "a tool needs run()")
             -- APIs allow letters, digits, "_" and "-" only.
-            contributions.tools:register((id .. "_" .. spec.name):gsub("[^%w_%-]", "_"):sub(1, 64), {
+            assert(spec.available==nil or type(spec.available)=="function","available must be a function")
+            local name=(id .. "_" .. spec.name):gsub("[^%w_%-]", "_"):sub(1, 64)
+            contributions.tools:register(name, {
                 description = spec.description or "",
                 parameters = spec.parameters or { type = "object" },
                 run = spec.run,
+                available = spec.available and { fn=spec.available, owner=id, failures=0 } or nil,
             }, id)
+            return name
         end,
     }
     api.themes = {
@@ -648,32 +775,73 @@ function ExtApi.build(app, entry)
             contributions.themes:register(own(spec.id), localized(item, "name", translate), id)
         end,
     }
+    local action_places={"chat_menu","message"}
+    local screen_places={"chat_menu","library","settings"}
+    local function placements(spec,names)
+        if spec.where==nil then return true end
+        if type(spec.where)~="table" then return false end
+        for _,place in ipairs(spec.where)do if not known(names,place) then return false end end
+        return true
+    end
     api.actions = {
+        places = function() return copy(action_places) end,
         add = function(spec)
+            assert(type(spec)=="table" and type(spec.run)=="function","action needs run()")
+            if not placements(spec,action_places) then api.log("Unknown action placement");return nil,"unknown_placement" end
             local item = copy(spec, 1)
             item.id = nil
             item.translate_label = nil
             local translate = spec.translate_label == true and api.t
-            contributions.actions:register(own(spec.id), localized(item, "label", translate), id)
+            item.order=tonumber(item.order)
+            local key=own(spec.id)
+            contributions.actions:register(key, localized(item, "label", translate), id)
+            return key
         end,
     }
     api.screens = {
+        places=function() return copy(screen_places) end,
         register = function(spec)
+            assert(type(spec)=="table" and type(spec.build)=="function","screen needs build()")
+            if not placements(spec,screen_places) then api.log("Unknown screen placement");return nil,"unknown_placement" end
             local item = copy(spec, 1)
             item.id = nil
+            assert(item.chrome==nil or item.chrome=="standard" or item.chrome=="immersive","invalid screen chrome")
             item.translate_title = nil
             local translate = spec.translate_title == true and api.t
-            contributions.screens:register(own(spec.id), localized(item, "title", translate), id)
+            item.order=tonumber(item.order)
+            local key=own(spec.id)
+            contributions.screens:register(key, localized(item, "title", translate), id)
+            return key
         end,
         open = function(name, params)
-            if app.show_extension_screen then app:show_extension_screen(own(name), params) end
+            local key=own(name)
+            if not contributions.screens:get(key) then return false,"unknown_screen" end
+            if not app.show_extension_screen then return false,"unavailable" end
+            app:show_extension_screen(key,params)
+            return true
         end,
     }
     api.modes = {
+        current = function() return Context.mode(app) end,
+        list = function()
+            local out={}
+            for _,mode in ipairs(ExtApi.modes.list()) do
+                out[#out+1]={id=mode.id,title=mode.title or I18n.t(mode.id=="book" and "Book" or "List")}
+            end
+            return out
+        end,
+        select = function(name)
+            if type(name)~="string" then return false,"invalid_mode" end
+            local key=ExtApi.modes.get(name) and name or id.."."..name
+            if not ExtApi.modes.get(key) then return false,"unknown_mode" end
+            app:set_chat_mode(key)
+            return true
+        end,
         register = function(spec)
+            assert(type(spec)=="table" and type(spec.open)=="function","mode needs open()")
             local mode_id = own(spec.id)
-            ExtApi.modes.register(mode_id, {
-                title = spec.title or entry.name,
+            local mode = {
+                title = spec.title or entry.name, order=tonumber(spec.order),
                 surface = "window",
                 open = function(_app, path) if spec.open then spec.open(path) end end,
                 mutated = spec.changed and function(_app, opts)
@@ -683,7 +851,9 @@ function ExtApi.build(app, entry)
                     (spec.leave or spec.close)(path, reason)
                 end or nil,
                 forget = spec.forget and function(_app, path) spec.forget(path) end or nil,
-            }, id)
+            }
+            ExtApi.modes.register(mode_id, localized(mode,"title",spec.translate_title==true and api.t), id)
+            return mode_id
         end,
     }
     api.providers = {
@@ -710,13 +880,56 @@ function ExtApi.build(app, entry)
     -- === Interface ========================================================
 
     api.ui = components()
+    function api.ui.image_info(path)
+        return require("ktui/primitives").image_info(path)
+    end
+    function api.ui.pick_file(on_done)
+        if not Tasks.active(id,task_owner) or type(on_done)~="function" or not app.choose_file_path then return false end
+        local owner_path=chat_path()
+        app:choose_file_path(guarded_ui(on_done,owner_path))
+        return true
+    end
+    function api.ui.repaint()
+        if Tasks.active(id,task_owner) and app.state.page=="extension_screen"
+            and type(app.state.extension_screen)=="string"
+            and app.state.extension_screen:sub(1,#id+1)==id.."." then app:refresh();return true end
+        return false
+    end
     local function dialogs()
         return app.extension_dialogs and app:extension_dialogs() or {}
     end
-    for _i, name in ipairs({ "input", "number", "sheet", "confirm", "toast", "reload", "back" }) do
+    for _i, name in ipairs({ "toast", "reload", "back" }) do
         api.ui[name] = function(...)
             local fn = dialogs()[name]
             if fn then return fn(...) end
+        end
+    end
+    api.ui.input=function(title,value,hint,label,fn,multiline)
+        local dialog=dialogs().input
+        if dialog then return dialog(title,value,hint,label,guarded_ui(fn,chat_path()),multiline) end
+    end
+    api.ui.number=function(spec)
+        local dialog=dialogs().number
+        if dialog then
+            local out=copy(spec,1);out.callback=guarded_ui(out.callback,chat_path())
+            return dialog(out)
+        end
+    end
+    api.ui.sheet=function(spec)
+        local dialog=dialogs().sheet
+        if dialog then
+            local out=copy(spec);local path=chat_path()
+            out.on_close=guarded_ui(out.on_close,path)
+            for _,action in ipairs(out.actions or {}) do action.on_tap=guarded_ui(action.on_tap,path) end
+            for _,action in ipairs(out.quick or {}) do action.on_tap=guarded_ui(action.on_tap,path) end
+            return dialog(out)
+        end
+    end
+    api.ui.confirm=function(spec)
+        local dialog=dialogs().confirm
+        if dialog then
+            local out=copy(spec,1);out.on_ok=guarded_ui(out.on_ok,chat_path())
+            return dialog(out)
         end
     end
 

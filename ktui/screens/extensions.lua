@@ -30,10 +30,16 @@ local function schema_form(app, entry)
         for _oi, option in ipairs(row.kind == "choice" and row.options or {}) do
             if option.value == current then value = option.label end
         end
+        local function save(value)
+            local ok=row.set(value)
+            if ok==false then
+                require("ktui/notify").toast(_("Could not save: ")..row.text,"problem")
+            end
+            app:refresh(true)
+        end
         rows[#rows + 1] = { label = row.text, value = value, on_tap = function()
             if row.kind == "toggle" then
-                row.set(not current)
-                app:refresh(true)
+                save(not current)
                 return
             end
             if row.kind == "choice" then
@@ -41,16 +47,27 @@ local function schema_form(app, entry)
                 for _oi, option in ipairs(row.options or {}) do
                     choices[#choices + 1] = { label = option.label, checked = option.value == current,
                         on_tap = function()
-                            row.set(option.value)
-                            app:refresh(true)
+                            save(option.value)
                         end }
                 end
                 require("ktui/sheets").show(app, { title = row.text, actions = choices })
                 return
             end
+            if row.kind=="number" and row.min and row.max and row.min<=row.max then
+                require("ktui/modals").number{title=row.text, value=math.max(row.min,math.min(row.max,tonumber(current) or row.min)),
+                    min=row.min,max=row.max,step=row.step,unit=row.unit,ok_text=_("Save"),
+                    callback=save}
+                return
+            end
             require("ktui/modals").input(row.text, value, row.hint or "", _("Save"), function(text)
-                row.set(row.kind == "number" and (tonumber(text) or current) or text)
-                app:refresh(true)
+                local result=row.kind=="number" and tonumber(text) or text
+                if row.kind=="number" then
+                    result=tonumber(text)
+                    if not result then return end
+                    if row.min then result=math.max(row.min,result) end
+                    if row.max then result=math.min(row.max,result) end
+                end
+                save(result)
             end, nil, row.multiline)
         end }
     end

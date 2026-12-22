@@ -3597,3 +3597,6 @@ msgstr "요약이 이 컨텍스트 창에 비해 너무 깁니다."
 
 msgid "This draft has changed. Reopen the composer."
 msgstr "임시 저장 메시지가 변경되었습니다. 메시지 입력 창을 다시 여세요."
+
+msgid "Generate reply"
+msgstr "응답 생성"

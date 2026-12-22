@@ -3597,3 +3597,6 @@ msgstr "摘要过长，超出了当前上下文窗口。"
 
 msgid "This draft has changed. Reopen the composer."
 msgstr "草稿已更改。请重新打开消息编辑器。"
+
+msgid "Generate reply"
+msgstr "生成回复"

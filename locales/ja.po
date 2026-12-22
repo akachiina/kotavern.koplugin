@@ -3597,3 +3597,6 @@ msgstr "要約がコンテキストウィンドウの長さを超えています
 
 msgid "This draft has changed. Reopen the composer."
 msgstr "下書きが変更されました。メッセージ入力画面を開き直してください。"
+
+msgid "Generate reply"
+msgstr "返信を生成"

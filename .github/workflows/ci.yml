@@ -27,3 +27,5 @@ jobs:
           luajit tests/test_extension_modes.lua
       - name: Visual novel stage geometry and asset catalog
         run: luajit tests/test_visual_novel_stage.lua
+      - name: Public extension capabilities
+        run: luajit tests/test_extension_capabilities.lua

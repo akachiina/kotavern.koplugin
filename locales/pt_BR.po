@@ -3669,3 +3669,6 @@ msgstr "O resumo é longo demais para esta janela de contexto."
 
 msgid "This draft has changed. Reopen the composer."
 msgstr "Este rascunho foi alterado. Abra o campo de mensagem novamente."
+
+msgid "Generate reply"
+msgstr "Gerar resposta"

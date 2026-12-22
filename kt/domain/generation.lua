@@ -211,6 +211,7 @@ function Generation:start(job)
     job.saved_at = job.clock and job.clock() or 0
     prepare(job)
     if job.on_start then job.on_start(job) end
+    if self.job~=job then return false end
 
     job.prefix, job.round = "", 0
     self:_request(job)

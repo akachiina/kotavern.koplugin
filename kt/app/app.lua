@@ -1207,6 +1207,7 @@ function App:_diag_begin()
 end
 
 function App:navigate(page, extra)
+    if page~="extension_screen" then self._extension_screen_stack=nil end
     Modes.navigating(self, page, extra and extra.extension_screen)
     if page ~= "chats" then self.state.chats_selected = nil end
     local Diag = require("kt/platform/diag")
@@ -1239,12 +1240,20 @@ function App:navigate(page, extra)
     self:refresh(true)
 end
 
-function App:go_back()
+function App:go_back(force)
     local canvas = self.view and self.view.ext_canvas
-    if canvas and canvas.back then
+    if not force and canvas and canvas.back then
         local ok, used = pcall(canvas.back)
         if ok and used then return self:refresh(true) end
     end
+    if self.state.page=="extension_screen" and self._extension_screen_stack and #self._extension_screen_stack>0 then
+        local back=table.remove(self._extension_screen_stack)
+        if back.path==self.state.current_chat_path and require("kt/platform/extensions").screen(back.id) then
+            self:navigate("extension_screen",{extension_screen=back.id,extension_params=back.params})
+            return
+        end
+    end
+    self._extension_screen_stack=nil
     require("ktui/gifanim").stop_all(self)
     local prev = table.remove(self.state.history or {}) or "dashboard"
     Modes.navigating(self, prev, self.state.extension_screen)
@@ -3557,6 +3566,7 @@ end
 -- extension; the app only provides these generic services.
 
 function App:load_extensions()
+    self._extension_screen_stack=nil
     local active = Modes.leave(self, "reload")
     local Extensions = require("kt/platform/extensions")
     local ok, err = pcall(Extensions.load_all, self)
@@ -3583,7 +3593,8 @@ end
 -- The text of a message as shown (display hooks never touch what is stored).
 function App:display_text(msg, text)
     if not Events.has_hook("display") then return text end
-    local shown = Events.run_hook("display", text, { message_id = msg.id, role = msg.role })
+    local shown = Events.run_hook("display", text, { path=self.state.current_chat_path,
+        message_id = msg.id, role = msg.role, speaker_id=msg.speaker_id, swipe_id=msg.swipe_id })
     return type(shown) == "string" and shown or text
 end
 
@@ -3703,6 +3714,14 @@ function App:show_extension_screen(screen_id, params)
         end)
         return
     end
+    local current=self.state.page=="extension_screen" and self.state.extension_screen
+    local owner=type(current)=="string" and current:match("^([^%.]+)%.")
+    if owner and screen_id~=current and screen_id:sub(1,#owner+1)==owner.."." then
+        self._extension_screen_stack=self._extension_screen_stack or {}
+        if #self._extension_screen_stack>=16 then table.remove(self._extension_screen_stack,1) end
+        self._extension_screen_stack[#self._extension_screen_stack+1]={id=current,
+            params=self.state.extension_params or false,path=self.state.current_chat_path}
+    elseif current~=screen_id then self._extension_screen_stack=nil end
     self:navigate("extension_screen", { extension_screen = screen_id, extension_params = params or false })
 end
 
@@ -3796,13 +3815,29 @@ end
 -- cb(content, err) runs on the UI thread. Returns started, error.
 -- A queued extension request uses the same connection and preset it saw
 -- when submitted, even when the reader changes chats before it runs.
-function App:extension_request_context()
+function App:extension_request_context(spec)
     local connection = self.state.current_connection
-    local conn = connection and copy_vars(connection)
-    if conn and type(conn.headers) == "table" then conn.headers = copy_vars(conn.headers) end
+    if spec and spec.connection_id~=nil then
+        connection=nil
+        for _,candidate in ipairs(Storage.list_connections()) do
+            if candidate.id==spec.connection_id then connection=candidate;break end
+        end
+        if not connection then error("unknown connection id") end
+    end
+    local function snapshot(value,seen)
+        if type(value)~="table" then return value end
+        seen=seen or {}
+        if seen[value] then return seen[value] end
+        local out={};seen[value]=out
+        for k,v in pairs(value)do out[k]=snapshot(v,seen)end
+        return out
+    end
+    local conn=connection and snapshot(connection)
+    local preset=snapshot(self:active_preset() or {})
+    if spec and spec.connection_id~=nil then preset.model_id=conn and conn.model_id end
     return {
         connection = conn,
-        preset = copy_vars(self:active_preset()),
+        preset = preset,
         backend = self.state.settings and self.state.settings.api_backend or "curl_bg",
     }
 end
@@ -6592,7 +6627,10 @@ function App:_run_generation(api_messages, opts, streaming)
     local kind = (opts.impersonate and "impersonate") or (opts.regenerate and "regenerate")
         or (opts.continue_into and "continue") or "reply"
     local self_ref = self
+    self._generation_serial=(self._generation_serial or 0)+1
+    local generation_id=self._generation_serial
     self:generation():start({
+        id = generation_id,
         kind = kind,
         session = self:session(),
         target = opts.regenerate or opts.continue_into,
@@ -6600,7 +6638,7 @@ function App:_run_generation(api_messages, opts, streaming)
         speaker_id = self.state.current_group and self.state.group_speaker or nil,
         messages = api_messages,
         client = client,
-        tools = self:_generation_tools(kind),
+        tools = self:_generation_tools(kind,generation_id),
         connection = self.state.current_connection,
         preset = self:_generation_preset(),
         -- The user-selected backend for non-streaming requests (default
@@ -6620,15 +6658,20 @@ end
 -- Extension tools, for connections with function calling turned on. Not with
 -- prompt post-processing (those endpoints take plain turns only) nor when
 -- writing the user's line.
-function App:_generation_tools(kind)
+function App:_generation_tools(kind,generation_id)
     local connection = self.state.current_connection or {}
-    local post = connection.post_processing
-    if connection.function_calling ~= "on" or kind == "impersonate"
-        or not require("kt/providers/registry").supports_tools(connection)
-        or (post and post ~= "" and post ~= "none") then
-        return nil
+    local Context=require("kt/platform/ext_context")
+    local info=Context.connection_info(connection)
+    if not info or not info.tools_enabled or kind=="impersonate" then return nil end
+    local function context()
+        return {path=self.state.current_chat_path,mode=Context.mode(self),kind=kind,
+            generation_id=generation_id,speaker_id=Context.speaker_id(self)}
     end
-    return require("kt/platform/ext_api").tools({ path = self.state.current_chat_path })
+    return require("kt/platform/ext_api").tools(context(),function()
+        local job=self._generation and self._generation.job
+        if not job or job.id~=generation_id then return nil end
+        return context()
+    end)
 end
 
 -- The active preset, with the one-time higher limit of "try again".
@@ -6688,9 +6731,8 @@ end
 function App:_generation_started(job)
     require("kt/platform/diag").note("generation:start " .. tostring(job.kind))
     require("kt/platform/diag").set("generating", true)
-    Events.emit("generation.started", { path = job.session.path, kind = job.kind })
-    self:_book_generation(true)
     self.state.is_generating = true
+    self:_book_generation(true)
     self.state.loading = nil
     self.state.stream_buffer = ""
     self._stream_partial_count = 0
@@ -6706,10 +6748,17 @@ function App:_generation_started(job)
         self:_start_thinking_pulse()
     end
     self:refresh(true)
+    Events.emit("generation.started", { path=job.session.path, kind=job.kind,
+        generation_id=job.id, message_id=job.message and job.message.id,
+        speaker_id=job.speaker_id or require("kt/platform/ext_context").speaker_id(self) })
 end
 
 function App:_generation_progress(job, accumulated, reasoning)
-    Events.emit("generation.delta", { path = job and job.session.path, text = accumulated })
+    Events.emit("generation.delta", { path = job and job.session.path, text = accumulated,
+        generation_id=job and job.id, kind=job and job.kind,
+        message_id=job and job.message and job.message.id,
+        speaker_id=job and (job.speaker_id or require("kt/platform/ext_context").speaker_id(self)) })
+    if self._generation and self._generation.job~=job then return end
     self.state.stream_buffer = accumulated
     -- Book mode: the streaming HUD previews the reply at the bottom of the page.
     self:_book_stream_tick(accumulated, reasoning)
@@ -6743,7 +6792,10 @@ function App:_generation_finished(job, result)
     -- reloads the book.
     self:_book_generation(false)
 
-    Events.emit("generation.finished", { path = path, kind = job.kind, status = status })
+    local message=result.message
+    Events.emit("generation.finished", { path = path, kind = job.kind, status = status,
+        generation_id=job.id, message_id=message and message.id,
+        swipe_id=message and message.swipe_id, speaker_id=job.speaker_id or require("kt/platform/ext_context").speaker_id(self) })
     if job.kind ~= "impersonate" then Groups.finished(self, status) end
     -- A chat is being left: no screen work for it.
     if status == "cancelled" then return end

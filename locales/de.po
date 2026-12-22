@@ -3597,3 +3597,6 @@ msgstr "Die Zusammenfassung ist zu lang für dieses Kontextfenster."
 
 msgid "This draft has changed. Reopen the composer."
 msgstr "Dieser Entwurf wurde geändert. Öffne den Nachrichteneditor erneut."
+
+msgid "Generate reply"
+msgstr "Antwort generieren"

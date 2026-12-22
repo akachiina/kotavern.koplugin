@@ -3597,3 +3597,6 @@ msgstr "Il riepilogo è troppo lungo per questa finestra di contesto."
 
 msgid "This draft has changed. Reopen the composer."
 msgstr "La bozza è cambiata. Riapri l’editor del messaggio."
+
+msgid "Generate reply"
+msgstr "Genera risposta"

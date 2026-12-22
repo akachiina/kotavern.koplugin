@@ -3597,3 +3597,6 @@ msgstr "Le résumé est trop long pour cette fenêtre de contexte."
 
 msgid "This draft has changed. Reopen the composer."
 msgstr "Ce brouillon a changé. Rouvre l’éditeur de messages."
+
+msgid "Generate reply"
+msgstr "Générer une réponse"
