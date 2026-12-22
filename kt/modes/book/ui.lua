@@ -163,12 +163,7 @@ local hud = {
 }
 
 local function footer_height(ui)
-    local ok, height = pcall(function()
-        if ui and ui.footer and ui.footer.getHeight then
-            return ui.footer:getHeight()
-        end
-    end)
-    return (ok and tonumber(height)) or 0
+    return require("kt/modes/book/bar").footer_height(ui)
 end
 
 -- The status line: custom label, then "12s" and "340 chars" when the user
@@ -621,13 +616,49 @@ function BookUI.hud_show(ui, status, text, reasoning)
     hud.disabled = nil
     hud.ui = ui
     hud.t0 = os.time()
-    hud.frame = built.frame
+    -- Let the native container position the same live HUD child on reflow.
+    -- Its stack entry, expanded preview and generation timer stay untouched.
+    hud.frame = require("ui/widget/container/widgetcontainer"):new{
+        name = "kotavern_book_hud", covers_fullscreen = false, dimen = built.region, built.frame,
+        onGesture = function(_self, ges)
+            -- A normal overlay is the sole input target in UIManager. While
+            -- it is on top, pass taps on the visible bar back to the reader.
+            if ges.ges == "tap" and require("kt/modes/book/bar").region(ui):contains(ges.pos)
+                and ui.view.view_modules.kotavern_book_bar then
+                return ui:handleEvent(require("ui/event"):new("Gesture", ges))
+            end
+        end,
+    }
+    hud.screen_w = Screen:getWidth()
     hud.status_widget = built.status_widget
     hud.preview_widget = built.preview_widget
     hud.x, hud.y = built.x, built.y
     hud.region = built.region
-    UIManager:show(hud.frame, "ui", hud.region, hud.x, hud.y)
+    UIManager:show(hud.frame, "ui", hud.region)
     hud_start_timer()
+end
+
+function BookUI.hud_reposition(ui)
+    if not hud.frame or hud.ui ~= ui then return end
+    local old = hud.region
+    local region
+    if hud.screen_w ~= Screen:getWidth() then
+        local built = build_hud(ui, hud.status, hud.text, hud.reasoning)
+        if not built then return end
+        hud.frame[1]:handleEvent(require("ui/event"):new("CloseWidget"))
+        hud.frame[1] = built.frame
+        hud.status_widget, hud.preview_widget = built.status_widget, built.preview_widget
+        hud.screen_w, region = Screen:getWidth(), built.region
+    else
+        local x, y = place_hud(ui, hud_theme(), old.w, old.h, Screen:scaleBySize(8))
+        if x == old.x and y == old.y then return end
+        region = old:copy()
+        region.x, region.y = x, y
+    end
+    hud.x, hud.y = region.x, region.y
+    hud.frame.dimen, hud.region = region, region
+    UIManager:setDirty(ui, "ui", old)
+    UIManager:setDirty(hud.frame, "ui", region)
 end
 
 function BookUI.hud_update(ui, status, text, reasoning)
@@ -1500,7 +1531,7 @@ function BookUI.global_actions(app)
             callback = function() BookUI.stop_generation(app) end }
     end
     -- Without the action bar the writing actions live here.
-    if app:book_theme().bar == false then
+    if app:book_theme().bar == false or session().bar_collapsed() then
         rows[#rows + 1] = row("write_next", _("Write next message"), "edit",
             function() BookUI.write_next(app) end)
         rows[#rows + 1] = row("continue_last", _("Continue last reply"), "forward",
@@ -1661,6 +1692,10 @@ function BookUI.add_to_main_menu(menu_items)
                 menu_item(_("Continue last reply"), function() BookUI.continue_last(app) end),
                 menu_item(_("Regenerate last reply"), function() BookUI.regenerate_last(app) end),
             }
+            if app:book_theme().bar ~= false then
+                items[#items + 1] = menu_item(session().bar_collapsed() and _("Show action bar") or _("Hide action bar"),
+                    session().toggle_bar)
+            end
             if busy then
                 items[#items + 1] = menu_item(_("Stop generating"),
                     function() BookUI.stop_generation(app) end)

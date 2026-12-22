@@ -1132,6 +1132,9 @@ msgstr "Nascosto"
 msgid "Hide"
 msgstr "Nascondi"
 
+msgid "Hide action bar"
+msgstr "Nascondi barra delle azioni"
+
 msgid "Hide colophon"
 msgstr "Nascondi pagina finale"
 
@@ -2235,6 +2238,9 @@ msgstr "Mostra codice QR"
 
 msgid "Show RAM and CPU in the header"
 msgstr "Mostra RAM e CPU nell’intestazione"
+
+msgid "Show action bar"
+msgstr "Mostra barra delle azioni"
 
 msgid "Show avatars"
 msgstr "Mostra avatar"

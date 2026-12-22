@@ -290,7 +290,7 @@ local REGIONS = { messages = true, composer = true, portrait = true }
 local VOCAB = {
     page = { names = REGIONS, required = { "messages" } },
     bar = { names = { write = true, previous = true, another = true, next = true,
-        continue = true, menu = true, status_left = true, status_right = true },
+        continue = true, menu = true, bar_toggle = true, status_left = true, status_right = true },
         required = { "write", "menu" }, height = { 40, 160 } },
     hud = { names = { status = true, preview = true, stop = true, expand = true },
         required = { "preview", "stop" }, height = { 60, 320 } },
@@ -423,7 +423,13 @@ local function validate_regions(spec, vocab)
 end
 
 function Grid.validate_shell(spec) return validate_regions(spec, VOCAB.page) end
-function Grid.validate_surface(spec, kind) return validate_regions(spec, assert(VOCAB[kind], "unknown surface")) end
+function Grid.validate_surface(spec, kind, collapsed)
+    local vocab = assert(VOCAB[kind], "unknown surface")
+    if kind == "bar" and collapsed then
+        vocab = { names = vocab.names, required = { "bar_toggle" } }
+    end
+    return validate_regions(spec, vocab)
+end
 
 -- Rects by region name for w x h. `px` converts the spec's design units to
 -- the result's unit (pass an identity to stay in design units).
@@ -504,12 +510,16 @@ end
 -- as the original painter (four quarters, the second split in previous /
 -- another / next). A theme starts from a copy and changes what it wants.
 Grid.DEFAULT_BAR = {
-    height = 88,
+    height = 88, collapsed_height = 24,
+    collapsed = {
+        cols = { "1fr" }, rows = { "1fr" }, areas = { { "bar_toggle" } },
+        style = { bar_toggle = { role = "tiny", edge = "top" } },
+    },
     cols = { "25%", "7%", "11%", "7%", "25%", "25%" },
     rows = { 6, 26, "1fr" },
     areas = {
         { ".", ".", ".", ".", ".", "." },
-        { "status_left", "status_left", "status_left", "status_left", "status_right", "status_right" },
+        { "status_left", "status_left", "status_left", "bar_toggle", "status_right", "status_right" },
         { "write", "previous", "another", "next", "continue", "menu" },
     },
     decor = {
@@ -563,7 +573,7 @@ end
 -- slot) draw; `slot(name, x, y, w, h, style)` is the host drawing the real
 -- thing (an action button, the status line, the live preview) in a rect.
 local ORDER = {
-    bar = { "status_left", "status_right", "write", "previous", "another", "next", "continue", "menu" },
+    bar = { "bar_toggle", "status_left", "status_right", "write", "previous", "another", "next", "continue", "menu" },
     hud = { "status", "preview", "stop", "expand" },
 }
 local function identity(n) return n end

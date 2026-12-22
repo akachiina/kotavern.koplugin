@@ -1132,6 +1132,9 @@ msgstr "隐藏"
 msgid "Hide"
 msgstr "隐藏"
 
+msgid "Hide action bar"
+msgstr "隐藏操作栏"
+
 msgid "Hide colophon"
 msgstr "隐藏末页"
 
@@ -2235,6 +2238,9 @@ msgstr "显示二维码"
 
 msgid "Show RAM and CPU in the header"
 msgstr "在页眉显示内存和 CPU"
+
+msgid "Show action bar"
+msgstr "显示操作栏"
 
 msgid "Show avatars"
 msgstr "显示头像"

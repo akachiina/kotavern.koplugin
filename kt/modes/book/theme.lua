@@ -417,10 +417,20 @@ function BookTheme.apply_reader_settings(book_path, theme)
     set("copt_line_spacing", t.line_spacing > 0 and t.line_spacing or nil)
     set("copt_font_base_weight", t.font_weight > 0 and t.font_weight or nil)
     set("copt_h_page_margins", BookTheme.margin_pair(t.margin))
-    -- The action bar covers the bottom of the page: the text ends above it.
-    local ok_bar, units = pcall(function() return require("kt/modes/book/bar").margin_units() end)
-    set("copt_sync_t_b_page_margins", t.bar and 0 or nil)
-    set("copt_b_page_margin", (t.bar and ok_bar) and units or nil)
+    -- The bar adds its reserve only to the live document. The reader owns
+    -- the saved vertical margins, including synchronized top/bottom values.
+    -- Older generated sidecars used a fixed bar reserve as the saved margin,
+    -- with synchronization explicitly disabled. Remove just that signature
+    -- once; never reinterpret later choices (including the same number).
+    if not ds:readSetting("kotavern_live_bar_margin") then
+        local old_height = require("kt/modes/book/chrome").bar_height_units(false) or 88
+        if ds:readSetting("copt_sync_t_b_page_margins") == 0
+            and ds:readSetting("copt_b_page_margin") == old_height + 4 then
+            set("copt_sync_t_b_page_margins", nil)
+            set("copt_b_page_margin", nil)
+        end
+        set("kotavern_live_bar_margin", true)
+    end
     local flushed = pcall(function() ds:flush() end)
     if not flushed then
         return false, "could not write the book sidecar"

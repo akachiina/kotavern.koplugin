@@ -1165,6 +1165,9 @@ msgstr "Oculta"
 msgid "Hide"
 msgstr "Ocultar"
 
+msgid "Hide action bar"
+msgstr "Ocultar barra de ações"
+
 msgid "Hide colophon"
 msgstr "Ocultar colofão"
 
@@ -2292,6 +2295,9 @@ msgstr "Mostrar código QR"
 
 msgid "Show RAM and CPU in the header"
 msgstr "Mostrar RAM e CPU no cabeçalho"
+
+msgid "Show action bar"
+msgstr "Mostrar barra de ações"
 
 msgid "Show avatars"
 msgstr "Mostrar avatares"

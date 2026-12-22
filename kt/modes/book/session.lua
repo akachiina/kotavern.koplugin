@@ -497,6 +497,24 @@ function Session.is_active()
     return state.active == true
 end
 
+function Session.bar_collapsed()
+    return state.bar_collapsed == true
+end
+
+function Session.toggle_bar()
+    if not state.active or not state.ui then return end
+    local previous = state.bar_collapsed
+    local bar = require("kt/modes/book/bar")
+    state.bar_collapsed = not previous
+    local ok, err = pcall(bar.reflow, state.ui)
+    if not ok then
+        state.bar_collapsed = previous
+        pcall(bar.reflow, state.ui)
+        logger.warn("kotavern/book: could not change the action bar", err)
+    end
+    return ok
+end
+
 function Session.ui()
     return state.ui
 end
@@ -556,6 +574,7 @@ function Session.open(app, chat_path)
     -- (the book was born with the default look and the reader settings
     -- were wiped).
     state.app = app
+    state.bar_collapsed = false
     local theme = Session.theme()
     local persona_image = nil
     if app and app._active_persona_avatar then

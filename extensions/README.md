@@ -30,6 +30,35 @@ The bundled extensions are the reference:
 | `translator` (off by default) | input and display hooks, message action, settings form |
 | `claude`, `gemini`, `textgen` | new API types |
 
+### A collapsible Book bar (theme API v3)
+
+Tap the arrow above the actions to hide them; tap the remaining strip to
+bring them back. The reader menu under **Tools → KOTavern** also offers the
+toggle, writing, regeneration and continuation, even when no strip is visible.
+Each new Book session starts expanded.
+
+Start with a copy of the standard bar. Change the optional compact layout just
+like the expanded layout, then pass the result as your theme's `book.bar`:
+
+```lua
+local bar = api.themes.defaults("bar")
+bar.collapsed_height = 28
+bar.collapsed = {
+    cols = { "1fr", "25%", "1fr" }, rows = { "1fr" },
+    areas = { { ".", "bar_toggle", "." } },
+    style = { bar_toggle = { role = "tiny", edge = "frame" } },
+}
+```
+
+Heights are design units. Use **0** to hide the entire strip (as in Manuscript),
+or **24** through the expanded height for a visible strip. Keep `write`, `menu`
+and `bar_toggle` in the expanded layout and `bar_toggle` in a visible compact
+layout. In a Lua `draw(b)` callback, use `b.collapsed` and draw each control with
+`b.slot(name, x, y, width, height, style)`: the painted and tappable areas
+stay together. See Teatro for a compact grid and Dossiê for a callback.
+Older bars work unchanged; the host provides their toggle and compact handle.
+The host always handles the state change and repagination.
+
 ## SillyTavern
 
 SillyTavern extensions are JavaScript for a browser and do not run here. The

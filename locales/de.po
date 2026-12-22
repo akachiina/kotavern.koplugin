@@ -1132,6 +1132,9 @@ msgstr "Ausgeblendet"
 msgid "Hide"
 msgstr "Ausblenden"
 
+msgid "Hide action bar"
+msgstr "Aktionsleiste ausblenden"
+
 msgid "Hide colophon"
 msgstr "Schlussseite ausblenden"
 
@@ -2235,6 +2238,9 @@ msgstr "QR-Code anzeigen"
 
 msgid "Show RAM and CPU in the header"
 msgstr "RAM und CPU im Kopfbereich anzeigen"
+
+msgid "Show action bar"
+msgstr "Aktionsleiste anzeigen"
 
 msgid "Show avatars"
 msgstr "Avatare anzeigen"

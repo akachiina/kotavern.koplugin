@@ -60,8 +60,9 @@ function Chrome.facts(app)
     return { connection = connection.name, model = connection.model, tokens = tokens, messages = #messages }
 end
 
-function Chrome.bar_height_units()
+function Chrome.bar_height_units(collapsed)
     local holder = Chrome.holder("bar")
+    if collapsed then return holder and holder.collapsed_height or 24 end
     return holder and holder.height or nil
 end
 
@@ -135,7 +136,10 @@ function Chrome.record(kind, holder, spec)
         assert(Grid.VOCAB[kind].names[id], "unknown action")
         if not b.enabled(id) then return end
         local px = S.px
-        actions[#actions + 1] = { id = id, x = px(x), y = px(y), w = px(w), h = px(h) }
+        local l, t = math.max(0, px(x)), math.max(0, px(y))
+        local r, bot = math.min(spec.w, px(x + w)), math.min(spec.h, px(y + h))
+        if r <= l or bot <= t then return end
+        actions[#actions + 1] = { id = id, x = l, y = t, w = r - l, h = bot - t }
         has[id] = true
     end
     function b._live(op_kind, x, y, w, h)
@@ -150,14 +154,14 @@ function Chrome.record(kind, holder, spec)
     if not ok then return nil end
     -- The host's way out must stay in the theme: write and menu on the bar,
     -- stop on the panel (unless the user turned its buttons off).
-    local needed = kind == "bar" and { "write", "menu" } or { "stop" }
+    local needed = kind == "bar" and (spec.collapsed and { "bar_toggle" } or { "write", "menu" }) or { "stop" }
     for _i, id in ipairs(needed) do
         if not has[id] and not (b.hidden and b.hidden(id)) then
             holder.failures = holder.failures + 1
             return nil
         end
     end
-    return { ops = S.ops, actions = actions, w = spec.w, h = spec.h }
+    return { ops = S.ops, actions = actions, has_toggle = has.bar_toggle, w = spec.w, h = spec.h }
 end
 
 function Chrome.paint(bb, rec, x, y)

@@ -1,8 +1,7 @@
 -- The action bar of the Book mode: a strip above the reader's footer with
 -- Write · ‹ Another › · Continue · Menu and a status line. It is drawn as a
 -- ReaderView module and takes its taps through touch zones, so everything else
--- of the reader keeps working. The generated book reserves its height as the
--- bottom margin (BookTheme.apply_reader_settings).
+-- of the reader keeps working. Only the live book reserves its height.
 
 local _ = require("kt/core/i18n").t
 
@@ -13,23 +12,19 @@ local ZONE = "kotavern_book_bar_tap"
 -- Reader zones the bar wins over, only inside its own area.
 local OVERRIDES = {
     "kotavern_book_tap", "tap_link", "tap_forward", "tap_backward", "readerfooter_tap",
-    "readerhighlight_tap", "readerconfigmenu_tap", "readerconfigmenu_ext_tap",
+    "readermenu_tap", "readermenu_ext_tap", "readerhighlight_tap", "readerconfigmenu_tap", "readerconfigmenu_ext_tap",
 }
 
 -- Heights in design units (scaled by the screen).
 local STATUS, CELLS, RULE = 26, 56, 6
 
+local function collapsed() return require("kt/modes/book/session").bar_collapsed() end
+
 function Bar.height()
     local Screen = require("device").screen
     -- An experimental theme may size its own bar (see chrome.lua).
-    local units = require("kt/modes/book/chrome").bar_height_units()
+    local units = require("kt/modes/book/chrome").bar_height_units(collapsed())
     return Screen:scaleBySize(units or (STATUS + CELLS + RULE))
-end
-
--- The reader's bottom margin that keeps the text clear of the bar, in the
--- unscaled units crengine's margins use.
-function Bar.margin_units()
-    return (require("kt/modes/book/chrome").bar_height_units() or (STATUS + CELLS + RULE)) + 4
 end
 
 -- Horizontal cells for a bar `w` wide: four quarters, the second one split in
@@ -65,6 +60,9 @@ end
 
 function Bar.run(app, id)
     local busy = app.state.is_generating
+    if id == "bar_toggle" then
+        return require("kt/modes/book/session").toggle_bar()
+    end
     if id == "menu" then
         require("kt/modes/book/ui").global_actions(app)
         return
@@ -92,13 +90,10 @@ function Bar.run(app, id)
     end
 end
 
-local function footer_height(ui)
-    local view = ui.view
-    if view and view.footer_visible and ui.footer and ui.footer.getHeight then
-        local ok, height = pcall(ui.footer.getHeight, ui.footer)
-        if ok and tonumber(height) then return height end
-    end
-    return 0
+function Bar.footer_height(ui)
+    local view = ui and ui.view
+    local footer = view and view.footer
+    return view and view.footer_visible and footer and footer:getHeight() or 0
 end
 
 -- Screen rectangle of the bar.
@@ -106,13 +101,14 @@ function Bar.region(ui)
     local Geom = require("ui/geometry")
     local Screen = require("device").screen
     local h = Bar.height()
-    return Geom:new{ x = 0, y = Screen:getHeight() - footer_height(ui) - h,
+    return Geom:new{ x = 0, y = Screen:getHeight() - Bar.footer_height(ui) - h,
         w = Screen:getWidth(), h = h }
 end
 
 -- The translated default label of an action (what the native bar shows).
 local function default_label(id, busy)
     local labels = {
+        bar_toggle = collapsed() and "▴" or "▾",
         write = busy and ("■ " .. _("Stop")) or _("Write"),
         previous = "‹", another = _("Another"), next = "›",
         continue = _("Continue"), menu = _("Menu") .. " ≡",
@@ -126,7 +122,7 @@ local function paint_themed(ui, app, bb)
     local Chrome = require("kt/modes/book/chrome")
     local holder = Chrome.holder("bar")
     ui._kt_bar_rec = nil
-    if not holder then return false end
+    if not holder or (collapsed() and not holder.collapsible) then return false end
     local Screen = require("device").screen
     local r = Bar.region(ui)
     local page, pages = ui.document:getCurrentPage(), ui.document:getPageCount()
@@ -137,21 +133,47 @@ local function paint_themed(ui, app, bb)
         swipe = { n = tonumber(msg.swipe_id) or 1, of = #msg.swipes }
     end
     local busy = app.state.is_generating == true
-    local rec = Chrome.record("bar", holder, {
-        w = r.w, h = r.h, landscape = Screen:getWidth() > Screen:getHeight(),
+    -- Give older themes a small host-owned toggle beside their layout.
+    local compact = collapsed()
+    local gutter = not compact and holder.needs_gutter and Screen:scaleBySize(40) or 0
+    local spec = {
+        collapsed = compact, w = r.w - gutter, h = r.h, landscape = Screen:getWidth() > Screen:getHeight(),
         busy = busy, page = page, pages = pages, swipe = swipe,
         status_left = left, status_right = right, facts = Chrome.facts(app),
-        enabled = function(id) return not busy or id == "write" or id == "menu" end,
+        enabled = function(id) return not busy or id == "write" or id == "menu" or id == "bar_toggle" end,
         label = function(id) return default_label(id, busy) end,
-    })
+    }
+    local rec = Chrome.record("bar", holder, spec)
     if not rec then return false end
+    if not compact then
+        -- Old themes may start from defaults then replace all their areas.
+        -- Only allocate the fallback gutter if the actual layout has no toggle.
+        local needed = not rec.has_toggle
+        if needed ~= (gutter > 0) then
+            holder.needs_gutter = needed
+            gutter = needed and Screen:scaleBySize(40) or 0
+            spec.w = r.w - gutter
+            rec = Chrome.record("bar", holder, spec)
+            if not rec then return false end
+        end
+    end
     ui._kt_bar_rec = rec
     bb:paintRect(r.x, r.y, r.w, r.h, require("ffi/blitbuffer").COLOR_WHITE)
     Chrome.paint(bb, rec, r.x, r.y)
+    if gutter > 0 and not rec.has_toggle then
+        local w = rec.w
+        local widget = require("ui/widget/textwidget"):new{
+            text = default_label("bar_toggle"), face = require("ui/font"):getFace("cfont", 18) }
+        local size = widget:getSize()
+        widget:paintTo(bb, r.x + w + math.floor((gutter - size.w)/2), r.y + math.floor((r.h - size.h)/2))
+        widget:free()
+        rec.actions[#rec.actions + 1] = { id = "bar_toggle", x = w, y = 0, w = gutter, h = r.h }
+    end
     return true
 end
 
 local function paint(ui, app, bb)
+    if Bar.height() <= 0 then ui._kt_bar_rec = nil; return end
     if paint_themed(ui, app, bb) then return end
     local Blitbuffer = require("ffi/blitbuffer")
     local TextWidget = require("ui/widget/textwidget")
@@ -174,11 +196,16 @@ local function paint(ui, app, bb)
 
     bb:paintRect(r.x, r.y, r.w, r.h, white)
     bb:paintRect(r.x, r.y, r.w, line, black)
+    if collapsed() then
+        text(default_label("bar_toggle"), face, true, black, r.x, r.y, r.w, r.h, "center")
+        return
+    end
     bb:paintRect(r.x, r.y + line * 3, r.w, line, black)
 
     local pad = Screen:scaleBySize(20)
     local status_y = r.y + Screen:scaleBySize(RULE)
     local status_h = Screen:scaleBySize(STATUS)
+    text(default_label("bar_toggle"), small, true, black, r.x, status_y, r.w, status_h, "center")
     local page = ui.document:getCurrentPage()
     local left, right = Bar.status(app, page, ui.document:getPageCount())
     if left ~= "" then text(left, small, false, black, r.x + pad, status_y, r.w / 2, status_h) end
@@ -210,38 +237,80 @@ end
 function Bar.install(ui, app)
     if not (ui and ui.view and ui.view.registerViewModule and ui.registerTouchZones) then return end
     ui.view:registerViewModule(MODULE, { paintTo = function(_self, bb) paint(ui, app, bb) end })
-    local Screen = require("device").screen
-    local r = Bar.region(ui)
+    -- Keep a single zone across rotations and reflows. Outside the currently
+    -- painted strip it declines the gesture, including native footer taps.
     ui:registerTouchZones({ {
-        id = ZONE,
-        ges = "tap",
-        screen_zone = {
-            ratio_x = 0, ratio_y = r.y / Screen:getHeight(),
-            ratio_w = 1, ratio_h = r.h / Screen:getHeight(),
-        },
-        overrides = OVERRIDES,
+        id = ZONE, ges = "tap", overrides = OVERRIDES,
+        screen_zone = { ratio_x = 0, ratio_y = 0, ratio_w = 1, ratio_h = 1 },
         handler = function(ges)
+            local r = Bar.region(ui)
+            local x, y = ges.pos.x - r.x, ges.pos.y - r.y
+            if x < 0 or y < 0 or x >= r.w or y >= r.h then return false end
             local rec = ui._kt_bar_rec
             if rec then
-                local region = Bar.region(ui)
-                local id = require("kt/modes/book/chrome").hit(rec, ges.pos.x - region.x, ges.pos.y - region.y)
+                local id = require("kt/modes/book/chrome").hit(rec, x, y)
                 if id then Bar.run(app, id) end
-                return true
-            end
-            for _i, cell in ipairs(Bar.layout(Screen:getWidth(), r.h).cells) do
-                if ges.pos.x >= cell.x and ges.pos.x < cell.x + cell.w then
-                    Bar.run(app, cell.id)
-                    break
+            elseif collapsed() then
+                Bar.run(app, "bar_toggle")
+            elseif y < require("device").screen:scaleBySize(STATUS + RULE) then
+                if x >= r.w / 3 and x < r.w * 2 / 3 then Bar.run(app, "bar_toggle") end
+            else
+                for _, cell in ipairs(Bar.layout(r.w, r.h).cells) do
+                    if x >= cell.x and x < cell.x + cell.w then Bar.run(app, cell.id); break end
                 end
             end
             return true
         end,
     } })
+    -- The native bottom margin and the footer are computed by ReaderTypeset.
+    -- Add our strip at that final pixel boundary, not to its configurable
+    -- margins (the latter are shown by the menus and persisted by KOReader).
+    local doc = ui.document
+    local original = doc.setPageMargins
+    ui._kt_document_margin = rawget(doc, "setPageMargins")
+    local function with_reserve(document, left, top, right, bottom)
+        if not ui._kt_bar_margin then return original(document, left, top, right, bottom) end
+        local reserve = Bar.height()
+        if reserve > 0 then
+            reserve = reserve + require("device").screen:scaleBySize(4)
+            if ui.view.footer and ui.view.footer.reclaim_height then
+                reserve = reserve + Bar.footer_height(ui)
+            end
+        end
+        return original(document, left, top, right, bottom + reserve)
+    end
+    ui._kt_bar_margin = with_reserve
+    doc.setPageMargins = with_reserve
+    Bar.reflow(ui)
+end
+
+-- ReaderUI releases its document before CloseWidget. Restore the instance
+-- method on CloseDocument, including when the registry still holds the book.
+function Bar.detach_margin(ui)
+    if not ui._kt_bar_margin then return end
+    if ui.document and rawget(ui.document, "setPageMargins") == ui._kt_bar_margin then
+        ui.document.setPageMargins = ui._kt_document_margin
+    end
+    ui._kt_bar_margin, ui._kt_document_margin = nil, nil
+end
+
+-- SetPageMargins invokes ReaderRolling's anchored reflow; no HTML rebuild,
+-- reader reopen, doc-settings mutation, or conversion from a page number.
+function Bar.reflow(ui)
+    ui._kt_bar_rec = nil
+    if ui.typeset and ui.typeset.unscaled_margins then
+        ui.typeset:onSetPageMargins(ui.typeset.unscaled_margins)
+    end
+    require("kt/modes/book/ui").hud_reposition(ui)
+    require("ui/uimanager"):setDirty(ui, "partial")
 end
 
 function Bar.uninstall(ui)
     if not ui then return end
-    if ui.view and ui.view.view_modules then ui.view.view_modules[MODULE] = nil end
+    if ui.view and ui.view.view_modules and ui.view.view_modules[MODULE] then
+        ui.view.view_modules[MODULE] = nil
+        Bar.detach_margin(ui)
+    end
     if ui.unRegisterTouchZones then
         pcall(ui.unRegisterTouchZones, ui, { { id = ZONE, overrides = OVERRIDES } })
     end

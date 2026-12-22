@@ -1132,6 +1132,9 @@ msgstr "非表示"
 msgid "Hide"
 msgstr "非表示"
 
+msgid "Hide action bar"
+msgstr "操作バーを非表示"
+
 msgid "Hide colophon"
 msgstr "奥付を非表示"
 
@@ -2235,6 +2238,9 @@ msgstr "QRコードを表示"
 
 msgid "Show RAM and CPU in the header"
 msgstr "ヘッダーにRAMとCPUを表示"
+
+msgid "Show action bar"
+msgstr "操作バーを表示"
 
 msgid "Show avatars"
 msgstr "アバターを表示"

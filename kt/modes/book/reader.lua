@@ -158,6 +158,19 @@ end
 local function install_listener(ui)
     if ui._kt_book_listener then return end
     local listener = WidgetContainer:new{}
+    listener.onCloseDocument = function() Bar.detach_margin(ui) end
+    listener.onSetDimensions = function() require("kt/modes/book/ui").hud_reposition(ui) end
+    listener.onReaderFooterVisibilityChange = function()
+        if ui.view.view_modules.kotavern_book_bar and Bar.height() > 0 then
+            if ui.view.footer.reclaim_height then
+                Bar.reflow(ui)
+            else
+                -- The native margin is unchanged; only the strip moves.
+                require("kt/modes/book/ui").hud_reposition(ui)
+                UIManager:setDirty(ui, "partial")
+            end
+        end
+    end
     listener.onEndOfBook = function()
         -- Always consume: ReaderStatus would mark the book as finished and
         -- bounce the user into the file manager.
@@ -192,7 +205,7 @@ end
 local function install_menu(ui)
     if not ui.menu or not ui.menu.registerToMainMenu then return end
     ui.menu:registerToMainMenu({
-        addToMainMenu = function(menu_items)
+        addToMainMenu = function(_widget, menu_items)
             pcall(function()
                 require("kt/modes/book/ui").add_to_main_menu(menu_items)
             end)

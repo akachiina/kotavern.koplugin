@@ -112,6 +112,11 @@ return function(api)
     api.themes.register{
         id = "manuscript", name = N_("Manuscript"), translate_name = true,
         book = {
+            bar = (function()
+                local bar = api.themes.defaults("bar")
+                bar.collapsed_height = 0 -- Restore from the native reader menu.
+                return bar
+            end)(),
             css = [[
                 .manuscript { margin-top: 1em; }
                 .byline { text-align: center; font-weight: bold; }
@@ -204,7 +209,12 @@ return function(api)
                 assert(not Grid.validate_surface(bar, "bar"))
                 local draw = Grid.compile_surface(bar, "bar")
                 local lang
-                return { height = bar.height, draw = function(ctx)
+                return { height = bar.height, collapsed_height = 28,
+                    collapsed = {
+                        cols = { "1fr", "20%", "1fr" }, rows = { "1fr" },
+                        areas = { { ".", "bar_toggle", "." } },
+                        style = { bar_toggle = { edge = "frame", role = "tiny" } },
+                    }, draw = function(ctx)
                     local current = api.language()
                     if current ~= lang then
                         lang = current
@@ -286,16 +296,21 @@ return function(api)
                 end
                 return ""
             end,
-            bar = { height = 108, draw = function(b)
+            bar = { height = 108, collapsed_height = 28, draw = function(b)
                 b.rect(0, 0, b.w, 2, "ink")
+                if b.collapsed then
+                    b.slot("bar_toggle", 0, 0, b.w, b.h, { role = "tiny", align = "right", inset = 16 })
+                    return
+                end
+                b.slot("bar_toggle", b.w - 54, 0, 54, 44, { role = "small", edge = "left" })
                 local f = b.facts or {}
                 local line = {}
                 if f.model then line[#line + 1] = f.model end
                 if f.tokens then line[#line + 1] = f.tokens .. " tok" end
                 line[#line + 1] = b.page .. "/" .. b.pages
-                b.text(table.concat(line, "  ·  "), 10, 6, b.w - 20, "tiny", "left")
+                b.text(table.concat(line, "  ·  "), 10, 6, b.w - 70, "tiny", "left")
                 local note = memory_text(f.messages or 0)
-                b.text(note and ("M: " .. note) or "M: —", 10, 28, b.w - 20, "tiny", "left", "muted")
+                b.text(note and ("M: " .. note) or "M: —", 10, 28, b.w - 70, "tiny", "left", "muted")
                 local y, h = 54, b.h - 54
                 local names = { "write", "previous", "another", "next", "continue", "menu" }
                 local w = math.floor(b.w / #names)

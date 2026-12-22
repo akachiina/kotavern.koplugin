@@ -449,7 +449,26 @@ function ExtApi.build(app, entry)
                                 assert(part.height == nil or (type(part.height) == "number"
                                     and part.height >= bounds[1] and part.height <= bounds[2]), "bad " .. kind .. " height")
                             end
-                            parts[kind] = { owner = id, fn = draw, failures = 0, dir = entry.dir,
+                            local compact = part.collapsed
+                            local ch = part.collapsed_height
+                            if compact ~= nil or ch ~= nil then
+                                assert(kind == "bar", "collapsed state belongs to a book bar")
+                                assert(ch == nil or (type(ch) == "number" and (ch == 0 or ch >= 24)
+                                    and ch <= (part.height or 88)), "bad collapsed_height")
+                                if compact ~= nil then
+                                    local err = Grid.validate_surface(compact, kind, true)
+                                    assert(not err, err)
+                                    compact = Grid.compile_surface(compact, kind)
+                                end
+                            end
+                            if compact then
+                                local expanded = draw
+                                draw = function(ctx)
+                                    if ctx.collapsed then return compact(ctx) end
+                                    return expanded(ctx)
+                                end
+                            end
+                            parts[kind] = { collapsible = ch ~= nil or compact ~= nil, collapsed_height = ch, owner = id, fn = draw, failures = 0, dir = entry.dir,
                                 height = part.height or (kind == "bar" and 88 or 120) }
                         end
                     end

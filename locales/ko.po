@@ -1132,6 +1132,9 @@ msgstr "숨김"
 msgid "Hide"
 msgstr "숨기기"
 
+msgid "Hide action bar"
+msgstr "작업 표시줄 숨기기"
+
 msgid "Hide colophon"
 msgstr "마지막 페이지 숨기기"
 
@@ -2235,6 +2238,9 @@ msgstr "QR 코드 표시"
 
 msgid "Show RAM and CPU in the header"
 msgstr "헤더에 RAM과 CPU 표시"
+
+msgid "Show action bar"
+msgstr "작업 표시줄 표시"
 
 msgid "Show avatars"
 msgstr "아바타 표시"
