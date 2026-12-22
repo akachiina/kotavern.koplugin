@@ -3672,3 +3672,108 @@ msgstr "Este rascunho foi alterado. Abra o campo de mensagem novamente."
 
 msgid "Generate reply"
 msgstr "Gerar resposta"
+
+msgid "Context Inspector"
+msgstr "Inspetor de contexto"
+
+msgid "No request captured for this conversation yet. Generate a reply to inspect its context."
+msgstr "Nenhuma requisição registrada nesta conversa. Gere uma resposta para inspecionar o contexto."
+
+msgid "Completed"
+msgstr "Concluído"
+
+msgid "Stopped"
+msgstr "Interrompido"
+
+msgid "Cancelled"
+msgstr "Cancelado"
+
+msgid "Request"
+msgstr "Requisição"
+
+msgid "Request round"
+msgstr "Rodada da requisição"
+
+msgid "Estimated text tokens"
+msgstr "Tokens de texto estimados"
+
+msgid "Provider-reported input tokens"
+msgstr "Tokens de entrada informados pelo provedor"
+
+msgid "Request size"
+msgstr "Tamanho da requisição"
+
+msgid "History messages removed"
+msgstr "Mensagens do histórico removidas"
+
+msgid "Context budget"
+msgstr "Limite de contexto"
+
+msgid "Lorebook entries selected"
+msgstr "Entradas de Lorebook selecionadas"
+
+msgid "Extension prompt blocks"
+msgstr "Blocos de prompt das extensões"
+
+msgid "Last prepared request only. The provider may transform it further. The snapshot is cleared when switching conversations or closing KOTavern."
+msgstr "Apenas a última requisição preparada. O provedor pode transformá-la novamente. O registro é descartado ao trocar de conversa ou fechar o KOTavern."
+
+msgid "Credentials and binary attachments are omitted."
+msgstr "Credenciais e anexos binários foram omitidos."
+
+msgid "Request exceeds the inspection limit; some content is omitted."
+msgstr "A requisição excede o limite de inspeção; parte do conteúdo foi omitida."
+
+msgid "Overview"
+msgstr "Visão geral"
+
+msgid "Configured"
+msgstr "Configurado"
+
+msgid "Depth prompt"
+msgstr "Prompt por profundidade"
+
+msgid "Extensions that changed prompt blocks"
+msgstr "Extensões que alteraram os blocos de prompt"
+
+msgid "Available extension macros"
+msgstr "Macros de extensões disponíveis"
+
+msgid "Sources describe prompt construction. The request body shows the final provider representation, including any transformations."
+msgstr "As fontes descrevem a construção do prompt. O corpo da requisição mostra a representação final para o provedor, incluindo eventuais transformações."
+
+msgid "Context sources"
+msgstr "Fontes do contexto"
+
+msgid "Sources"
+msgstr "Fontes"
+
+msgid "Request body"
+msgstr "Corpo da requisição"
+
+msgid "Expanded extension macros"
+msgstr "Macros de extensões expandidas"
+
+msgid "User"
+msgstr "Usuário"
+
+msgid "Context composition"
+msgstr "Composição do contexto"
+
+msgid "Tokens"
+msgstr "tokens"
+
+msgid "Inspect"
+msgstr "Inspecionar"
+
+msgid "Request details"
+msgstr "Detalhes da requisição"
+
+msgid "Lorebook entries"
+msgstr "Entradas de Lorebook"
+
+msgid "Prompt blocks"
+msgstr "Blocos de prompt"
+
+msgid "Reported by provider"
+msgstr "Informado pelo provedor"

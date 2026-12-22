@@ -1573,6 +1573,9 @@ function BookUI.global_actions(app)
     rows[#rows + 1] = { text = named(label(app, "preset", _("Preset")), preset and preset.name),
         icon = "sliders", callback = function() BookUI.choose_preset(app) end }
 
+    rows[#rows + 1] = { text = _("Context Inspector"), icon = "info-circle",
+        callback = function() app:show_context_inspector() end }
+
     local Extensions = require("kt/platform/extensions")
     local extension_rows = {}
     for _i, action in ipairs(Extensions.actions("chat_menu", { path = st.current_chat_path })) do
@@ -1717,6 +1720,8 @@ function BookUI.add_to_main_menu(menu_items)
             items[#items + 1] = menu_item(_("Book appearance"), function()
                 BookUI.book_appearance(app)
             end)
+            items[#items + 1] = menu_item(_("Context Inspector"),
+                function() app:show_context_inspector() end)
             items[#items + 1] = menu_item(_("Author's Note"),
                 function() BookUI.authors_note(app) end)
             if memory_available() then

@@ -136,6 +136,7 @@ path protects against a delayed UI callback operating in a different chat.
 | previous_swipe / next_swipe | Cycle alternatives of the selected assistant message. |
 | edit | Native editor for selected message. |
 | message_menu | Native message actions, including confirmation for destructive operations. |
+| context_inspector | Open the native read-only request inspector. Does not expose the captured body to the extension. |
 
 Availability/reasons include no_chat, generating, no_connection,
 not_last_assistant, no_alternatives, message_not_found, not_generating,

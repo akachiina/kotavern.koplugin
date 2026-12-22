@@ -3600,3 +3600,108 @@ msgstr "草稿已更改。请重新打开消息编辑器。"
 
 msgid "Generate reply"
 msgstr "生成回复"
+
+msgid "Context Inspector"
+msgstr "上下文检查器"
+
+msgid "No request captured for this conversation yet. Generate a reply to inspect its context."
+msgstr "尚未记录此对话的请求。生成回复后即可检查上下文。"
+
+msgid "Completed"
+msgstr "已完成"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Cancelled"
+msgstr "已取消"
+
+msgid "Request"
+msgstr "请求"
+
+msgid "Request round"
+msgstr "请求轮次"
+
+msgid "Estimated text tokens"
+msgstr "估算文本令牌数"
+
+msgid "Provider-reported input tokens"
+msgstr "提供商报告的输入令牌数"
+
+msgid "Request size"
+msgstr "请求大小"
+
+msgid "History messages removed"
+msgstr "移除的历史消息数"
+
+msgid "Context budget"
+msgstr "上下文预算"
+
+msgid "Lorebook entries selected"
+msgstr "选中的 Lorebook 条目"
+
+msgid "Extension prompt blocks"
+msgstr "扩展提示词块"
+
+msgid "Last prepared request only. The provider may transform it further. The snapshot is cleared when switching conversations or closing KOTavern."
+msgstr "仅显示最近准备的请求。提供商可能进一步转换请求。切换对话或关闭 KOTavern 时会清除记录。"
+
+msgid "Credentials and binary attachments are omitted."
+msgstr "凭据和二进制附件已省略。"
+
+msgid "Request exceeds the inspection limit; some content is omitted."
+msgstr "请求超出检查上限，部分内容已省略。"
+
+msgid "Overview"
+msgstr "概览"
+
+msgid "Configured"
+msgstr "已配置"
+
+msgid "Depth prompt"
+msgstr "深度提示词"
+
+msgid "Extensions that changed prompt blocks"
+msgstr "修改提示词块的扩展"
+
+msgid "Available extension macros"
+msgstr "可用的扩展宏"
+
+msgid "Sources describe prompt construction. The request body shows the final provider representation, including any transformations."
+msgstr "来源描述提示词的构建过程。请求正文显示发给提供商的最终格式，包括所有转换。"
+
+msgid "Context sources"
+msgstr "上下文来源"
+
+msgid "Sources"
+msgstr "来源"
+
+msgid "Request body"
+msgstr "请求正文"
+
+msgid "Expanded extension macros"
+msgstr "已展开的扩展宏"
+
+msgid "User"
+msgstr "用户"
+
+msgid "Context composition"
+msgstr "上下文构成"
+
+msgid "Tokens"
+msgstr "令牌"
+
+msgid "Inspect"
+msgstr "检查"
+
+msgid "Request details"
+msgstr "请求详情"
+
+msgid "Lorebook entries"
+msgstr "Lorebook 条目"
+
+msgid "Prompt blocks"
+msgstr "提示词块"
+
+msgid "Reported by provider"
+msgstr "提供商报告"

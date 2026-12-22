@@ -3600,3 +3600,108 @@ msgstr "임시 저장 메시지가 변경되었습니다. 메시지 입력 창�
 
 msgid "Generate reply"
 msgstr "응답 생성"
+
+msgid "Context Inspector"
+msgstr "컨텍스트 검사기"
+
+msgid "No request captured for this conversation yet. Generate a reply to inspect its context."
+msgstr "이 대화에서 아직 요청을 기록하지 않았습니다. 응답을 생성하여 컨텍스트를 확인하세요."
+
+msgid "Completed"
+msgstr "완료"
+
+msgid "Stopped"
+msgstr "중지됨"
+
+msgid "Cancelled"
+msgstr "취소됨"
+
+msgid "Request"
+msgstr "요청"
+
+msgid "Request round"
+msgstr "요청 라운드"
+
+msgid "Estimated text tokens"
+msgstr "예상 텍스트 토큰 수"
+
+msgid "Provider-reported input tokens"
+msgstr "공급자가 보고한 입력 토큰 수"
+
+msgid "Request size"
+msgstr "요청 크기"
+
+msgid "History messages removed"
+msgstr "제외된 대화 기록 메시지 수"
+
+msgid "Context budget"
+msgstr "컨텍스트 예산"
+
+msgid "Lorebook entries selected"
+msgstr "선택된 Lorebook 항목"
+
+msgid "Extension prompt blocks"
+msgstr "확장 기능 프롬프트 블록"
+
+msgid "Last prepared request only. The provider may transform it further. The snapshot is cleared when switching conversations or closing KOTavern."
+msgstr "마지막으로 준비한 요청만 표시합니다. 공급자가 추가로 변환할 수 있습니다. 대화를 바꾸거나 KOTavern을 닫으면 기록이 지워집니다."
+
+msgid "Credentials and binary attachments are omitted."
+msgstr "인증 정보와 바이너리 첨부 파일은 생략됩니다."
+
+msgid "Request exceeds the inspection limit; some content is omitted."
+msgstr "요청이 검사 한도를 초과하여 일부 내용이 생략되었습니다."
+
+msgid "Overview"
+msgstr "개요"
+
+msgid "Configured"
+msgstr "설정됨"
+
+msgid "Depth prompt"
+msgstr "깊이 프롬프트"
+
+msgid "Extensions that changed prompt blocks"
+msgstr "프롬프트 블록을 변경한 확장 기능"
+
+msgid "Available extension macros"
+msgstr "사용 가능한 확장 기능 매크로"
+
+msgid "Sources describe prompt construction. The request body shows the final provider representation, including any transformations."
+msgstr "출처는 프롬프트 구성 과정을 설명합니다. 요청 본문에는 변환을 포함한 공급자용 최종 형식이 표시됩니다."
+
+msgid "Context sources"
+msgstr "컨텍스트 출처"
+
+msgid "Sources"
+msgstr "출처"
+
+msgid "Request body"
+msgstr "요청 본문"
+
+msgid "Expanded extension macros"
+msgstr "확장된 확장 기능 매크로"
+
+msgid "User"
+msgstr "사용자"
+
+msgid "Context composition"
+msgstr "컨텍스트 구성"
+
+msgid "Tokens"
+msgstr "토큰"
+
+msgid "Inspect"
+msgstr "검사"
+
+msgid "Request details"
+msgstr "요청 세부 정보"
+
+msgid "Lorebook entries"
+msgstr "Lorebook 항목"
+
+msgid "Prompt blocks"
+msgstr "프롬프트 블록"
+
+msgid "Reported by provider"
+msgstr "공급자 보고"

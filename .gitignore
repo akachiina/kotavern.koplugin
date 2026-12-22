@@ -18,6 +18,7 @@
 !/tests/test_extension_capabilities.lua
 !/tests/check_version.py
 !/tests/test_version_metadata.py
+!/tests/test_context_inspector.lua
 !/tests/i18n_fixture/
 /tools/
 /examples/

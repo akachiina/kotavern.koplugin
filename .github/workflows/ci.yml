@@ -33,3 +33,5 @@ jobs:
         run: luajit tests/test_visual_novel_stage.lua
       - name: Public extension capabilities
         run: luajit tests/test_extension_capabilities.lua
+      - name: Context Inspector capture and privacy
+        run: luajit tests/test_context_inspector.lua

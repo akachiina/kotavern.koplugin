@@ -56,6 +56,9 @@ local commands = {
     {id="previous_swipe", label="Previous swipe", enabled=swipable, run=function(app,_,index)app:cycle_swipe(index,-1)end},
     {id="next_swipe", label="Next swipe", enabled=swipable, run=function(app,_,index)app:cycle_swipe(index,1)end},
     {id="edit", label="Edit", enabled=existing, run=function(app,_,index)app:edit_message(index)end},
+    {id="context_inspector", label="Context Inspector", enabled=function(app)
+        return app.state.current_chat_path~=nil,"no_chat"
+    end,run=function(app)app:show_context_inspector()end},
     {id="message_menu", label="Message Actions", enabled=existing, run=function(app,_,index)
         if app.state.book_active then require("kt/modes/book/ui").message_actions(app,index)
         else app:show_message_actions(index) end

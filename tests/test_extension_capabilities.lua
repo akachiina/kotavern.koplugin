@@ -12,6 +12,7 @@ function app:regenerate_message(index) self.regenerated=index end
 function app:continue_message(index) self.continued=index end
 function app:cycle_swipe(index,dir) self.swipe={index,dir} end
 function app:stop_generation() self.stopped=true end
+function app:show_context_inspector() self.inspected=true end
 function app:extension_modes() return {active=function()end} end
 local function enabled(command,id)
     for _,item in ipairs(C.commands(app,id)) do if item.id==command then return item.enabled end end
@@ -24,6 +25,8 @@ check(C.run(app,"next_swipe",{message_id="2"}) and app.swipe[2]==1,"native swipe
 app.state.is_generating=true
 check(not enabled("regenerate","2") and enabled("stop"),"busy gating")
 check(C.run(app,"stop") and app.stopped,"stop dispatch")
+check(enabled("context_inspector") and C.run(app,"context_inspector",{path="a"}) and app.inspected,"read-only inspector command during generation")
+check(not C.run(app,"context_inspector",{path="b"}),"reject stale inspector command")
 check(C.status(app).mode=="list" and C.status(app).count==2,"mode/status snapshot")
 for _,id in ipairs{"a/b.png","Aqua winter/joy-1.png","nested/日本語.txt"} do check(R.valid(id),"valid resource ID") end
 for _,id in ipairs{"","../secret","/absolute","a//b","a/","a\\b","a/../b",".hidden","x\0y","a\ny"} do

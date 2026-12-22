@@ -992,6 +992,7 @@ function App:close()
     require("kt/platform/diag").finish()
     -- Invalidate pending work before returning to the host UI.
     close_step("generation", function() self:_cancel_generation() end)
+    self:_clear_context_inspection()
     close_step("mode", function() Modes.leave(self, "app") end)
     -- A background update check must never open a dialog on a closed app:
     -- invalidate the pending callback and stop the poll.
@@ -2807,6 +2808,7 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
     self.state.current_character = char_name
     self.state.current_character_file = char_path
     self.state.current_character_data = character
+    self:_clear_context_inspection()
     self.state.current_chat_path = chat_info.path
     self.state.current_chat_persona_id = persona_id
     self.state.current_connection = connection
@@ -2866,6 +2868,9 @@ function App:_load_chat_state(char_name, chat_path, connection)
     end
 
     Modes.leave(self, "chat")
+    if self.state.current_chat_path ~= chat_path then
+        self:_clear_context_inspection()
+    end
     self.state.current_chat_id = chat_path:match("([^/]+)%.jsonl$") or "chat"
     self.state.current_character = active_name
     self.state.current_character_file = character_file
@@ -4334,6 +4339,7 @@ function App:delete_past_chat(chat)
             self:_book_forget(chat.path)
             os.remove(chat.path)
             if open then
+                self:_clear_context_inspection()
                 self.state.current_chat_path = nil
                 self.state.messages = {}
                 self:show_dashboard()
@@ -4377,6 +4383,15 @@ function App:choose_connection()
     items[#items + 1] = { label = _("Switch Profile"), on_tap = function() self:switch_profile() end }
     items[#items + 1] = { label = _("Delete Profile"), danger = true, on_tap = function() self:delete_profile() end }
     Sheets.show(self, { title = _("Select API"), actions = items })
+end
+
+function App:_clear_context_inspection()
+    self._context_inspection, self._context_sources = nil, nil
+    if self._context_dialog then require("ktui/context_inspector").close(self) end
+end
+
+function App:show_context_inspector()
+    require("ktui/context_inspector").show(self)
 end
 
 -- The conversation menu: what is open, four quick actions, then who and how,
@@ -4424,6 +4439,8 @@ function App:show_chat_options()
           on_tap = function() self:choose_chat_persona() end },
         { label = _("Preset"), value = preset and preset.name or _("None"), chevron = true,
           on_tap = function() self:choose_chat_preset() end },
+        { label = _("Context Inspector"), chevron = true,
+          on_tap = function() self:show_context_inspector() end },
         { header = true, label = _("In this chat") },
     }
     for _i, action in ipairs(pinned) do
@@ -6280,8 +6297,8 @@ end
 -- Generation context consumed by Models.build_messages: Author's Note from
 -- chat_metadata (SillyTavern keys), the card's depth_prompt and World Info
 -- activation (when a lorebook is enabled for this chat).
-function App:_gen_context()
-    local ctx = {}
+function App:_gen_context(trace)
+    local ctx = { inspection = trace }
     local path = self.state.current_chat_path
     local meta = nil
     if path then
@@ -6298,7 +6315,18 @@ function App:_gen_context()
     -- Extensions: prompt blocks (Memory's summary is the first one) and
     -- {{macros}}. Hooks are isolated, so a broken one never breaks a reply.
     local prompt = Events.run_hook("prompt.build", { blocks = {} },
-        { path = self.state.current_chat_path })
+        { path = self.state.current_chat_path }, trace and function(owner, before, after)
+            local changed = #before.blocks ~= #after.blocks
+            if not changed then
+                for i, b in ipairs(before.blocks) do
+                    local a = after.blocks[i]
+                    if b.text ~= a.text or b.position ~= a.position or b.depth ~= a.depth or b.role ~= a.role then
+                        changed = true; break
+                    end
+                end
+            end
+            if changed and #trace.hooks < 100 then trace.hooks[#trace.hooks + 1] = tostring(owner or "?") end
+        end or nil)
     for _i, block in ipairs(type(prompt) == "table" and prompt.blocks or {}) do
         if type(block.text) == "string" and block.text ~= "" then
             ctx.injections = ctx.injections or {}
@@ -6312,6 +6340,13 @@ function App:_gen_context()
     end
     local macros = Extensions.macros({ path = self.state.current_chat_path })
     if next(macros) then ctx.macros = macros end
+    if trace then
+        for name in pairs(macros) do
+            if #trace.macros < 100 then trace.macros[#trace.macros + 1] = tostring(name) end
+        end
+        table.sort(trace.macros)
+        trace.blocks = #(ctx.injections or {})
+    end
     local character = self:_resolve_character_data()
     if type(character.extensions) == "table" then
         local dp = character.extensions.depth_prompt
@@ -6330,6 +6365,16 @@ function App:_gen_context()
         ctx.wi_before = wi.before
         ctx.wi_after = wi.after
         ctx.wi_injections = wi.injections
+        if trace then
+            trace.lorebook = wi.selected
+            trace.persona_lorebook = wi.persona_lorebook
+            trace.lore_count = #(wi.activated or {})
+            for _, entry in ipairs(wi.activated or {}) do
+                if #trace.lore >= 100 then break end
+                trace.lore[#trace.lore + 1] = tostring(entry.uid or "?") ..
+                    (entry.comment and entry.comment ~= "" and (" · " .. entry.comment:sub(1, 160)) or "")
+            end
+        end
     end
     -- Regex scripts (prompt side; display side is App:display_regex)
     ctx.regex_scripts = self:regex_scripts()
@@ -6409,7 +6454,10 @@ function App:_build_api_messages(history, instruction)
     local character = self:_resolve_character_data()
     local conn = self.state.current_connection
     local preset = self:active_preset()
-    local context = self:_gen_context()
+    local trace = { hooks = {}, macros = {}, expanded_macros = {}, lore = {}, lore_count = 0,
+        history = #history, preset = preset and preset.name,
+        character = character.name }
+    local context = self:_gen_context(trace)
     context.variables = self:_load_variables()
     local persona = self:_place_persona(context, self:_active_persona())
     local cast
@@ -6426,6 +6474,20 @@ function App:_build_api_messages(history, instruction)
     })
     self:_save_variables(context.variables)
     require("kt/files/images").resolve(messages)
+    trace.note = type(context.note_prompt) == "string" and context.note_prompt ~= ""
+    trace.depth_prompt = type(context.depth_prompt) == "string" and context.depth_prompt ~= ""
+    trace.regex = #(context.regex_scripts or {})
+    trace.persona = context.user_name
+    local used = {}
+    for name in pairs(trace.expanded_macros) do
+        if #used < 100 then used[#used + 1] = name end
+    end
+    table.sort(used)
+    trace.expanded_macros = used
+    -- Weak keys bind provenance to exactly the built array, without retaining
+    -- abandoned builds if a request fails its preflight checks.
+    self._context_sources = self._context_sources or setmetatable({}, { __mode = "k" })
+    self._context_sources[messages] = trace
     if trimmed and not self.state.context_trim_warned then
         self.state.context_trim_warned = true
         Notify.toast(_("History trimmed to fit the model's context window."), "notice")
@@ -6629,6 +6691,32 @@ function App:_run_generation(api_messages, opts, streaming)
     local self_ref = self
     self._generation_serial=(self._generation_serial or 0)+1
     local generation_id=self._generation_serial
+    local path = self.state.current_chat_path
+    local connection = self.state.current_connection
+    local trace = self._context_sources and self._context_sources[api_messages]
+    local round = 0
+    client.inspect_request = function(payload, bytes, prepared_messages)
+        local job = self:generation().job
+        if not job or job.id ~= generation_id or self.state.current_chat_path ~= path then return end
+        round = round + 1
+        local estimate, role_tokens = 0, {}
+        for _, msg in ipairs(prepared_messages or {}) do
+            if type(msg.content) == "string" then
+                local count = math.ceil(#msg.content / 4)
+                local role = (msg.role == "system" or msg.role == "user" or msg.role == "assistant") and msg.role or "other"
+                role_tokens[role] = (role_tokens[role] or 0) + count
+                estimate = estimate + count
+            end
+        end
+        local record = require("kt/domain/context_inspector").capture(payload, bytes, connection, {
+            time = os.time(), round = round, kind = kind, provider = connection.provider or "openai",
+            model = (job.preset or {}).model_id or connection.model_id,
+            estimate = estimate, role_tokens = role_tokens, messages = #prepared_messages, streaming = streaming,
+            post_processing = connection.post_processing, sources = trace,
+        })
+        record.path, record.generation_id, record.status = path, generation_id, "pending"
+        self._context_inspection = record
+    end
     self:generation():start({
         id = generation_id,
         kind = kind,
@@ -6784,6 +6872,14 @@ function App:_generation_finished(job, result)
     require("kt/platform/diag").set("generating", false)
     local path = job.session.path
     local status = result.status
+    local snapshot = self._context_inspection
+    if snapshot and snapshot.generation_id == job.id and snapshot.path == path then
+        snapshot.status = status
+        local usage = result.usage
+        if type(usage) == "table" then
+            snapshot.input_tokens = tonumber(usage.prompt_tokens or usage.input_tokens or usage.promptTokenCount)
+        end
+    end
     self:_stop_thinking_pulse()
     self.state.is_generating = false
     self.state.loading = nil

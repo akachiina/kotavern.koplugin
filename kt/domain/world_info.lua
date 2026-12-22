@@ -582,6 +582,8 @@ function WI.active_context(app, character)
         after = result.after,
         injections = result.injections,
         activated = result.activated,
+        selected = selected,
+        persona_lorebook = own,
     }
 end
 

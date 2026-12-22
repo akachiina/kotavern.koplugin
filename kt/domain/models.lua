@@ -181,8 +181,16 @@ function Models.expand_macros(text, mctx)
     -- {{summary}} (and its {{memory}} alias): the raw summary, from the
     -- extension macro first (api.prompt.add_macro), then the legacy slot.
     local summary = mctx.summary
+    local extension_summary = false
     if (summary == nil or summary == "") and macros and macros.summary ~= nil then
         summary = tostring(macros.summary)
+        extension_summary = true
+    end
+    local function mark_macro(name)
+        if mctx.inspection then
+            local used = mctx.inspection.expanded_macros
+            if used then used[name] = true end
+        end
     end
     text = text:gsub("{{%s*char%s*}}", lit(char))
         :gsub("{{%s*charIfNotGroup%s*}}", lit(char))
@@ -198,8 +206,14 @@ function Models.expand_macros(text, mctx)
         :gsub("{{%s*date%s*}}", os.date("%Y-%m-%d", now))
         :gsub("{{%s*weekday%s*}}", os.date("%A", now))
         :gsub("{{%s*model%s*}}", mctx.model or "")
-        :gsub("{{%s*summary%s*}}", function() return summary or "" end)
-        :gsub("{{%s*memory%s*}}", function() return summary or "" end)
+        :gsub("{{%s*summary%s*}}", function()
+            if extension_summary then mark_macro("summary") end
+            return summary or ""
+        end)
+        :gsub("{{%s*memory%s*}}", function()
+            if extension_summary then mark_macro("summary") end
+            return summary or ""
+        end)
     if text:find("var::", 1, true) then
         text = expand_vars(text, mctx.vars or {})
     end
@@ -209,6 +223,7 @@ function Models.expand_macros(text, mctx)
         text = text:gsub("{{%s*([%w_]+)%s*}}", function(name)
             local value = macros[name]
             if value == nil then return nil end
+            mark_macro(name)
             return tostring(value)
         end)
     end
@@ -222,6 +237,7 @@ end
 function Models.enforce_context_budget(messages, ctx)
     ctx = ctx or {}
     local trimmed = false
+    local removed = 0
     local max_ctx = tonumber(ctx.openai_max_context)
     local budget = max_ctx and max_ctx > 0 and max_ctx - (tonumber(ctx.openai_max_tokens) or 0) or 0
     if budget > 0 then
@@ -244,12 +260,17 @@ function Models.enforce_context_budget(messages, ctx)
             else
                 total = total - approx_tokens(table.remove(messages, i).content)
                 history = history - 1
+                removed = removed + 1
                 trimmed = true
             end
         end
     end
     for _i, m in ipairs(messages) do
         m._keep = nil
+    end
+    if ctx.inspection then
+        ctx.inspection.trimmed = removed
+        ctx.inspection.budget = budget > 0 and budget or nil
     end
     return messages, trimmed
 end
@@ -369,6 +390,7 @@ local function macro_context(character, persona_desc, ctx)
         -- Extension macros (kt/platform/extensions): name -> value, expanded after the
         -- built-ins so a registered name always wins over a literal.
         macros = type(ctx.macros) == "table" and ctx.macros or nil,
+        inspection = ctx.inspection,
     }
 end
 

@@ -92,7 +92,7 @@ local function valid_result(name, value)
     return true
 end
 
-function Events.run_hook(name, value, ctx)
+function Events.run_hook(name, value, ctx, observe)
     for _, entry in ipairs(hooks[name] or {}) do
         -- Hooks may edit the supplied value in place, but a malformed return
         -- or a thrown callback must not discard the previous contributions.
@@ -103,6 +103,10 @@ function Events.run_hook(name, value, ctx)
         if ok then
             if result == nil then result = candidate end
             if valid_result(name, result) then
+                if observe then
+                    -- Internal observer is deliberately not passed to extensions.
+                    pcall(observe, entry.owner, value, result)
+                end
                 value = result
                 if reason then return value, reason end
             else

@@ -3672,3 +3672,108 @@ msgstr "El borrador ha cambiado. Vuelve a abrir el editor de mensajes."
 
 msgid "Generate reply"
 msgstr "Generar respuesta"
+
+msgid "Context Inspector"
+msgstr "Inspector de contexto"
+
+msgid "No request captured for this conversation yet. Generate a reply to inspect its context."
+msgstr "Aún no se ha registrado ninguna solicitud en esta conversación. Genera una respuesta para inspeccionar su contexto."
+
+msgid "Completed"
+msgstr "Completado"
+
+msgid "Stopped"
+msgstr "Detenido"
+
+msgid "Cancelled"
+msgstr "Cancelado"
+
+msgid "Request"
+msgstr "Solicitud"
+
+msgid "Request round"
+msgstr "Ronda de solicitud"
+
+msgid "Estimated text tokens"
+msgstr "Tokens de texto estimados"
+
+msgid "Provider-reported input tokens"
+msgstr "Tokens de entrada según el proveedor"
+
+msgid "Request size"
+msgstr "Tamaño de la solicitud"
+
+msgid "History messages removed"
+msgstr "Mensajes del historial eliminados"
+
+msgid "Context budget"
+msgstr "Presupuesto de contexto"
+
+msgid "Lorebook entries selected"
+msgstr "Entradas de Lorebook seleccionadas"
+
+msgid "Extension prompt blocks"
+msgstr "Bloques de prompt de extensiones"
+
+msgid "Last prepared request only. The provider may transform it further. The snapshot is cleared when switching conversations or closing KOTavern."
+msgstr "Solo la última solicitud preparada. El proveedor puede transformarla después. El registro se borra al cambiar de conversación o cerrar KOTavern."
+
+msgid "Credentials and binary attachments are omitted."
+msgstr "Se omiten las credenciales y los archivos adjuntos binarios."
+
+msgid "Request exceeds the inspection limit; some content is omitted."
+msgstr "La solicitud supera el límite de inspección; se omite parte del contenido."
+
+msgid "Overview"
+msgstr "Resumen"
+
+msgid "Configured"
+msgstr "Configurado"
+
+msgid "Depth prompt"
+msgstr "Prompt en profundidad"
+
+msgid "Extensions that changed prompt blocks"
+msgstr "Extensiones que modificaron los bloques de prompt"
+
+msgid "Available extension macros"
+msgstr "Macros de extensiones disponibles"
+
+msgid "Sources describe prompt construction. The request body shows the final provider representation, including any transformations."
+msgstr "Las fuentes describen la construcción del prompt. El cuerpo de la solicitud muestra la representación final para el proveedor, incluidas las transformaciones."
+
+msgid "Context sources"
+msgstr "Fuentes del contexto"
+
+msgid "Sources"
+msgstr "Fuentes"
+
+msgid "Request body"
+msgstr "Cuerpo de la solicitud"
+
+msgid "Expanded extension macros"
+msgstr "Macros de extensiones expandidas"
+
+msgid "User"
+msgstr "Usuario"
+
+msgid "Context composition"
+msgstr "Composición del contexto"
+
+msgid "Tokens"
+msgstr "tokens"
+
+msgid "Inspect"
+msgstr "Inspeccionar"
+
+msgid "Request details"
+msgstr "Detalles de la solicitud"
+
+msgid "Lorebook entries"
+msgstr "Entradas de Lorebook"
+
+msgid "Prompt blocks"
+msgstr "Bloques de prompt"
+
+msgid "Reported by provider"
+msgstr "Informado por el proveedor"

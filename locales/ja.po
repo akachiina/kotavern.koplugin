@@ -3600,3 +3600,108 @@ msgstr "下書きが変更されました。メッセージ入力画面を開き
 
 msgid "Generate reply"
 msgstr "返信を生成"
+
+msgid "Context Inspector"
+msgstr "コンテキストインスペクター"
+
+msgid "No request captured for this conversation yet. Generate a reply to inspect its context."
+msgstr "この会話のリクエストはまだ記録されていません。応答を生成してコンテキストを確認してください。"
+
+msgid "Completed"
+msgstr "完了"
+
+msgid "Stopped"
+msgstr "停止"
+
+msgid "Cancelled"
+msgstr "キャンセル済み"
+
+msgid "Request"
+msgstr "リクエスト"
+
+msgid "Request round"
+msgstr "リクエストのラウンド"
+
+msgid "Estimated text tokens"
+msgstr "推定テキストトークン数"
+
+msgid "Provider-reported input tokens"
+msgstr "プロバイダー報告の入力トークン数"
+
+msgid "Request size"
+msgstr "リクエストサイズ"
+
+msgid "History messages removed"
+msgstr "除外した履歴メッセージ数"
+
+msgid "Context budget"
+msgstr "コンテキストの上限"
+
+msgid "Lorebook entries selected"
+msgstr "選択された Lorebook 項目"
+
+msgid "Extension prompt blocks"
+msgstr "拡張機能のプロンプトブロック"
+
+msgid "Last prepared request only. The provider may transform it further. The snapshot is cleared when switching conversations or closing KOTavern."
+msgstr "最後に準備したリクエストのみ表示します。プロバイダー側でさらに変換される場合があります。会話の切り替えや KOTavern の終了時に記録は消去されます。"
+
+msgid "Credentials and binary attachments are omitted."
+msgstr "認証情報とバイナリ添付ファイルは省略されます。"
+
+msgid "Request exceeds the inspection limit; some content is omitted."
+msgstr "リクエストが確認上限を超えたため、一部の内容を省略しました。"
+
+msgid "Overview"
+msgstr "概要"
+
+msgid "Configured"
+msgstr "設定済み"
+
+msgid "Depth prompt"
+msgstr "深度プロンプト"
+
+msgid "Extensions that changed prompt blocks"
+msgstr "プロンプトブロックを変更した拡張機能"
+
+msgid "Available extension macros"
+msgstr "利用可能な拡張機能マクロ"
+
+msgid "Sources describe prompt construction. The request body shows the final provider representation, including any transformations."
+msgstr "ソースはプロンプトの構築過程を示します。リクエスト本文には変換を含めたプロバイダー向けの最終形式が表示されます。"
+
+msgid "Context sources"
+msgstr "コンテキストのソース"
+
+msgid "Sources"
+msgstr "ソース"
+
+msgid "Request body"
+msgstr "リクエスト本文"
+
+msgid "Expanded extension macros"
+msgstr "展開された拡張機能マクロ"
+
+msgid "User"
+msgstr "ユーザー"
+
+msgid "Context composition"
+msgstr "コンテキストの構成"
+
+msgid "Tokens"
+msgstr "トークン"
+
+msgid "Inspect"
+msgstr "確認"
+
+msgid "Request details"
+msgstr "リクエストの詳細"
+
+msgid "Lorebook entries"
+msgstr "Lorebook 項目"
+
+msgid "Prompt blocks"
+msgstr "プロンプトブロック"
+
+msgid "Reported by provider"
+msgstr "プロバイダー報告値"

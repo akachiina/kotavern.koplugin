@@ -295,7 +295,7 @@ local function prepare_request(provider, messages, connection, preset, stream, t
     local headers
     headers, err = request_headers(provider, connection)
     if not headers then return nil, err end
-    return { url = url, encoded = encoded, headers = headers }
+    return { url = url, encoded = encoded, headers = headers, payload = payload }
 end
 
 -- Both parsers return structured values. Keep malformed extension results
@@ -366,6 +366,13 @@ function Client:chat_completion(messages, connection, preset, callback, backend,
         return nil, err
     end
     local url, encoded, headers = prepared.url, prepared.encoded, prepared.headers
+    -- Only the foreground generation installs this observer. Auxiliary
+    -- extension requests do not overwrite its snapshot. Inspection failures
+    -- must never prevent a model request.
+    if self.inspect_request then
+        pcall(self.inspect_request, prepared.payload, #encoded, messages)
+    end
+    prepared.payload = nil
     backend = backend or "curl_bg"
 
     if backend ~= "http_sync" then
@@ -659,6 +666,13 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         return nil
     end
     local url, encoded, headers = prepared.url, prepared.encoded, prepared.headers
+    -- Only the foreground generation installs this observer. Auxiliary
+    -- extension requests do not overwrite its snapshot. Inspection failures
+    -- must never prevent a model request.
+    if self.inspect_request then
+        pcall(self.inspect_request, prepared.payload, #encoded, messages)
+    end
+    prepared.payload = nil
 
     -- Temp files for request and response
     local req_file = os.tmpname()
