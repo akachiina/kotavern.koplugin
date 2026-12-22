@@ -192,3 +192,27 @@ msgstr "ペルソナも分類"
 
 msgid "Default background"
 msgstr "既定の背景"
+
+msgid "Conversation actions"
+msgstr "会話の操作"
+
+msgid "Current connection"
+msgstr "現在の接続"
+
+msgid "Classifier connection"
+msgstr "分類器の接続"
+
+msgid "Resources imported."
+msgstr "リソースを読み込みました。"
+
+msgid "Import sprite"
+msgstr "スプライトを読み込む"
+
+msgid "Import background"
+msgstr "背景を読み込む"
+
+msgid "Import sprite pack (ZIP)"
+msgstr "スプライトパックを読み込む (ZIP)"
+
+msgid "New sprite folder"
+msgstr "新しいスプライトフォルダ"

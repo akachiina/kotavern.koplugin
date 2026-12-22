@@ -7,9 +7,13 @@ included. Enable Visual Novel under Settings → Extensions, then select
 Visual Novel in the chat mode picker. It uses the same conversation and
 connection as List and Book.
 
-The scene fills the available extension surface. Tap the dialogue or swipe
+The scene fills the immersive extension surface on capable v3 hosts.
+The host keeps a compact Back strip; older hosts retain normal navigation. Tap the dialogue or swipe
 to read, use History to jump to older messages, or open Choices and Write
 to respond. Choices are ordinary user messages only after selection.
+Menu → Conversation actions uses native commands including continuation,
+regeneration and swipe navigation. Stop is available during generation on
+hosts with chat.commands.
 Menu → Hide dialogue leaves the stage visible; tap the stage to restore it.
 Menu → Stage settings lets you adjust sprite size, speaker focus, Persona
 visibility, letterbox direction, tone and size, card fallback and NVL reading
@@ -17,7 +21,7 @@ visibility, letterbox direction, tone and size, card fallback and NVL reading
 
 ## Images and costumes
 
-For a character named Aurora, copy a SillyTavern PNG sprite pack into
+For a character named Aurora, copy a SillyTavern sprite pack into
 `sprites/Aurora/` inside this extension's folder (e.g. `neutral.png`,
 `joy.png`, `surprise.png`). Copy backgrounds into `backgrounds/`.
 Under Menu → Sprite packs:
@@ -39,8 +43,12 @@ message. The selection is stored with that message and stays with its
 current swipe. Vary expression sprites enables selection of a saved
 variant on each successful model-directed expression change.
 
-Only PNG files are accepted (8 MiB compressed, 2048 pixels per side, three
-megapixels maximum). Use smaller images on a Kindle. A supported card PNG
+On current v3 hosts, sprite and background folders are discovered through
+the public resource catalog. Menu → Sprite packs offers individual sprite,
+background and ZIP import through the native picker; managed files survive
+extension updates. PNG, JPEG and WebP are accepted (8 MiB compressed,
+2048 pixels per side, three megapixels maximum); older hosts support PNG
+packs with explicit IDs. Use smaller images on a Kindle. A supported card portrait
 is the optional fallback; without a sprite/portrait, text still works.
 The two actors are character and Persona; this is not a group-chat engine.
 
@@ -49,8 +57,9 @@ stores sprites separately by character display name. Extract flat ZIP
 packs yourself. Character Card v3 also defines optional
 [emotion/background assets](https://github.com/kwaroran/character-card-spec-v3/blob/main/SPEC_V3.md).
 The current KOTavern CHARX importer retains the main portrait, not embedded
-sprites and backgrounds. Extract them separately. No remote image download
-or automatic ZIP extraction is done here.
+sprites and backgrounds. Export those separately. The new resource import
+accepts a ZIP with files relative to the chosen sprite folder; choose the
+folder that contains the expression files. No remote image download.
 
 ## Expressions and scene tools
 
@@ -75,26 +84,21 @@ visual state. Without tools, normal chat still works.
 
 ## API v3 boundaries
 
-This extension intentionally consumes only the public API. The host owns
-the header and navigation, so the stage cannot enter true fullscreen.
-The canvas supports rectangles, text and image placement, but does not
-expose per-image filters, alpha blending controls, motion, or dirty regions.
-Focus uses static scaling and paint order, not image darkening. The optional
-stage tone is the backdrop when no image is selected, not a tint filter.
-No continuous shakes, fades, or additional repaint loops are used on e-ink.
+This is a public API consumer. On newer v3 hosts it feature-detects immersive
+screens, native conversation actions, exact host text pagination, display-hook
+text, the resource catalog and scoped tools. Older hosts preserve the
+original experimental behavior.
 
-The gallery can preview and select named extension-owned images. There is
-no public directory enumeration, resource picker, ZIP/CHARX asset import,
-decoded-size query, or image cache handle. The current actor card and
-selected portrait are available, but group members and active Persona
-metadata are not exposed. The Persona pack is chosen manually.
+The host owns the compact escape strip. Focus uses static scaling and paint
+order, not image darkening. Stage tone is a backdrop, not an image filter.
+Per-image filters, true chrome-free fullscreen, local ONNX/WebLLM,
+additional actor placement beyond the current character + optional Persona,
+and direct extraction of Character Card v3 CHARX assets remain outside
+the implementation. There is no continuous animation or independent save
+format. The group's public actor metadata is available on new hosts, but
+this extension does not yet render an arbitrary group cast.
 
-There is no public API for local ONNX/WebLLM classifiers, selecting a
-separate background connection on a per-task basis, native continuation,
-regeneration, cancellation of the current conversation generation, or
-mode selection. Use the native interface for those actions. Translator
-still works in the normal send path, but there is no public accessor for
-text after display hooks or exact text metrics. Pages use conservative
-wrapping. Tool registrations are extension-wide; out-of-mode calls are
-rejected, not hidden from provider requests. These limitations are recorded
-instead of adding private-module dependencies or special cases in the host.
+When the host supports availability predicates, VN-specific tools are
+advertised only in this mode and only with applicable resources. Uses the
+stored message/swipe identity for visual metadata. Native List and Book
+remain available.

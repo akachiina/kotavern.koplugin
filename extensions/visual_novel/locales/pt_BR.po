@@ -192,3 +192,27 @@ msgstr "Classificar Persona também"
 
 msgid "Default background"
 msgstr "Cenário padrão"
+
+msgid "Conversation actions"
+msgstr "Ações da conversa"
+
+msgid "Current connection"
+msgstr "Conexão atual"
+
+msgid "Classifier connection"
+msgstr "Conexão do classificador"
+
+msgid "Resources imported."
+msgstr "Recursos importados."
+
+msgid "Import sprite"
+msgstr "Importar sprite"
+
+msgid "Import background"
+msgstr "Importar cenário"
+
+msgid "Import sprite pack (ZIP)"
+msgstr "Importar pacote de sprites (ZIP)"
+
+msgid "New sprite folder"
+msgstr "Nova pasta de sprites"

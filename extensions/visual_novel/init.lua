@@ -28,8 +28,8 @@ return function(api)
         return path ~= nil and api.chat.path() == path
     end
 
-    local function read(index)
-        return api.chat.messages(index, 1)[1]
+    local function read(index,display)
+        return api.chat.messages(index,1,display and api.has("chat.display_text") and {display=true} or nil)[1]
     end
 
     local function variant(msg)
@@ -117,6 +117,7 @@ return function(api)
 
     api.tools.register{
         name = "set_expression",
+        available=function(ctx)return current() and ctx.mode==api.id..".vn" and opts.classifier=="tools" and #resources.expression_ids>0 end,
         description = "Select an existing character expression in Visual Novel mode. Use the available ids from the story context.",
         parameters = {type="object",properties={id={type="string"}},required={"id"}},
         run = function(args, ctx)
@@ -131,6 +132,7 @@ return function(api)
     }
     api.tools.register{
         name = "set_persona_expression",
+        available=function(ctx)return current() and ctx.mode==api.id..".vn" and opts.classifier=="tools" and #resources.persona_ids>0 end,
         description = "Select an existing optional user persona sprite expression.",
         parameters = {type="object",properties={id={type="string"}},required={"id"}},
         run = function(args, ctx)
@@ -143,6 +145,7 @@ return function(api)
     }
     api.tools.register{
         name = "set_background",
+        available=function(ctx)return current() and ctx.mode==api.id..".vn" and #resources.background_ids>0 end,
         description = "Select an existing Visual Novel background using an available id.",
         parameters = {type="object",properties={id={type="string"}},required={"id"}},
         run = function(args, ctx)
@@ -155,6 +158,7 @@ return function(api)
     }
     api.tools.register{
         name = "present_choices",
+        available=function(ctx)return current() and ctx.mode==api.id..".vn" end,
         description = "Offer up to four short alternative user replies. Do not decide or send for the user.",
         parameters = {type="object",properties={choices={type="array",items={type="string"},minItems=1,maxItems=4}},required={"choices"}},
         run = function(args, ctx)
@@ -248,8 +252,9 @@ return function(api)
             while instruction:byte(ending+1)>=128 and instruction:byte(ending+1)<192 do ending=ending-1 end
             instruction=instruction:sub(1,ending)
         end
+        local connection_id=api.has("connections") and preference("classifier_connection","") or ""
         classifier=api.generate{
-            name="classify_expression",
+            name="classify_expression",connection_id=connection_id~="" and connection_id or nil,
             messages={
                 {role="system",content=classifier_rule.."\n"..instruction},
                 {role="user",content=sample},
@@ -291,7 +296,7 @@ return function(api)
         pending, busy = nil, false
         invalidate_scene()
         if state and e.status == "done" and e.kind ~= "impersonate" then
-            local msg = read(api.chat.count())
+            local msg = api.has("generation.identity") and e.message_id and api.chat.message(e.message_id) or read(api.chat.count())
             if msg and msg.role == "assistant" and msg.id and type(msg.content) == "string" then
                 if save_state(msg,state) then classify(msg)
                 else ui.toast(t("Could not save visual state.")) end
@@ -367,7 +372,27 @@ return function(api)
         return 21
     end
 
-    local function pages(text, width, height, combine)
+    local function pages(text, width, height, combine, painter)
+        if painter and painter.paginate then
+            local result={}
+            for paragraph in (tostring(text or "").."\n"):gmatch("(.-)\n") do
+                if paragraph:find("%S") then
+                    local narration=paragraph:match("^%s*%*(.-)%*%s*$")
+                    local role=narration and "quote" or "serif"
+                    local parts=painter.paginate(narration or paragraph,width,height,role)
+                    if not parts then result=nil;break end
+                    for _,part in ipairs(parts) do
+                        local previous=result[#result]
+                        local combined=previous and previous.text.."\n\n"..part
+                        local measure=combine and previous and previous.narration==(narration~=nil)
+                            and painter.measure(combined,width,role)
+                        if measure and measure.height<=height then previous.text=combined
+                        else result[#result+1]={text=part,narration=narration~=nil}end
+                    end
+                end
+            end
+            if result then if #result==0 then result[1]={text=""}end;return result end
+        end
         local result = {}
         local max_lines = math.max(1, math.floor(height / 54))
         for paragraph in (tostring(text or "") .. "\n"):gmatch("(.-)\n") do
@@ -425,14 +450,14 @@ return function(api)
         local n=api.chat.count()
         last=math.max(1,math.min(last or n,n))
         local first=math.max(1,last-7)
-        local messages=api.chat.messages(first,last-first+1)
+        local messages=api.chat.messages(first,last-first+1,api.has("chat.display_text") and {display=true} or nil)
         local actions={}
         for i=#messages,1,-1 do
             local index=first+i-1
             local msg=messages[i]
             local name=msg.name or (msg.role=="user" and t("You") or card.name or t("Story"))
             actions[#actions+1]={label=tostring(index).." · "..name,
-                sublabel=tostring(msg.content or ""):gsub("%s+"," "),on_tap=function()
+                sublabel=tostring(msg.display_text or msg.content or ""):gsub("%s+"," "),on_tap=function()
                     cursor,page_index=index,1;choice_open=false;reload()
                 end}
         end
@@ -447,7 +472,7 @@ return function(api)
         if (k=="sprite_folder" or k=="persona_folder") and v~="" and not Assets.valid_pack(v) then
             ui.toast(t("Invalid sprite folder."));return
         end
-        if k=="classifier" or k=="classify_persona" or k=="classifier_prompt" or
+        if k=="classifier" or k=="classify_persona" or k=="classifier_prompt" or k=="classifier_connection" or
             k=="sprite_folder" or k=="persona_folder" or k=="expression_names" then cancel_classifier() end
         if api.store.chat.set(k,v) then
             read_options()
@@ -481,6 +506,25 @@ return function(api)
 
     local function open_gallery(kind)
         gallery={kind=kind,page=1,query=""};choice_open=false;hidden=false;reload()
+    end
+
+    local function command(name,msg)
+        if not api.has("chat.commands") then return false end
+        local ok,reason=api.chat.run(name,{path=path,message_id=msg and msg.id})
+        if not ok then ui.toast(reason or t("Message not sent. Check connection or return to List.")) end
+        return ok
+    end
+    local function conversation_actions()
+        if not current() or not api.has("chat.commands") then return end
+        local msg=read(cursor)
+        local actions={}
+        for _,entry in ipairs(api.chat.commands(msg and msg.id)) do
+            if entry.enabled then
+                local name=entry.id
+                actions[#actions+1]={label=entry.label,on_tap=function()command(name,msg)end}
+            end
+        end
+        ui.sheet{title=t("Conversation actions"),actions=actions}
     end
 
     local function settings()
@@ -545,8 +589,15 @@ return function(api)
             actions[#actions+1]={label=t("Costume folders"),on_tap=function()field("costumes","Costume folders","")end}
             ui.sheet{title=t("Costumes"),actions=actions}
         end
+        local function import_resources(directory,archive)
+            api.resources.import{directory=directory,archive=archive,on_done=function(entry,err)
+                if not entry then ui.toast(err);return end
+                resources=Assets.scan(api,card);reload()
+                ui.toast(t("Resources imported."))
+            end}
+        end
         local function packs()
-            ui.sheet{title=t("Sprite packs"),actions={
+            local actions={
                 {label=t("Sprite folder"),on_tap=function()field("sprite_folder","Sprite folder",card.name or "")end},
                 {label=t("Persona folder"),on_tap=function()field("persona_folder","Persona folder","")end},
                 {label=t("Costumes"),on_tap=costume},
@@ -555,18 +606,40 @@ return function(api)
                 {label=t("Fallback expression"),on_tap=function()field("fallback","Fallback expression","neutral")end},
                 {label=t("Default background"),on_tap=function()field("default_background","Default background","")end},
                 {label=t("Reload images"),on_tap=function()resources=Assets.scan(api,card);reload()end},
-            }}
+            }
+            if api.has("resources") then
+                actions[#actions+1]={label=t("Import sprite"),on_tap=function()
+                    import_resources("sprites/"..preference("sprite_folder",card.name or ""),false)
+                end}
+                actions[#actions+1]={label=t("Import background"),on_tap=function()import_resources("backgrounds",false)end}
+                actions[#actions+1]={label=t("Import sprite pack (ZIP)"),on_tap=function()
+                    ui.input(t("New sprite folder"),"","",t("Save"),function(name)
+                        if current() and owner==path and Assets.valid_pack(name) then import_resources("sprites/"..name,true)end
+                    end,false)
+                end}
+            end
+            ui.sheet{title=t("Sprite packs"),actions=actions}
+        end
+        local function classifier_connection()
+            local actions={{label=t("Current connection"),on_tap=function()change("classifier_connection","")end}}
+            for _,conn in ipairs(api.connections.list()) do
+                local key=conn.id
+                if key then actions[#actions+1]={label=conn.name or conn.model_id or key,on_tap=function()change("classifier_connection",key)end}end
+            end
+            ui.sheet{title=t("Classifier connection"),actions=actions}
         end
         local function classifier_settings()
-            ui.sheet{title=t("Expression method"),actions={
+            local actions={
                 {label=t("Model tools"),on_tap=function()change("classifier","tools")end},
                 {label=t("Manual"),on_tap=function()change("classifier","manual")end},
                 {label=t("Main API classifier (extra request)"),on_tap=function()change("classifier","llm")end},
                 toggle("classify_persona","Classify Persona too"),
                 {label=t("Classifier instructions"),on_tap=function()field("classifier_prompt","Classifier instructions","")end},
-            }}
+            }
+            if api.has("connections") then actions[#actions+1]={label=t("Classifier connection"),on_tap=classifier_connection}end
+            ui.sheet{title=t("Expression method"),actions=actions}
         end
-        ui.sheet{title=t("Visual Novel"),actions={
+        local actions={
             {label=t("Character expressions"),on_tap=function()open_gallery("expression")end},
             {label=t("Persona expressions"),on_tap=function()open_gallery("persona_expression")end},
             {label=t("Backgrounds"),on_tap=function()open_gallery("background")end},
@@ -575,12 +648,14 @@ return function(api)
             {label=t("Expression method"),on_tap=classifier_settings},
             {label=t("Hide dialogue"),on_tap=function()hidden=true;choice_open=false;reload()end},
             {label=t("Return to native interface"),on_tap=function()ui.back()end},
-        }}
+        }
+        if api.has("chat.commands") then actions[#actions+1]={label=t("Conversation actions"),on_tap=conversation_actions}end
+        ui.sheet{title=t("Visual Novel"),actions=actions}
     end
 
     local function fit(p,img,x,y,w,h)
         local ix,iy,iw,ih=Stage.fit(img,x,y,w,h)
-        return ix~=nil and p.image(img.path,ix,iy,iw,ih)
+        return ix~=nil and p.image(img.path,ix,iy,iw,ih,api.has("ui.canvas.image") and {fit="contain"} or nil)
     end
     local function prev()
         if gallery then gallery=nil
@@ -646,7 +721,7 @@ return function(api)
         -- opaque sheet covering the stage. Long choices remain paginated.
         local cards={}
         for _,reply in ipairs(values) do
-            local parts=pages(reply,math.max(40,dw-44),54)
+            local parts=pages(reply,math.max(40,dw-44),54,nil,p)
             for j,part in ipairs(parts) do
                 cards[#cards+1]={reply=reply,text=part.text,part=j,total=#parts}
             end
@@ -692,7 +767,7 @@ return function(api)
         if gallery then paint_gallery(p);return end
         local n=api.chat.count()
         cursor=math.max(1,math.min(cursor,n))
-        local msg=read(cursor);local state=scene_at(cursor)
+        local msg=read(cursor,true);local state=scene_at(cursor)
         local bg=resources.backgrounds[state.background] or resources.backgrounds[opts.default_background]
         local sprite=Assets.resolve(resources.expressions,resources.expression_ids,state.expression,opts.fallback,state.variant)
         if not sprite and opts.card_fallback then sprite=resources.portrait end
@@ -703,7 +778,7 @@ return function(api)
         local g=Stage.layout(p.w,p.h,text_only and {matte=opts.matte,matte_axis=opts.matte_axis,nvl=true} or opts)
         p.rect(0,0,p.w,p.h,opts.matte_color)
         p.rect(g.x,g.y,g.w,g.h,text_only and "paper" or opts.stage_tone)
-        if bg then p.image(bg.path,g.x,g.y,g.w,g.h) end
+        if bg then p.image(bg.path,g.x,g.y,g.w,g.h,api.has("ui.canvas.image") and {fit="cover"} or nil) end
         local main,player=Stage.sprites(g,opts,user_speaking,show_persona)
         local function draw(img,slot)
             return slot and fit(p,img,slot.x,slot.y,slot.w,slot.h)
@@ -726,12 +801,12 @@ return function(api)
         end
         local dx,dy,dw,dh=g.dx,g.dy,g.dw,g.dh
         if dw<100 or dh<150 then return end
-        local body=msg and msg.content or t("Write a reply to begin.")
+        local body=msg and (msg.display_text or msg.content) or t("Write a reply to begin.")
         local name=msg and (msg.name or (user_speaking and t("You") or card.name)) or t("Story")
         local text_h=math.max(1,dh-126)
         local width=math.max(40,dw-36)
         if not page_cache or page_cache.body~=body or page_cache.width~=width or page_cache.height~=text_h or page_cache.nvl~=opts.nvl then
-            page_cache={body=body,width=width,height=text_h,nvl=opts.nvl,value=pages(body,width,text_h,opts.nvl)}
+            page_cache={body=body,width=width,height=text_h,nvl=opts.nvl,value=pages(body,width,text_h,opts.nvl,p)}
         end
         local chunks=page_cache.value
         last_chunks=#chunks;page_index=math.max(1,math.min(page_index,#chunks))
@@ -754,6 +829,7 @@ return function(api)
         local position=busy and t("Generating…") or string.format("%d/%d  ·  %d/%d  ›",cursor,n,page_index,#chunks)
         p.text(position,dx+10,dy+dh-88,dw-20,"support","right")
         local buttons={{t("History"),function()history(cursor)end},{t("Choices"),choices},{t("Write"),compose},{t("Menu"),settings}}
+        if busy and api.has("chat.commands") then buttons[2]={t("Stop"),function()command("stop")end}end
         local bw=math.floor((dw-20)/4)
         for i,item in ipairs(buttons) do
             local bx=dx+8+(i-1)*bw
@@ -764,7 +840,8 @@ return function(api)
         p.rect(dx+8,dy+dh-50,dw-16,1,"muted")
     end
 
-    api.screens.register{id="stage",title="Visual Novel",translate_title=true,build=function()
+    api.screens.register{id="stage",title="Visual Novel",translate_title=true,
+        chrome=api.has("screens.immersive") and "immersive" or nil,build=function()
         return ui.page{ui.canvas{paint=paint,swipe=function(dir)
             if dir=="east" then prev();return true end
             if dir=="west" then

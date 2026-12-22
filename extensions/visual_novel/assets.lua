@@ -30,8 +30,14 @@ end
 
 -- Bound compressed input and PNG dimensions before passing it to the painter.
 -- Supported packs use PNG (including transparent sprites); do not fetch URLs.
-local function image_ok(path)
+local function image_ok(path,api)
     if not path then return false end
+    if api.has("ui.canvas.image") then
+        local info=api.ui.image_info(path)
+        if not info then return false end
+        local w,h=info.width,info.height
+        return info.bytes and info.bytes<=8*1024*1024 and w>0 and h>0 and w<=2048 and h<=2048 and w*h<=3*1024*1024,w,h
+    end
     local f = io.open(path, "rb")
     if not f then return false end
     local head = f:read(24)
@@ -55,13 +61,26 @@ function Assets.scan(api, card)
     local persona = api.store.chat.get("persona_folder", "")
     local result = { expressions = {}, backgrounds = {}, persona = {}, expression_ids = {}, background_ids = {}, persona_ids = {} }
     local function add(bucket, ids, prefix, names)
-        for _, id in ipairs(labels(names)) do
-            local path = api.asset(prefix .. id .. ".png")
-            local ok, w, h = image_ok(path)
-            if ok then
-                bucket[id] = { path = path, w = w, h = h }
-                ids[#ids + 1] = id
+        local function put(id,path)
+            if bucket[id] or #ids>=64 then return end
+            local ok,w,h=image_ok(path,api)
+            if ok then bucket[id]={path=path,w=w,h=h};ids[#ids+1]=id end
+        end
+        if api.has("resources") then
+            -- Discover the user's package and managed files in a single
+            -- directory. Managed resources win on filename collisions.
+            for _,source in ipairs{"data","package"} do
+                for _,item in ipairs(api.resources.list(prefix:gsub("/$",""),source) or {}) do
+                    local id,ext=item.name:match("^([%w_%-%.]+)%.([%w]+)$")
+                    ext=ext and ext:lower()
+                    if item.kind=="file" and safe_component(id) and
+                        (ext=="png" or ext=="jpg" or ext=="jpeg" or ext=="webp") then put(id,item.path) end
+                end
             end
+        end
+        -- Existing packs/explicit IDs stay usable on older hosts.
+        for _,id in ipairs(labels(names)) do
+            put(id,api.asset(prefix..id..".png"))
         end
     end
     local names = defaults .. "," .. tostring(api.store.chat.get("expression_names", ""))
@@ -74,7 +93,7 @@ function Assets.scan(api, card)
     add(result.backgrounds, result.background_ids, "backgrounds/",
         api.store.chat.get("background_names", ""))
     local portrait = api.chat.portrait()
-    local ok,w,h = image_ok(portrait)
+    local ok,w,h = image_ok(portrait,api)
     if ok then result.portrait = {path=portrait,w=w,h=h} end
     return result
 end

@@ -192,3 +192,27 @@ msgstr "同时分类用户角色"
 
 msgid "Default background"
 msgstr "默认背景"
+
+msgid "Conversation actions"
+msgstr "对话操作"
+
+msgid "Current connection"
+msgstr "当前连接"
+
+msgid "Classifier connection"
+msgstr "分类器连接"
+
+msgid "Resources imported."
+msgstr "资源已导入。"
+
+msgid "Import sprite"
+msgstr "导入立绘"
+
+msgid "Import background"
+msgstr "导入背景"
+
+msgid "Import sprite pack (ZIP)"
+msgstr "导入立绘包（ZIP）"
+
+msgid "New sprite folder"
+msgstr "新建立绘文件夹"

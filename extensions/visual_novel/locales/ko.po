@@ -192,3 +192,27 @@ msgstr "페르소나도 분류"
 
 msgid "Default background"
 msgstr "기본 배경"
+
+msgid "Conversation actions"
+msgstr "대화 작업"
+
+msgid "Current connection"
+msgstr "현재 연결"
+
+msgid "Classifier connection"
+msgstr "분류기 연결"
+
+msgid "Resources imported."
+msgstr "리소스를 가져왔습니다."
+
+msgid "Import sprite"
+msgstr "스프라이트 가져오기"
+
+msgid "Import background"
+msgstr "배경 가져오기"
+
+msgid "Import sprite pack (ZIP)"
+msgstr "스프라이트 팩 가져오기 (ZIP)"
+
+msgid "New sprite folder"
+msgstr "새 스프라이트 폴더"
