@@ -7,7 +7,7 @@ local H, test = ...
 local UIManager = require("ui/uimanager")
 
 local function save()
-    return UIManager.show, UIManager._window_stack
+    return { UIManager.show, UIManager._window_stack }
 end
 
 local function restore(saved)

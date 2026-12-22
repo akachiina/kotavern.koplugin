@@ -2635,6 +2635,9 @@ msgstr "Mettre à jour maintenant"
 msgid "Updates"
 msgstr "Mises à jour"
 
+msgid "Updating book…"
+msgstr "Mise à jour du livre…"
+
 msgid "Uppercase"
 msgstr "Majuscules"
 

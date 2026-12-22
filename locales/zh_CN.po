@@ -2635,6 +2635,9 @@ msgstr "立即更新"
 msgid "Updates"
 msgstr "更新"
 
+msgid "Updating book…"
+msgstr "正在更新书籍…"
+
 msgid "Uppercase"
 msgstr "大写"
 

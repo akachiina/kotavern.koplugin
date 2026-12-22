@@ -2635,6 +2635,9 @@ msgstr "Jetzt aktualisieren"
 msgid "Updates"
 msgstr "Updates"
 
+msgid "Updating book…"
+msgstr "Buch wird aktualisiert…"
+
 msgid "Uppercase"
 msgstr "Großbuchstaben"
 

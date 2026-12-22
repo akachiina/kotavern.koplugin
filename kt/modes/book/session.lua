@@ -211,6 +211,30 @@ local function reader_is_top(ui)
     return true
 end
 
+-- This notice normally paints only its own text box. During a seamless reload
+-- the old reader disappears *before* KOReader forces a repaint. Keep the
+-- previous framebuffer intact instead of painting the canvas under it. No
+-- screenshot allocation or second document is needed on an e-ink device.
+local function update_notice(freeze)
+    if not state.notice then
+        state.notice = InfoMessage:new{
+            text = _("Updating book…"), show_icon = false, force_one_line = true,
+            toast = true, modal = false, dismissable = false, unmovable = true,
+            honor_silent_mode = false,
+        }
+        UIManager:show(state.notice)
+    end
+    if freeze then state.notice.covers_fullscreen = true end
+end
+
+local function clear_notice()
+    if state.notice then
+        local notice = state.notice
+        state.notice = nil
+        UIManager:close(notice)
+    end
+end
+
 -- === Refresh ===
 
 local do_refresh
@@ -249,10 +273,12 @@ local function choose_position(pos, has_messages)
     return "keep"
 end
 
-local function finish_reload(pos)
+local function finish_reload(pos, has_messages)
     local ui = state.ui
     state.reloading = false
+    state.departing = nil
     state.reload_kind = nil
+    clear_notice()
     state.reload_token = (state.reload_token or 0) + 1
 
     -- The reader that came back must be OUR book: if the plugin failed to
@@ -274,7 +300,6 @@ local function finish_reload(pos)
 
     local Event = require("ui/event")
     local doc = ui.document
-    local data = collect()
     local follow_tail = pos.tail
 
     local done = false
@@ -290,7 +315,7 @@ local function finish_reload(pos)
         end)
     end
 
-    local choice = choose_position(pos, #(data.messages or {}) > 0)
+    local choice = choose_position(pos, has_messages)
     if choice == "cover" then
         navigate("GotoPage", 1)
     elseif choice == "anchor" then
@@ -344,9 +369,13 @@ do_refresh = function(opts)
         return
     end
 
-    local data = collect()
-    local html = Book.build(data)
-    if type(html) ~= "string" or html == "" then
+    local built, html, data = pcall(function()
+        local inputs = collect()
+        return Book.build(inputs), inputs
+    end)
+    if not built then logger.warn("kotavern/book: build failed:", tostring(html)) end
+    if not built or type(html) ~= "string" or html == "" then
+        clear_notice()
         toast(_("Could not update the book."))
         return
     end
@@ -361,6 +390,7 @@ do_refresh = function(opts)
     end
     local new_sig = BookTheme.sig(data.theme)
     if current and current == html and current_sig == new_sig then
+        clear_notice()
         return
     end
 
@@ -376,13 +406,29 @@ do_refresh = function(opts)
         tail = current_page(ui) >= page_count(ui)
     end
 
+    local count = #(data.messages or {})
+    local anchor = opts.anchor
+    if opts.kind == "done" and tail and count > 0 then anchor = "#m" .. count end
+    local position = { old_xp = old_xp, anchor = anchor, tail = tail }
     state.reloading = true
     state.reload_kind = opts.kind or ""
     local token = (state.reload_token or 0) + 1
     state.reload_token = token
-    pcall(function() book_ui().hud_hide() end)
+    state.departing = ui
+
+    -- The after-open callback runs *inside* the new ReaderUI constructor.
+    -- Release the cover only after that constructor has put the reader on
+    -- the stack. A callback from an abandoned reload cannot drive a new chat.
+    local function current_reload()
+        return state.active and state.reloading and state.reload_token == token
+    end
 
     local ok, err = pcall(function()
+        local had_hud = book_ui().hud_is_shown()
+        book_ui().hud_hide()
+        update_notice(false)
+        if had_hud then UIManager:forceRePaint() end
+        update_notice(true)
         reader().ensure_emoji_font()
         ui:reloadDocument(function(file)
             if cache_file and cache_file ~= "" then
@@ -405,36 +451,41 @@ do_refresh = function(opts)
                 pcall(Book.save, file, html)
             end
         end, true, function()
-            finish_reload({
-                old_xp = old_xp,
-                anchor = opts.anchor,
-                tail = tail,
-            })
+            UIManager:nextTick(function()
+                if current_reload() then
+                    finish_reload(position, count > 0)
+                end
+            end)
         end)
     end)
 
-    if not ok then
+    -- A failed reopen (including a missing native callback) must not keep
+    -- the cover on screen, mistake the closed reader for a live one, or run
+    -- an old callback against the next session.
+    local function failed_reload()
+        if not current_reload() then return end
         state.reloading = false
-        logger.warn("kotavern/book: reload failed:", tostring(err))
+        state.departing = nil
+        state.reload_kind = nil
+        state.write_error = nil
+        clear_notice()
+        local ReaderUI = require("apps/reader/readerui")
+        if not state.ui or ReaderUI.instance ~= state.ui or not state.ui.document then
+            Session.teardown()
+        else
+            if state.generation then
+                book_ui().hud_show(state.ui, state.stream_status, state.stream_text, state.stream_reasoning)
+            end
+            if state.queued then schedule_refresh(state.queued, 0.25) end
+        end
         toast(_("Could not update the book."))
+    end
+    if not ok then
+        logger.warn("kotavern/book: reload failed:", tostring(err))
+        failed_reload()
         return
     end
-
-    -- Watchdog: a failed reopen would otherwise pin reloading forever.
-    UIManager:scheduleIn(15, function()
-        if state.reload_token == token and state.reloading and state.active then
-            state.reloading = false
-            state.reload_kind = nil
-            local ReaderUI = require("apps/reader/readerui")
-            if not ReaderUI.instance or not state.ui or not state.ui.document then
-                Session.teardown()
-            elseif state.queued then
-                -- Match finish_reload: a usable reader must not retain a
-                -- non-disclosure refresh forever after a missing callback.
-                schedule_refresh(state.queued, 0.25)
-            end
-        end
-    end)
+    UIManager:scheduleIn(15, failed_reload)
 end
 
 -- === Public API ===
@@ -686,6 +737,15 @@ end
 function Session.on_generation_start(app)
     if not state.active then return end
     if app then state.app = app end
+    if not state.reloading then
+        clear_notice()
+        -- A new generation supersedes the previous debounce. Its final
+        -- build includes both replies; do not overlay a stale status on its HUD.
+        if state.queued and state.queued.kind == "done" then
+            state.queued = nil
+            state.refresh_token = state.refresh_token + 1
+        end
+    end
     state.generation = true
     state.stream_text = ""
     state.stream_reasoning = ""
@@ -719,21 +779,21 @@ function Session.on_generation_end()
     pcall(function() book_ui().hud_hide() end)
     pcall(function() require("kt/modes/book/bar").refresh(state.ui) end)
     if was then
+        if state.ui and reader_is_top(state.ui) then update_notice(false) end
         -- Generation/continue/regenerate may replace the active swipe's markup.
         clear_reveals()
-        -- The reply is the last message: the anchor points at it, so the
-        -- reader lands on the new answer instead of the cover.
-        local data = collect()
-        local count = #(data.messages or {})
-        local anchor = count > 0 and ("#m" .. tostring(count)) or nil
-        schedule_refresh({ kind = "done", anchor = anchor }, 0.35)
+        -- Follow the new reply only if the reader was already at the tail.
+        schedule_refresh({ kind = "done" }, 0.35)
     end
 end
 
 function Session.on_close_widget(ui)
     -- The reload closes the old ReaderUI internally: that is not the user
     -- leaving the book.
-    if state.reloading then return end
+    if state.reloading and ui == state.departing then
+        if state.ui == ui then state.ui = nil end
+        return
+    end
     if ui and state.ui and ui ~= state.ui then return end
     Session.teardown(ui)
 end
@@ -948,6 +1008,8 @@ function Session.teardown(ui)
     local return_to_list = state.return_to_list
     local after_list = state.after_list
     state.after_list = nil
+    state.departing = nil
+    clear_notice()
 
     pcall(function() book_ui().hud_hide() end)
 

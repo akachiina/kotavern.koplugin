@@ -2701,6 +2701,9 @@ msgstr "Atualizar agora"
 msgid "Updates"
 msgstr "Atualizações"
 
+msgid "Updating book…"
+msgstr "Atualizando livro…"
+
 msgid "Uppercase"
 msgstr "Caixa alta"
 

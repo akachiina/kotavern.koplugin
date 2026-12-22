@@ -2635,6 +2635,9 @@ msgstr "今すぐ更新"
 msgid "Updates"
 msgstr "更新"
 
+msgid "Updating book…"
+msgstr "本を更新中…"
+
 msgid "Uppercase"
 msgstr "大文字"
 
