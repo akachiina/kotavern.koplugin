@@ -16,6 +16,8 @@
 !/tests/test_extension_data.lua
 !/tests/test_visual_novel_stage.lua
 !/tests/test_extension_capabilities.lua
+!/tests/check_version.py
+!/tests/test_version_metadata.py
 !/tests/i18n_fixture/
 /tools/
 /examples/

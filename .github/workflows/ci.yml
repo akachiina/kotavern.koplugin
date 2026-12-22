@@ -5,6 +5,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check version metadata
+        run: |
+          python3 tests/check_version.py
+          python3 tests/test_version_metadata.py
       - name: Install LuaJIT (device runtime syntax)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq luajit
       - name: Syntax check every Lua file

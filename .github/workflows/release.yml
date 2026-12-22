@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify release version
+        run: python3 tests/check_version.py --tag "$GITHUB_REF_NAME"
       - name: Build kotavern.koplugin-<version>.zip (root folder layout)
         run: |
           VER="${GITHUB_REF_NAME#v}"
@@ -17,6 +19,7 @@ jobs:
           mkdir -p "$STAGE"
           rsync -a --exclude='.git/' --exclude='.github/' --exclude='/data/' --exclude='/tests/' --exclude='/docs/' --exclude='/examples/' ./ "$STAGE/"
           find "$STAGE" -name '*.tmp' -delete
+          python3 tests/check_version.py --root "$STAGE" --tag "$GITHUB_REF_NAME"
           (cd "$(dirname "$STAGE")" && zip -qr "$GITHUB_WORKSPACE/kotavern.koplugin-$VER.zip" kotavern.koplugin)
           unzip -l "$GITHUB_WORKSPACE/kotavern.koplugin-$VER.zip" | head -8
       - name: Attach asset to the release
