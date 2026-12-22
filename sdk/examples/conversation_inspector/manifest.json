@@ -1,0 +1,9 @@
+{
+  "id": "conversation_inspector",
+  "name": "Conversation Inspector",
+  "version": "0.1.0",
+  "api": 3,
+  "entry": "init.lua",
+  "default_enabled": false,
+  "description": "An example of a paginated custom reader and native conversation commands."
+}

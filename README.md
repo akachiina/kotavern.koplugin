@@ -32,8 +32,9 @@ Chat with characters on your e-ink reader. KOTavern reads the same character car
 - Interface in English, Português (BR), Español, 日本語, 简体中文, 한국어, Deutsch, Français and Italiano.
 
 **Extensions**
+- [Develop your own extension](extensions/GETTING_STARTED.md) · [API v3 reference](extensions/API.md) · [SDK examples](sdk/README.md).
 - Bundled: **Memory** (chat summaries), **Translator**, **Claude** and **Gemini** (native APIs) and **Text completion** (local servers with ChatML, Llama 3, Mistral and Alpaca templates).
-- Extensions can add screens, actions, macros, hooks, API types and tools the model may call (function calling, off by default).
+- Extensions can add conversation modes, screens, actions, macros, hooks, API types and tools the model may call (function calling, off by default).
 - In API v3, `api.language()` returns KOTavern's current UI language. `api.t(msgid)` looks in the extension's `<locales>/<language>.po` (the manifest's `locales` directory), then KOTavern's catalogue, then returns the source text. Call it when building or showing text, not once when loading the extension. Already registered literal labels stay literal; changing language doesn't restart extensions. Using KOReader's `require("gettext")` directly follows the host language instead.
 
 <table>

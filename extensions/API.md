@@ -1,21 +1,19 @@
 # Extension API v3 (experimental)
 
+New to extensions? Read the [quickstart](GETTING_STARTED.md) and try the
+[SDK examples](../sdk/README.md). The [UI](UI.md) and [theme](THEMES.md)
+references cover presentation in detail. This document is the public contract.
+
 The entry file returns `function(api) ... end`. It can return a cleanup
 function. Install a folder named with a unique ASCII id containing
 `manifest.json` and the entry file. For example:
 
 ```json
-{"name":"Example","version":"0.1.0","api":3,"entry":"init.lua","default_enabled":false}
+{"id":"example","name":"Example","version":"0.1.0","api":3,"entry":"init.lua","default_enabled":false}
 ```
 
 ```lua
 return function(api)
-    api.hooks.add("prompt.build", function(ctx, prompt)
-        local note = api.store.chat.get("note", "")
-        if note ~= "" then
-            table.insert(prompt.blocks, { text = note, position = "depth", depth = 2 })
-        end
-    end)
     api.actions.add{ id = "note", label = "Edit note", where = {"chat_menu"},
         run = function()
             api.ui.input("Note", api.store.chat.get("note", ""), "", "Save", function(text)
@@ -25,24 +23,125 @@ return function(api)
 end
 ```
 
+## Additive capability discovery
+
+Older API v3 hosts may not provide the following additions. Check api.has
+before using a new contract; choose a fallback or show a clear explanation.
+
+| Feature flag | Surface |
+|---|---|
+| chat.commands | chat.status, chat.commands, chat.run, chat.message |
+| chat.participants | chat.participants and chat.participant |
+| chat.display_text | chat.display_text and messages(...,{display=true}) |
+| modes.select | modes.current/list/select |
+| connections | connections.current/list; generate with connection_id |
+| tools.availability | context-aware available() and stable invocation context |
+| generation.identity | generation lifecycle ID, message and swipe IDs |
+| screens.immersive | compact chrome and same-extension nested screens |
+| ui.canvas.metrics | painter.measure/paginate |
+| ui.canvas.image | image options, overlay, ui.image_info |
+| resources | managed catalog and picker import/remove |
+| defer | next-tick lifetime-scoped callback |
+
+## Manifest and lifecycle
+
+| Field | Meaning |
+|---|---|
+| id | Stable ASCII identifier: starts with letter/digit; letters, digits, underscore, hyphen. Installed folder name determines runtime id. Installer uses manifest id when present. |
+| name, version, author, description | Human-facing metadata; version is an extension version, not an API version. |
+| api | Required major API, currently 3. |
+| entry | Relative entry Lua file; default init.lua. |
+| default_enabled | Bundled extensions only. Installed extensions always begin disabled. |
+| min_app | Optional minimum KOTavern version, compared numerically. |
+| data_version | Integer global-settings schema version; default 1. |
+| loading_order | Number; default 10. Lower loads first, then id. |
+| locales | Relative single directory containing .po files; e.g. locales/pt_BR.po. |
+| repo | GitHub/ZIP source for extension manager updates. |
+| settings | Array of declarative settings; see below. |
+
+Settings rows: key, label, type, default, and optional hint, multiline,
+options, min, max, step, unit. Types toggle (bool/boolean), number
+(int/float), choice, string/edit, and legacy text (editable). A bounded
+number uses the native spinner; a number without both limits uses text
+input and numeric validation. Choice options are {label,value,icon?}.
+Extension-provided Settings screens take precedence over the manifest form.
+Default values are returned by store.get even before a value was saved.
+
+Entry runs once per load; return optional cleanup(). The host unregisters
+contributions, aborts pending tasks and calls cleanup on disable/reload/
+close. Reload currently restarts all enabled extensions. A load interrupted
+by a crash is disabled on next startup. Safe Mode loads bundled extensions
+only. Failure details are in the manager; preference "on" does not guarantee
+that an extension loaded successfully. Remove deletes code and global
+settings, not namespaced chat/message data or managed resources.
+
 ## Lifetimes and data
 
-- `api.id`, `api.version`, `api.has(feature)`, `api.log(text)`,
+- `api.id`, `api.version`, `api.has(feature)`, `api.features()`, `api.log(text)`,
   `api.asset(relative_path)`, `api.load(module_name)`, `api.language()`,
-  `api.t(msgid)`. A manifest may set `locales` to a locale folder.
+  `api.t(msgid)`. features() returns a sorted list of capability identifiers;
+  has() allows additive v3 features to be detected. asset() constructs
+  an extension-relative path; it is not an existence check. load() caches
+  the module returned from <extension>/<module_name>.lua; names are ASCII
+  letters, digits, underscore, hyphen. log() writes capped diagnostic data,
+  never log credentials or private conversations. api.defer(fn) schedules
+  one UI-tick callback and drops it if the extension or chat changes.
+  A manifest may set locales to a locale folder.
 - `api.store.get(key, default)`, `set(key, value)`, `all()`, `ref(key, default)`.
-  Values are JSON-compatible; reads are snapshots. Writes return success;
+  Values are JSON-compatible; reads are snapshots. all() returns persisted keys (not unsaved defaults). Writes return success;
   nil deletes a value. `api.migrate(fn)` upgrades global extension settings
   to the manifest's integer `data_version`; the callback receives the previous
   version and may use store.set. Failed writes and callback errors roll back
-  these global settings. External side effects are not transactional.
+  these global settings. New installs record the version without running a migration from nonexistent previous data. Downgrades do not rerun migrations. External side effects are not transactional.
 - `api.store.chat.get(key, default, path?)`, `set(key, value, path?)` scope
   values to one conversation and extension. Missing path means the open chat.
 - `api.chat.path()`, `count()`, `messages(first?, limit?)`, `character()`,
   `portrait()`, `preset()`, `connection()`, `choose_connection()`.
   Messages are snapshots, ordered from oldest, with one-based indices and
   stable string ids. Avoid copying the whole history when a range suffices.
-  Connection snapshots omit secrets.
+  Legacy connection() excludes api_key, headers and extra_headers; URLs may
+  still be sensitive. Prefer connections.current/list for safe metadata.
+- chat.message(id) is a stable-id snapshot. chat.messages(first?,limit?,
+  {display=true}?) optionally adds display_text to each snapshot after the
+  current display hooks and regex. chat.display_text(id) returns just the
+  rendered text (nil plus reason if unavailable). Do not call these from a
+  display hook itself. These calls never modify history; request short ranges.
+- chat.status() returns {path,mode,count,generating,generation_id,
+  generation_kind,group}. mode is active presentation (nil outside a
+  conversation presentation), not the saved preference. generation_id is
+  an in-process identifier, not persisted.
+- chat.participants() returns ordered summaries {id,role,name,portrait?,
+  active?,muted?,persona_id?}. The user has id="user"; assistant IDs are card
+  filenames or the single-chat fallback "character". Group members use
+  the same speaker_id as their stored messages. chat.participant(id) gives
+  a snapshot with card (assistant) or persona (user) when present; nil if
+  unavailable. Missing group cards are not fabricated.
+
+### Native conversation commands
+
+chat.commands(message_id?) describes native commands as
+{id,label,enabled,reason?}, defaulting to the latest message. Use the
+stable id, not localized labels. chat.run(id,{message_id?,path?}) rechecks
+availability, resolves message identity at invocation and dispatches the
+normal host command. Returns true if dispatched, false plus a reason
+otherwise; generation success is reported separately by events. Supplying
+path protects against a delayed UI callback operating in a different chat.
+
+| ID | Operation |
+|---|---|
+| reply | Generate another reply for current history without appending user text. |
+| regenerate | New swipe of the last assistant message. |
+| continue | Extend the last assistant message. |
+| stop | Stop the current conversation generation (not an auxiliary task). |
+| previous_swipe / next_swipe | Cycle alternatives of the selected assistant message. |
+| edit | Native editor for selected message. |
+| message_menu | Native message actions, including confirmation for destructive operations. |
+
+Availability/reasons include no_chat, generating, no_connection,
+not_last_assistant, no_alternatives, message_not_found, not_generating,
+unknown_command, chat_changed. Never reproduce the host's generation /
+confirmation logic in a custom mode. Conversation mutations are not a
+replacement for the namespaced storage APIs.
 - `api.chat.metadata(key?, path?)` and `set_metadata(key, value, path?)`
   access shared JSONL header metadata. Prefer namespaced store.chat for own data.
 - `api.chat.update_messages(fn, path?)`: callback receives a mutable
@@ -65,7 +164,7 @@ end
 Return a replacement or mutate the supplied copy. Invalid results or errors
 discard that contribution. Order is ascending priority then extension id and
 registration order. `input`, `reply`, `display` use strings; display
-context includes message_id and role. `prompt.build` uses
+context includes path, message_id, role, speaker_id and swipe_id (speaker/swipe optional). `prompt.build` uses
 `{blocks={{text,position,depth,role}}}` (position "prompt" or "depth"; role
 0/1/2). input and reply/prompt contexts identify the chat by path. Input may
 call `ctx:cancel(reason)`; preserve deferred text through the draft API.
@@ -73,15 +172,35 @@ call `ctx:cancel(reason)`; preserve deferred text through the draft API.
 `api.events.on(name,fn)` receives a snapshot:
 - chat.opened: path
 - message.added, message.changed, message.swiped, message.deleted: path, id, index
-- generation.started: path, kind; generation.delta: path, accumulated text;
-  generation.finished: path, kind, status (done, empty, failed, stopped or
-  cancelled). Observe the active chat again before applying late results.
+- generation.started: path, kind, generation_id, message_id? and speaker_id.
+- generation.delta: same identity with accumulated text in text.
+- generation.finished: path, kind, generation_id, message_id?, swipe_id?,
+  speaker_id and status (done, empty, failed, stopped or cancelled).
+  A non-streaming reply may lack message_id until it settles; cancelled /
+  failed jobs may retain partial text or restore an earlier swipe. Apply
+  visual/extension metadata to the actual settled ID only on the intended
+  status, not to the last array index. generation_id is process-local.
+  Do not start a chain of new chat actions inside the finalizer; defer
+  work with api.defer and recheck context.
 - app.suspend: empty payload.
 
-Callbacks run synchronously on the UI thread; keep them short. The host
-contains callback errors and disables repeated failing event/hook callbacks.
-`api.generate{messages,opts,name,on_done,on_error,on_cancel,urgent}` uses the
-normal connection at submission; returns a task or nil and an error. One
+Callbacks run synchronously on the UI thread; keep them short. No event
+order is promised. The host contains callback errors and disables a hook/
+listener after three failures in the current session. api.events.list()
+and api.hooks.list() list supported names. Registration returns true or
+false with a reason for unsupported names, invalid callbacks or priorities.
+
+api.generate{messages,opts,name,on_done,on_error,on_cancel,urgent,
+connection_id?} uses the current connection by default; an optional
+connection_id selects an existing user-configured connection without
+changing the active chat's connection. This may cost money; make optional
+additional requests explicit to users. Request messages are role/content
+tables; opts.max_tokens overrides the completion limit. Connection, preset,
+backend, messages and options are snapshotted at submission.
+Returns task or nil and error. on_done(content), on_error(reason),
+on_cancel(task); task.status is queued/running/done/failed/cancelled.
+A task may settle synchronously. urgent prioritizes waiting tasks, not
+interrupting the active request. One
 request runs per extension, others wait. `api.cancel(task)` cancels the
 owner's task; `api.busy()` reports pending work. Disable/reload/close cancels
 the queue without starting waiting tasks. A remote server may already have
@@ -89,23 +208,35 @@ accepted an active request. Capture chat path and content/revision, and
 validate them before writing the result. Reload currently restarts all
 extensions; cleanup should release extension-owned references.
 
+### Connections
+
+api.connections.list() returns safe summaries {id,name,provider,model_id,
+streaming,supports_tools,tools_enabled}. api.connections.current() returns
+the active summary or nil. supports_tools describes the adapter; tools_enabled
+also accounts for configured function calling and incompatible post-processing.
+Neither contains URL, key, headers or raw credentials.
+
 ## Contributions
 
 - `api.macros.add(name, fn)`: synchronous string macro; built-ins take
   precedence. `api.services.provide(name,version,table)` and
   `require(name,version)` resolve exact service versions; resolve it when
   needed rather than retaining old closures across reload.
-- `api.tools.register{ name, description, parameters, run }`: registers
-  an extension-prefixed tool; the model sees the name, description and JSON
-  schema. `run(args,ctx)` receives decoded JSON object and chat path.
-  Use explicit ids and validate all arguments. Return a short string.
-  Calls are synchronous and currently offered together when enabled on a
-  compatible connection. Do not perform irreversible operations implicitly.
-- `api.providers.register(spec)`: see Claude, Gemini and Text completion
-  for HTTP payload, headers, URL and parse_response/parse_event contracts.
-  Set `supports_tools=false` when tool calls cannot be encoded/decoded.
-  Omitted preserves legacy v3 behavior; the built-in OpenAI adapter supports
-  tools. The host protects parser failures, not malicious in-process code.
+- api.tools.register{name,description,parameters,run,available?} registers
+  an extension-prefixed tool and returns its actual provider name
+  (extension_id + underscore + local name, sanitized and limited to 64
+  characters; duplicate names reject). parameters is JSON schema.
+  run(args,ctx) receives a decoded JSON object and a context snapshot
+  {path,mode,kind,generation_id,speaker_id}. Optional available(ctx) must
+  return true to advertise and run the tool. It is evaluated before offering
+  and rechecked at execution; stale generations and removed registrations
+  are rejected. Default omitted preserves legacy all-mode availability.
+  Use explicit ids, validate arguments, return short text, and do not
+  perform irreversible operations implicitly. Bad JSON never enters run.
+- api.providers.register(spec) adds a provider with id, title, optional
+  base_url, supports_tools, and adapter functions described below. Missing
+  functions inherit OpenAI behavior; preserve legacy omitted supports_tools
+  semantics or explicitly set false for a provider without tools.
 - `api.actions.add{ id,label,where,run }` and
   `api.screens.register{ id,title,where,build }`, `screens.open(id,params?)`.
   Screen build gets path and params and returns `api.ui.page{...}`.
@@ -114,9 +245,78 @@ extensions; cleanup should release extension-owned references.
   Canvas paint gets w/h, rect/frame/text/paragraph/image/tap/button in design
   units; the host owns its header and touch routing. Keep paints free of
   side effects; the canvas image helper fills its rectangle by cropping.
-- `api.modes.register{ id,title,open,changed,close,forget }` uses the same
-  screen API. See README for lifecycle and the theme API (List/Book layouts,
-  CSS/templates, declarative grids, bar, HUD, and invalidation).
+- api.modes.register{id,title,translate_title?,open,changed?,close?,
+  forget?} registers a custom presentation and returns the full id.
+  open(path) shows its own contributed screen; changed(path,opts) is delivered
+  only during active presentation; close(path,reason) runs on navigation,
+  switch, app close, reload or deletion. forget(path) handles removed chats.
+  api.modes.current() returns active id or nil; list() returns {id,title}
+  summaries; select(id) uses the host switch and persists the normal chat
+  mode setting. Local short IDs or full registered IDs are accepted;
+  unknown IDs return false, not a silent fallback.
+
+See [UI.md](UI.md) for layouts, immutable screen chrome requirements,
+nested navigation, typography and dialogs. See [THEMES.md](THEMES.md)
+for List/Book customization, grid, bar, HUD and lifecycle.
+
+### Provider adapter contract
+
+| Field | Callback/result |
+|---|---|
+| chat_url | (connection,preset,stream) → URL string. |
+| headers | (connection) → map of HTTP header strings. |
+| payload | (messages,connection,preset,stream,tools?) → JSON-compatible request body. |
+| parse_response | (decoded_json) → {content?,choices?,reasoning?,usage?,finish?,tool_calls?,error?}. |
+| parse_event | (decoded_json) → {text?,reasoning?,usage?,finish?,tool_calls?,error?}. text/reasoning are deltas, not accumulated strings. |
+
+A successful non-stream response supplies content or choices (array of
+strings). usage.completion_tokens is a number. finish="length" indicates
+token limit; stop is normal. Return error text for provider error responses.
+Tool calls use {id,name,arguments} with JSON arguments string; streaming
+chunks may additionally include index and argument fragments. The host
+handles transport, retries, cancellation and composition of tool rounds.
+Provider callbacks receive credentials because they need to authenticate:
+never log them or expose them to other extensions. See Claude, Gemini
+and Text completion for full protocol-specific examples, not hidden
+requirements.
+
+## Managed resources
+
+Use api.asset(relative_path) for files shipped with your extension.
+For runtime imports use api.resources. Imported data has a separate
+per-extension directory, retained across updates (and removal of code).
+No direct filesystem access is needed for ordinary assets.
+
+| Operation | Result |
+|---|---|
+| resources.list(prefix?,source?) | Sorted entries for one directory; {id,name,kind,source,size?,path?}. kind is file/directory; source package/data. Default lists both. |
+| resources.path(id,source?) | Existing file path, nil+reason otherwise. Default prefers managed data; explicit source resolves collisions. |
+| resources.import{ id?,directory?,archive?,overwrite?,on_done } | Opens native picker. Returns true if opened. Callback(entry_or_nil,error?) only on accepted selection and current owner/chat. id is destination file name/path; if omitted use the selected basename under directory. archive=true requires a new directory and ZIP; no archive overwrite. |
+| resources.remove(id) | Removes an imported file, not a package asset/directory; true or false+reason. |
+
+Imports are bounded (8 MiB per file, 32 MiB ZIP aggregate, 256 entries),
+relative paths only, no dot/traversal/symlink entries, atomic file replacement
+only when overwrite=true; ZIP is extracted to staging and promoted only if
+complete. Data and package scopes are distinct. Do not scan resources on
+every paint; scan at entry or when an import/refresh completes. This is
+a lifecycle/convenience contract, not a sandbox. For user-provided paths
+outside your resource store use the native ui.pick_file callback; never
+construct arbitrary paths from model arguments.
+
+Example:
+
+~~~lua
+api.resources.import{
+    directory="covers",
+    on_done=function(entry,err)
+        if not entry then api.ui.toast(err); return end
+        api.ui.repaint()
+    end,
+}
+~~~
+
+The host's image metadata and painter operations are documented in UI.md.
+
 
 This remains an experimental in-process Lua API. Safe mode skips installed
 extensions; it does not restrict Lua permissions, CPU time or memory. See the

@@ -1,0 +1,11 @@
+{
+  "id": "reading_note",
+  "name": "Reading Note",
+  "version": "0.1.0",
+  "api": 3,
+  "entry": "init.lua",
+  "default_enabled": false,
+  "settings": [
+    {"key": "inject", "label": "Send note to model", "type": "toggle", "default": false}
+  ]
+}

@@ -17,13 +17,15 @@ Settings → Extensions → **＋ Install**:
 - a folder (pick its `manifest.json`).
 
 The archive holds `manifest.json` at its root or inside a single folder. An
-installed extension starts disabled. Removing it deletes its folder and its
-settings. **Safe mode** (same menu) loads only the bundled extensions.
+installed extension starts disabled. Removing it deletes its code folder and global settings; conversation/message
+metadata and managed resources are preserved. **Safe mode** (same menu) loads only the bundled extensions.
 
 ## Writing one
 
-The bundled extensions are the reference:
-See [the API v3 reference](API.md) for contracts and examples.
+Start with the [developer quickstart](GETTING_STARTED.md). Then use the
+[API v3 reference](API.md), [UI reference](UI.md), [theme reference](THEMES.md)
+and [installable SDK examples](../sdk/README.md). These describe the public
+contracts; reading KOTavern's implementation is not required.
 
 
 | Extension | Shows |
@@ -32,6 +34,7 @@ See [the API v3 reference](API.md) for contracts and examples.
 | `translator` (off by default) | input and display hooks, message action, settings form |
 | `claude`, `gemini`, `textgen` | new API types |
 | `luathemes` | experimental List and Book themes, grids, bar, HUD |
+| `visual_novel` | custom conversation mode, actor presentation, canvas, tools |
 
 ### A collapsible Book bar (theme API v3)
 
