@@ -1,6 +1,6 @@
 -- Extension host: discovery, manifests, enable/disable, loading with crash
 -- recovery, and installs. The API an extension receives is kt/platform/ext_api
--- and its contract is docs/extension-api.md.
+-- and its contract is extensions/API.md.
 --
 -- Trust model: an extension is plain Lua loaded in-process. There is NO
 -- sandbox - it can do whatever the plugin can - so installing one is an
@@ -303,10 +303,16 @@ local function recover(settings)
     Storage.save_settings(settings)
 end
 
-function Extensions.unload_all()
-    for _i, ext in ipairs(Extensions._loaded) do
+function Extensions.unload_all(app)
+    if app and Extensions._app ~= app then return end
+    -- Reject new work before any cancellation or cleanup callback can run.
+    Tasks.set_runner(nil)
+    local loaded = Extensions._loaded
+    Extensions._loaded = {}
+    Extensions._app = nil
+    for _i, ext in ipairs(loaded) do
         -- Background work dies with the code that started it.
-        Tasks.cancel_all(ext.id)
+        Tasks.invalidate(ext.id)
         if ext.cleanup then pcall(ext.cleanup) end
         ExtApi.drop(ext.id)
     end
@@ -320,11 +326,14 @@ local function load_one(app, entry)
     local ok, init = pcall(chunk)
     if not ok then return nil, "cannot load: " .. tostring(init) end
     if type(init) ~= "function" then return nil, "the entry file must return a function" end
-    local api = ExtApi.build(app, entry)
+    local started, api = pcall(ExtApi.build, app, entry)
+    if not started then
+        ExtApi.drop(entry.id)
+        return nil, "failed to build API: " .. tostring(api)
+    end
     local started, cleanup = pcall(init, api)
     if not started then
         ExtApi.drop(entry.id)
-        Tasks.cancel_all(entry.id)
         return nil, "failed to start: " .. tostring(cleanup)
     end
     return { id = entry.id, entry = entry, api = api,
@@ -338,8 +347,11 @@ function Extensions.load_all(app)
     local settings = app.state.settings
     recover(settings)
     -- api.generate runs through the same request path a reply uses.
-    Tasks.set_runner(function(messages, opts, cb)
-        return app:extension_request(messages, opts, cb)
+    Extensions._app = app
+    Tasks.set_runner(function(messages, opts, cb, context)
+        return app:extension_request(messages, opts, cb, context)
+    end, app.extension_request_context and function()
+        return app:extension_request_context()
     end)
     local safe = type(settings.extensions) == "table" and settings.extensions.safe_mode
     local entries = Extensions.list(settings)

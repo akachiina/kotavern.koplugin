@@ -95,6 +95,7 @@ return function(api)
     end
 
     api.providers.register{
+        supports_tools = false,
         id = "messages",
         title = "Claude (Anthropic)",
         base_url = "https://api.anthropic.com/v1",

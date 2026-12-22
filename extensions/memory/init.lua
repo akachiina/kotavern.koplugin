@@ -25,6 +25,10 @@ M.api = nil
 M.busy = false
 M.task = nil
 M.DEFAULT_PROMPT = nil
+local service_revision = 0
+local pending
+
+function M.revision() return service_revision end
 
 -- === Settings =============================================================
 
@@ -53,42 +57,57 @@ function M.set(key, value)
     -- Write the normalized table back so a bad value can never persist.
     local clean = Memory.cfg({ extension_settings = { memory = cfg } })
     api.store.set(key, clean[key])
+    service_revision = service_revision + 1
     api.chat.refresh()
 end
 
 -- === Per-chat record ======================================================
 
-function M.record(path)
+function M.record(path, messages)
     local api = M.api
     if not api or not Memory then return nil end
     local value = api.chat.metadata("memory", path)
     local is_open = path == nil or path == api.chat.path()
-    -- The messages are only read for the SillyTavern import fallback
-    -- (message.extra.memory) and to clamp `at` on the open chat.
-    local messages = is_open and api.chat.messages() or nil
+    -- Once the header owns the record, reading the prompt doesn't require a
+    -- copy of every message merely to discover its summary.
+    if is_open and type(value) ~= "table" and not messages then
+        messages = api.chat.messages()
+    end
     local rec = Memory.record(type(value) == "table" and { memory = value } or {},
         messages)
-    -- Only the open chat can clamp: a record read by path (a summary that
-    -- lands after a chat switch) must keep the index it covered.
-    if is_open then
-        rec.at = math.min(rec.at, #(messages or {}))
+    local count = messages and #messages or (is_open and api.chat.count and api.chat.count())
+    if count and rec.at >= count then
+        rec.at = math.max(0, count - 1)
+        rec.offset = 0
+        rec.offset_key = nil
     end
     return rec
 end
 
--- Persist a record by PATH (a summary request can land after a chat switch)
--- and mirror the text into message.extra.memory, where SillyTavern keeps it.
-function M._save(path, rec)
+-- Update the header and ST-compatible message mirror in one atomic write.
+-- The optional guard runs against the latest persisted state, not a stale
+-- copy captured by a background task.
+function M._save(path, rec, guard)
     local api = M.api
     if not api or not path then return false end
-    api.chat.set_metadata("memory", rec, path)
-    local at = math.max(0, math.floor(tonumber(rec.at) or 0))
-    local text = tostring(rec.text or "")
-    api.chat.update_messages(function(messages)
+    local ok = api.chat.update_messages(function(messages, header)
+        local meta = header.chat_metadata or {}
+        local current = Memory.record(meta, messages)
+        if current.at >= #messages then
+            current.at = math.max(0, #messages - 1)
+            current.offset = 0
+            current.offset_key = nil
+        end
+        if guard and not guard(current, messages) then return false end
+        rec.revision = current.revision + 1
+        meta.memory = rec
+        header.chat_metadata = meta
+        local at = math.max(0, math.floor(tonumber(rec.at) or 0))
+        local text = tostring(rec.text or "")
         for index, msg in ipairs(messages) do
             if type(msg) == "table" then
                 local extra = type(msg.extra) == "table" and msg.extra or nil
-                if index == at and text ~= "" then
+                if index == at and text ~= "" and rec.offset == 0 then
                     extra = extra or {}
                     extra.memory = text
                     msg.extra = extra
@@ -98,14 +117,19 @@ function M._save(path, rec)
             end
         end
     end, path)
-    return true
+    if ok then
+        service_revision = service_revision + 1
+    elseif not guard then
+        api.ui.toast(api.t("Could not save: ") .. api.t("Memory"), 4)
+    end
+    return ok
 end
 
 function M.set_text(text)
     local rec = M.record()
     if not rec then return end
     local clean = tostring(text or ""):match("^%s*(.-)%s*$") or ""
-    M._save(M.api.chat.path(), Memory.record_new(rec, clean, rec.at))
+    M._save(M.api.chat.path(), Memory.record_new(rec, clean, rec.at, rec.offset, rec.offset_key))
     M.api.chat.refresh()
 end
 
@@ -113,7 +137,7 @@ function M.set_paused(paused)
     local rec = M.record()
     if not rec then return end
     rec.paused = paused == true
-    M._save(M.api.chat.path(), Memory.record_new(rec, rec.text, rec.at))
+    M._save(M.api.chat.path(), Memory.record_new(rec, rec.text, rec.at, rec.offset, rec.offset_key))
     M.api.chat.refresh()
 end
 
@@ -141,49 +165,67 @@ end
 
 -- Build the request for the open chat: messages, response cap and the index
 -- the new summary will cover. nil when there is nothing new to summarize.
-function M.build_request()
+function M.build_request(cfg, rec, messages)
     local api = M.api
     if not api then return nil end
-    local cfg = M.cfg()
-    local rec = M.record()
+    cfg = cfg or M.cfg()
+    messages = messages or api.chat.messages()
+    rec = rec or M.record(nil, messages)
     if not rec then return nil end
     local preset = api.chat.preset() or {}
     local max_ctx = tonumber(preset.openai_max_context) or 0
-    -- words*2 alone is not a budget a reasoning model can finish in: give
-    -- the summary at least a normal reply's room (the "Unexpected API
-    -- response format" device report was this request, not the replies).
+    local system = Memory.expand_prompt(cfg.prompt, cfg.words)
     local out_tokens = math.max(1024, (cfg.words > 0 and cfg.words * 2) or 0)
     local budget = 6000
     if max_ctx > 0 then
-        budget = math.max(512, max_ctx - out_tokens)
+        local available = max_ctx - Memory.approx_tokens(system) - 16
+        if available < 128 then return nil, "budget" end
+        out_tokens = math.min(out_tokens, math.floor(available / 2))
+        budget = available - out_tokens
     end
-    local input, last_index = Memory.build_input(api.chat.messages(), rec,
+    local input, last_index, offset, reason = Memory.build_input(messages, rec,
         budget, cfg.max_messages)
-    if not input or input == "" then return nil end
+    if not input or input == "" then return nil, reason end
+    -- Only entries newly covered by this request need a second content check.
+    -- Existing coverage is guarded by the record revision and mutation events.
+    local covered = {}
+    for i = rec.at + 1, last_index + ((offset or 0) > 0 and 1 or 0) do
+        local msg = messages[i]
+        if msg then
+            covered[i] = { id = msg.id, content = msg.content, role = msg.role,
+                hidden = msg.hidden, name = msg.name }
+        end
+    end
     return {
-        messages = Memory.request_messages(
-            Memory.expand_prompt(cfg.prompt, cfg.words), input),
-        max_tokens = out_tokens,
-        last_index = last_index,
+        messages = Memory.request_messages(system, input),
+        max_tokens = out_tokens, last_index = last_index, offset = offset,
+        offset_key = offset > 0 and Memory.partial_key(messages[last_index + 1]) or nil,
+        record = rec, covered = covered,
     }
 end
 
-function M.summarize(silent)
+function M.summarize(silent, cfg, rec, messages)
     local api = M.api
     if not api or M.busy then return false end
     local _ = api.t
-    local req = M.build_request()
+    local req, reason = M.build_request(cfg, rec, messages)
     if not req then
-        if not silent then api.ui.toast(_("Nothing new to summarize yet."), 2) end
+        if not silent then
+            api.ui.toast(_(reason == "budget" and "The summary is too long for this context window."
+                or "Nothing new to summarize yet."), 4)
+        end
         return false
     end
     local path = api.chat.path()
     M.busy = true
     M.task = nil
+    pending = { path = path, limit = req.last_index + ((req.offset or 0) > 0 and 1 or 0) }
+    local request = pending
     if not silent then api.ui.toast(_("Summarizing…"), 1) end
     local function settled()
         M.busy = false
         M.task = nil
+        pending = nil
     end
     -- The request goes through the host's task queue: it survives the page
     -- closing, it can be cancelled, and unloading the extension drops it.
@@ -201,10 +243,22 @@ function M.summarize(silent)
                 end
                 return
             end
-            local rec = M.record(path)
-            if not rec or rec.paused then return end
-            M._save(path, Memory.record_new(rec, text, req.last_index))
-            if api.chat.path() == path then api.chat.refresh() end
+            if request.invalid then return end
+            local saved = M._save(path, Memory.record_new(req.record, text, req.last_index, req.offset, req.offset_key),
+                function(current, messages)
+                    local old = req.record
+                    if current.paused or current.revision ~= old.revision or current.text ~= old.text
+                        or current.at ~= old.at or current.offset ~= old.offset
+                        or current.offset_key ~= old.offset_key then return false end
+                    for index, snapshot in pairs(req.covered) do
+                        local msg = messages[index]
+                        if not msg or msg.id ~= snapshot.id or msg.content ~= snapshot.content
+                            or msg.role ~= snapshot.role or msg.hidden ~= snapshot.hidden
+                            or msg.name ~= snapshot.name then return false end
+                    end
+                    return true
+                end)
+            if saved and api.chat.path() == path then api.chat.refresh() end
         end,
         on_error = function(request_err)
             settled()
@@ -222,8 +276,8 @@ function M.summarize(silent)
         end
         return false
     end
-    M.task = task
-    return true
+    if M.busy then M.task = task end
+    return task.status ~= "failed" and task.status ~= "cancelled"
 end
 
 -- Stop the running summarization. A late answer is dropped by the host.
@@ -242,10 +296,11 @@ function M.maybe_update()
     local cfg = M.cfg()
     if not cfg.enabled then return end
     if cfg.interval <= 0 and cfg.force_words <= 0 then return end
-    local rec = M.record()
+    local messages = api.chat.messages()
+    local rec = M.record(nil, messages)
     if not rec or rec.paused then return end
-    if not Memory.should_update(api.chat.messages(), rec, cfg) then return end
-    M.summarize(true)
+    if not Memory.should_update(messages, rec, cfg) then return end
+    M.summarize(true, cfg, rec, messages)
 end
 
 -- === Hooks ================================================================
@@ -496,6 +551,15 @@ return function(api)
     api.hooks.add("prompt.build", M.build_prompt)
     api.macros.add("summary", M.summary)
     api.events.on("generation.finished", M.after_reply)
+    local function invalidate(event)
+        if pending and event.path == pending.path
+            and (not event.index or event.index <= pending.limit) then
+            pending.invalid = true
+        end
+    end
+    api.events.on("message.changed", invalidate)
+    api.events.on("message.swiped", invalidate)
+    api.events.on("message.deleted", invalidate)
     api.screens.register{
         id = "panel",
         title = N_("Memory"), translate_title = true,

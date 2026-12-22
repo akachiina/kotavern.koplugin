@@ -99,11 +99,14 @@ function Memory.record(meta, messages)
     local raw = type(meta) == "table" and meta.memory or nil
     local rec
     if type(raw) ~= "table" then
-        rec = { text = "", at = 0, updated_at = nil, paused = false, history = {} }
+        rec = { text = "", at = 0, offset = 0, revision = 0, updated_at = nil, paused = false, history = {} }
     else
         rec = {
             text = type(raw.text) == "string" and raw.text or "",
             at = math.max(0, math.floor(tonumber(raw.at) or 0)),
+            offset = math.max(0, math.floor(tonumber(raw.offset) or 0)),
+            offset_key = type(raw.offset_key) == "string" and raw.offset_key or nil,
+            revision = math.max(0, math.floor(tonumber(raw.revision) or 0)),
             updated_at = tonumber(raw.updated_at),
             paused = raw.paused == true,
             history = {},
@@ -114,6 +117,8 @@ function Memory.record(meta, messages)
                 rec.history[#rec.history + 1] = {
                     text = item.text,
                     at = math.max(0, math.floor(tonumber(item.at) or 0)),
+                    offset = math.max(0, math.floor(tonumber(item.offset) or 0)),
+                    offset_key = type(item.offset_key) == "string" and item.offset_key or nil,
                     updated_at = tonumber(item.updated_at),
                 }
             end
@@ -123,7 +128,7 @@ function Memory.record(meta, messages)
     -- on the message it last covered (the newest message excluded). Adopt it
     -- when our own record is empty, so an imported ST chat arrives with its
     -- memory intact.
-    if rec.text == "" and type(messages) == "table" then
+    if type(raw) ~= "table" and type(messages) == "table" then
         for index = #messages - 1, 1, -1 do
             local msg = messages[index]
             local extra = type(msg) == "table" and msg.extra or nil
@@ -148,6 +153,8 @@ function Memory.history_new(rec, text)
         out[#out + 1] = {
             text = tostring(rec.text or ""),
             at = math.max(0, math.floor(tonumber(rec.at) or 0)),
+            offset = math.max(0, math.floor(tonumber(rec.offset) or 0)),
+            offset_key = rec.offset_key,
             updated_at = tonumber(rec.updated_at),
         }
         while #out > Memory.HISTORY_LIMIT do table.remove(out, 1) end
@@ -157,11 +164,14 @@ end
 
 -- The table written back into the chat header (keeps `paused` across updates
 -- and records the replaced text in the undo history).
-function Memory.record_new(rec, text, at)
+function Memory.record_new(rec, text, at, offset, offset_key)
     rec = rec or {}
     return {
         text = tostring(text or ""),
         at = math.max(0, math.floor(tonumber(at) or 0)),
+        offset = math.max(0, math.floor(tonumber(offset) or 0)),
+        offset_key = offset_key,
+        revision = (tonumber(rec.revision) or 0) + 1,
         updated_at = os.time(),
         paused = rec.paused == true,
         history = Memory.history_new(rec, text),
@@ -179,6 +189,9 @@ function Memory.restore(rec)
     return {
         text = tostring(prev.text or ""),
         at = math.max(0, math.floor(tonumber(prev.at) or 0)),
+        offset = math.max(0, math.floor(tonumber(prev.offset) or 0)),
+        offset_key = prev.offset_key,
+        revision = (tonumber(rec.revision) or 0) + 1,
         updated_at = tonumber(prev.updated_at),
         paused = rec.paused == true,
         history = list,
@@ -244,47 +257,82 @@ end
 -- "Name:\n text", oldest first, the newest message always excluded (it is the
 -- reply the summary has not seen the follow-up of yet), cut by the token
 -- budget and by max_messages. Returns text, last_index (0 = nothing to do).
+-- A byte boundary must never split a UTF-8 sequence. Offset counts bytes in
+-- the next not-yet-completely summarized message; old records default to zero.
+local function safe_prefix(text, limit)
+    local n = math.min(#text, math.max(0, limit))
+    while n > 0 do
+        local next_byte = text:byte(n + 1)
+        if not next_byte or next_byte < 128 or next_byte >= 192 then break end
+        n = n - 1
+    end
+    return text:sub(1, n)
+end
+
+-- Fingerprint the partial source only, not the whole history. If that
+-- message is edited/swiped between requests, reread it from its start.
+function Memory.partial_key(msg)
+    if type(msg) ~= "table" then return nil end
+    local text = tostring(msg.content or "")
+    local h = 0
+    for i = 1, #text do h = (h * 131 + text:byte(i)) % 2147483647 end
+    return tostring(msg.id or "") .. ":" .. #text .. ":" .. h
+end
+
 function Memory.build_input(messages, rec, budget_tokens, max_messages)
     local total = #(messages or {})
-    if total == 0 then return nil, 0 end
     rec = rec or { at = 0 }
-    local base = tostring(rec.text or "")
     local from_index = math.max(0, tonumber(rec.at) or 0)
+    local offset = math.max(0, tonumber(rec.offset) or 0)
+    if offset > 0 and rec.offset_key and rec.offset_key ~= Memory.partial_key(messages[from_index + 1]) then
+        offset = 0
+    end
+    if total == 0 then return nil, from_index, offset end
+    local base = tostring(rec.text or "")
     local entries = {}
     local last_index = from_index
     local budget = math.max(0, tonumber(budget_tokens) or 0)
+    local limit = budget > 0 and math.floor(budget * CHARS_PER_TOKEN) or math.huge
+    local used = #base
     max_messages = math.max(0, tonumber(max_messages) or 0)
 
     for index = from_index + 1, total - 1 do
         local msg = messages[index]
         if type(msg) == "table" and msg.role ~= "system" and msg.hidden ~= true
             and type(msg.content) == "string" and msg.content ~= "" then
-            local name = (type(msg.name) == "string" and msg.name ~= "")
-                and msg.name or nil
-            if not name then
-                name = msg.role == "user" and "User" or "Assistant"
-            end
-            entries[#entries + 1] = name .. ":\n" .. msg.content
-            if max_messages > 0 and #entries >= max_messages then
-                last_index = index
+            local name = (type(msg.name) == "string" and msg.name ~= "") and msg.name
+                or (msg.role == "user" and "User" or "Assistant")
+            local prefix = name .. ":\n"
+            local skip = index == from_index + 1 and math.min(offset, #msg.content) or 0
+            local content = msg.content:sub(skip + 1)
+            local separator = used > 0 and 2 or 0
+            local remaining = limit - used - separator - #prefix
+            if #content > remaining then
+                if #entries > 0 then break end
+                local chunk = safe_prefix(content, remaining)
+                if chunk == "" then
+                    return nil, from_index, offset, "budget"
+                end
+                -- The rest of this message will be read by the next request.
+                -- Do not mark an oversized message as completely summarized.
+                entries[1] = prefix .. chunk
+                offset = skip + #chunk
                 break
             end
-            if budget > 0 then
-                local preview = table.concat(entries, "\n\n")
-                if base ~= "" then preview = base .. "\n\n" .. preview end
-                if Memory.approx_tokens(preview) > budget then
-                    entries[#entries] = nil
-                    break
-                end
-            end
+            entries[#entries + 1] = prefix .. content
+            used = used + separator + #prefix + #content
             last_index = index
+            offset = 0
+            if max_messages > 0 and #entries >= max_messages then break end
+        elseif index == from_index + 1 then
+            offset = 0
         end
     end
 
-    if #entries == 0 then return nil, from_index end
+    if #entries == 0 then return nil, from_index, offset end
     local text = table.concat(entries, "\n\n")
     if base ~= "" then text = base .. "\n\n" .. text end
-    return text, last_index
+    return text, last_index, offset
 end
 
 -- The request body for a summarization call (system = the summary prompt).

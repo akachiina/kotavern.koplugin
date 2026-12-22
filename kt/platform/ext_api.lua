@@ -1,5 +1,5 @@
 -- Extension API v3: the table an extension's entry function receives
--- (docs/extension-api.md). Everything registered here is recorded under the
+-- (extensions/API.md). Everything registered here is recorded under the
 -- extension id, so the host can drop it when the extension is disabled.
 --
 -- No UI is required from this module: the page components are plain data the
@@ -42,24 +42,32 @@ local TOOL_RESULT_LIMIT = 8000
 -- What a generation offers the model: { list, run(call) }, nil without tools.
 -- `ctx` is handed to each tool next to the decoded arguments.
 function ExtApi.tools(ctx)
-    local list = {}
+    local list, offered = {}, {}
     for _i, tool in ipairs(contributions.tools:list()) do
+        offered[tool.id] = tool
         list[#list + 1] = { name = tool.id, description = tool.description, parameters = tool.parameters }
     end
     if not list[1] then return nil end
     return {
         list = list,
         run = function(call)
-            local tool = contributions.tools:get(call.name or "")
-            if not tool then return "Error: unknown tool" end
+            if type(call) ~= "table" or type(call.name) ~= "string" then return "Error: invalid tool call" end
+            local tool = contributions.tools:get(call.name)
+            if not tool or offered[call.name] ~= tool then return "Error: unknown or unavailable tool" end
             local decoded, args = pcall(require("kt/core/util").decode_json, call.arguments)
-            local ok, result = pcall(tool.run, decoded and type(args) == "table" and args or {}, ctx)
+            if not decoded or type(args) ~= "table" or type(call.arguments) ~= "string"
+                    or not call.arguments:match("^%s*{") then
+                return "Error: invalid tool arguments (expected a JSON object)"
+            end
+            local ok, result = pcall(function()
+                return tostring(tool.run(args, ctx) or ""):sub(1, TOOL_RESULT_LIMIT)
+            end)
             if not ok then
                 local ok_log, logger = pcall(require, "logger")
                 if ok_log then logger.warn("kotavern: tool", call.name, tostring(result)) end
                 return "Error: the tool failed"
             end
-            return tostring(result or ""):sub(1, TOOL_RESULT_LIMIT)
+            return result
         end,
     }
 end
@@ -83,6 +91,7 @@ end
 
 -- Everything an extension registered goes away with it.
 function ExtApi.drop(id)
+    Tasks.invalidate(id)
     for _kind, registry in pairs(contributions) do registry:remove_owner(id) end
     Events.remove_owner(id)
     Events.forget_problems(id)
@@ -90,16 +99,35 @@ function ExtApi.drop(id)
     Providers.remove_owner(id)
 end
 
-local function copy(value, depth)
+local function copy(value, depth, seen)
     if type(value) ~= "table" or depth == 0 then return value end
+    seen = seen or {}
+    if seen[value] then return seen[value] end
     local out = {}
-    for k, v in pairs(value) do out[k] = copy(v, depth and depth - 1) end
+    seen[value] = out
+    for k, v in pairs(value) do out[k] = copy(v, depth and depth - 1, seen) end
     return out
 end
 
--- Bundled contributions can resolve their own text at display time without
--- re-registering anything. An extension's literal name, label or title is
--- never treated as a message ID by the host.
+local function serializable(value, stack)
+    local kind = type(value)
+    if kind == "nil" or kind == "boolean" or kind == "string" then return true end
+    if kind == "number" then return value == value and math.abs(value) < math.huge end
+    if kind ~= "table" then return false end
+    stack = stack or {}
+    if stack[value] then return false end
+    stack[value] = true
+    for k, v in pairs(value) do
+        if (type(k) ~= "string" and type(k) ~= "number") or not serializable(v, stack) then
+            return false
+        end
+    end
+    stack[value] = nil
+    return true
+end
+
+-- Contributions may explicitly opt into live translation without being
+-- re-registered. Literal names, labels and titles remain literal by default.
 local function localized(item, field, translate)
     local msgid = item[field]
     if not translate or type(msgid) ~= "string" then return item end
@@ -140,11 +168,13 @@ function ExtApi.build(app, entry)
     -- The presentation modes live above this layer: the app hands them over.
     ExtApi.modes = app.extension_modes and app:extension_modes()
     local id = entry.id
+    local task_owner = Tasks.activate(id)
     local settings = app.state.settings
     settings.extension_settings = settings.extension_settings or {}
     if type(settings.extension_settings[id]) ~= "table" then settings.extension_settings[id] = {} end
     local namespace = settings.extension_settings[id]
-    local function save() Storage.save_settings(settings) end
+    local function save() return Storage.save_settings(settings) end
+    local migrating = false
 
     local defaults = {}
     for _i, item in ipairs(entry.settings_schema or {}) do
@@ -191,15 +221,15 @@ function ExtApi.build(app, entry)
     end
 
     -- One of the extension's own modules (<dir>/<name>.lua), loaded once.
-    local modules = {}
+    local modules, loaded_modules = {}, {}
     function api.load(name)
         if type(name) ~= "string" or not name:match("^[%w_%-]+$") then return nil, "invalid module name" end
-        if modules[name] then return modules[name] end
+        if loaded_modules[name] then return modules[name] end
         local chunk, err = loadfile(entry.dir .. "/" .. name .. ".lua")
         if not chunk then return nil, tostring(err) end
         local ok, result = pcall(chunk)
         if not ok then return nil, tostring(result) end
-        modules[name] = result
+        modules[name], loaded_modules[name] = result, true
         return result
     end
 
@@ -208,15 +238,20 @@ function ExtApi.build(app, entry)
     api.store = {
         get = function(key, default)
             local value = namespace[key]
-            if value ~= nil then return value end
-            if defaults[key] ~= nil then return defaults[key] end
-            return default
+            if value ~= nil then return copy(value) end
+            if defaults[key] ~= nil then return copy(defaults[key]) end
+            return copy(default)
         end,
         set = function(key, value)
-            namespace[key] = value
-            save()
+            if type(key) ~= "string" or not serializable(value) then return false, "invalid storage value" end
+            local previous = namespace[key]
+            namespace[key] = copy(value)
+            if migrating then return true end
+            local ok, err = save()
+            if not ok then namespace[key] = previous end
+            return ok, err
         end,
-        all = function() return namespace end,
+        all = function() return copy(namespace) end,
     }
     function api.store.ref(key, default)
         return {
@@ -228,8 +263,26 @@ function ExtApi.build(app, entry)
     function api.migrate(fn)
         local target = entry.data_version or 1
         local from = namespace._data_version
-        if from and target > from then fn(from) end
-        if from ~= target then api.store.set("_data_version", target) end
+        assert(type(target) == "number" and target >= 1 and target % 1 == 0, "invalid data version")
+        assert(from == nil or (type(from) == "number" and from >= 1 and from % 1 == 0), "invalid stored data version")
+        if from and from >= target then return true end
+        local original = namespace
+        namespace = copy(original)
+        migrating = true
+        local ok, err = pcall(function()
+            if from then fn(from) end
+            namespace._data_version = target
+        end)
+        migrating = false
+        if not ok then namespace = original; error(err, 0) end
+        settings.extension_settings[id] = namespace
+        local saved, save_err = save()
+        if not saved then
+            namespace = original
+            settings.extension_settings[id] = original
+            error(tostring(save_err or "could not persist migration"), 0)
+        end
+        return true
     end
 
     -- === Chat =============================================================
@@ -238,18 +291,19 @@ function ExtApi.build(app, entry)
 
     local function metadata(key, path)
         path = path or chat_path()
-        local chat = path and Repo.load(path)
-        local meta = chat and chat.header and chat.header.chat_metadata
-        if not meta or key == nil then return meta end
-        return meta[key]
+        local header = path and Storage.chat_header(path)
+        if not header then return nil end
+        local meta = require("kt/domain/models").from_st_header(header)
+        if key == nil then return copy(meta) end
+        return copy(meta[key])
     end
 
     local function set_metadata(key, value, path)
         path = path or chat_path()
-        if not path or key == nil then return false end
+        if not path or type(key) ~= "string" or not serializable(value) then return false end
         return Repo.update(path, function(chat)
             local meta = (chat.header and chat.header.chat_metadata) or {}
-            meta[key] = value
+            meta[key] = copy(value)
             chat.header = { chat_metadata = meta }
         end)
     end
@@ -257,27 +311,58 @@ function ExtApi.build(app, entry)
     api.store.chat = {
         get = function(key, default, path)
             local all = metadata("extensions", path)
-            local value = all and all[id] and all[id][key]
+            local owner = type(all) == "table" and all[id]
+            local value
+            if type(owner) == "table" then value = owner[key] end
             if value == nil then return default end
             return value
         end,
         set = function(key, value, path)
-            local all = metadata("extensions", path) or {}
+            local all = metadata("extensions", path)
+            if all ~= nil and type(all) ~= "table" then return false end
+            all = all or {}
+            if all[id] ~= nil and type(all[id]) ~= "table" then return false end
             all[id] = all[id] or {}
-            all[id][key] = value
+            all[id][key] = copy(value)
             return set_metadata("extensions", all, path)
         end,
     }
 
     local function find_message(message_id)
+        if type(message_id) ~= "string" or message_id == "" then return nil end
         for _i, msg in ipairs(app.state.messages or {}) do
             if msg.id == message_id then return msg end
         end
     end
 
+    local function refresh_display()
+        if app.refresh_extension_display then return app:refresh_extension_display() end
+        if app.bump_display then app:bump_display() end
+        if app.refresh then app:refresh(true) end
+    end
+
     api.chat = {
         path = chat_path,
-        messages = function() return copy(app.state.messages or {}, 2) end,
+        -- Recover deferred input on the next composer open, including after
+        -- extension unload. expected enables a compare-and-set clear.
+        draft = function(path)
+            return app:chat_draft(path)
+        end,
+        set_draft = function(text, path, expected)
+            return app:set_chat_draft(text, path, expected)
+        end,
+        count = function() return #(app.state.messages or {}) end,
+        messages = function(first, limit)
+            local messages = app.state.messages or {}
+            if first == nil and limit == nil then return copy(messages) end
+            first = math.max(1, math.floor(tonumber(first) or 1))
+            limit = math.max(0, math.floor(tonumber(limit) or #messages))
+            local out = {}
+            for i = first, math.min(#messages, first + limit - 1) do
+                out[#out + 1] = copy(messages[i])
+            end
+            return out
+        end,
         character = function() return copy(app.state.current_character_data) end,
         -- The card image of the open character, for canvas painters.
         portrait = function() return app.state.current_character_file end,
@@ -299,44 +384,101 @@ function ExtApi.build(app, entry)
         update_messages = function(fn, path)
             path = path or chat_path()
             if not path or type(fn) ~= "function" then return false end
-            return Repo.update(path, function(chat) fn(chat.messages or {}, chat.header or {}) end)
+            -- A single committed snapshot is shared by disk and the active
+            -- session. Do not replace an in-flight generation's live messages.
+            local active = path == chat_path()
+            if active and app.state.is_generating then return false, "generation in progress" end
+            local chat
+            if active then
+                local header = Storage.chat_header(path)
+                if header then
+                    chat = { header = { chat_metadata = copy(require("kt/domain/models").from_st_header(header)) },
+                        messages = copy(app.state.messages or {}) }
+                end
+            else
+                chat = Repo.load(path)
+            end
+            if not chat then return false, "chat not found" end
+            local ok, result = pcall(fn, chat.messages, chat.header)
+            if not ok or result == false then return false, ok and "cancelled" or tostring(result) end
+            if type(chat.header.chat_metadata) ~= "table" or not serializable(chat) then
+                return false, "invalid chat data"
+            end
+            local seen = {}
+            for _, msg in ipairs(chat.messages) do
+                if type(msg) ~= "table" or type(msg.content) ~= "string" or type(msg.role) ~= "string" then
+                    return false, "invalid message"
+                end
+                if msg.id == nil then msg.id = Repo.new_id() end
+                if type(msg.id) ~= "string" or seen[msg.id] then return false, "invalid message id" end
+                seen[msg.id] = true
+            end
+            local wrote, saved = pcall(Repo.save, path, chat)
+            if not wrote or not saved then return false, "could not save chat" end
+            if active and path == chat_path() then
+                local messages, by_id = app.state.messages, {}
+                -- Keep list and surviving message identities: session and
+                -- presentation adapters may have references to them.
+                for i = #messages, 1, -1 do
+                    if messages[i].id then by_id[messages[i].id] = messages[i] end
+                    messages[i] = nil
+                end
+                for i, msg in ipairs(chat.messages) do
+                    local original = by_id[msg.id]
+                    if original then
+                        for k in pairs(original) do original[k] = nil end
+                        for k, v in pairs(msg) do original[k] = v end
+                    end
+                    messages[i] = original or msg
+                end
+                refresh_display()
+            end
+            return true
         end,
         message_data = function(message_id, key)
             local msg = find_message(message_id)
-            local all = msg and msg.extra and msg.extra.extensions
-            return all and all[id] and all[id][key]
+            local all = msg and type(msg.extra) == "table" and msg.extra.extensions
+            local owner = type(all) == "table" and all[id]
+            if type(owner) == "table" then return copy(owner[key]) end
         end,
         set_message_data = function(message_id, key, value)
             local msg = find_message(message_id)
             if not msg then return false end
-            msg.extra = msg.extra or {}
-            msg.extra.extensions = msg.extra.extensions or {}
-            msg.extra.extensions[id] = msg.extra.extensions[id] or {}
-            msg.extra.extensions[id][key] = value
-            if app.bump_display then app:bump_display() end
-            return app:session():save_message(msg)
+            if type(key) ~= "string" or not serializable(value) then return false end
+            local old = msg.extra
+            if old ~= nil and type(old) ~= "table" then return false end
+            local extra = copy(old or {})
+            if extra.extensions ~= nil and type(extra.extensions) ~= "table" then return false end
+            extra.extensions = extra.extensions or {}
+            if extra.extensions[id] ~= nil and type(extra.extensions[id]) ~= "table" then return false end
+            extra.extensions[id] = extra.extensions[id] or {}
+            extra.extensions[id][key] = copy(value)
+            msg.extra = extra
+            if not app:session():save_message(msg) then msg.extra = old; return false end
+            refresh_display()
+            return true
         end,
         -- The player's next line, through the same path as the composer.
         send = function(text)
             if type(text) ~= "string" or text:match("^%s*$") then return false, "empty message" end
             if not chat_path() then return false, "no open chat" end
             if app.state.is_generating then return false, "a reply is still being generated" end
-            app:_do_send_message(text)
-            return true
+            return app:_do_send_message(text)
         end,
-        refresh = function()
-            if app.bump_display then app:bump_display() end
-            if app.refresh then app:refresh(true) end
-        end,
+        refresh = refresh_display,
     }
 
     -- === Background generation ===========================================
 
     -- One request in flight per extension, the rest wait in order.
     -- spec = { name, messages, opts, on_done, on_error, on_cancel, urgent }
-    function api.generate(spec) return Tasks.start(id, spec) end
-    function api.cancel(task) return Tasks.cancel(task) end
-    function api.busy() return Tasks.busy(id) end
+    function api.generate(spec) return Tasks.start(id, spec, task_owner) end
+    function api.cancel(task)
+        return Tasks.owns(id, task_owner, task) and Tasks.cancel(task)
+    end
+    function api.busy()
+        return Tasks.active(id, task_owner) and Tasks.busy(id)
+    end
 
     -- === Registrations ====================================================
 
@@ -376,6 +518,7 @@ function ExtApi.build(app, entry)
         invalidate = function()
             ExtApi.theme_epoch = ExtApi.theme_epoch + 1
             if app.refresh then app:refresh(true) end
+            if app.invalidate_book_theme then app:invalidate_book_theme() end
         end,
         -- Compile a grid spec to a message callback, to call from your own
         -- callback and add more on top of the same recorder.
@@ -384,6 +527,15 @@ function ExtApi.build(app, entry)
             local err = Grid.validate(spec)
             assert(not err, err)
             return Grid.compile(spec)
+        end,
+        -- The Book equivalent of grid(): combine a declarative surface with
+        -- Lua adjustments to the same recorder.
+        surface = function(kind, spec)
+            assert(kind == "bar" or kind == "hud", "unknown book surface")
+            local Grid = require("kt/platform/theme_grid")
+            local err = Grid.validate_surface(spec, kind)
+            assert(not err, err)
+            return Grid.compile_surface(spec, kind)
         end,
         register = function(spec)
             assert(type(spec.name) == "string" and spec.name ~= "", "theme name required")
@@ -492,7 +644,7 @@ function ExtApi.build(app, entry)
                         css = type(renderer.css) == "string" and renderer.css or "" }
                 end
             end
-            local translate = entry.bundled and spec.translate_name == true and api.t
+            local translate = spec.translate_name == true and api.t
             contributions.themes:register(own(spec.id), localized(item, "name", translate), id)
         end,
     }
@@ -501,7 +653,7 @@ function ExtApi.build(app, entry)
             local item = copy(spec, 1)
             item.id = nil
             item.translate_label = nil
-            local translate = entry.bundled and spec.translate_label == true and api.t
+            local translate = spec.translate_label == true and api.t
             contributions.actions:register(own(spec.id), localized(item, "label", translate), id)
         end,
     }
@@ -510,7 +662,7 @@ function ExtApi.build(app, entry)
             local item = copy(spec, 1)
             item.id = nil
             item.translate_title = nil
-            local translate = entry.bundled and spec.translate_title == true and api.t
+            local translate = spec.translate_title == true and api.t
             contributions.screens:register(own(spec.id), localized(item, "title", translate), id)
         end,
         open = function(name, params)
@@ -524,8 +676,13 @@ function ExtApi.build(app, entry)
                 title = spec.title or entry.name,
                 surface = "window",
                 open = function(_app, path) if spec.open then spec.open(path) end end,
-                mutated = spec.changed and function() spec.changed() end or nil,
-                forget = spec.close and function() spec.close() end or nil,
+                mutated = spec.changed and function(_app, opts)
+                    spec.changed(chat_path(), copy(opts))
+                end or nil,
+                leave = (spec.leave or spec.close) and function(_app, path, reason)
+                    (spec.leave or spec.close)(path, reason)
+                end or nil,
+                forget = spec.forget and function(_app, path) spec.forget(path) end or nil,
             }, id)
         end,
     }

@@ -82,6 +82,7 @@ return function(api)
     end
 
     api.providers.register{
+        supports_tools = false,
         id = "generate",
         title = "Gemini (Google)",
         base_url = "https://generativelanguage.googleapis.com/v1beta",

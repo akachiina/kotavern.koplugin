@@ -205,9 +205,7 @@ return function(api)
                 bar.style.write = { bold = true, edge = "frame" }
                 bar.style.previous, bar.style.next = { label = "(‹)" }, { label = "(›)" }
                 bar.style.another, bar.style["continue"], bar.style.menu = {}, {}, {}
-                local Grid = require("kt/platform/theme_grid")
-                assert(not Grid.validate_surface(bar, "bar"))
-                local draw = Grid.compile_surface(bar, "bar")
+                local draw = api.themes.surface("bar", bar)
                 local lang
                 return { height = bar.height, collapsed_height = 28,
                     collapsed = {
@@ -246,12 +244,16 @@ return function(api)
 
     -- Dossiê: the Lua door for the parts. A status strip with what the host
     -- knows (model, tokens) and what an extension knows (the Memory summary).
-    local memory_line, memory_at
+    local memory_line, memory_at, memory_path, memory_service, memory_revision
     local function memory_text(count)
-        -- Reading Memory may copy the history: once per message count, never per paint.
-        if memory_at ~= count then
-            memory_at = count
-            local memory = api.services.require("memory", 1)
+        local memory = api.services.require("memory", 1)
+        local path = api.chat.path()
+        local revision = memory and memory.revision and memory.revision()
+        -- Reading Memory may copy the history. Cache by conversation and
+        -- summary revision as well as message count, never just the count.
+        if memory_at ~= count or memory_path ~= path or memory_service ~= memory
+            or memory_revision ~= revision then
+            memory_at, memory_path, memory_service, memory_revision = count, path, memory, revision
             local summary = memory and memory.summary()
             memory_line = summary and summary ~= "" and summary:gsub("%s+", " "):sub(1, 90) or nil
         end

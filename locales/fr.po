@@ -3585,3 +3585,15 @@ msgstr "Impossible de créer les fichiers temporaires de mise à jour."
 
 msgid "File to import"
 msgstr "Fichier à importer"
+
+msgid "Not supported"
+msgstr "Non pris en charge"
+
+msgid "The message was kept as a draft."
+msgstr "Le message a été conservé comme brouillon."
+
+msgid "The summary is too long for this context window."
+msgstr "Le résumé est trop long pour cette fenêtre de contexte."
+
+msgid "This draft has changed. Reopen the composer."
+msgstr "Ce brouillon a changé. Rouvre l’éditeur de messages."

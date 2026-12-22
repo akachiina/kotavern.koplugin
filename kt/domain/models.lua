@@ -868,8 +868,11 @@ function Models.to_st_message(msg)
     -- extra: unknown keys come from the snapshot; reasoning and the message
     -- id are owned by the internal model. Copied, so the snapshot stays as read.
     local extra = {}
-    if type(st.extra) == "table" then
-        for k, v in pairs(st.extra) do extra[k] = v end
+    -- Once decoded, msg.extra is the editable copy of ST's extras. Use it
+    -- as a whole (including deletions), not a merge with a stale snapshot.
+    local source_extra = type(msg.extra) == "table" and msg.extra or st.extra
+    if type(source_extra) == "table" then
+        for k, v in pairs(source_extra) do extra[k] = v end
     end
     extra.reasoning = (type(msg.reasoning) == "string" and msg.reasoning ~= "") and msg.reasoning or nil
     msg.id = msg.id or require("kt/files/chat_repo").new_id()
@@ -1027,6 +1030,14 @@ function Models.from_st_message(st)
     -- Surface the stored reasoning and id; both are rewritten from `msg`.
     local snap_extra = type(_st.extra) == "table" and _st.extra or nil
     if snap_extra then
+        msg.extra = {}
+        -- The public extras and private import snapshot need not share a
+        -- table. Canonical fields below remain owned by the message model.
+        for k, v in pairs(snap_extra) do
+            if k ~= "reasoning" and k ~= "kt_id" and k ~= "image" then
+                msg.extra[k] = v
+            end
+        end
         if type(snap_extra.reasoning) == "string" and snap_extra.reasoning ~= "" then
             msg.reasoning = snap_extra.reasoning
         end

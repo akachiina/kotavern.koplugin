@@ -23,12 +23,15 @@ settings. **Safe mode** (same menu) loads only the bundled extensions.
 ## Writing one
 
 The bundled extensions are the reference:
+See [the API v3 reference](API.md) for contracts and examples.
+
 
 | Extension | Shows |
 |---|---|
 | `memory` | prompt hook, events, background requests, screen, service |
 | `translator` (off by default) | input and display hooks, message action, settings form |
 | `claude`, `gemini`, `textgen` | new API types |
+| `luathemes` | experimental List and Book themes, grids, bar, HUD |
 
 ### A collapsible Book bar (theme API v3)
 
@@ -67,3 +70,28 @@ nearest equivalents: `extensionSettings` → `api.store`; `chatMetadata` →
 `prompt.build` hook; `generateQuietPrompt` → `api.generate`; event types →
 `api.events.on`; `macros.register` → `api.macros.add`; slash commands and quick
 replies → `api.actions.add`.
+
+### Presentation
+
+Labels registered with actions, screens, or themes are literal strings by
+default. Set `translate_label`, `translate_title`, or `translate_name` to
+`true` respectively and pass the untranslated message ID to resolve the
+extension's locale as the language changes. Translate text built inside a
+screen or callback with `api.t` directly.
+
+A custom chat mode registers with `api.modes.register{ id, title, open,
+changed, close }`. The host calls `open(path)` on entering the mode for a
+conversation, `changed(path, options)` while it is active, and
+`close(path, reason)` when leaving it. The optional `leave` callback is an
+alias for `close`; prefer one, not both. Use `forget(path)` for deletion
+notifications instead (including a nil path for deleting all chats). A mode
+can open its own contributed screen with `api.screens.open`; navigation
+outside its presentation ends the mode. The regular List and Book modes
+remain available.
+
+The bundled Lua Themes demonstrate declarative layouts and Lua callbacks in
+both List and Book. `api.themes.grid(spec)` compiles a List message grid;
+`api.themes.surface("bar", spec)` or `api.themes.surface("hud", spec)`
+compiles a Book surface, allowing Lua to decorate the result. Call
+`api.themes.invalidate()` when theme data changes, not during painting. An
+open Book uses its normal debounced update; identical HTML is not reopened.

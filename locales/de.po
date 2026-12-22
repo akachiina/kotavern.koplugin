@@ -3585,3 +3585,15 @@ msgstr "Es konnten keine temporären Dateien für die Aktualisierung erstellt we
 
 msgid "File to import"
 msgstr "Zu importierende Datei"
+
+msgid "Not supported"
+msgstr "Nicht unterstützt"
+
+msgid "The message was kept as a draft."
+msgstr "Die Nachricht wurde als Entwurf gespeichert."
+
+msgid "The summary is too long for this context window."
+msgstr "Die Zusammenfassung ist zu lang für dieses Kontextfenster."
+
+msgid "This draft has changed. Reopen the composer."
+msgstr "Dieser Entwurf wurde geändert. Öffne den Nachrichteneditor erneut."

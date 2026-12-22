@@ -258,6 +258,77 @@ local function with_auth_hint(msg, code)
     return msg
 end
 
+-- The provider is extension code. Validate its boundary before using its
+-- values or starting a transport; an adapter error must settle the request.
+local function provider_call(provider, name, expected, ...)
+    local ok, value = pcall(provider[name], ...)
+    if not ok then
+        return nil, "Provider callback failed: " .. name
+    end
+    if type(value) ~= expected then
+        return nil, "Invalid provider result: " .. name
+    end
+    return value
+end
+
+local function request_headers(provider, connection)
+    local headers, err = provider_call(provider, "headers", "table", connection)
+    if not headers then return nil, err end
+    for key, value in pairs(headers) do
+        if type(key) ~= "string" or type(value) ~= "string" then
+            return nil, "Invalid provider result: headers"
+        end
+    end
+    return headers
+end
+
+local function prepare_request(provider, messages, connection, preset, stream, tools)
+    local url, err = provider_call(provider, "chat_url", "string", connection, preset, stream)
+    if not url then return nil, err end
+    if url == "" then return nil, "Invalid provider result: chat_url" end
+    if provider.supports_tools == false then tools = nil end
+    local payload
+    payload, err = provider_call(provider, "payload", "table", messages, connection, preset, stream, tools)
+    if not payload then return nil, err end
+    local ok, encoded = pcall(json.encode, payload)
+    if not ok then return nil, "Failed to encode request" end
+    local headers
+    headers, err = request_headers(provider, connection)
+    if not headers then return nil, err end
+    return { url = url, encoded = encoded, headers = headers }
+end
+
+-- Both parsers return structured values. Keep malformed extension results
+-- out of generation/pagination callbacks as well as the transport itself.
+local function parse_provider(provider, name, data)
+    if type(data) ~= "table" then return nil, "Invalid API response format" end
+    local out, err = provider_call(provider, name, "table", data)
+    if not out then return nil, err end
+    for _, field in ipairs({ "content", "text", "reasoning", "finish", "error" }) do
+        if out[field] ~= nil and type(out[field]) ~= "string" then
+            return nil, "Invalid provider result: " .. name .. "." .. field
+        end
+    end
+    for _, field in ipairs({ "choices", "usage", "tool_calls" }) do
+        if out[field] ~= nil and type(out[field]) ~= "table" then
+            return nil, "Invalid provider result: " .. name .. "." .. field
+        end
+    end
+    for _, choice in ipairs(out.choices or {}) do
+        if type(choice) ~= "string" then return nil, "Invalid provider result: " .. name .. ".choices" end
+    end
+    for _, call in ipairs(out.tool_calls or {}) do
+        if type(call) ~= "table"
+            or (call.index ~= nil and type(call.index) ~= "number")
+            or (call.id ~= nil and type(call.id) ~= "string")
+            or (call.name ~= nil and type(call.name) ~= "string")
+            or (call.arguments ~= nil and type(call.arguments) ~= "string") then
+            return nil, "Invalid provider result: " .. name .. ".tool_calls"
+        end
+    end
+    return out
+end
+
 -- Forward declarations (defined below chat_completion)
 local handle_http_response
 local curl_completion
@@ -289,17 +360,12 @@ function Client:chat_completion(messages, connection, preset, callback, backend,
     end
 
     local provider = Providers.for_connection(connection)
-    local url = provider.chat_url(connection, preset, false)
-    local payload = provider.payload(messages, connection, preset, false, tools)
-
-    local ok, encoded = pcall(json.encode, payload)
-    if not ok then
-        local err = "Failed to encode request: " .. tostring(encoded)
+    local prepared, err = prepare_request(provider, messages, connection, preset, false, tools)
+    if not prepared then
         if callback then callback(nil, err) end
         return nil, err
     end
-
-    local headers = provider.headers(connection)
+    local url, encoded, headers = prepared.url, prepared.encoded, prepared.headers
     backend = backend or "curl_bg"
 
     if backend ~= "http_sync" then
@@ -365,9 +431,10 @@ handle_http_response = function(body, code, callback, provider)
         note_http(code, body)
         local ok_err, decoded_err = pcall(require("kt/core/util").decode_json, body)
         local err_msg = "API error (HTTP " .. tostring(code) .. ")"
-        if ok_err and decoded_err and decoded_err.error and decoded_err.error.message then
+        if ok_err and type(decoded_err) == "table" and type(decoded_err.error) == "table"
+            and type(decoded_err.error.message) == "string" then
             err_msg = "API error: " .. decoded_err.error.message
-        elseif ok_err and decoded_err and type(decoded_err.message) == "string"
+        elseif ok_err and type(decoded_err) == "table" and type(decoded_err.message) == "string"
             and decoded_err.message ~= "" then
             -- OpenRouter-style flat errors: {"message": "...", "code": 400}
             err_msg = "API error: " .. decoded_err.message
@@ -381,6 +448,7 @@ handle_http_response = function(body, code, callback, provider)
 
     local ok_data, data = pcall(require("kt/core/util").decode_json, body)
     if not ok_data or not data then
+        note_http(code, body)
         local err = "Invalid API response: " .. (body:sub(1, 200))
         if callback then callback(nil, err) end
         return nil, err
@@ -392,8 +460,14 @@ handle_http_response = function(body, code, callback, provider)
         data = Util.clean_json(data)
     end
 
-    local out = provider.parse_response(data)
+    local out, parse_err = parse_provider(provider, "parse_response", data)
+    if not out then
+        note_http(code, body)
+        if callback then callback(nil, parse_err) end
+        return nil, parse_err
+    end
     if out.error then
+        note_http(code, body)
         local err = "API error: " .. tostring(out.error)
         if callback then callback(nil, err) end
         return nil, err
@@ -579,14 +653,12 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     end
 
     local provider = Providers.for_connection(connection)
-    local url = provider.chat_url(connection, preset, true)
-    local payload = provider.payload(messages, connection, preset, true, tools)
-
-    local ok, encoded = pcall(json.encode, payload)
-    if not ok then
-        if on_error then on_error("Failed to encode request") end
+    local prepared, err = prepare_request(provider, messages, connection, preset, true, tools)
+    if not prepared then
+        if on_error then on_error(err) end
         return nil
     end
+    local url, encoded, headers = prepared.url, prepared.encoded, prepared.headers
 
     -- Temp files for request and response
     local req_file = os.tmpname()
@@ -595,6 +667,9 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
 
     local f = io.open(req_file, "w")
     if not f then
+        os.remove(req_file)
+        os.remove(resp_file)
+        os.remove(status_file)
         if on_error then on_error("Failed to create temp file") end
         return nil
     end
@@ -604,11 +679,12 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     -- Build curl command (auth header only if an API key is present).
     -- The HTTP status is captured to status_file when curl exits so that
     -- 4xx/5xx bodies can be reported instead of a generic stream error.
-    local headers = provider.headers(connection)
     local cmd = "curl -s -N -X POST"
     local headers_file = header_config(headers)
     if not headers_file then
         os.remove(req_file)
+        os.remove(resp_file)
+        os.remove(status_file)
         if on_error then on_error("Failed to create temp file") end
         return nil
     end
@@ -626,6 +702,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         if on_error then on_error("Failed to spawn curl") end
         os.remove(req_file)
         os.remove(resp_file)
+        os.remove(status_file)
         os.remove(headers_file)
         return nil
     end
@@ -637,6 +714,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         if on_error then on_error("Failed to start curl stream") end
         os.remove(req_file)
         os.remove(resp_file)
+        os.remove(status_file)
         os.remove(headers_file)
         return nil
     end
@@ -645,6 +723,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     local accumulated = ""
     local accumulated_reasoning = ""
     local accumulated_usage = nil
+    local finish_reason
     local calls, call_at = {}, {}
     local last_size = 0
     local last_data_time = socket.gettime()
@@ -708,13 +787,24 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         if not data_str then return false end
 
         if data_str == "[DONE]" then
-            finished_reply(nil)
+            finished_reply(finish_reason)
             return true
         end
 
+        if data_str == "" then return false end
         local ok_data, data = pcall(require("kt/core/util").decode_json, data_str)
-        if not ok_data or type(data) ~= "table" then return false end
-        local event = provider.parse_event(data)
+        local event, parse_err
+        if ok_data then
+            event, parse_err = parse_provider(provider, "parse_event", require("kt/core/util").clean_json(data))
+        else
+            parse_err = "Invalid API stream event"
+        end
+        if not event then
+            note_http(nil, data_str)
+            cleanup()
+            if on_error then on_error(parse_err) end
+            return true
+        end
         if event.error then
             -- HTTP 200 was already committed, so there is no status: the raw
             -- event line is the evidence.
@@ -733,6 +823,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
                 on_chunk(event.text, accumulated, nil,
                     accumulated_reasoning ~= "" and accumulated_reasoning or nil)
             end
+            if not running then return true end
         end
         -- Reasoning travels as its own callback arguments, so the caller can
         -- show it while it streams.
@@ -741,12 +832,12 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
             if on_chunk then
                 on_chunk("", accumulated, event.reasoning, accumulated_reasoning)
             end
+            if not running then return true end
         end
         for _i, part in ipairs(event.tool_calls or {}) do add_call(part) end
-        if event.finish then
-            finished_reply(event.finish)
-            return true
-        end
+        -- finish_reason is semantic completion, not the end of transport:
+        -- compatible endpoints can send the token usage after this chunk.
+        if event.finish then finish_reason = event.finish end
         return false
     end
 
@@ -777,8 +868,14 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         -- stream idle cap. A total-duration cap would kill legitimately long
         -- local-model streams that are actively producing tokens.
         if socket.gettime() - last_data_time > STREAM_IDLE_TIMEOUT then
-            cleanup()
-            if on_error then on_error("Request timed out") end
+            -- A provider may keep the connection open after finishing. A
+            -- reported finish is still a complete reply; only metadata is
+            -- optional. Before finish, a silent connection is an error.
+            if finish_reason then finished_reply(finish_reason)
+            else
+                cleanup()
+                if on_error then on_error("Request timed out") end
+            end
             return
         end
 
@@ -802,12 +899,20 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
 
         -- If curl died without a clean termination, finish the stream now.
         -- Only checked when no new data arrived, to avoid shelling out every poll.
-        if not finished and not had_new and not process_alive(pid) then
-            local http_code = read_status()
+        -- curl writes its status after closing the output file. Trust the
+        -- status even if the process is a zombie (kill -0 still succeeds).
+        local http_code = not finished and not had_new and read_status() or nil
+        if not finished and not had_new and (http_code or not process_alive(pid)) then
+            -- Accept a final SSE data line without a newline at clean EOF.
+            if remnant ~= "" and handle_line(remnant) then return end
             -- Read the error body first: cleanup() deletes the file.
             local fr = io.open(resp_file, "r")
             local body = fr and fr:read("*a") or ""
             if fr then fr:close() end
+            if finish_reason and (not http_code or (http_code >= 200 and http_code < 300)) then
+                finished_reply(finish_reason)
+                return
+            end
             cleanup()
             if http_code and http_code >= 400 then
                 local ok_err, decoded = pcall(require("kt/core/util").decode_json, body)
@@ -918,7 +1023,15 @@ function Client:list_models(connection, callback)
         base = base:gsub("/chat/completions$", "")
     end
     local url = base .. "/models"
-    local headers = Providers.for_connection(connection).headers(connection)
+    if missing_provider(connection) then
+        if callback then callback(nil, MISSING_PROVIDER) end
+        return nil, MISSING_PROVIDER
+    end
+    local headers, err = request_headers(Providers.for_connection(connection), connection)
+    if not headers then
+        if callback then callback(nil, err) end
+        return nil, err
+    end
 
     local resp_file = os.tmpname()
     -- Hard caps so a hanging endpoint can never freeze the UI (sync call).

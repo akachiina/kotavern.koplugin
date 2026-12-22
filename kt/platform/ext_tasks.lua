@@ -14,12 +14,32 @@
 local Tasks = {}
 
 Tasks._queues = {}   -- ext_id -> { active = task, waiting = { task, ... } }
-Tasks._runner = nil  -- function(messages, opts, cb) -> ok, err
+Tasks._owners = {}   -- ext_id -> current loaded API instance
+Tasks._runner = nil  -- function(messages, opts, cb, context) -> ok, err, abort
+Tasks._prepare = nil -- snapshot host request context when enqueued
 Tasks._next_id = 0
+local contexts = {}    -- private snapshot, may contain connection credentials
 
 -- The host wires its request path here (Extensions.load_all).
-function Tasks.set_runner(fn)
+function Tasks.set_runner(fn, prepare)
     Tasks._runner = fn
+    Tasks._prepare = prepare
+end
+
+function Tasks.activate(id)
+    Tasks.invalidate(id)
+    local owner = {}
+    Tasks._owners[id] = owner
+    return owner
+end
+
+function Tasks.active(id, owner)
+    return owner ~= nil and Tasks._owners[id] == owner
+end
+
+function Tasks.invalidate(id)
+    Tasks._owners[id] = nil
+    Tasks.cancel_all(id)
 end
 
 local function queue_for(ext_id)
@@ -44,53 +64,79 @@ local function call(fn, ...)
     if not ok then log_warn("task callback failed", tostring(err)) end
 end
 
+-- Keep the current queue occupied until the completion callback returns.
+-- A callback may enqueue work, cancel the remaining queue, or unload itself.
 local function finish(task, status, result, err)
+    if task.status ~= "running" then return end
     task.status = status
     task.result = result
     task.error = err
     task.finished_at = os.time()
+    task._abort = nil
     local queue = Tasks._queues[task.ext]
+    if status == "done" then call(task.on_done, result)
+    else call(task.on_error, err) end
     if queue and queue.active == task then queue.active = nil end
     Tasks.pump(task.ext)
 end
 
--- Start the next waiting task of one extension, if the slot is free.
+-- Iterative pump: runners may complete synchronously (including validation
+-- errors), or invoke a callback while the next task is being queued.
 function Tasks.pump(ext_id)
     local queue = Tasks._queues[ext_id]
-    if not queue or queue.active or #queue.waiting == 0 then return end
-    if type(Tasks._runner) ~= "function" then return end
-    local task = table.remove(queue.waiting, 1)
-    queue.active = task
-    task.status = "running"
-    task.started_at = os.time()
-    local ok, err = Tasks._runner(task.messages, task.opts,
-        function(content, request_err)
-            -- A cancelled task ignores the late answer.
-            if task.status ~= "running" then return end
-            if content == nil or request_err ~= nil then
-                finish(task, "failed", nil, request_err)
-                call(task.on_error, request_err)
-            else
-                finish(task, "done", content)
-                call(task.on_done, content)
+    if not queue or queue.pumping or queue.cancelling then return end
+    queue.pumping = true
+    while Tasks._queues[ext_id] == queue and not queue.cancelling
+        and not queue.active and #queue.waiting > 0 and type(Tasks._runner) == "function" do
+        local task = table.remove(queue.waiting, 1)
+        queue.active = task
+        task.status = "running"
+        task.started_at = os.time()
+        local called, ok, err, abort = pcall(Tasks._runner, task.messages, task.opts,
+            function(content, request_err)
+                if content == nil or request_err ~= nil then
+                    finish(task, "failed", nil, request_err)
+                else
+                    finish(task, "done", content)
+                end
+            end, contexts[task])
+        contexts[task] = nil
+        if task.status == "cancelled" then
+            -- Cancellation may happen reentrantly before the runner returns.
+            call(abort)
+        elseif task.status == "running" then
+            task._abort = abort
+            if not called then
+                finish(task, "failed", nil, ok)
+            elseif ok == false then
+                finish(task, "failed", nil, err)
             end
-        end)
-    if ok == false then
-        finish(task, "failed", nil, err)
-        call(task.on_error, err)
+        end
     end
+    queue.pumping = false
 end
 
 -- spec = { name, messages, opts?, on_done?, on_error?, on_cancel?, urgent? }
-function Tasks.start(ext_id, spec)
+function Tasks.start(ext_id, spec, owner)
     if type(ext_id) ~= "string" or ext_id == "" then
         return nil, "missing extension id"
+    end
+    if owner and not Tasks.active(ext_id, owner) then
+        return nil, "extension is no longer loaded"
     end
     if type(spec) ~= "table" or type(spec.messages) ~= "table" then
         return nil, "invalid task"
     end
     if type(Tasks._runner) ~= "function" then
         return nil, "no request runner"
+    end
+    local queue = queue_for(ext_id)
+    if queue.cancelling then return nil, "extension tasks are being cancelled" end
+    local context
+    if Tasks._prepare then
+        local ok, value = pcall(Tasks._prepare)
+        if not ok then return nil, tostring(value) end
+        context = value
     end
     Tasks._next_id = Tasks._next_id + 1
     local task = {
@@ -104,7 +150,7 @@ function Tasks.start(ext_id, spec)
         on_error = spec.on_error,
         on_cancel = spec.on_cancel,
     }
-    local queue = queue_for(ext_id)
+    contexts[task] = context
     if spec.urgent then
         table.insert(queue.waiting, 1, task)
     else
@@ -114,8 +160,8 @@ function Tasks.start(ext_id, spec)
     return task
 end
 
--- A queued task leaves the queue; a running one keeps its curl in flight but
--- the answer is dropped and the next task starts. on_cancel runs once.
+-- A queued task leaves the queue; abort the running transport, then notify
+-- cancellation exactly once. A late callback sees the cancelled status.
 function Tasks.cancel(task)
     if type(task) ~= "table" then return false end
     if task.status ~= "queued" and task.status ~= "running" then return false end
@@ -131,9 +177,13 @@ function Tasks.cancel(task)
     end
     task.status = "cancelled"
     task.finished_at = os.time()
-    if was_active then queue.active = nil end
+    local abort = task._abort
+    task._abort, contexts[task] = nil, nil
+    call(abort)
+    -- Keep the queue occupied across the callback to avoid starting work before
+    -- cancellation notification is complete.
     call(task.on_cancel, task)
-    if was_active then Tasks.pump(task.ext) end
+    if was_active then queue.active = nil Tasks.pump(task.ext) end
     return true
 end
 
@@ -142,9 +192,17 @@ function Tasks.list(ext_id)
     local out = {}
     local queue = Tasks._queues[ext_id]
     if not queue then return out end
-    if queue.active then out[#out + 1] = queue.active end
+    if queue.active and queue.active.status == "running" then out[#out + 1] = queue.active end
     for index = 1, #queue.waiting do out[#out + 1] = queue.waiting[index] end
     return out
+end
+
+function Tasks.owns(ext_id, owner, task)
+    if not Tasks.active(ext_id, owner) then return false end
+    for _i, pending in ipairs(Tasks.list(ext_id)) do
+        if pending == task then return true end
+    end
+    return false
 end
 
 function Tasks.busy(ext_id)
@@ -154,13 +212,14 @@ end
 -- The extension is unloading: drop its work and forget its queue.
 function Tasks.cancel_all(ext_id)
     local queue = Tasks._queues[ext_id]
-    if not queue then return 0 end
+    if not queue or queue.cancelling then return 0 end
+    queue.cancelling = true
     local count = 0
     local pending = Tasks.list(ext_id)
     for index = 1, #pending do
         if Tasks.cancel(pending[index]) then count = count + 1 end
     end
-    Tasks._queues[ext_id] = nil
+    if Tasks._queues[ext_id] == queue then Tasks._queues[ext_id] = nil end
     return count
 end
 

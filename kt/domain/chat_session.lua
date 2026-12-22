@@ -36,7 +36,7 @@ local function disk_index(chat, msg, fallback)
             if chat.messages[i].id == msg.id then return i end
         end
     end
-    if fallback and chat.messages[fallback] and chat.messages[fallback].role == msg.role then
+    if not msg.id and fallback and chat.messages[fallback] and chat.messages[fallback].role == msg.role then
         return fallback
     end
 end
@@ -56,8 +56,8 @@ end
 function ChatSession:add(msg)
     msg.id = msg.id or Repo.new_id()
     msg.send_date = msg.send_date or os.time()
+    if not Repo.append(self.path, msg) then return nil end
     table.insert(self.messages, msg)
-    Repo.append(self.path, msg)
     self:emit("message.added", msg, #self.messages)
     return msg
 end
@@ -209,13 +209,13 @@ function ChatSession:branch(index, new_path, changes)
     if source then
         source._st = source._st or {}
         local extra, branches = {}, {}
-        for k, v in pairs(type(source._st.extra) == "table" and source._st.extra or {}) do extra[k] = v end
+        for k, v in pairs(source.extra or (type(source._st.extra) == "table" and source._st.extra) or {}) do extra[k] = v end
         for _i, name in ipairs(type(extra.branches) == "table" and extra.branches or {}) do
             branches[#branches + 1] = name
         end
         branches[#branches + 1] = chat_stem(new_path)
         extra.branches = branches
-        source._st.extra = extra
+        source.extra = extra
         self:save_message(source)
     end
     return true
@@ -232,7 +232,7 @@ end
 
 -- Checkpoints and branches that start at `msg`.
 function ChatSession:linked_chats(msg)
-    local extra = msg and msg._st and msg._st.extra
+    local extra = msg and (msg.extra or (msg._st and msg._st.extra))
     local paths, seen = {}, {}
     if type(extra) ~= "table" then return paths end
     local names = { extra.bookmark_link }

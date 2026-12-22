@@ -107,6 +107,7 @@ return function(api)
     end
 
     api.providers.register{
+        supports_tools = false,
         id = "completions",
         title = "Text completion (local)",
         base_url = "http://127.0.0.1:5001/v1",

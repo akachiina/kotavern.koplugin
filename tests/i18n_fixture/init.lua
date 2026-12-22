@@ -13,6 +13,18 @@ return function(api)
         id = "literal", title = "Library", where = { "library" },
         build = function() return api.ui.page{} end,
     }
+    api.actions.add{
+        id = "translated", label = "Language fixture", translate_label = true,
+        where = { "chat_menu" }, run = function() end,
+    }
+    api.screens.register{
+        id = "translated", title = "Language fixture", translate_title = true,
+        where = { "library" }, build = function() return api.ui.page{} end,
+    }
+    api.themes.register{
+        id = "translated", name = "Language fixture", translate_name = true,
+        list = { message = function(m) return m.body(0, 0, m.w) end },
+    }
     api.services.provide("i18n_fixture.state", 1, {
         current = function() return task, completed end,
         native = function(msgid) return require("gettext")(msgid) end,

@@ -3585,3 +3585,15 @@ msgstr "更新用の一時ファイルを作成できませんでした。"
 
 msgid "File to import"
 msgstr "読み込むファイル"
+
+msgid "Not supported"
+msgstr "非対応"
+
+msgid "The message was kept as a draft."
+msgstr "メッセージは下書きとして保存されました。"
+
+msgid "The summary is too long for this context window."
+msgstr "要約がコンテキストウィンドウの長さを超えています。"
+
+msgid "This draft has changed. Reopen the composer."
+msgstr "下書きが変更されました。メッセージ入力画面を開き直してください。"

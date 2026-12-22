@@ -3585,3 +3585,15 @@ msgstr "Impossibile creare i file temporanei di aggiornamento."
 
 msgid "File to import"
 msgstr "File da importare"
+
+msgid "Not supported"
+msgstr "Non supportato"
+
+msgid "The message was kept as a draft."
+msgstr "Il messaggio è stato conservato come bozza."
+
+msgid "The summary is too long for this context window."
+msgstr "Il riepilogo è troppo lungo per questa finestra di contesto."
+
+msgid "This draft has changed. Reopen the composer."
+msgstr "La bozza è cambiata. Riapri l’editor del messaggio."

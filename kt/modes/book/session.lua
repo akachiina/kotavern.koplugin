@@ -393,6 +393,9 @@ do_refresh = function(opts)
     local new_sig = BookTheme.sig(data.theme)
     if current and current == html and current_sig == new_sig then
         clear_notice()
+        -- The theme may only have changed its live chrome. No document reopen
+        -- is needed, but the bar needs a repaint rather than stale content.
+        if opts.kind == "theme" or opts.refresh_chrome then require("kt/modes/book/bar").refresh(ui) end
         return
     end
 
@@ -753,6 +756,12 @@ function Session.on_chat_changed(chat_path, opts)
     -- Reveal URIs are positional. Content/structure mutations invalidate them
     -- so a different message can never inherit a disclosure after a shift.
     if opts.kind == "mutation" then clear_reveals() end
+    if opts.kind == "theme" and state.queued then
+        -- Keep a pending reply/mutation's position policy while refreshing
+        -- the chrome too. The one rebuild reads the latest theme data.
+        opts = state.queued
+        opts.refresh_chrome = true
+    end
     schedule_refresh(opts)
 end
 

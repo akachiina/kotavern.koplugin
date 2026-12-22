@@ -992,9 +992,11 @@ function App:close()
     require("kt/platform/diag").finish()
     -- Invalidate pending work before returning to the host UI.
     close_step("generation", function() self:_cancel_generation() end)
+    close_step("mode", function() Modes.leave(self, "app") end)
     -- A background update check must never open a dialog on a closed app:
     -- invalidate the pending callback and stop the poll.
     self._opened = false
+    close_step("extensions", function() Extensions.unload_all(self) end)
     self._build_notice_token = (self._build_notice_token or 0) + 1
     self._build_notice_scanning = false
     if self._build_notice_dialog then
@@ -1205,6 +1207,7 @@ function App:_diag_begin()
 end
 
 function App:navigate(page, extra)
+    Modes.navigating(self, page, extra and extra.extension_screen)
     if page ~= "chats" then self.state.chats_selected = nil end
     local Diag = require("kt/platform/diag")
     Diag.set("page", page)
@@ -1244,6 +1247,7 @@ function App:go_back()
     end
     require("ktui/gifanim").stop_all(self)
     local prev = table.remove(self.state.history or {}) or "dashboard"
+    Modes.navigating(self, prev, self.state.extension_screen)
     self.state.page = prev
     -- The editor pages stay targeted when the user comes back from an
     -- advanced page: dropping the id here would strand the Essential screen
@@ -2788,6 +2792,7 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
     self.state.chat_first_mes = greeting or ""
 
     -- Enter chat view
+    Modes.leave(self, "chat")
     self.state.current_group, self.state.group_queue = nil, nil
     self.state.current_chat_id = chat_info.id
     self.state.current_character = char_name
@@ -2804,7 +2809,7 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
     -- Honor the display mode for freshly created chats too. open_chat() is
     -- NOT reused here: it reloads the chat from disk and resets the state we
     -- just built.
-    Modes.current(self).open(self, chat_info.path)
+    Modes.open(self, chat_info.path)
 end
 
 -- Load one chat into App.state (character, persona, preset, connection,
@@ -2851,6 +2856,7 @@ function App:_load_chat_state(char_name, chat_path, connection)
         end
     end
 
+    Modes.leave(self, "chat")
     self.state.current_chat_id = chat_path:match("([^/]+)%.jsonl$") or "chat"
     self.state.current_character = active_name
     self.state.current_character_file = character_file
@@ -2904,12 +2910,13 @@ function App:open_chat(char_name, chat_path, connection)
 
     -- A reader mode leaves the canvas underneath, back when the reader closes.
     -- force_list is the explicit "open in list view" escape hatch.
-    Modes.current(self).open(self, chat_path)
+    Modes.open(self, chat_path)
 end
 
 -- Open a chat as a "book" in the native reader (crengine).
 function App:open_book(chat_path)
     if not chat_path then return end
+    Modes.leave(self, "book")
     require("kt/platform/diag").mark("book:open")
     require("kt/platform/diag").set("book", true)
     if self.state.current_chat_path ~= chat_path or not self.state.messages then
@@ -2995,19 +3002,38 @@ function App:set_chat_mode(mode)
         mode = "list"
     end
     local previous = self.state.settings.chat_mode
-    if previous == mode then
+    local active = Modes.active(self)
+    local new = Modes.get(mode)
+    local in_chat = self.state.current_chat_path and (self.state.page == "chat" or active or self.state.book_active)
+    if previous == mode and (not new.owner or active or not in_chat) then
         self:refresh(true)
         return
     end
+    Modes.leave(self, "switch")
     self.state.settings.chat_mode = mode
     Storage.save_settings(self.state.settings)
     self:apply_settings()
 
     local old = Modes.get(previous)
-    if old and old.leave then old.leave(self) end
-    local new = Modes.get(mode)
-    if new.surface == "reader" and self.state.current_chat_path and self.state.page == "chat" then
-        new.open(self, self.state.current_chat_path)
+    if self.state.book_active then
+        if new.owner then
+            -- Wait for ReaderUI to close before the external window opens.
+            local path = self.state.current_chat_path
+            require("kt/modes/book/session").open_in_list(function()
+                if self._opened and self.state.current_chat_path == path
+                    and self.state.settings.chat_mode == mode then
+                    Modes.open(self, path, Modes.get(mode))
+                end
+            end)
+        elseif new.surface ~= "reader" then
+            self:close_book_reader()
+        end
+        -- Selecting Book while its reader is already open needs no reopen.
+    else
+        if old and not old.owner and old.leave then old.leave(self) end
+        if in_chat and (new.owner or new.surface == "reader" or active) then
+            Modes.open(self, self.state.current_chat_path, new)
+        end
     end
     self:refresh(true)
 end
@@ -3056,24 +3082,76 @@ end
 
 -- === Message Flow ===
 
+-- A deferred input hook can keep the original player's text in a durable
+-- per-chat draft. It is never sent automatically when an extension unloads.
+function App:chat_draft(path)
+    path = path or self.state.current_chat_path
+    local header = path and Storage.chat_header(path)
+    local meta = header and header.chat_metadata
+    local value = meta and meta.kt_draft
+    return type(value) == "string" and value or ""
+end
+
+function App:set_chat_draft(text, path, expected)
+    path = path or self.state.current_chat_path
+    if not path or (text ~= nil and type(text) ~= "string") then return false end
+    local existing = self:chat_draft(path)
+    if expected ~= nil and existing ~= expected then return false end
+    if existing == (text or "") then return true end
+    return require("kt/files/chat_repo").update(path, function(chat)
+        local meta = chat.header.chat_metadata or {}
+        local old = type(meta.kt_draft) == "string" and meta.kt_draft or ""
+        if expected ~= nil and old ~= expected then return false end
+        if old == (text or "") then return true end
+        meta.kt_draft = text ~= "" and text or nil
+        chat.header.chat_metadata = meta
+    end)
+end
+
 function App:send_message()
     if self.state.is_generating then return end
 
     local Modals = require("ktui/modals")
     local _ = require("kt/core/i18n").t
+    local path = self.state.current_chat_path
+    local draft = self:chat_draft(path)
 
-    Modals.input(_("Message"), "", _("Type your message..."), _("Send"), function(text)
+    Modals.input(_("Message"), draft, _("Type your message..."), _("Send"), function(text)
         text = tostring(text or "")
+        if self.state.current_chat_path ~= path then return end
+        -- A background send may have completed while this editor was open.
+        -- Never submit a stale snapshot as a second copy of the same message.
+        local current = self:chat_draft(path)
+        if current ~= draft then
+            if text ~= "" and text ~= draft and text ~= current then
+                local kept = current ~= "" and current .. "\n\n" .. text or text
+                if not self:set_chat_draft(kept, path, current) then
+                    Notify.toast(_("Could not save: ") .. text, "problem")
+                    return
+                end
+            end
+            Notify.toast(_("This draft has changed. Reopen the composer."), "notice")
+            return
+        end
         if Util.trim(text) == "" then
             -- ST send_if_empty: a configured placeholder makes empty submits
             -- meaningful; otherwise ignore.
             local placeholder = self.state.settings.send_if_empty
-            if type(placeholder) == "string" and placeholder ~= "" then
-                self:_do_send_message(placeholder)
-            end
+            text = type(placeholder) == "string" and placeholder or ""
+        end
+        if text == "" then
+            self:set_chat_draft(nil, path)
             return
         end
-        self:_do_send_message(text)
+        -- The user intentionally edited a recovered draft in the composer.
+        -- Update it before handing off to any input hooks.
+        if draft ~= "" and draft ~= text and not self:set_chat_draft(text, path, draft) then
+            Notify.toast(_("Could not save: ") .. text, "problem")
+            return
+        end
+        if self:_do_send_message(text) and draft ~= "" then
+            self:set_chat_draft(nil, path, text)
+        end
     end, nil, true)
 end
 
@@ -3479,17 +3557,22 @@ end
 -- extension; the app only provides these generic services.
 
 function App:load_extensions()
+    local active = Modes.leave(self, "reload")
     local Extensions = require("kt/platform/extensions")
     local ok, err = pcall(Extensions.load_all, self)
     if not ok then
         require("logger").warn("kotavern/extensions: load failed:", tostring(err))
         self.state.extensions_error = tostring(err)
         self.state.extensions = {}
+        if active then Modes.open(self, active.path, Modes.get("list")) end
         return
     end
     self.state.extensions_error = nil
     self.state.extensions = Extensions.list(self.state.settings)
     self:bump_display()
+    if active and self.state.current_chat_path == active.path then
+        Modes.open(self, active.path)
+    end
 end
 
 -- Something an extension shows may have changed: rebuild the rendered bodies.
@@ -3711,28 +3794,44 @@ end
 -- Generic background completion for extensions: the chat's own connection and
 -- preset, the same curl path a reply takes, never blocking the UI.
 -- cb(content, err) runs on the UI thread. Returns started, error.
-function App:extension_request(messages, opts, cb)
+-- A queued extension request uses the same connection and preset it saw
+-- when submitted, even when the reader changes chats before it runs.
+function App:extension_request_context()
+    local connection = self.state.current_connection
+    local conn = connection and copy_vars(connection)
+    if conn and type(conn.headers) == "table" then conn.headers = copy_vars(conn.headers) end
+    return {
+        connection = conn,
+        preset = copy_vars(self:active_preset()),
+        backend = self.state.settings and self.state.settings.api_backend or "curl_bg",
+    }
+end
+
+function App:extension_request(messages, opts, cb, context)
     opts = opts or {}
-    if not self.state.current_connection then
+    context = context or self:extension_request_context()
+    local conn = context.connection
+    if not conn then
         return false, _("No API connection configured.")
     end
     local Client = require("kt/providers/client")
-    local conn = self.state.current_connection
     local key = conn.api_key
     if (key == nil or key == "") and Client.requires_api_key(conn.base_url) then
         return false,
             _("No API key configured for this connection.\nOpen the connection editor and paste your key.")
     end
-    local preset = {}
-    for preset_key, value in pairs(self:active_preset() or {}) do
-        preset[preset_key] = value
-    end
+    local preset = context.preset
     if opts.max_tokens then preset.max_tokens = opts.max_tokens end
-    local backend = (self.state.settings and self.state.settings.api_backend)
-        or "curl_bg"
     local client = Client:new()
+    local settled, abort_request = false, nil
+    local round = 0
     local function send(retry)
-        client:chat_completion(messages, conn, preset, function(content, err, _choices, _reasoning, _usage, finish)
+        if settled then return end
+        round = round + 1
+        local attempt = round
+        local _, _, abort = client:chat_completion(messages, conn, preset, function(content, err, _choices, _reasoning, _usage, finish)
+            if settled or round ~= attempt then return end
+            abort_request = nil
             -- Reasoning models spend a small budget thinking and answer with no
             -- text at all: try once more with room for both.
             local starved = (content == "" and finish == "length")
@@ -3742,11 +3841,18 @@ function App:extension_request(messages, opts, cb)
                 preset.max_tokens = opts.max_tokens + 4096
                 return send(false)
             end
+            settled = true
             if cb then cb(content, err) end
-        end, backend)
+        end, context.backend)
+        -- A synchronous completion may already have started the retry.
+        if not settled and round == attempt then abort_request = abort end
     end
     send(true)
-    return true
+    return true, nil, function()
+        if settled then return end
+        settled = true
+        if abort_request then abort_request() abort_request = nil end
+    end
 end
 
 function App:show_authors_note()
@@ -4176,7 +4282,7 @@ function App:open_past_chat(chat)
     self.state.current_connection = self.state.current_connection or previous_connection
     Events.emit("chat.opened", { path = chat.path })
     self:refresh_chats_index()
-    Modes.current(self).open(self, chat.path)
+    Modes.open(self, chat.path)
 end
 
 function App:delete_past_chat(chat)
@@ -6144,8 +6250,8 @@ function App:_gen_context()
     local path = self.state.current_chat_path
     local meta = nil
     if path then
-        local chat_data = Storage.load_chat(path)
-        meta = chat_data and chat_data.header and chat_data.header.chat_metadata
+        local header = Storage.chat_header(path)
+        meta = header and require("kt/domain/models").from_st_header(header)
         if meta then
             ctx.note_prompt = meta.note_prompt
             ctx.note_depth = meta.note_depth
@@ -6321,17 +6427,17 @@ function App:_do_send_message(text)
     -- Guard: need connection and chat path
     if not self.state.current_connection or not self.state.current_chat_path then
         Notify.toast(_("Chat not fully configured."), "notice")
-        return
+        return false, "chat not fully configured"
     end
 
     -- An extension may rewrite what was typed, or hold it back.
     local cancelled
     text, cancelled = Events.run_hook("input", text, { path = self.state.current_chat_path })
-    if cancelled or type(text) ~= "string" or Util.trim(text) == "" then return end
+    if cancelled then return false, cancelled end
+    if type(text) ~= "string" or Util.trim(text) == "" then return false, "empty message" end
 
     -- Add user message
     local image = self.state.pending_image
-    self.state.pending_image = nil
     local user_msg = {
         role = "user",
         content = text,
@@ -6339,11 +6445,9 @@ function App:_do_send_message(text)
         send_date = os.time(),
         image = image,
     }
-    table.insert(self.state.messages, user_msg)
-
-    -- Save user message to JSONL
-    Storage.append_message(self.state.current_chat_path, "user", text,
-        image and { image = image } or nil, "User")
+    -- Persist the very same message the active session uses, including id.
+    if not self:session():add(user_msg) then return false, "could not save message" end
+    self.state.pending_image = nil
     -- Book mode: show the user's message immediately; the reply streams into
     -- the HUD and lands as a reload. The anchor is the message just appended
     -- (1-based index), so the reader lands on it instead of the cover.
@@ -6356,13 +6460,14 @@ function App:_do_send_message(text)
 
     if self.state.current_group then
         Groups.after_user(self)
-        return
+        return true
     end
 
     -- Build messages array for API
     local api_messages = self:_build_api_messages(self.state.messages)
 
     self:_do_generate(api_messages)
+    return true
 end
 
 -- Generate a reply for the current history WITHOUT appending a user message
@@ -6519,6 +6624,7 @@ function App:_generation_tools(kind)
     local connection = self.state.current_connection or {}
     local post = connection.post_processing
     if connection.function_calling ~= "on" or kind == "impersonate"
+        or not require("kt/providers/registry").supports_tools(connection)
         or (post and post ~= "" and post ~= "none") then
         return nil
     end
@@ -7115,6 +7221,7 @@ function App:edit_connection_field(key)
 
     local draft = self.state.editing_connection
     if not draft then return end
+    if key == "function_calling" and not require("kt/providers/registry").supports_tools(draft) then return end
     local field = nil
     for _, f in ipairs(App.CONNECTION_FIELDS) do
         if f.key == key then field = f break end
@@ -8045,6 +8152,25 @@ function App:book_theme()
         return BookTheme.normalize(self.state.book_theme_applied)
     end
     return BookTheme.from_settings(self.state.settings)
+end
+
+-- Extension-owned data may affect a display hook, book HTML or live bar.
+-- Use the normal Book debounce instead of rebuilding underneath generation.
+function App:refresh_extension_display()
+    self:bump_display()
+    self:refresh(true)
+    local Session = require("kt/modes/book/session")
+    if Session.is_active() and Session.chat_path() == self.state.current_chat_path then
+        Session.on_chat_changed(Session.chat_path(), { kind = "mutation", tail = false, refresh_chrome = true })
+    end
+end
+
+-- Dynamic extension theme data may change the document or its live bar.
+function App:invalidate_book_theme()
+    local Session = require("kt/modes/book/session")
+    if Session.is_active() and require("kt/platform/ext_api").theme(self.state.settings, "book") then
+        Session.on_chat_changed(Session.chat_path(), { kind = "theme", tail = false })
+    end
 end
 
 -- Any change to the look asks the open book to reload: the generated HTML
@@ -9026,6 +9152,7 @@ end
 -- === Navigation Shortcuts ===
 
 function App:show_dashboard()
+    Modes.leave(self, "navigation")
     require("ktui/gifanim").stop_all(self)
     self.state.page = "dashboard"
     self.state.history = {}

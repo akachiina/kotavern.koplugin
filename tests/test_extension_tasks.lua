@@ -1,0 +1,107 @@
+-- Run from the plugin root with LuaJIT. The real queue, no KOReader needed.
+local Tasks = require("kt/platform/ext_tasks")
+local checks = 0
+local function eq(actual, expected, label)
+    assert(actual == expected, label .. ": expected " .. tostring(expected)
+        .. ", got " .. tostring(actual))
+    checks = checks + 1
+end
+
+local owner = Tasks.activate("a")
+local other = Tasks.activate("b")
+local requests, callbacks, order, aborted, cancelled = {}, {}, {}, 0, 0
+local context_value = "first connection"
+local contexts = {}
+Tasks.set_runner(function(messages, _, cb, context)
+    local name = messages[1]
+    contexts[name] = context
+    requests[#requests + 1] = name
+    callbacks[name] = cb
+    if name == "sync" then cb("sync") return false, "redundant answer" end
+    if name == "throws" then error("runner failed") end
+    return true, nil, function()
+        aborted = aborted + 1
+        cb("late abort")
+    end
+end, function() return context_value end)
+
+local function start(name, opts)
+    opts = opts or {}
+    return Tasks.start("a", {
+        messages = { name },
+        urgent = opts.urgent,
+        on_done = function(value) order[#order + 1] = value end,
+        on_error = function() order[#order + 1] = "error " .. name end,
+        on_cancel = function()
+            cancelled = cancelled + 1
+            if opts.reenter then
+                eq(start("unexpected"), nil, "cannot enqueue while draining")
+            end
+        end,
+    }, owner)
+end
+
+local first = start("one", { reenter = true })
+context_value = "second connection"
+local second = start("two")
+local third = start("three", { urgent = true })
+eq(first.status, "running", "first starts")
+eq(second.status, "queued", "second waits")
+eq(third.status, "queued", "urgent waits")
+eq(#requests, 1, "only one request in flight")
+eq(Tasks.owns("a", owner, first), true, "own active task")
+eq(Tasks.owns("a", other, first), false, "other owner cannot cancel")
+eq(Tasks.owns("b", other, first), false, "other extension cannot cancel")
+eq(Tasks.cancel_all("a"), 3, "drain all tasks")
+eq(#requests, 1, "drain never launches queued work")
+eq(aborted, 1, "abort running transport")
+eq(cancelled, 3, "cancel notifications")
+callbacks.one("late completion")
+eq(#order, 0, "ignore cancelled responses")
+eq(Tasks.busy("a"), false, "queue empty")
+eq(first.status, "cancelled", "active cancelled")
+eq(second.status, "cancelled", "queued cancelled")
+eq(third.status, "cancelled", "urgent cancelled")
+
+context_value = "saved connection"
+local initial = start("initial")
+local sync = start("sync")
+local thrown = start("throws")
+local ordinary = start("ordinary")
+context_value = "changed connection"
+callbacks.initial("first result")
+eq(table.concat(order, "|"), "first result|sync|error throws", "callbacks finish FIFO")
+eq(sync.status, "done", "synchronous completion wins over duplicate error")
+eq(thrown.status, "failed", "runner exception settles task")
+eq(ordinary.status, "running", "queue continues after thrown runner")
+eq(contexts.ordinary, "saved connection", "queued context is captured on submission")
+eq(Tasks.cancel(ordinary), true, "cancel active task")
+eq(Tasks.cancel(ordinary), false, "cancel once")
+eq(aborted, 2, "second abort")
+
+local waiting = start("before invalidate")
+Tasks.invalidate("a")
+eq(waiting.status, "cancelled", "invalidate cancels task")
+eq(Tasks.start("a", { messages = {} }, owner), nil, "unloaded API cannot start")
+local next_owner = Tasks.activate("a")
+eq(Tasks.start("a", { messages = {} }, owner), nil, "stale API cannot restart with reused id")
+local current = Tasks.start("a", { messages = { "new instance" } }, next_owner)
+eq(Tasks.owns("a", next_owner, current), true, "new instance owns task")
+eq(Tasks.owns("a", owner, current), false, "stale API cannot own current task")
+Tasks.invalidate("a")
+
+-- Cancel while the runner is still returning its transport handle.
+local reentrant = Tasks.activate("reentrant")
+local late_abort = 0
+Tasks.set_runner(function()
+    Tasks.invalidate("reentrant")
+    return true, nil, function() late_abort = late_abort + 1 end
+end)
+local task = Tasks.start("reentrant", { messages = {} }, reentrant)
+eq(task.status, "cancelled", "reentrant invalidate")
+eq(late_abort, 1, "transport aborted once handle arrives")
+eq(Tasks.busy("reentrant"), false, "reentrant queue gone")
+
+Tasks.set_runner(nil)
+Tasks.invalidate("b")
+print(("extension tasks: %d checks passed"):format(checks))

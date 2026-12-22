@@ -10,6 +10,10 @@
 /docs/
 /tests/*
 !/tests/test_i18n.lua
+!/tests/test_provider_boundary.lua
+!/tests/test_extension_tasks.lua
+!/tests/test_extension_modes.lua
+!/tests/test_extension_data.lua
 !/tests/i18n_fixture/
 /tools/
 /examples/

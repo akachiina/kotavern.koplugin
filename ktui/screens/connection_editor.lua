@@ -85,7 +85,14 @@ function Editor.rows(app, draft, adv_open)
             field_row("base_url", _("API URL"))
             api_type_row()
         end
-        for _i, key in ipairs(ADVANCED) do field_row(key) end
+        for _i, key in ipairs(ADVANCED) do
+            if key == "function_calling" and not Providers.supports_tools(draft) then
+                rows[#rows + 1] = { field = key, title = _(by_key[key].title),
+                    value = _("Not supported"), disabled = true }
+            else
+                field_row(key)
+            end
+        end
     end
     return rows
 end
@@ -184,8 +191,8 @@ function Editor.draw(view, bb, x, y, w, h, scroll)
             local missing = (row.field == "name" or row.field == "base_url") and row.value == ""
             Kit.row(view, bb, {
                 x = rx, y = cy, w = rw, h = row_h, title = row.title,
-                value = missing and _("(required)") or row.value, chevron = true,
-                on_tap = tap, id = "conn_editor:" .. tostring(row.id or row.field),
+                value = missing and _("(required)") or row.value, chevron = not row.disabled, enabled = not row.disabled,
+                on_tap = not row.disabled and tap or nil, id = "conn_editor:" .. tostring(row.id or row.field),
             })
         end)
 end

@@ -3585,3 +3585,15 @@ msgstr "无法创建更新所需的临时文件。"
 
 msgid "File to import"
 msgstr "要导入的文件"
+
+msgid "Not supported"
+msgstr "不支持"
+
+msgid "The message was kept as a draft."
+msgstr "消息已保留为草稿。"
+
+msgid "The summary is too long for this context window."
+msgstr "摘要过长，超出了当前上下文窗口。"
+
+msgid "This draft has changed. Reopen the composer."
+msgstr "草稿已更改。请重新打开消息编辑器。"

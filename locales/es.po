@@ -3657,3 +3657,15 @@ msgstr "No se pudieron crear los archivos temporales de la actualización."
 
 msgid "File to import"
 msgstr "Archivo para importar"
+
+msgid "Not supported"
+msgstr "No compatible"
+
+msgid "The message was kept as a draft."
+msgstr "El mensaje se conservó como borrador."
+
+msgid "The summary is too long for this context window."
+msgstr "El resumen es demasiado largo para esta ventana de contexto."
+
+msgid "This draft has changed. Reopen the composer."
+msgstr "El borrador ha cambiado. Vuelve a abrir el editor de mensajes."

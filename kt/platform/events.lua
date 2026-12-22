@@ -12,10 +12,13 @@ function Events.reset()
 end
 Events.reset()
 
-local function copy(value)
+local function copy(value, seen)
     if type(value) ~= "table" then return value end
+    seen = seen or {}
+    if seen[value] then return seen[value] end
     local out = {}
-    for k, v in pairs(value) do out[k] = v end
+    seen[value] = out
+    for k, v in pairs(value) do out[k] = copy(v, seen) end
     return out
 end
 
@@ -28,13 +31,17 @@ local function guard(entry, name, ...)
     if Events.disabled(entry) then return false end
     local ok, result = pcall(entry.fn, ...)
     if ok then return true, result end
+    Events.record_failure(entry, name, result)
+    return false
+end
+
+function Events.record_failure(entry, name, result)
     entry.failures = entry.failures + 1
     local ok_log, logger = pcall(require, "logger")
     if ok_log then logger.warn("kotavern:", name, tostring(entry.owner), tostring(result)) end
     if entry.failures == MAX_FAILURES then
         problems[#problems + 1] = { name = name, owner = entry.owner, error = tostring(result) }
     end
-    return false
 end
 
 -- Theme renderers use the same owner-scoped error budget as hooks.
@@ -72,16 +79,38 @@ function Events.has_hook(name)
 end
 
 -- Returns the value and, when a hook cancelled, its reason.
-function Events.run_hook(name, value, ctx)
-    ctx = ctx or {}
-    local reason
-    ctx.cancel = function(_self, why) reason = why or true end
-    for _i, entry in ipairs(hooks[name] or {}) do
-        local ok, result = guard(entry, name, ctx, value)
-        if ok and result ~= nil then value = result end
-        if reason then break end
+local function valid_result(name, value)
+    if name == "input" or name == "display" or name == "reply" then
+        return type(value) == "string"
     end
-    return value, reason
+    if name == "prompt.build" then
+        if type(value) ~= "table" or type(value.blocks) ~= "table" then return false end
+        for _, block in ipairs(value.blocks) do
+            if type(block) ~= "table" or type(block.text) ~= "string" then return false end
+        end
+    end
+    return true
+end
+
+function Events.run_hook(name, value, ctx)
+    for _, entry in ipairs(hooks[name] or {}) do
+        -- Hooks may edit the supplied value in place, but a malformed return
+        -- or a thrown callback must not discard the previous contributions.
+        local candidate, context = copy(value), copy(ctx or {})
+        local reason
+        context.cancel = function(_self, why) reason = why or true end
+        local ok, result = guard(entry, name, context, candidate)
+        if ok then
+            if result == nil then result = candidate end
+            if valid_result(name, result) then
+                value = result
+                if reason then return value, reason end
+            else
+                Events.record_failure(entry, name, "invalid hook result")
+            end
+        end
+    end
+    return value
 end
 
 function Events.remove_owner(owner)

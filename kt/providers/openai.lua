@@ -1,7 +1,7 @@
 -- OpenAI Chat Completions and the many services that speak it.
 local json = require("json")
 
-local OpenAI = { name = "OpenAI-compatible", order = 10 }
+local OpenAI = { name = "OpenAI-compatible", order = 10, supports_tools = true }
 
 local function to_number(value, default)
     local n = tonumber(value)
