@@ -6,7 +6,7 @@ It is an independent Lua implementation using KOTavern's public extension
 API v3; it does not include Prome's code or artwork.
 
 Enable Visual Novel in Settings → Extensions. Open its settings from the
-extension manager or the Library shortcut, even without an active chat.
+extension manager, even without an active chat.
 Import sprite packs, assign default packs to character names, choose
 backgrounds, and customize appearance and expression classification there.
 Select Visual Novel in a conversation's mode picker to enter the stage.
@@ -63,8 +63,8 @@ results do not alter stored visual state.
 The extension uses public API v3 contracts, including immersive surfaces,
 native commands, text pagination, resources, participants and scoped tools.
 The host owns the escape strip. Older hosts retain their supported behavior.
-The global configuration entry uses the existing settings and Library
-placements; there is no public home-screen placement.
+The global configuration entry uses the existing settings placement; the
+Library continues to hold the same Character Cards used by List and Book.
 
 The Prome browser-specific per-layer filters, shadows, animations, local
 ONNX/WebLLM classification, provider-enforced structured output, SillyTavern

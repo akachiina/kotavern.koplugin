@@ -316,7 +316,7 @@ return function(api)
         return page{{text=t("Classifier"),rows=rows}}
     end}
 
-    api.screens.register{id="config",title="Visual Novel settings",translate_title=true,where={"settings","library"},build=function()
+    api.screens.register{id="config",title="Visual Novel settings",translate_title=true,where={"settings"},build=function()
         local rows={
             action("Global appearance",function()api.screens.open("vn_appearance")end),
             action("Classifier",function()api.screens.open("vn_classifier")end),

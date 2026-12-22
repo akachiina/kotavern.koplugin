@@ -2,7 +2,7 @@
 
 ## 0.3.0
 
-Add standalone settings and Library access, managed sprite imports, per-actor group presentation, readable history and choices, and improved localization. Fix ZIP activation and long-choice selection. Remains experimental.
+Add standalone settings, managed sprite imports, per-actor group presentation, readable history and choices, and improved localization. Fix ZIP activation and long-choice selection. Remains experimental.
 
 ## 0.2.0
 
