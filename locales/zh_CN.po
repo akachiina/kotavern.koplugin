@@ -226,6 +226,9 @@ msgstr "头像大小"
 msgid "Avatars"
 msgstr "头像"
 
+msgid "Back"
+msgstr "返回"
+
 msgid "Back to default"
 msgstr "恢复默认"
 

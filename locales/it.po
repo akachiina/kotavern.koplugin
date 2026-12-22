@@ -226,6 +226,9 @@ msgstr "Dimensione dell’avatar"
 msgid "Avatars"
 msgstr "Avatar"
 
+msgid "Back"
+msgstr "Indietro"
+
 msgid "Back to default"
 msgstr "Ripristina predefinito"
 

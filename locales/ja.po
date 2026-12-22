@@ -226,6 +226,9 @@ msgstr "アバターのサイズ"
 msgid "Avatars"
 msgstr "アバター"
 
+msgid "Back"
+msgstr "戻る"
+
 msgid "Back to default"
 msgstr "既定に戻す"
 

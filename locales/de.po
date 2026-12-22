@@ -226,6 +226,9 @@ msgstr "Avatargröße"
 msgid "Avatars"
 msgstr "Avatare"
 
+msgid "Back"
+msgstr "Zurück"
+
 msgid "Back to default"
 msgstr "Auf Standard zurücksetzen"
 

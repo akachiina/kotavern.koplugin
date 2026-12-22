@@ -226,6 +226,9 @@ msgstr "아바타 크기"
 msgid "Avatars"
 msgstr "아바타"
 
+msgid "Back"
+msgstr "뒤로"
+
 msgid "Back to default"
 msgstr "기본값으로 복원"
 

@@ -241,6 +241,9 @@ msgstr "Tamanho do avatar"
 msgid "Avatars"
 msgstr "Avatares"
 
+msgid "Back"
+msgstr "Voltar"
+
 msgid "Back to default"
 msgstr "Voltar ao padrão"
 
