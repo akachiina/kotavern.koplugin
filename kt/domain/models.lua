@@ -265,6 +265,18 @@ function Models.enforce_context_budget(messages, ctx)
             end
         end
     end
+    local continuation
+    if ctx.continuation_prefill then
+        -- Only an actual history turn can be continued; assistant-role
+        -- preset blocks and depth injections must not become the prefill.
+        for i = #messages, 1, -1 do
+            if messages[i].role == "assistant" and not messages[i]._keep then
+                continuation = table.remove(messages, i)
+                messages[#messages + 1] = continuation
+                break
+            end
+        end
+    end
     for _i, m in ipairs(messages) do
         m._keep = nil
     end
@@ -272,7 +284,7 @@ function Models.enforce_context_budget(messages, ctx)
         ctx.inspection.trimmed = removed
         ctx.inspection.budget = budget > 0 and budget or nil
     end
-    return messages, trimmed
+    return messages, trimmed, continuation
 end
 
 -- A card's own text for one of the preset's slots; {{original}} keeps the
@@ -954,7 +966,13 @@ function Models.to_st_message(msg)
             elseif msg.swipe_reasoning then
                 entry_extra.reasoning = reasoning
             end
-            if next(entry_extra) then copy.extra = entry_extra end
+            -- ST restores these fields from each swipe's extra table. Keep
+            -- the active snapshot in sync, including explicit removal.
+            if i == st.swipe_id + 1 and not (msg.is_streaming or msg._streaming_reuse) then
+                entry_extra.display_text = extra.display_text
+                entry_extra.reasoning_display_text = extra.reasoning_display_text
+            end
+            if next(entry_extra) or copy.extra then copy.extra = entry_extra end
             own[i] = copy
         end
         st.swipe_info = own
@@ -969,6 +987,37 @@ function Models.switch_reasoning(msg, from, to)
     msg.swipe_reasoning = msg.swipe_reasoning or {}
     if from then msg.swipe_reasoning[from] = msg.reasoning end
     msg.reasoning = msg.swipe_reasoning[to]
+end
+
+-- ST's display-only text is scoped to the source of the current swipe.
+-- This belongs to the message model, even when the Translator is disabled.
+local display_fields = { "display_text", "reasoning_display_text" }
+
+function Models.clear_display_text(msg)
+    if type(msg.extra) ~= "table" then return end
+    for _, key in ipairs(display_fields) do msg.extra[key] = nil end
+end
+
+function Models.switch_display_text(msg, from, to)
+    if from == to then return end
+    msg.extra = type(msg.extra) == "table" and msg.extra or {}
+    msg._st = type(msg._st) == "table" and msg._st or {}
+    local info = msg._st.swipe_info or msg.swipe_info
+    if type(info) ~= "table" then info = {} end
+    msg._st.swipe_info = info
+    if from and from >= 1 then
+        for i = 1, from - 1 do
+            if type(info[i]) ~= "table" then info[i] = {} end
+        end
+        info[from] = type(info[from]) == "table" and info[from] or {}
+        local item = info[from]
+        item.extra = type(item.extra) == "table" and item.extra or {}
+        for _, key in ipairs(display_fields) do item.extra[key] = msg.extra[key] end
+    end
+    local target = type(info[to]) == "table" and info[to].extra
+    for _, key in ipairs(display_fields) do
+        msg.extra[key] = type(target) == "table" and target[key] or nil
+    end
 end
 
 -- Convert an ST message to the internal model (role/content, 1-based swipe_id).
@@ -1068,6 +1117,16 @@ function Models.from_st_message(st)
         end
         if type(snap_extra.kt_id) == "string" then
             msg.id = snap_extra.kt_id
+        end
+        -- A malformed/imported line can disagree with its active swipe.
+        -- Top-level display text then has ambiguous provenance; only a
+        -- display field explicitly attached to the selected swipe is safe.
+        if msg.content ~= content then
+            local info = type(_st.swipe_info) == "table" and _st.swipe_info[swipe_id]
+            local active_extra = type(info) == "table" and info.extra
+            for _, key in ipairs(display_fields) do
+                msg.extra[key] = type(active_extra) == "table" and active_extra[key] or nil
+            end
         end
     end
     return msg

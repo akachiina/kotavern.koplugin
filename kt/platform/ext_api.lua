@@ -22,7 +22,7 @@ ExtApi.FEATURES = {
     ["generate"] = true, ["macros"] = true, ["actions"] = true, ["screens"] = true,
     ["modes"] = true, ["providers"] = true, ["services"] = true, ["ui.canvas"] = true,
     themes = true, ["chat.commands"] = true, ["chat.participants"] = true,
-    ["chat.display_text"] = true, ["modes.select"] = true, ["connections"] = true,
+    ["chat.display_text"] = true, ["reasoning.display"] = true, ["chat.update_message_extra"] = true, ["modes.select"] = true, ["connections"] = true,
     ["tools.availability"] = true, ["generation.identity"] = true,
     ["screens.immersive"] = true, ["ui.canvas.metrics"] = true, ["defer"] = true,
     ["ui.canvas.image"] = true, ["resources"] = true,
@@ -447,6 +447,15 @@ function ExtApi.build(app, entry)
                 chat = Repo.load(path)
             end
             if not chat then return false, "chat not found" end
+            -- Record immutable references to narrative fields only. A metadata
+            -- write (translation, summary, extension settings) must not
+            -- invalidate other extensions' history checkpoints.
+            local before = {}
+            for i, msg in ipairs(chat.messages) do
+                before[i] = { id=msg.id, content=msg.content, role=msg.role,
+                    name=msg.name, hidden=msg.hidden, swipe_id=msg.swipe_id,
+                    speaker_id=msg.speaker_id, image=msg.image, reasoning=msg.reasoning }
+            end
             local ok, result = pcall(fn, chat.messages, chat.header)
             if not ok or result == false then return false, ok and "cancelled" or tostring(result) end
             if type(chat.header.chat_metadata) ~= "table" or not serializable(chat) then
@@ -460,6 +469,17 @@ function ExtApi.build(app, entry)
                 if msg.id == nil then msg.id = Repo.new_id() end
                 if type(msg.id) ~= "string" or seen[msg.id] then return false, "invalid message id" end
                 seen[msg.id] = true
+            end
+            local changed_index, changed_id
+            for i = 1, math.max(#before, #chat.messages) do
+                local old, new = before[i], chat.messages[i]
+                if not old or not new or old.id ~= new.id or old.content ~= new.content
+                    or old.role ~= new.role or old.name ~= new.name or old.hidden ~= new.hidden
+                    or old.swipe_id ~= new.swipe_id or old.speaker_id ~= new.speaker_id
+                    or old.image ~= new.image or old.reasoning ~= new.reasoning then
+                    changed_index, changed_id = i, old and old.id or new.id
+                    break
+                end
             end
             local wrote, saved = pcall(Repo.save, path, chat)
             if not wrote or not saved then return false, "could not save chat" end
@@ -481,6 +501,28 @@ function ExtApi.build(app, entry)
                 end
                 refresh_display()
             end
+            if changed_index then
+                Events.emit("message.changed", {path=path,id=changed_id,index=changed_index})
+            end
+            return true
+        end,
+        -- A shared ST-compatible extra field update is a single-message
+        -- transaction. Prefer set_message_data for private extension data.
+        update_message_extra = function(message_id, fn)
+            local msg = find_message(message_id)
+            if not msg or type(fn) ~= "function" then return false, "invalid message or callback" end
+            local old = msg.extra
+            if old ~= nil and type(old) ~= "table" then return false, "invalid extra data" end
+            local extra = copy(old or {})
+            local ok, result = pcall(fn, extra)
+            if not ok or result == false then return false, ok and "cancelled" or tostring(result) end
+            if not serializable(extra) then return false, "invalid extra data" end
+            -- Recheck identity after callback; a nested mutation must not be
+            -- overwritten by a delayed transaction.
+            if find_message(message_id) ~= msg or msg.extra ~= old then return false, "message changed" end
+            msg.extra = extra
+            if not app:session():save_message(msg) then msg.extra = old; return false, "could not save message" end
+            refresh_display()
             return true
         end,
         message_data = function(message_id, key)
@@ -586,7 +628,7 @@ function ExtApi.build(app, entry)
 
     local event_names={"app.suspend","chat.opened","generation.started","generation.delta","generation.finished",
         "message.added","message.changed","message.swiped","message.deleted"}
-    local hook_names={"input","reply","display","prompt.build"}
+    local hook_names={"input","reply","display","reasoning.display","prompt.build"}
     local function known(names,name)
         for _,value in ipairs(names) do if value==name then return true end end
         return false

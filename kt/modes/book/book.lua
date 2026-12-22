@@ -774,8 +774,9 @@ local function message_html(msg, index, data, theme, labels, prev, nxt, total)
 
     if theme.show_reasoning and type(msg.reasoning) == "string"
         and msg.reasoning ~= "" then
+        local reasoning = data.display_reasoning and data.display_reasoning(msg, msg.reasoning) or msg.reasoning
         out[#out + 1] = '<blockquote class="reasoning">'
-            .. render_body(msg.reasoning, data, tostring(index) .. "r:") .. "</blockquote>"
+            .. render_body(reasoning, data, tostring(index) .. "r:") .. "</blockquote>"
     end
 
     if theme.message_actions then

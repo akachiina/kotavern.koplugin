@@ -3268,7 +3268,10 @@ function App:continue_message(msg_index, auto_continue_n)
         nudge = DEFAULT_CONTINUE_NUDGE
     end
     Groups.speak_as(self, msg)
-    local api_messages = self:_build_api_messages(history, nudge)
+    local adapter = require("kt/providers/registry").for_connection(self.state.current_connection)
+    local native_prefill = adapter.continuation_prefill == true
+    if native_prefill then nudge = nil end
+    local api_messages = self:_build_api_messages(history, nudge, native_prefill)
 
     self:_do_generate(api_messages, { continue_into = msg, msg_index = msg_index,
         auto_continue_n = tonumber(auto_continue_n) or 0 })
@@ -3413,9 +3416,15 @@ function App:hide_message(msg_index)
     if self.state.is_generating then return end
     local msg = self.state.messages[msg_index]
     if not msg or msg.hidden then return end
+    local old_origin = msg._orig_role
     msg._orig_role = msg.role
     msg.hidden = true
-    self:persist_message(msg_index)
+    if not self:session():save_message(msg) then
+        msg._orig_role, msg.hidden = old_origin, nil
+        Notify.toast(_("Could not save message."), "problem")
+        return
+    end
+    self:session():emit("message.changed",msg,msg_index)
     self:_book_mutated({ kind = "mutation", anchor = "#m" .. msg_index })
     self:refresh(true)
 end
@@ -3424,6 +3433,7 @@ function App:unhide_message(msg_index)
     if self.state.is_generating then return end
     local msg = self.state.messages[msg_index]
     if not msg or not msg.hidden then return end
+    local old_role,old_origin = msg.role,msg._orig_role
     msg.hidden = nil
     if msg.role == "system" then
         -- Restore the pre-hide role; fall back to user only when the role was
@@ -3431,7 +3441,12 @@ function App:unhide_message(msg_index)
         msg.role = (msg._orig_role and msg._orig_role ~= "system") and msg._orig_role or "user"
     end
     msg._orig_role = nil
-    self:persist_message(msg_index)
+    if not self:session():save_message(msg) then
+        msg.hidden,msg.role,msg._orig_role = true,old_role,old_origin
+        Notify.toast(_("Could not save message."), "problem")
+        return
+    end
+    self:session():emit("message.changed",msg,msg_index)
     self:_book_mutated({ kind = "mutation", anchor = "#m" .. msg_index })
     self:refresh(true)
 end
@@ -3601,6 +3616,14 @@ function App:display_text(msg, text)
     local shown = Events.run_hook("display", text, { path=self.state.current_chat_path,
         message_id = msg.id, role = msg.role, speaker_id=msg.speaker_id, swipe_id=msg.swipe_id })
     return type(shown) == "string" and shown or text
+end
+
+-- Reasoning remains separate from the canonical reply and its prompt text.
+function App:display_reasoning(msg, text)
+    if not Events.has_hook("reasoning.display") then return text end
+    local shown = Events.run_hook("reasoning.display", text, { path=self.state.current_chat_path,
+        message_id=msg.id, role=msg.role, speaker_id=msg.speaker_id, swipe_id=msg.swipe_id })
+    return type(shown)=="string" and shown or text
 end
 
 -- The regex scripts in effect: the user's, the active preset's and the card's.
@@ -6448,7 +6471,7 @@ end
 
 -- Build the API message array and surface context trimming once per send.
 -- `instruction` is a final system line (continue nudge, impersonation).
-function App:_build_api_messages(history, instruction)
+function App:_build_api_messages(history, instruction, continuation_prefill)
     local PromptBuilder = require("kt/domain/prompt_builder")
     local Extensions = require("kt/platform/extensions")
     local character = self:_resolve_character_data()
@@ -6471,6 +6494,7 @@ function App:_build_api_messages(history, instruction)
         model = preset and preset.model_id,
         start_reply_with = conn and conn.start_reply_with,
         instruction = instruction,
+        continuation_prefill = continuation_prefill,
     })
     self:_save_variables(context.variables)
     require("kt/files/images").resolve(messages)

@@ -27,6 +27,8 @@ M.task = nil
 M.DEFAULT_PROMPT = nil
 local service_revision = 0
 local pending
+local validated
+local dirty = {}
 
 function M.revision() return service_revision end
 
@@ -68,18 +70,21 @@ function M.record(path, messages)
     if not api or not Memory then return nil end
     local value = api.chat.metadata("memory", path)
     local is_open = path == nil or path == api.chat.path()
-    -- Once the header owns the record, reading the prompt doesn't require a
-    -- copy of every message merely to discover its summary.
-    if is_open and type(value) ~= "table" and not messages then
-        messages = api.chat.messages()
+    local count = is_open and api.chat.count()
+    local raw = type(value) == "table" and value or {}
+    if not messages and is_open and validated and validated.path == api.chat.path()
+        and validated.count <= count and validated.revision == raw.revision
+        and validated.text == raw.text and validated.at == raw.at then
+        return validated.record
     end
-    local rec = Memory.record(type(value) == "table" and { memory = value } or {},
-        messages)
-    local count = messages and #messages or (is_open and api.chat.count and api.chat.count())
-    if count and rec.at >= count then
-        rec.at = math.max(0, count - 1)
-        rec.offset = 0
-        rec.offset_key = nil
+    if is_open and not messages then messages = api.chat.messages() end
+    -- For another conversation, the caller must supply its messages;
+    -- without that snapshot we cannot establish checkpoint provenance.
+    if not messages then return nil end
+    local rec = Memory.reconcile({ memory = value }, messages, dirty[path or api.chat.path()])
+    if is_open then
+        validated = {path = api.chat.path(), count = #messages, revision = raw.revision,
+            text = raw.text, at = raw.at, record = rec}
     end
     return rec
 end
@@ -92,32 +97,16 @@ function M._save(path, rec, guard)
     if not api or not path then return false end
     local ok = api.chat.update_messages(function(messages, header)
         local meta = header.chat_metadata or {}
-        local current = Memory.record(meta, messages)
-        if current.at >= #messages then
-            current.at = math.max(0, #messages - 1)
-            current.offset = 0
-            current.offset_key = nil
-        end
+        local current = Memory.reconcile(meta, messages, dirty[path], true)
         if guard and not guard(current, messages) then return false end
         rec.revision = current.revision + 1
+        Memory.write_record(rec, messages)
         meta.memory = rec
         header.chat_metadata = meta
-        local at = math.max(0, math.floor(tonumber(rec.at) or 0))
-        local text = tostring(rec.text or "")
-        for index, msg in ipairs(messages) do
-            if type(msg) == "table" then
-                local extra = type(msg.extra) == "table" and msg.extra or nil
-                if index == at and text ~= "" and rec.offset == 0 then
-                    extra = extra or {}
-                    extra.memory = text
-                    msg.extra = extra
-                elseif extra and extra.memory ~= nil then
-                    extra.memory = nil
-                end
-            end
-        end
     end, path)
     if ok then
+        validated = nil
+        dirty[path] = nil
         service_revision = service_revision + 1
     elseif not guard then
         api.ui.toast(api.t("Could not save: ") .. api.t("Memory"), 4)
@@ -136,8 +125,9 @@ end
 function M.set_paused(paused)
     local rec = M.record()
     if not rec then return end
-    rec.paused = paused == true
-    M._save(M.api.chat.path(), Memory.record_new(rec, rec.text, rec.at, rec.offset, rec.offset_key))
+    local next_rec = Memory.record_new(rec, rec.text, rec.at, rec.offset, rec.offset_key)
+    next_rec.paused = paused == true
+    M._save(M.api.chat.path(), next_rec)
     M.api.chat.refresh()
 end
 
@@ -541,6 +531,7 @@ end
 
 return function(api)
     M.api, M.busy, M.task = api, false, nil
+    validated, dirty = nil, {}
     local policy, err = api.load("policy")
     if not policy then
         error("cannot load policy.lua: " .. tostring(err))
@@ -551,11 +542,62 @@ return function(api)
     api.hooks.add("prompt.build", M.build_prompt)
     api.macros.add("summary", M.summary)
     api.events.on("generation.finished", M.after_reply)
+    api.events.on("chat.opened", function(event)
+        validated = nil
+        local path = event.path or api.chat.path()
+        if path ~= api.chat.path() then return end
+        local raw = api.chat.metadata("memory", path)
+        if type(raw) ~= "table" then return end
+        local rec = M.record(path)
+        if rec and (rec.text ~= raw.text or rec.at ~= raw.at or rec.offset ~= (raw.offset or 0)
+            or rec.prefix_key ~= raw.prefix_key) then
+            -- Branches copy the header. Persist the recovered prefix so the
+            -- on-disk record is no longer a summary of the parent timeline.
+            M._save(path, rec)
+        end
+    end)
     local function invalidate(event)
         if pending and event.path == pending.path
-            and (not event.index or event.index <= pending.limit) then
+            and (not event.index or event.index <= pending.limit + 1) then
             pending.invalid = true
         end
+        validated = nil
+        -- Repair committed summaries/mirrors, not just in-flight requests.
+        -- A reorder reports its destination, which may be one position
+        -- after the first changed message; legacy keys need that precaution.
+        local first = event.index and math.max(1, event.index - 1) or 1
+        local path = event.path
+        if not path then return end
+        local value = api.chat.metadata("memory", path)
+        if not dirty[path] and type(value) == "table" and value.prefix_key and event.index then
+            local covered = (tonumber(value.at) or 0) + ((tonumber(value.offset) or 0) > 0 and 1 or 0)
+            local history = type(value.history) == "table" and value.history or {}
+            for _, item in ipairs(history) do
+                if type(item) == "table" then
+                    covered = math.max(covered,
+                        (tonumber(item.at) or 0) + ((tonumber(item.offset) or 0) > 0 and 1 or 0))
+                end
+            end
+            if first > covered then return end
+        end
+        dirty[path] = math.min(dirty[path] or first, first)
+        if not value and path == api.chat.path() then
+            -- Imported ST chats may contain only message mirrors.
+            local imported = api.chat.messages()
+            for _, msg in ipairs(imported) do
+                if msg.extra and msg.extra.memory then value = true; break end
+            end
+        end
+        if not value then dirty[path] = nil; return end
+        service_revision = service_revision + 1
+        local saved = api.chat.update_messages(function(messages, header)
+            local meta = header.chat_metadata or {}
+            local rec = Memory.reconcile(meta, messages, dirty[path], true)
+            rec.revision = rec.revision + 1
+            Memory.write_record(rec, messages)
+            meta.memory, header.chat_metadata = rec, meta
+        end, path)
+        if saved then dirty[path] = nil end
     end
     api.events.on("message.changed", invalidate)
     api.events.on("message.swiped", invalidate)

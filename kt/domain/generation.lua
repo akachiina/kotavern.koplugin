@@ -13,6 +13,7 @@
 --            text, error, finish, message }
 
 local Repo = require("kt/files/chat_repo")
+local Models = require("kt/domain/models")
 
 local Generation = {}
 Generation.__index = Generation
@@ -67,11 +68,13 @@ function Generation.commit(msg, text, continued, reasoning)
     msg.reasoning = (type(reasoning) == "string" and reasoning ~= "") and reasoning or nil
     msg.swipes = type(msg.swipes) == "table" and msg.swipes or {}
     if continued then
+        Models.clear_display_text(msg)
         if #msg.swipes == 0 then msg.swipes[1], msg.swipe_id = base or text, 1 end
         local id = tonumber(msg.swipe_id)
         if not id or not msg.swipes[id] then id = 1 end
         msg.swipes[id], msg.swipe_id = text, id
     else
+        Models.switch_display_text(msg, tonumber(msg.swipe_id), #msg.swipes + 1)
         msg.swipes[#msg.swipes + 1] = text
         msg.swipe_id = #msg.swipes
     end
@@ -220,7 +223,7 @@ end
 
 -- The model asked for tools: run them and ask again with the results. The
 -- exchange is part of this request only; the chat keeps the reply.
-function Generation:_call_tools(job, text, calls)
+function Generation:_call_tools(job, text, calls, native_turn)
     local messages = {}
     for i, message in ipairs(job.messages) do messages[i] = message end
     for i, call in ipairs(calls) do
@@ -228,10 +231,13 @@ function Generation:_call_tools(job, text, calls)
         call.arguments = call.arguments or ""
         call.index = nil
     end
-    messages[#messages + 1] = { role = "assistant", content = text, tool_calls = calls }
+    messages[#messages + 1] = { role = "assistant", content = text, tool_calls = calls, native_turn = native_turn,
+        native_tools = native_turn and job.tools.list or nil }
     for _i, call in ipairs(calls) do
+        local result = job.tools.run(call)
+        if self.job ~= job then return end
         messages[#messages + 1] = { role = "tool", tool_call_id = call.id, name = call.name,
-            content = job.tools.run(call) }
+            native_call_id = call.native_id, content = result }
     end
     job.messages = messages
     if text:find("%S") then job.prefix = job.prefix .. text .. "\n\n" end
@@ -242,7 +248,7 @@ end
 function Generation:_reply(job, tools, result, calls)
     if self.job ~= job then return end
     if tools and calls then
-        self:_call_tools(job, result.text or "", calls)
+        self:_call_tools(job, result.text or "", calls, result.native_turn)
     else
         result.text = job.prefix .. (result.text or "")
         self:finish(job, result)
@@ -257,9 +263,9 @@ function Generation:_request(job)
             function(_chunk, accumulated, _delta, reasoning)
                 self:_chunk(job, job.prefix .. accumulated, reasoning)
             end,
-            function(text, reasoning, usage, finish, calls)
+            function(text, reasoning, usage, finish, calls, native_turn)
                 self:_reply(job, tools, { status = "done", text = text, reasoning = reasoning,
-                    usage = usage, finish = finish }, calls)
+                    usage = usage, finish = finish, native_turn = native_turn }, calls)
             end,
             function(err)
                 self:finish(job, { status = "failed", error = err })
@@ -273,16 +279,18 @@ function Generation:_request(job)
     else
         local function request()
             if self.job ~= job then return end
+            local round = job.round
             local _r, _e, abort_request = job.client:chat_completion(job.messages, job.connection, job.preset,
-                function(content, err, choices, reasoning, usage, finish, calls)
+                function(content, err, choices, reasoning, usage, finish, calls, native_turn)
                     if content then
                         self:_reply(job, tools, { status = "done", text = content, choices = choices,
-                            reasoning = reasoning, usage = usage, finish = finish }, calls)
+                            reasoning = reasoning, usage = usage, finish = finish, native_turn = native_turn }, calls)
                     else
                         self:finish(job, { status = "failed", error = err })
                     end
                 end, job.backend, tools)
-            job.abort_request = abort_request
+            -- Inline callbacks may already have started the next tool round.
+            if self.job == job and job.round == round then job.abort_request = abort_request end
         end
         -- A short delay lets the screen show the waiting state first.
         if job.schedule then job.schedule(0.1, request) else request() end

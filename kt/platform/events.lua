@@ -80,7 +80,7 @@ end
 
 -- Returns the value and, when a hook cancelled, its reason.
 local function valid_result(name, value)
-    if name == "input" or name == "display" or name == "reply" then
+    if name == "input" or name == "display" or name == "reasoning.display" or name == "reply" then
         return type(value) == "string"
     end
     if name == "prompt.build" then

@@ -165,6 +165,8 @@ local function collect()
         revealed_details = state.revealed_details,
         display = state.app and state.app.reader_text
             and function(msg, text) return state.app:reader_text(msg, text) end or nil,
+        display_reasoning = state.app and state.app.display_reasoning
+            and function(msg, text) return state.app:display_reasoning(msg, text) end or nil,
     }
 end
 
@@ -603,6 +605,8 @@ function Session.open(app, chat_path)
         revealed_details = state.revealed_details,
         display = state.app and state.app.reader_text
             and function(msg, text) return state.app:reader_text(msg, text) end or nil,
+        display_reasoning = state.app and state.app.display_reasoning
+            and function(msg, text) return state.app:display_reasoning(msg, text) end or nil,
     }
 
 
@@ -843,6 +847,7 @@ local function disclosure_exists(data, index, reasoning, disclosure, item)
     if reasoning == "r" and not data.show_reasoning then return false end
     local content = reasoning == "r" and msg.reasoning or msg.content
     if type(content) ~= "string" then return false end
+    if reasoning == "r" and data.display_reasoning then content = data.display_reasoning(msg, content) end
     local prefix = tostring(index) .. reasoning .. ":"
     -- Open every details group only for this validation pass so nested
     -- spoilers/disclosures are enumerable; reveal state itself is untouched.

@@ -300,16 +300,16 @@ end
 
 -- Both parsers return structured values. Keep malformed extension results
 -- out of generation/pagination callbacks as well as the transport itself.
-local function parse_provider(provider, name, data)
+local function parse_provider(provider, name, data, ...)
     if type(data) ~= "table" then return nil, "Invalid API response format" end
-    local out, err = provider_call(provider, name, "table", data)
+    local out, err = provider_call(provider, name, "table", data, ...)
     if not out then return nil, err end
     for _, field in ipairs({ "content", "text", "reasoning", "finish", "error" }) do
         if out[field] ~= nil and type(out[field]) ~= "string" then
             return nil, "Invalid provider result: " .. name .. "." .. field
         end
     end
-    for _, field in ipairs({ "choices", "usage", "tool_calls" }) do
+    for _, field in ipairs({ "choices", "usage", "tool_calls", "native_turn", "native_fragment" }) do
         if out[field] ~= nil and type(out[field]) ~= "table" then
             return nil, "Invalid provider result: " .. name .. "." .. field
         end
@@ -321,12 +321,30 @@ local function parse_provider(provider, name, data)
         if type(call) ~= "table"
             or (call.index ~= nil and type(call.index) ~= "number")
             or (call.id ~= nil and type(call.id) ~= "string")
+            or (call.native_id ~= nil and type(call.native_id) ~= "string")
             or (call.name ~= nil and type(call.name) ~= "string")
             or (call.arguments ~= nil and type(call.arguments) ~= "string") then
             return nil, "Invalid provider result: " .. name .. ".tool_calls"
         end
     end
     return out
+end
+
+-- Prompt shaping applies to the user's prompt, not the ordered tool
+-- exchange appended by Generation. Recombining tool messages drops IDs and
+-- native signatures and can change a valid tool turn into arbitrary text.
+local function post_process(messages, mode)
+    local first_tool
+    for i, message in ipairs(messages) do
+        if message.tool_calls or message.role == "tool" then first_tool = i; break end
+    end
+    local Models = require("kt/domain/models")
+    if not first_tool then return Models.post_process_messages(messages, mode) end
+    local prefix = {}
+    for i = 1, first_tool - 1 do prefix[#prefix + 1] = messages[i] end
+    prefix = Models.post_process_messages(prefix, mode)
+    for i = first_tool, #messages do prefix[#prefix + 1] = messages[i] end
+    return prefix
 end
 
 -- Forward declarations (defined below chat_completion)
@@ -356,7 +374,7 @@ function Client:chat_completion(messages, connection, preset, callback, backend,
     -- message array for restrictive endpoints before building the payload.
     local post = connection.post_processing
     if post and post ~= "" and post ~= "none" then
-        messages = require("kt/domain/models").post_process_messages(messages, post)
+        messages = post_process(messages, post)
     end
 
     local provider = Providers.for_connection(connection)
@@ -499,7 +517,7 @@ handle_http_response = function(body, code, callback, provider)
     end
 
     if callback then
-        callback(content, nil, out.choices, out.reasoning, out.usage, out.finish, out.tool_calls)
+        callback(content, nil, out.choices, out.reasoning, out.usage, out.finish, out.tool_calls, out.native_turn)
     end
     return content, nil, out.reasoning, out.usage, out.finish
 end
@@ -656,7 +674,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     -- Prompt post-processing (SillyTavern custom-endpoint parity).
     local post = connection.post_processing
     if post and post ~= "" and post ~= "none" then
-        messages = require("kt/domain/models").post_process_messages(messages, post)
+        messages = post_process(messages, post)
     end
 
     local provider = Providers.for_connection(connection)
@@ -739,6 +757,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     local accumulated_usage = nil
     local finish_reason
     local calls, call_at = {}, {}
+    local native_fragments = {}
     local last_size = 0
     local last_data_time = socket.gettime()
     local running = true
@@ -787,11 +806,22 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     end
 
     local function finished_reply(finish)
+        local native_turn
+        if tools and provider.finish_stream and #native_fragments > 0 then
+            local tail, err = parse_provider(provider, "finish_stream", native_fragments, finish)
+            if not tail or tail.error then
+                cleanup()
+                if on_error then on_error(err or tail.error) end
+                return
+            end
+            native_turn = tail.native_turn
+            if tail.tool_calls then calls = tail.tool_calls end
+        end
         cleanup()
         if on_done then
             on_done(accumulated,
                 accumulated_reasoning ~= "" and accumulated_reasoning or nil,
-                accumulated_usage, finish, calls[1] and calls or nil)
+                accumulated_usage, finish, calls[1] and calls or nil, native_turn)
         end
     end
 
@@ -827,9 +857,14 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
             if on_error then on_error(with_auth_hint(event.error, event.code)) end
             return true
         end
-        -- OpenAI-compatible services put usage on the last chunk: keep it.
+        -- Usage is cumulative, but some providers report different fields in
+        -- different events (e.g. Claude's input count at message_start).
+        -- Retain omitted fields and replace reported counts, never add them.
         if event.usage then
-            accumulated_usage = event.usage
+            accumulated_usage = accumulated_usage or {}
+            for key, value in pairs(event.usage) do
+                accumulated_usage[key] = value
+            end
         end
         if event.text then
             accumulated = accumulated .. event.text
@@ -847,6 +882,9 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
                 on_chunk("", accumulated, event.reasoning, accumulated_reasoning)
             end
             if not running then return true end
+        end
+        if tools and provider.finish_stream and event.native_fragment then
+            native_fragments[#native_fragments + 1] = event.native_fragment
         end
         for _i, part in ipairs(event.tool_calls or {}) do add_call(part) end
         -- finish_reason is semantic completion, not the end of transport:

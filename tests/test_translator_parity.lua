@@ -1,0 +1,155 @@
+-- Deterministic public-API and ST message round-trip tests.
+-- Run from the repository root with LuaJIT.
+package.path = "./?.lua;" .. package.path
+package.loaded["kt/core/i18n"] = {t=function(s)return s end}
+package.loaded["kt/files/chat_repo"] = {replace=function()return true end}
+local hooks, events, actions, requests, deferred = {}, {}, {}, {}, {}
+package.loaded["kt/platform/events"] = {emit=function(name,e)if events[name] then events[name](e) end end}
+local Models=require("kt/domain/models")
+local Session=require("kt/domain/chat_session")
+local function imported()
+    return Models.from_st_message{
+        mes="Hello",is_user=false,swipes={"Hello","Hello"},swipe_id=0,
+        extra={kt_id="reply",display_text="Olá",other={key="preserved"}},
+        swipe_info={{extra={display_text="Olá"}},{extra={display_text="Oi",reasoning_display_text="R"}}},
+    }
+end
+local messages={imported(),{id="later",role="assistant",content="Later",swipe_id=1,swipes={"Later"}}}
+local session=Session.new("chat",messages)
+local settings={incoming=true,story="English",language="Portuguese",outgoing=false,connection_id="translation"}
+local draft=""
+local function find(id)
+    for _,m in ipairs(messages) do if m.id==id then return m end end
+end
+local function copy(v)
+    if type(v)~="table" then return v end
+    local r={};for k,x in pairs(v) do r[k]=copy(x) end;return r
+end
+local function extra_value(m)
+    local e=m.extra or {};return ((e.extensions or {}).translator or {}).translation
+end
+local function change_extra(id,fn)
+    local m=find(id);if not m then return false end
+    local e=copy(m.extra or {});if fn(e)==false then return false end;m.extra=e;return true
+end
+local function history()
+    return copy(messages)
+end
+local function foreach(fn)
+    local m=history();if fn(m)==false then return false end
+    for i,v in ipairs(m) do messages[i]=v end
+    session.messages=messages;return true
+end
+local api={
+    chat={path=function()return "chat"end,message=function(id)return copy(find(id)) end,messages=history,
+        message_data=function(id,key)
+            local e=find(id).extra or {}
+            return copy(((e.extensions or {}).translator or {})[key])
+        end,
+        update_message_extra=change_extra,update_messages=foreach,
+        set_message_data=function(id,k,v)return change_extra(id,function(e)
+            e.extensions=e.extensions or {};e.extensions.translator=e.extensions.translator or {};e.extensions.translator[k]=v
+        end)end,
+        draft=function()return draft end,set_draft=function(v,_,expected)
+            if expected~=nil and expected~=draft then return false end;draft=v or "";return true
+        end,
+        send=function(text)
+            local m={role="user",id="user",content=text};messages[#messages+1]=m
+            events["message.added"]{id=m.id,path="chat"};return true
+        end,
+    },
+    store={get=function(k)return settings[k]end},
+    t=function(s)return s end,language=function()return "pt_BR"end,
+    ui={toast=function()end,confirm=function(s)s.on_ok()end},
+    hooks={add=function(name,fn)hooks[name]=fn end,list=function()return {"display","reasoning.display"} end},
+    events={on=function(name,fn)events[name]=fn end},
+    actions={add=function(s)actions[s.id]=s.run end},
+    generate=function(s)requests[#requests+1]=s;return s end,
+    cancel=function(s)if s.on_cancel then s.on_cancel(s) end end,
+    defer=function(fn)deferred[#deferred+1]=fn end,
+}
+dofile("extensions/translator/init.lua")(api)
+local function displayed(id)
+    local m=find(id);return hooks.display({message_id=id},m.content) or m.content
+end
+local function toggle(id)actions.toggle{message_id=id}end
+assert(displayed("reply")=="Olá","ST display import")
+toggle("reply")
+assert(not find("reply").extra.display_text and displayed("reply")=="Hello","manual revert removes ST data")
+toggle("reply");local work=requests[#requests]
+assert(work.connection_id=="translation")
+work.on_done("Bom dia")
+assert(displayed("reply")=="Bom dia" and find("reply").content=="Hello")
+local st=Models.to_st_message(find("reply"))
+assert(st.mes=="Hello" and st.extra.display_text=="Bom dia" and st.swipe_info[1].extra.display_text=="Bom dia")
+assert(st.extra.other.key=="preserved")
+messages[1]=Models.from_st_message(st)
+assert(displayed("reply")=="Bom dia","round-trip local translation")
+settings.language="French";assert(displayed("reply")=="Hello","language guard")
+settings.language="Portuguese"
+assert(session:swipe(messages[1],2))
+assert(displayed("reply")=="Oi","active imported swipe text restored")
+assert(find("reply").extra.reasoning_display_text=="R")
+assert(session:swipe(messages[1],1))
+assert(displayed("reply")=="Bom dia")
+toggle("reply");toggle("reply")
+local stale=requests[#requests]
+session:swipe(messages[1],2)
+stale.on_done("WRONG")
+assert(displayed("reply")=="Oi","same-source different swipe ignores stale completion")
+session:set_text(messages[1],"Edited")
+assert(displayed("reply")=="Edited" and not messages[1].extra.reasoning_display_text)
+session:set_text(messages[1],"Hello")
+assert(displayed("reply")=="Hello","editing back cannot resurrect imported text")
+events["generation.finished"]{kind="reply",status="done",path="chat",message_id="reply"}
+local item=requests[#requests];assert(item.messages[2].content=="Hello","generation event uses its actual target")
+settings.language="French";item.on_done("WRONG")
+assert(displayed("reply")=="Hello","late language change")
+settings.language="Portuguese";settings.outgoing=true
+local held=false;hooks.input({path="chat",cancel=function()held=true end},"Meu original")
+assert(held and draft=="Meu original")
+requests[#requests].on_done("My original")
+assert(draft=="" and find("user").content=="My original" and displayed("user")=="Meu original")
+assert(Models.to_st_message(find("user")).extra.display_text=="Meu original")
+actions.translate_chat()
+local first=requests[#requests]
+first.on_done("Primeira")
+assert(#deferred==1)
+table.remove(deferred,1)()
+local second=requests[#requests]
+assert(second~=first and second.messages[2].content=="Later")
+actions.cancel_chat()
+second.on_done("WRONG")
+assert(displayed("later")=="Later","batch cancelled")
+actions.clear_chat()
+assert(displayed("reply")==find("reply").content and displayed("user")==find("user").content)
+local reason=Models.from_st_message{
+    mes="Answer",is_user=false,
+    extra={kt_id="reason",reasoning="A thought",reasoning_display_text="Um pensamento"},
+}
+messages[#messages+1]=reason
+assert(hooks["reasoning.display"]({message_id="reason"},reason.reasoning)=="Um pensamento")
+toggle("reason")
+assert(not reason.extra.reasoning_display_text,"ST manual revert clears imported reasoning")
+toggle("reason")
+local body_request=requests[#requests]
+assert(body_request.messages[2].content=="Answer")
+body_request.on_done("Resposta")
+local reasoning_request=requests[#requests]
+assert(reasoning_request~=body_request and reasoning_request.messages[2].content=="A thought")
+reasoning_request.on_done("Pensamento")
+assert(hooks["reasoning.display"]({message_id="reason"},reason.reasoning)=="Pensamento")
+assert(Models.to_st_message(reason).extra.reasoning_display_text=="Pensamento" and reason.reasoning=="A thought")
+local reloaded=Models.from_st_message(Models.to_st_message(reason))
+messages[#messages]=reloaded
+assert(hooks["reasoning.display"]({message_id="reason"},reloaded.reasoning)=="Pensamento")
+settings.language="French"
+assert(not hooks["reasoning.display"]({message_id="reason"},reloaded.reasoning),"reasoning language guard")
+settings.language="Portuguese"
+toggle("reason"); toggle("reason")
+requests[#requests].on_done("New answer")
+local stale_reason=requests[#requests]
+session:set_text(reloaded,"Edited answer")
+stale_reason.on_done("WRONG")
+assert(not reloaded.extra.reasoning_display_text,"edited message drops pending reasoning")
+print("TRANSLATOR PARITY PASS")

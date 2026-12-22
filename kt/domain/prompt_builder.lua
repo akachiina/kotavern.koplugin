@@ -8,6 +8,7 @@
 --   transform(messages) interceptor over the finished request
 --   start_reply_with   text the model should continue from
 --   instruction        final system line (continue nudge, impersonation)
+--   continuation_prefill   preserve final history assistant turn as partial text
 -- Returns messages, trimmed (history was cut to fit the context).
 local Models = require("kt/domain/models")
 
@@ -33,7 +34,8 @@ end
 function PromptBuilder.build(spec)
     local context = spec.context or {}
     context.group = group_names(spec.cast)
-    local messages, trimmed = Models.build_messages(spec.character, spec.persona, spec.history, context)
+    context.continuation_prefill = spec.continuation_prefill
+    local messages, trimmed, continuation = Models.build_messages(spec.character, spec.persona, spec.history, context)
 
     -- Interceptor: may add, drop or rewrite entries.
     if spec.transform then
@@ -44,7 +46,7 @@ function PromptBuilder.build(spec)
     -- ST start_reply_with: a partial assistant turn the model continues from
     -- (local OpenAI-compatible servers; the official API ignores it).
     local srw = spec.start_reply_with
-    if type(srw) == "string" and srw ~= "" and #messages > 0 then
+    if not spec.continuation_prefill and type(srw) == "string" and srw ~= "" and #messages > 0 then
         -- The last entry may be the history's own table: copy before editing.
         local last = messages[#messages]
         local copy = {}
@@ -63,6 +65,18 @@ function PromptBuilder.build(spec)
             vars = context.variables,
             persona = context.persona_text or spec.persona or "",
         }) }
+    end
+
+    if continuation then
+        -- Post-history constraints must precede the unfinished assistant
+        -- turn so a completion adapter can resume the original text.
+        for i = #messages, 1, -1 do
+            if messages[i] == continuation then
+                local partial = table.remove(messages, i)
+                messages[#messages + 1] = partial
+                break
+            end
+        end
     end
 
     return messages, trimmed

@@ -2,8 +2,9 @@
 --   chat_url(connection, preset, stream), headers(connection),
 --   payload(messages, connection, preset, stream, tools),
 --   supports_tools (optional boolean, false suppresses tools; omitted preserves legacy behavior),
---   parse_response(data) -> { content, choices, reasoning, usage, finish, tool_calls }
---   parse_event(data)    -> { text, reasoning, usage, finish, error, code, tool_calls }
+--   parse_response(data) -> { content, choices, reasoning, usage, finish, tool_calls, native_turn }
+--   parse_event(data)    -> { text, reasoning, usage, finish, error, code, tool_calls, native_fragment }
+--   finish_stream(fragments, finish) -> { tool_calls, native_turn } (optional; ordered provider state)
 -- Transport (curl, retries, SSE framing) stays in kt/providers/client.
 local Registry = require("kt/platform/registry")
 

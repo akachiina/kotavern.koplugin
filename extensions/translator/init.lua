@@ -5,12 +5,62 @@ local function N_(msgid) return msgid end
 
 return function(api)
     local passing = false
+    local sent_original
     local outgoing = {}
     local incoming = {}
+
+    local function translation_connection()
+        local id = api.store.get("connection_id")
+        return type(id) == "string" and id ~= "" and id or nil
+    end
+
+    -- The original text remains canonical; ST and other importers understand
+    -- display_text, while our own record guards the translation's provenance.
+    local function source_for(msg, reasoning)
+        if reasoning then return msg.reasoning end
+        return msg.content
+    end
+
+    local function update_translation(message_id, record, source, swipe_id, reasoning)
+        local function update(extra)
+            extra.extensions = extra.extensions or {}
+            local own = extra.extensions.translator or {}
+            extra.extensions.translator = own
+            if record then record.st_display = true end
+            if reasoning then
+                own.reasoning_translation = record
+                extra.reasoning_display_text = record and record.text or nil
+            else
+                own.translation = record
+                extra.display_text = record and record.text or nil
+                if not record then
+                    own.reasoning_translation = nil
+                    extra.reasoning_display_text = nil
+                end
+            end
+        end
+        local msg = api.chat.message(message_id)
+        if not msg or msg.is_streaming
+            or source_for(msg, reasoning) ~= source or msg.swipe_id ~= swipe_id then return false end
+        if api.chat.update_message_extra then
+            return api.chat.update_message_extra(message_id, update)
+        end
+        return api.chat.update_messages(function(messages)
+            for _, m in ipairs(messages) do
+                if m.id == message_id and source_for(m, reasoning) == source and m.swipe_id == swipe_id then
+                    m.extra = m.extra or {}
+                    update(m.extra)
+                    return true
+                end
+            end
+            return false
+        end)
+    end
 
     local function translate(text, language, on_done, on_error, on_cancel, urgent)
         local task, reason = api.generate{
             name = "translate",
+            connection_id = translation_connection(),
             messages = {
                 { role = "system", content = "Translate the user's text to " .. language
                     .. ". Keep the formatting. Answer with the translation only." },
@@ -74,7 +124,9 @@ return function(api)
                 return
             end
             passing = true
+            sent_original = { path = path, source = result, text = text }
             local ok, reason = api.chat.send(result)
+            sent_original = nil
             passing = false
             if ok then
                 api.chat.set_draft(nil, path, text)
@@ -93,12 +145,16 @@ return function(api)
         return "the language with the code " .. api.language()
     end
 
-    local function find_message(message_id)
-        if not message_id then return end
-        for _, msg in ipairs(api.chat.messages()) do
-            if msg.id == message_id then return msg end
-        end
-    end
+    -- The message-added event occurs within the normal send pipeline. Keep
+    -- the text actually sent to the model untouched, and export the user's
+    -- original as the display text, like ST.
+    api.events.on("message.added", function(event)
+        if not sent_original or sent_original.path ~= event.path then return end
+        local msg = api.chat.message(event.id)
+        if not msg or msg.role ~= "user" or msg.content ~= sent_original.source then return end
+        update_translation(msg.id, { text = sent_original.text, source = msg.content,
+            swipe_id = msg.swipe_id, original_input = true }, msg.content, msg.swipe_id)
+    end)
 
     local function forget_pending(path, id)
         local work = incoming[path]
@@ -107,42 +163,78 @@ return function(api)
         work[id] = nil
         if not next(work) then incoming[path] = nil end
         if old.task then api.cancel(old.task) end
+        if old.done then old.done() end
     end
 
-    local function translate_message(message_id, content)
+    local shown
+    local function translate_message(msg, done, only_missing)
+        local message_id, swipe_id = msg.id, msg.swipe_id
         local path = api.chat.path()
-        if not path or not message_id then return end
+        if not path or not message_id then if done then done() end; return end
         forget_pending(path, message_id)
         local language = reading_language()
         local work = incoming[path] or {}
         incoming[path] = work
-        local item = { content = content }
+        local item = { done = done, index = 0 }
         work[message_id] = item
-        local function settle()
-            if work[message_id] ~= item then return false end
+        local fields = {}
+        for _, reasoning in ipairs({false,true}) do
+            local source = source_for(msg, reasoning)
+            if type(source) == "string" and source:find("%S")
+                and (not only_missing or not shown(msg, source, reasoning)) then
+                fields[#fields+1] = {source=source, reasoning=reasoning}
+            end
+        end
+        local function finish()
+            if work[message_id] ~= item then return end
             work[message_id] = nil
             if not next(work) then incoming[path] = nil end
-            return true
+            if done then done() end
         end
-        item.task = translate(content, language, function(result)
-            if not settle() or api.chat.path() ~= path or reading_language() ~= language then return end
-            local msg = find_message(message_id)
-            if not msg or msg.content ~= content then return end
-            if not api.chat.set_message_data(message_id, "translation",
-                { text = result, source = content, language = language }) then
-                failed(api.t("Could not save: ") .. result)
+        local function next_field()
+            if work[message_id] ~= item then return end
+            local live = api.chat.message(message_id)
+            if not live or live.swipe_id ~= swipe_id or live.is_streaming
+                or api.chat.path() ~= path or reading_language() ~= language then
+                finish(); return
             end
-        end, function(reason)
-            if settle() then failed(reason) end
-        end, settle)
+            item.index = item.index + 1
+            local index = item.index
+            local field = fields[index]
+            if not field then finish(); return end
+            local source, reasoning = field.source, field.reasoning
+            if source_for(live, reasoning) ~= source then finish(); return end
+            local task = translate(source, language, function(result)
+                if work[message_id] ~= item or item.index ~= index then return end
+                if api.chat.path() ~= path or reading_language() ~= language then finish(); return end
+                local current = api.chat.message(message_id)
+                if not current or current.is_streaming or current.swipe_id ~= swipe_id
+                    or source_for(current, reasoning) ~= source then finish(); return end
+                if not update_translation(message_id,
+                    { text=result, source=source, language=language, swipe_id=swipe_id },
+                    source, swipe_id, reasoning) then
+                    failed(api.t("Could not save: ") .. result)
+                end
+                next_field()
+            end, function(reason)
+                if work[message_id] == item and item.index == index then
+                    failed(reason); next_field()
+                end
+            end, function()
+                if work[message_id] == item and item.index == index then finish() end
+            end)
+            -- A synchronous provider can settle before generate returns.
+            if work[message_id] == item and item.index == index then item.task = task end
+        end
+        next_field()
+        return item.task
     end
 
     api.events.on("generation.finished", function(event)
         if event.kind == "impersonate" or event.status ~= "done" or event.path ~= api.chat.path()
             or not api.store.get("incoming") then return end
-        local messages = api.chat.messages()
-        local msg = messages[#messages]
-        if msg and msg.role == "assistant" then translate_message(msg.id, msg.content) end
+        local msg = api.chat.message(event.message_id)
+        if msg and msg.role == "assistant" then translate_message(msg) end
     end)
 
     local function forget(event)
@@ -150,37 +242,203 @@ return function(api)
         local path = event.path or api.chat.path()
         if not path then return end
         forget_pending(path, event.id)
-        if path == api.chat.path() and api.chat.message_data(event.id, "translation") then
-            api.chat.set_message_data(event.id, "translation", nil)
+        if path ~= api.chat.path() then return end
+        local msg = api.chat.message(event.id)
+        if not msg then return end
+        for _, reasoning in ipairs({false,true}) do
+            local key = reasoning and "reasoning_translation" or "translation"
+            local record = api.chat.message_data(event.id, key)
+            if type(record) == "table" and (record.source ~= source_for(msg, reasoning)
+                or (record.swipe_id ~= nil and record.swipe_id ~= msg.swipe_id)) then
+                api.chat.set_message_data(msg.id, key, nil)
+            end
         end
     end
     api.events.on("message.changed", forget)
     api.events.on("message.swiped", forget)
     api.events.on("message.deleted", forget)
 
-    local function shown(message_id, source)
-        local value = api.chat.message_data(message_id, "translation")
-        if type(value) == "table" and value.source == source
-            and value.language == reading_language() then return value.text end
-        -- Legacy strings have no source/language provenance. Keep them on
-        -- disk but don't display potentially stale text.
+    shown = function(msg, source, reasoning)
+        if not msg or msg.is_streaming or type(source) ~= "string"
+            or source_for(msg, reasoning) ~= source then return end
+        local extra = msg.extra or {}
+        local own = type(extra.extensions) == "table" and extra.extensions.translator
+        local value = type(own) == "table" and own[reasoning and "reasoning_translation" or "translation"] or nil
+        local display_field = reasoning and "reasoning_display_text" or "display_text"
+        if type(value) == "table" then
+            if value.source == source and (value.swipe_id == nil or value.swipe_id == msg.swipe_id)
+                and type(value.text) == "string" and value.text:find("%S")
+                and (not value.st_display or extra[display_field] == value.text)
+                and (value.original_input or value.language == reading_language()) then
+                return value.text
+            end
+        end
+        if value == nil or (type(value) == "table" and (value.source ~= source
+            or (value.swipe_id ~= nil and value.swipe_id ~= msg.swipe_id))) then
+            -- Imported ST files have no recorded target language. Their
+            -- display_text belongs to the active source/swipe, not a new
+            -- translation in the chosen language. The host invalidates it
+            -- when that source changes. Never infer language from the text.
+            local imported = extra[display_field]
+            if type(imported) == "string" and imported:find("%S") then return imported end
+        end
+        -- Legacy private strings have no provenance. Preserve but never show.
     end
 
     api.hooks.add("display", function(ctx, text)
-        return shown(ctx.message_id, text)
+        return shown(api.chat.message(ctx.message_id), text)
     end)
+
+    if api.hooks.list then
+        for _, name in ipairs(api.hooks.list()) do
+            if name == "reasoning.display" then
+                api.hooks.add(name, function(ctx, text)
+                    return shown(api.chat.message(ctx.message_id), text, true)
+                end)
+                break
+            end
+        end
+    end
+
+    local function fully_translated(msg)
+        return shown(msg, msg.content) and
+            (type(msg.reasoning) ~= "string" or not msg.reasoning:find("%S") or shown(msg,msg.reasoning,true))
+    end
 
     api.actions.add{ id = "toggle", where = { "message" },
         label = N_("Translate / show original"), translate_label = true,
         run = function(ctx)
-            local msg = find_message(ctx.message_id)
+            local msg = api.chat.message(ctx.message_id)
             if not msg then return end
-            if shown(msg.id, msg.content) then
+            if shown(msg, msg.content) or shown(msg, msg.reasoning, true) then
                 forget_pending(api.chat.path(), msg.id)
-                api.chat.set_message_data(msg.id, "translation", nil)
+                if not update_translation(msg.id, nil, msg.content, msg.swipe_id) then
+                    failed(api.t("Could not save: ") .. msg.content)
+                end
                 return
             end
-            translate_message(msg.id, msg.content)
+            translate_message(msg)
             api.ui.toast(api.t("Translating…"))
         end }
+
+    local batch
+    local function stop_batch()
+        local previous = batch
+        batch = nil
+        if previous and previous.message_id then forget_pending(previous.path, previous.message_id) end
+    end
+    api.events.on("chat.opened", function(event)
+        if batch and batch.path ~= event.path then stop_batch() end
+    end)
+
+    api.actions.add{ id = "translate_chat", where = {"chat_menu"},
+        label = N_("Translate chat"), translate_label = true,
+        run = function()
+            if batch then return end
+            local path = api.chat.path()
+            if not path then return end
+            local ids = {}
+            for _, msg in ipairs(api.chat.messages()) do
+                if (msg.role == "user" or msg.role == "assistant") and msg.id and msg.content:find("%S")
+                    and not fully_translated(msg) then ids[#ids+1] = msg.id end
+            end
+            if #ids == 0 then return end
+            api.ui.confirm{title=api.t("Translate chat"),
+                text=api.t("Translate each untranslated message using the configured connection?"),
+                on_ok=function()
+                    if batch or api.chat.path() ~= path then return end
+                    local work = {path=path, language=reading_language(), index=1}
+                    batch = work
+                    local function next_message()
+                        if batch ~= work then return end
+                        if api.chat.path() ~= path or work.language ~= reading_language() then stop_batch(); return end
+                        while work.index <= #ids do
+                            local msg = api.chat.message(ids[work.index])
+                            work.index = work.index + 1
+                            if msg and not fully_translated(msg) and msg.content:find("%S") then
+                                -- Defer the next item: synchronous providers can
+                                -- settle before translate_message returns.
+                                work.message_id = msg.id
+                                translate_message(msg, function() api.defer(next_message) end, true)
+                                return
+                            end
+                        end
+                        batch = nil
+                    end
+                    next_message()
+                end}
+        end }
+    api.actions.add{ id = "cancel_chat", where = {"chat_menu"},
+        label = N_("Cancel chat translation"), translate_label = true,
+        run = stop_batch }
+    api.actions.add{ id = "clear_chat", where = {"chat_menu"},
+        label = N_("Show original chat"), translate_label = true,
+        run = function()
+            local path = api.chat.path()
+            if not path then return end
+            api.ui.confirm{title=api.t("Show original chat"),
+                text=api.t("Remove displayed translations from this chat?"),
+                on_ok=function()
+                    if api.chat.path() ~= path then return end
+                    stop_batch()
+                    local work = incoming[path] or {}
+                    for id in pairs(work) do forget_pending(path, id) end
+                    local ok, reason = api.chat.update_messages(function(messages)
+                        for _, msg in ipairs(messages) do
+                            local extra = msg.extra
+                            if type(extra) == "table" then
+                                extra.display_text, extra.reasoning_display_text = nil, nil
+                                local own = type(extra.extensions) == "table" and extra.extensions.translator
+                                if type(own) == "table" then own.translation, own.reasoning_translation = nil, nil end
+                            end
+                        end
+                    end)
+                    if not ok then failed(reason) end
+                end}
+        end }
+
+    if api.connections then
+        api.screens.register{
+            id = "preferences", title = N_("Translator"), translate_title = true,
+            where = { "settings" }, build = function()
+                local ui = api.ui
+                local function text_row(label,key)
+                    return ui.row{title=api.t(label),value=function() return api.store.get(key) or "" end,
+                        on_tap=function()
+                            ui.input(api.t(label),api.store.get(key) or "", "",api.t("Save"),function(value)
+                                if api.store.set(key,value) then ui.reload() end
+                            end)
+                        end}
+                end
+                local function connection_name()
+                    local selected = translation_connection()
+                    if not selected then return api.t("Current connection") end
+                    for _, conn in ipairs(api.connections.list()) do
+                        if conn.id == selected then return conn.name or conn.model_id or conn.id end
+                    end
+                    return selected
+                end
+                return ui.page{
+                    text_row("Show replies in","language"),
+                    ui.toggle_row(api.t("Translate new replies"),api.store.ref("incoming",true)),
+                    text_row("Send my messages in","story"),
+                    ui.toggle_row(api.t("Translate what I type"),api.store.ref("outgoing",false)),
+                    ui.row{title=api.t("Translation connection"),value=connection_name,on_tap=function()
+                        local function select_connection(id)
+                            if api.store.set("connection_id",id) then ui.reload() end
+                        end
+                        local actions={{label=api.t("Current connection"),on_tap=function() select_connection("") end}}
+                        for _,conn in ipairs(api.connections.list()) do
+                            local id = conn.id
+                            if id then actions[#actions+1] = {
+                                label=conn.name or conn.model_id or id,
+                                on_tap=function() select_connection(id) end,
+                            } end
+                        end
+                        ui.sheet{title=api.t("Translation connection"),actions=actions}
+                    end},
+                }
+            end,
+        }
+    end
 end

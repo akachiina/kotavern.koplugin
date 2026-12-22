@@ -2547,6 +2547,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             end
         end
         local rkey = #reasoning .. ":" .. rtw .. ":" .. tostring(inline)
+            .. ":" .. reasoning:sub(1, 24) .. ":" .. reasoning:sub(-16)
         local hit = reasoning_cache[rkey]
         if not hit then
             local rentries, rh = block_entries(Md.parse(reasoning), rtw, view.app, inline, view, body_face)
@@ -2562,7 +2563,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     -- original msg_key identity).
     local function sig_msg(msg, key, msg_key, content_text, reasoning, is_last)
         return key .. "#" .. #content_text .. ":" ..
-            (reasoning and (#reasoning .. ":y") or "n") .. ":" ..
+            (reasoning and (#reasoning .. ":" .. reasoning:sub(1, 24) .. ":" .. reasoning:sub(-16)) or "n") .. ":" ..
             tostring(settings.reasoning_auto_parse ~= false) .. ":" ..
             tostring(msg.is_streaming == true) .. ":" ..
             tostring(is_last == true) .. ":" ..
@@ -2690,6 +2691,10 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 reasoning = parsed
                 content_text = clean
             end
+        end
+
+        if reasoning and view.app.display_reasoning then
+            reasoning = view.app:display_reasoning(msg, reasoning)
         end
 
         -- Display regex transforms the RENDER text below, not the message's

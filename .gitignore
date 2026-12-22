@@ -19,6 +19,11 @@
 !/tests/check_version.py
 !/tests/test_version_metadata.py
 !/tests/test_context_inspector.lua
+!/tests/test_memory_parity.lua
+!/tests/test_translator_parity.lua
+!/tests/test_native_providers.lua
+!/tests/test_textgen_parity.lua
+!/tests/test_extension_distribution.lua
 !/tests/i18n_fixture/
 /tools/
 /examples/

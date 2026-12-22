@@ -22,6 +22,8 @@ expect("message data survives disk",stored.extra and stored.extra.extensions and
 local snapshot=a.chat.messages()
 snapshot[1].extra.extensions.audit_data.probe.nested="changed"
 expect("history snapshot independent",a.chat.message_data(id,"probe").nested=="clean")
+expect("shared extra callback abort",not a.chat.update_message_extra(id,function(extra)extra.display_text="abort";return false end) and not S.load_chat(path).messages[1].extra.display_text)
+expect("shared extra transaction persists",a.chat.update_message_extra(id,function(extra)extra.display_text="translated" end) and S.load_chat(path).messages[1].extra.display_text=="translated" and app.state.messages[1].extra.display_text=="translated")
 local updated=a.chat.update_messages(function(m) m[1].content="modified";return false end)
 expect("abort does not change disk or live", not updated and S.load_chat(path).messages[1].content=="original" and app.state.messages[1].content=="original")
 expect("committed history synchronized", a.chat.update_messages(function(m,h) m[1].content="new"; h.chat_metadata.probe="new" end) and app.state.messages[1].content=="new" and S.load_chat(path).messages[1].content=="new" and a.chat.metadata("probe")=="new")
@@ -30,10 +32,11 @@ expect("nil ID rejected",not a.chat.set_message_data(nil,"probe","bad"))
 local oldcount=#app.state.messages
 expect("send without connection returns false",not a.chat.send("not sent") and #app.state.messages==oldcount)
 local nested=0
-a.events.on("isolation",function(p) p.detail.value=9 end)
-b.events.on("isolation",function(p) nested=p.detail.value end)
+expect("unknown event is rejected",not a.events.on("isolation",function()end))
+a.events.on("generation.delta",function(p) p.detail.value=9 end)
+b.events.on("generation.delta",function(p) nested=p.detail.value end)
 local payload={detail={value=1}}
-E.emit("isolation",payload)
+E.emit("generation.delta",payload)
 expect("event payload independent",nested==1 and payload.detail.value==1)
 a.hooks.add("prompt.build",function(_,v) v.blocks[#v.blocks+1]={text="first"} end)
 b.hooks.add("prompt.build",function(_,v) v.blocks=7 end,{priority=200})

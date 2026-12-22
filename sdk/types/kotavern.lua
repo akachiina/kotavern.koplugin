@@ -181,6 +181,7 @@
 ---@field message_data fun(id:string,key:string):any
 ---@field set_message_data fun(id:string,key:string,value:any):boolean,string?
 ---@field update_messages fun(fn:KOTavernUpdateMessages,path?:string):boolean,string?
+---@field update_message_extra fun(id:string,fn:fun(extra:table):boolean?):boolean,string?
 ---@field draft fun(path?:string):string
 ---@field set_draft fun(text?:string,path?:string,expected?:string):boolean,string?
 ---@field send fun(text:string):boolean,string?

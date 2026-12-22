@@ -105,7 +105,7 @@ function ChatSession:move(index, dir)
     if not msgs[index] or not msgs[target] then return false end
     msgs[index], msgs[target] = msgs[target], msgs[index]
     self:rewrite()
-    self:emit("message.changed", msgs[target], target)
+    self:emit("message.changed", msgs[target], math.min(index, target))
     return true
 end
 
@@ -115,6 +115,7 @@ local function active_swipe(msg)
 end
 
 function ChatSession:set_text(msg, text)
+    if msg.content ~= text then Models.clear_display_text(msg) end
     msg.content = text
     local id = active_swipe(msg)
     if id then msg.swipes[id] = text end
@@ -124,6 +125,7 @@ end
 
 function ChatSession:swipe(msg, id)
     if not (msg.swipes and msg.swipes[id]) then return false end
+    Models.switch_display_text(msg, active_swipe(msg), id)
     Models.switch_reasoning(msg, active_swipe(msg), id)
     msg.swipe_id, msg.content = id, msg.swipes[id]
     self:save_message(msg)
@@ -138,6 +140,7 @@ function ChatSession:add_swipe(msg, text)
     end
     local from = active_swipe(msg) or (#msg.swipes > 0 and 1 or nil)
     table.insert(msg.swipes, text)
+    Models.switch_display_text(msg, from, #msg.swipes)
     Models.switch_reasoning(msg, from, #msg.swipes)
     msg.swipe_id, msg.content = #msg.swipes, text
     self:save_message(msg)

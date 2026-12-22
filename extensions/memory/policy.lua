@@ -106,6 +106,7 @@ function Memory.record(meta, messages)
             at = math.max(0, math.floor(tonumber(raw.at) or 0)),
             offset = math.max(0, math.floor(tonumber(raw.offset) or 0)),
             offset_key = type(raw.offset_key) == "string" and raw.offset_key or nil,
+            prefix_key = type(raw.prefix_key) == "string" and raw.prefix_key or nil,
             revision = math.max(0, math.floor(tonumber(raw.revision) or 0)),
             updated_at = tonumber(raw.updated_at),
             paused = raw.paused == true,
@@ -119,6 +120,7 @@ function Memory.record(meta, messages)
                     at = math.max(0, math.floor(tonumber(item.at) or 0)),
                     offset = math.max(0, math.floor(tonumber(item.offset) or 0)),
                     offset_key = type(item.offset_key) == "string" and item.offset_key or nil,
+                    prefix_key = type(item.prefix_key) == "string" and item.prefix_key or nil,
                     updated_at = tonumber(item.updated_at),
                 }
             end
@@ -143,6 +145,131 @@ function Memory.record(meta, messages)
     return rec
 end
 
+-- A cumulative fingerprint binds checkpoints to the order and content of
+-- their source messages. Only reconcile on open/mutation or when a new summary
+-- is stored, not on every prompt. Extra fields are deliberately excluded.
+local function feed(hash, value)
+    local field = tostring(value or "")
+    local input = #field .. ":" .. field
+    for i = 1, #input do hash = (hash * 131 + input:byte(i)) % 2147483647 end
+    return hash
+end
+
+local function prefix_keys(messages)
+    local keys = {[0] = "0"}
+    local hash = 0
+    for i = 1, #messages - 1 do
+        local msg = messages[i]
+        hash = feed(hash, msg.id)
+        hash = feed(hash, msg.role)
+        hash = feed(hash, msg.name)
+        hash = feed(hash, msg.hidden == true and "hidden" or "visible")
+        hash = feed(hash, msg.content)
+        keys[i] = tostring(hash)
+    end
+    return keys
+end
+
+local function coverage(rec)
+    return rec.at + (rec.offset > 0 and 1 or 0)
+end
+
+-- ST-compatible mirrors remain available on earlier source messages. The
+-- additional key is ours, and is optional when importing an ST chat.
+local MIRROR_KEY = "kotavern_memory_key"
+
+function Memory.reconcile(meta, messages, invalid_from, write)
+    local rec = Memory.record(meta, messages)
+    local keys = prefix_keys(messages)
+    local function valid(item)
+        local last = coverage(item)
+        if last > math.max(0, #messages - 1) then return false end
+        if item.offset > 0 then
+            local msg = messages[last]
+            if not msg or item.offset > #(msg.content or "")
+                or item.offset_key ~= Memory.partial_key(msg) then return false end
+        end
+        if item.prefix_key then return item.prefix_key == keys[last] end
+        -- Imported and legacy summaries lack provenance. On a known edit,
+        -- conservatively reject those that could cover the changed message.
+        return not invalid_from or last < invalid_from
+    end
+    local function stamp(item)
+        item.prefix_key = keys[coverage(item)]
+        return item
+    end
+    local history, mirrors = {}, {}
+    for _, item in ipairs(rec.history) do
+        if valid(item) then history[#history + 1] = stamp(item) end
+    end
+    for index, msg in ipairs(messages) do
+        local extra = msg.extra
+        if type(extra) == "table" and type(extra.memory) == "string" and extra.memory ~= "" then
+            local item = {text = extra.memory, at = index, offset = 0, prefix_key = extra[MIRROR_KEY]}
+            if valid(item) then
+                mirrors[#mirrors + 1] = stamp(item)
+                if write then extra[MIRROR_KEY] = item.prefix_key end
+            elseif write then
+                extra.memory, extra[MIRROR_KEY] = nil, nil
+            end
+        end
+    end
+    local raw = type(meta) == "table" and meta.memory or nil
+    -- On import, select from independently valid mirrors, not the unstamped
+    -- legacy fallback. For an invalid header, recover the last valid prior
+    -- checkpoint without ever clamping a future summary to a shorter chat.
+    if type(raw) ~= "table" or not valid(rec) then
+        local best
+        for _, list in ipairs({mirrors, history}) do
+            for _, item in ipairs(list) do
+                if not best or item.at > best.at or
+                    (item.at == best.at and item.offset >= best.offset) then best = item end
+            end
+        end
+        best = best or {text = "", at = 0, offset = 0}
+        rec.text, rec.at, rec.offset = best.text, best.at, best.offset
+        rec.offset_key, rec.prefix_key = best.offset_key, best.prefix_key
+        rec.updated_at = best.updated_at
+    end
+    -- Import legacy ST checkpoints into undo order, without duplicating the
+    -- same checkpoint or accidentally resurrecting anything after a restore.
+    local seen = {}
+    for _, item in ipairs(history) do seen[item.at .. ":" .. item.offset .. ":" .. item.text] = true end
+    local imported = {}
+    for _, item in ipairs(mirrors) do
+        local key = item.at .. ":0:" .. item.text
+        if item.at < rec.at and not seen[key] then
+            imported[#imported + 1], seen[key] = item, true
+        end
+    end
+    for _, item in ipairs(history) do
+        if item ~= nil and not (item.at == rec.at and item.offset == rec.offset and item.text == rec.text) then
+            imported[#imported + 1] = item
+        end
+    end
+    while #imported > Memory.HISTORY_LIMIT do table.remove(imported, 1) end
+    rec.history = imported
+    return stamp(rec)
+end
+
+-- Keep earlier complete checkpoints for ST export. A rollback removes only
+-- newer mirrors; explicit clearing removes all of them (undo lives in the
+-- header). Incomplete summaries cannot be represented in ST's message mirror.
+function Memory.write_record(rec, messages)
+    local keys = prefix_keys(messages)
+    rec.prefix_key = keys[coverage(rec)]
+    for index, msg in ipairs(messages) do
+        local extra = msg.extra
+        if rec.text ~= "" and rec.offset == 0 and index == rec.at then
+            extra = extra or {}
+            extra.memory, extra[MIRROR_KEY] = rec.text, rec.prefix_key
+            msg.extra = extra
+        elseif extra and (rec.text == "" or index > rec.at) then
+            extra.memory, extra[MIRROR_KEY] = nil, nil
+        end
+    end
+end
+
 -- The undo stack after replacing the text: the old summary is appended (only
 -- when the text actually changed), oldest entries dropped past the limit.
 function Memory.history_new(rec, text)
@@ -155,6 +282,7 @@ function Memory.history_new(rec, text)
             at = math.max(0, math.floor(tonumber(rec.at) or 0)),
             offset = math.max(0, math.floor(tonumber(rec.offset) or 0)),
             offset_key = rec.offset_key,
+            prefix_key = rec.prefix_key,
             updated_at = tonumber(rec.updated_at),
         }
         while #out > Memory.HISTORY_LIMIT do table.remove(out, 1) end
@@ -191,6 +319,7 @@ function Memory.restore(rec)
         at = math.max(0, math.floor(tonumber(prev.at) or 0)),
         offset = math.max(0, math.floor(tonumber(prev.offset) or 0)),
         offset_key = prev.offset_key,
+        prefix_key = prev.prefix_key,
         revision = (tonumber(rec.revision) or 0) + 1,
         updated_at = tonumber(prev.updated_at),
         paused = rec.paused == true,
