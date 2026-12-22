@@ -75,3 +75,120 @@ msgstr "Mensajes posteriores"
 
 msgid "Latest message"
 msgstr "Último mensaje"
+
+msgid "On"
+msgstr "Activado"
+
+msgid "Off"
+msgstr "Desactivado"
+
+msgid "Stage settings"
+msgstr "Ajustes de escena"
+
+msgid "Sprite scale"
+msgstr "Escala de sprites"
+
+msgid "Letterbox"
+msgstr "Barras cinematográficas"
+
+msgid "Letterbox direction"
+msgstr "Dirección de barras"
+
+msgid "Vertical"
+msgstr "Vertical"
+
+msgid "Horizontal"
+msgstr "Horizontal"
+
+msgid "Speaker focus"
+msgstr "Enfoque del hablante"
+
+msgid "Show persona"
+msgstr "Mostrar Persona"
+
+msgid "Hide inactive persona"
+msgstr "Ocultar Persona inactiva"
+
+msgid "NVL reading"
+msgstr "Lectura NVL"
+
+msgid "Use card portrait"
+msgstr "Usar retrato de la tarjeta"
+
+msgid "Vary expression sprites"
+msgstr "Variar sprites de expresión"
+
+msgid "Stage tone"
+msgstr "Tono de escena"
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Gray"
+msgstr "Gris"
+
+msgid "Dark"
+msgstr "Oscuro"
+
+msgid "Sprite packs"
+msgstr "Paquetes de sprites"
+
+msgid "Persona folder"
+msgstr "Carpeta de Persona"
+
+msgid "Fallback expression"
+msgstr "Expresión predeterminada"
+
+msgid "Expression method"
+msgstr "Método de expresión"
+
+msgid "Model tools"
+msgstr "Herramientas del modelo"
+
+msgid "Manual"
+msgstr "Manual"
+
+msgid "Main API classifier (extra request)"
+msgstr "Clasificador de API principal (solicitud extra)"
+
+msgid "Classifier instructions"
+msgstr "Instrucciones del clasificador"
+
+msgid "Character expressions"
+msgstr "Expresiones del personaje"
+
+msgid "Persona expressions"
+msgstr "Expresiones de Persona"
+
+msgid "Backgrounds"
+msgstr "Fondos"
+
+msgid "Hide dialogue"
+msgstr "Ocultar diálogo"
+
+msgid "No images found. Configure a sprite pack first."
+msgstr "No se encontraron imágenes. Configura primero un paquete de sprites."
+
+msgid "Back"
+msgstr "Atrás"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Costumes"
+msgstr "Vestuario"
+
+msgid "Costume folders"
+msgstr "Carpetas de vestuario"
+
+msgid "Invalid sprite folder."
+msgstr "Carpeta de sprites no válida."
+
+msgid "Letterbox tone"
+msgstr "Tono de barras"
+
+msgid "Classify Persona too"
+msgstr "Clasificar también la Persona"
+
+msgid "Default background"
+msgstr "Fondo predeterminado"

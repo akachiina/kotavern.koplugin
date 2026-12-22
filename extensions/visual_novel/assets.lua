@@ -9,6 +9,13 @@ local function safe_component(name)
         and name ~= "." and name:sub(1, 1) ~= "."
 end
 
+local function safe_pack(name)
+    if type(name) ~= "string" or #name > 240 or name == "" or name:sub(1,1) == "/" or name:sub(-1) == "/" then return false end
+    if name:find("//",1,true) then return false end
+    for part in name:gmatch("[^/]+") do if not safe_component(part) then return false end end
+    return true
+end
+
 local function labels(text)
     local ids, seen = {}, {}
     for id in tostring(text or ""):gmatch("[^,;%s]+") do
@@ -40,10 +47,13 @@ local function image_ok(path)
     return w > 0 and h > 0 and w <= 2048 and h <= 2048 and w*h <= 3*1024*1024, w, h
 end
 
+Assets.valid_pack = safe_pack
+
 function Assets.scan(api, card)
     local name = type(card) == "table" and card.name or ""
     local pack = api.store.chat.get("sprite_folder", name)
-    local result = { expressions = {}, backgrounds = {}, expression_ids = {}, background_ids = {} }
+    local persona = api.store.chat.get("persona_folder", "")
+    local result = { expressions = {}, backgrounds = {}, persona = {}, expression_ids = {}, background_ids = {}, persona_ids = {} }
     local function add(bucket, ids, prefix, names)
         for _, id in ipairs(labels(names)) do
             local path = api.asset(prefix .. id .. ".png")
@@ -54,9 +64,12 @@ function Assets.scan(api, card)
             end
         end
     end
-    if safe_component(pack) then
-        add(result.expressions, result.expression_ids, "sprites/" .. pack .. "/",
-            defaults .. "," .. tostring(api.store.chat.get("expression_names", "")))
+    local names = defaults .. "," .. tostring(api.store.chat.get("expression_names", ""))
+    if safe_pack(pack) then
+        add(result.expressions, result.expression_ids, "sprites/" .. pack .. "/", names)
+    end
+    if safe_pack(persona) then
+        add(result.persona, result.persona_ids, "sprites/" .. persona .. "/", names)
     end
     add(result.backgrounds, result.background_ids, "backgrounds/",
         api.store.chat.get("background_names", ""))
@@ -65,4 +78,39 @@ function Assets.scan(api, card)
     if ok then result.portrait = {path=portrait,w=w,h=h} end
     return result
 end
+
+function Assets.resolve(bucket, ids, id, fallback, variant)
+    local matches = {}
+    if bucket[id] then matches[#matches+1] = bucket[id] end
+    if type(id) == "string" then
+        for _, name in ipairs(ids) do
+            if name ~= id and (name:sub(1,#id+1) == id.."-" or name:sub(1,#id+1) == id..".") then
+                matches[#matches+1] = bucket[name]
+            end
+        end
+    end
+    if #matches > 0 then return matches[(math.max(1,math.floor(tonumber(variant) or 1))-1)%#matches+1] end
+    return bucket[fallback] or bucket.neutral or bucket[ids[1]]
+end
+
+function Assets.known(bucket, ids, id)
+    if type(id) ~= "string" then return false end
+    if bucket[id] then return true end
+    for _, name in ipairs(ids) do
+        if name:sub(1,#id+1) == id.."-" or name:sub(1,#id+1) == id.."." then return true end
+    end
+    return false
+end
+
+function Assets.available(bucket, ids)
+    local result, seen = {}, {}
+    for _, id in ipairs(ids) do
+        local base = id:match("^(.-)[%-%.]") or id
+        for _, name in ipairs({base,id}) do
+            if not seen[name] then result[#result+1]=name; seen[name]=true end
+        end
+    end
+    return result
+end
+
 return Assets

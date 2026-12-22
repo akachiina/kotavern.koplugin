@@ -75,3 +75,120 @@ msgstr "Mensagens posteriores"
 
 msgid "Latest message"
 msgstr "Última mensagem"
+
+msgid "On"
+msgstr "Ativado"
+
+msgid "Off"
+msgstr "Desativado"
+
+msgid "Stage settings"
+msgstr "Configurações da cena"
+
+msgid "Sprite scale"
+msgstr "Escala dos sprites"
+
+msgid "Letterbox"
+msgstr "Moldura cinematográfica"
+
+msgid "Letterbox direction"
+msgstr "Direção da moldura"
+
+msgid "Vertical"
+msgstr "Vertical"
+
+msgid "Horizontal"
+msgstr "Horizontal"
+
+msgid "Speaker focus"
+msgstr "Destaque de quem fala"
+
+msgid "Show persona"
+msgstr "Exibir Persona"
+
+msgid "Hide inactive persona"
+msgstr "Ocultar Persona inativa"
+
+msgid "NVL reading"
+msgstr "Leitura NVL"
+
+msgid "Use card portrait"
+msgstr "Usar retrato do card"
+
+msgid "Vary expression sprites"
+msgstr "Variar sprites de expressão"
+
+msgid "Stage tone"
+msgstr "Tom da cena"
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Gray"
+msgstr "Cinza"
+
+msgid "Dark"
+msgstr "Escuro"
+
+msgid "Sprite packs"
+msgstr "Pacotes de sprites"
+
+msgid "Persona folder"
+msgstr "Pasta da Persona"
+
+msgid "Fallback expression"
+msgstr "Expressão padrão"
+
+msgid "Expression method"
+msgstr "Método de expressão"
+
+msgid "Model tools"
+msgstr "Ferramentas do modelo"
+
+msgid "Manual"
+msgstr "Manual"
+
+msgid "Main API classifier (extra request)"
+msgstr "Classificador da API principal (requisição extra)"
+
+msgid "Classifier instructions"
+msgstr "Instruções do classificador"
+
+msgid "Character expressions"
+msgstr "Expressões do personagem"
+
+msgid "Persona expressions"
+msgstr "Expressões da Persona"
+
+msgid "Backgrounds"
+msgstr "Cenários"
+
+msgid "Hide dialogue"
+msgstr "Ocultar diálogo"
+
+msgid "No images found. Configure a sprite pack first."
+msgstr "Nenhuma imagem encontrada. Configure um pacote de sprites primeiro."
+
+msgid "Back"
+msgstr "Voltar"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Costumes"
+msgstr "Roupas"
+
+msgid "Costume folders"
+msgstr "Pastas de roupas"
+
+msgid "Invalid sprite folder."
+msgstr "Pasta de sprites inválida."
+
+msgid "Letterbox tone"
+msgstr "Tom da moldura"
+
+msgid "Classify Persona too"
+msgstr "Classificar Persona também"
+
+msgid "Default background"
+msgstr "Cenário padrão"

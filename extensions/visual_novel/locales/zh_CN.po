@@ -75,3 +75,120 @@ msgstr "更新的消息"
 
 msgid "Latest message"
 msgstr "最新消息"
+
+msgid "On"
+msgstr "开启"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Stage settings"
+msgstr "场景设置"
+
+msgid "Sprite scale"
+msgstr "立绘缩放"
+
+msgid "Letterbox"
+msgstr "电影遮幅"
+
+msgid "Letterbox direction"
+msgstr "遮幅方向"
+
+msgid "Vertical"
+msgstr "竖向"
+
+msgid "Horizontal"
+msgstr "横向"
+
+msgid "Speaker focus"
+msgstr "说话者聚焦"
+
+msgid "Show persona"
+msgstr "显示用户角色"
+
+msgid "Hide inactive persona"
+msgstr "隐藏未发言的用户角色"
+
+msgid "NVL reading"
+msgstr "NVL 阅读"
+
+msgid "Use card portrait"
+msgstr "使用角色卡肖像"
+
+msgid "Vary expression sprites"
+msgstr "切换表情变体"
+
+msgid "Stage tone"
+msgstr "场景色调"
+
+msgid "Light"
+msgstr "浅色"
+
+msgid "Gray"
+msgstr "灰色"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Sprite packs"
+msgstr "立绘包"
+
+msgid "Persona folder"
+msgstr "用户角色文件夹"
+
+msgid "Fallback expression"
+msgstr "默认表情"
+
+msgid "Expression method"
+msgstr "表情选择方式"
+
+msgid "Model tools"
+msgstr "模型工具"
+
+msgid "Manual"
+msgstr "手动"
+
+msgid "Main API classifier (extra request)"
+msgstr "主 API 分类器（额外请求）"
+
+msgid "Classifier instructions"
+msgstr "分类器指令"
+
+msgid "Character expressions"
+msgstr "角色表情"
+
+msgid "Persona expressions"
+msgstr "用户角色表情"
+
+msgid "Backgrounds"
+msgstr "背景"
+
+msgid "Hide dialogue"
+msgstr "隐藏对话"
+
+msgid "No images found. Configure a sprite pack first."
+msgstr "未找到图片。请先配置立绘包。"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Costumes"
+msgstr "服装"
+
+msgid "Costume folders"
+msgstr "服装文件夹"
+
+msgid "Invalid sprite folder."
+msgstr "立绘文件夹无效。"
+
+msgid "Letterbox tone"
+msgstr "遮幅色调"
+
+msgid "Classify Persona too"
+msgstr "同时分类用户角色"
+
+msgid "Default background"
+msgstr "默认背景"

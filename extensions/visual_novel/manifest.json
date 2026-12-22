@@ -6,5 +6,5 @@
     "locales": "locales",
     "default_enabled": false,
     "author": "KOTavern",
-    "description": "An experimental reading mode with character expressions, scenes and optional model-generated choices."
+    "description": "An experimental visual novel stage with expressions, Persona sprites, galleries, cinematic framing and optional model-generated choices."
 }

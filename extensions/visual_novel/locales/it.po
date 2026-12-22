@@ -75,3 +75,120 @@ msgstr "Messaggi successivi"
 
 msgid "Latest message"
 msgstr "Ultimo messaggio"
+
+msgid "On"
+msgstr "Attivo"
+
+msgid "Off"
+msgstr "Disattivo"
+
+msgid "Stage settings"
+msgstr "Impostazioni scena"
+
+msgid "Sprite scale"
+msgstr "Scala sprite"
+
+msgid "Letterbox"
+msgstr "Bande cinematografiche"
+
+msgid "Letterbox direction"
+msgstr "Direzione bande"
+
+msgid "Vertical"
+msgstr "Verticale"
+
+msgid "Horizontal"
+msgstr "Orizzontale"
+
+msgid "Speaker focus"
+msgstr "Focus sul parlante"
+
+msgid "Show persona"
+msgstr "Mostra Persona"
+
+msgid "Hide inactive persona"
+msgstr "Nascondi Persona inattiva"
+
+msgid "NVL reading"
+msgstr "Lettura NVL"
+
+msgid "Use card portrait"
+msgstr "Usa ritratto della scheda"
+
+msgid "Vary expression sprites"
+msgstr "Varia sprite espressione"
+
+msgid "Stage tone"
+msgstr "Tono della scena"
+
+msgid "Light"
+msgstr "Chiaro"
+
+msgid "Gray"
+msgstr "Grigio"
+
+msgid "Dark"
+msgstr "Scuro"
+
+msgid "Sprite packs"
+msgstr "Pacchetti sprite"
+
+msgid "Persona folder"
+msgstr "Cartella Persona"
+
+msgid "Fallback expression"
+msgstr "Espressione predefinita"
+
+msgid "Expression method"
+msgstr "Metodo espressione"
+
+msgid "Model tools"
+msgstr "Strumenti del modello"
+
+msgid "Manual"
+msgstr "Manuale"
+
+msgid "Main API classifier (extra request)"
+msgstr "Classificatore API principale (richiesta extra)"
+
+msgid "Classifier instructions"
+msgstr "Istruzioni del classificatore"
+
+msgid "Character expressions"
+msgstr "Espressioni personaggio"
+
+msgid "Persona expressions"
+msgstr "Espressioni Persona"
+
+msgid "Backgrounds"
+msgstr "Sfondi"
+
+msgid "Hide dialogue"
+msgstr "Nascondi dialogo"
+
+msgid "No images found. Configure a sprite pack first."
+msgstr "Nessuna immagine trovata. Configura prima un pacchetto sprite."
+
+msgid "Back"
+msgstr "Indietro"
+
+msgid "Search"
+msgstr "Cerca"
+
+msgid "Costumes"
+msgstr "Costumi"
+
+msgid "Costume folders"
+msgstr "Cartelle costumi"
+
+msgid "Invalid sprite folder."
+msgstr "Cartella sprite non valida."
+
+msgid "Letterbox tone"
+msgstr "Tono delle bande"
+
+msgid "Classify Persona too"
+msgstr "Classifica anche Persona"
+
+msgid "Default background"
+msgstr "Sfondo predefinito"

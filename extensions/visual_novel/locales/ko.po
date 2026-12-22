@@ -75,3 +75,120 @@ msgstr "이후 메시지"
 
 msgid "Latest message"
 msgstr "최신 메시지"
+
+msgid "On"
+msgstr "켜짐"
+
+msgid "Off"
+msgstr "꺼짐"
+
+msgid "Stage settings"
+msgstr "장면 설정"
+
+msgid "Sprite scale"
+msgstr "스프라이트 크기"
+
+msgid "Letterbox"
+msgstr "레터박스"
+
+msgid "Letterbox direction"
+msgstr "레터박스 방향"
+
+msgid "Vertical"
+msgstr "세로"
+
+msgid "Horizontal"
+msgstr "가로"
+
+msgid "Speaker focus"
+msgstr "화자 강조"
+
+msgid "Show persona"
+msgstr "페르소나 표시"
+
+msgid "Hide inactive persona"
+msgstr "비활성 페르소나 숨기기"
+
+msgid "NVL reading"
+msgstr "NVL 읽기"
+
+msgid "Use card portrait"
+msgstr "카드 초상화 사용"
+
+msgid "Vary expression sprites"
+msgstr "표정 변형 사용"
+
+msgid "Stage tone"
+msgstr "장면 색조"
+
+msgid "Light"
+msgstr "밝게"
+
+msgid "Gray"
+msgstr "회색"
+
+msgid "Dark"
+msgstr "어둡게"
+
+msgid "Sprite packs"
+msgstr "스프라이트 팩"
+
+msgid "Persona folder"
+msgstr "페르소나 폴더"
+
+msgid "Fallback expression"
+msgstr "기본 표정"
+
+msgid "Expression method"
+msgstr "표정 선택 방식"
+
+msgid "Model tools"
+msgstr "모델 도구"
+
+msgid "Manual"
+msgstr "수동"
+
+msgid "Main API classifier (extra request)"
+msgstr "기본 API 분류기 (추가 요청)"
+
+msgid "Classifier instructions"
+msgstr "분류기 지침"
+
+msgid "Character expressions"
+msgstr "캐릭터 표정"
+
+msgid "Persona expressions"
+msgstr "페르소나 표정"
+
+msgid "Backgrounds"
+msgstr "배경"
+
+msgid "Hide dialogue"
+msgstr "대화 숨기기"
+
+msgid "No images found. Configure a sprite pack first."
+msgstr "이미지가 없습니다. 먼저 스프라이트 팩을 설정하세요."
+
+msgid "Back"
+msgstr "뒤로"
+
+msgid "Search"
+msgstr "검색"
+
+msgid "Costumes"
+msgstr "의상"
+
+msgid "Costume folders"
+msgstr "의상 폴더"
+
+msgid "Invalid sprite folder."
+msgstr "잘못된 스프라이트 폴더입니다."
+
+msgid "Letterbox tone"
+msgstr "레터박스 색조"
+
+msgid "Classify Persona too"
+msgstr "페르소나도 분류"
+
+msgid "Default background"
+msgstr "기본 배경"

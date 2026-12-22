@@ -75,3 +75,120 @@ msgstr "Neuere Nachrichten"
 
 msgid "Latest message"
 msgstr "Letzte Nachricht"
+
+msgid "On"
+msgstr "Ein"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Stage settings"
+msgstr "Bühneneinstellungen"
+
+msgid "Sprite scale"
+msgstr "Sprite-Größe"
+
+msgid "Letterbox"
+msgstr "Filmbalken"
+
+msgid "Letterbox direction"
+msgstr "Balkenrichtung"
+
+msgid "Vertical"
+msgstr "Vertikal"
+
+msgid "Horizontal"
+msgstr "Horizontal"
+
+msgid "Speaker focus"
+msgstr "Sprecherfokus"
+
+msgid "Show persona"
+msgstr "Persona anzeigen"
+
+msgid "Hide inactive persona"
+msgstr "Inaktive Persona ausblenden"
+
+msgid "NVL reading"
+msgstr "NVL-Lesemodus"
+
+msgid "Use card portrait"
+msgstr "Kartenporträt verwenden"
+
+msgid "Vary expression sprites"
+msgstr "Ausdrucksvarianten"
+
+msgid "Stage tone"
+msgstr "Bühnenton"
+
+msgid "Light"
+msgstr "Hell"
+
+msgid "Gray"
+msgstr "Grau"
+
+msgid "Dark"
+msgstr "Dunkel"
+
+msgid "Sprite packs"
+msgstr "Sprite-Pakete"
+
+msgid "Persona folder"
+msgstr "Persona-Ordner"
+
+msgid "Fallback expression"
+msgstr "Standardausdruck"
+
+msgid "Expression method"
+msgstr "Ausdrucksmethode"
+
+msgid "Model tools"
+msgstr "Modell-Tools"
+
+msgid "Manual"
+msgstr "Manuell"
+
+msgid "Main API classifier (extra request)"
+msgstr "Haupt-API-Klassifikator (zusätzliche Anfrage)"
+
+msgid "Classifier instructions"
+msgstr "Klassifikator-Anweisungen"
+
+msgid "Character expressions"
+msgstr "Charakterausdrücke"
+
+msgid "Persona expressions"
+msgstr "Persona-Ausdrücke"
+
+msgid "Backgrounds"
+msgstr "Hintergründe"
+
+msgid "Hide dialogue"
+msgstr "Dialog ausblenden"
+
+msgid "No images found. Configure a sprite pack first."
+msgstr "Keine Bilder gefunden. Zuerst ein Sprite-Paket einrichten."
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Costumes"
+msgstr "Kostüme"
+
+msgid "Costume folders"
+msgstr "Kostümordner"
+
+msgid "Invalid sprite folder."
+msgstr "Ungültiger Sprite-Ordner."
+
+msgid "Letterbox tone"
+msgstr "Balkenton"
+
+msgid "Classify Persona too"
+msgstr "Persona ebenfalls klassifizieren"
+
+msgid "Default background"
+msgstr "Standardhintergrund"

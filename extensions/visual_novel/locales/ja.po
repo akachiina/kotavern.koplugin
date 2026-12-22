@@ -75,3 +75,120 @@ msgstr "次のメッセージ"
 
 msgid "Latest message"
 msgstr "最新のメッセージ"
+
+msgid "On"
+msgstr "オン"
+
+msgid "Off"
+msgstr "オフ"
+
+msgid "Stage settings"
+msgstr "シーン設定"
+
+msgid "Sprite scale"
+msgstr "スプライト倍率"
+
+msgid "Letterbox"
+msgstr "レターボックス"
+
+msgid "Letterbox direction"
+msgstr "帯の向き"
+
+msgid "Vertical"
+msgstr "縦"
+
+msgid "Horizontal"
+msgstr "横"
+
+msgid "Speaker focus"
+msgstr "話者を強調"
+
+msgid "Show persona"
+msgstr "ペルソナを表示"
+
+msgid "Hide inactive persona"
+msgstr "非発言時のペルソナを隠す"
+
+msgid "NVL reading"
+msgstr "NVL 読書モード"
+
+msgid "Use card portrait"
+msgstr "カードの立ち絵を使用"
+
+msgid "Vary expression sprites"
+msgstr "表情差分を切り替える"
+
+msgid "Stage tone"
+msgstr "シーンの明るさ"
+
+msgid "Light"
+msgstr "明るい"
+
+msgid "Gray"
+msgstr "グレー"
+
+msgid "Dark"
+msgstr "暗い"
+
+msgid "Sprite packs"
+msgstr "スプライトパック"
+
+msgid "Persona folder"
+msgstr "ペルソナフォルダ"
+
+msgid "Fallback expression"
+msgstr "既定の表情"
+
+msgid "Expression method"
+msgstr "表情の選択方法"
+
+msgid "Model tools"
+msgstr "モデルのツール"
+
+msgid "Manual"
+msgstr "手動"
+
+msgid "Main API classifier (extra request)"
+msgstr "メインAPI分類（追加リクエスト）"
+
+msgid "Classifier instructions"
+msgstr "分類器への指示"
+
+msgid "Character expressions"
+msgstr "キャラクターの表情"
+
+msgid "Persona expressions"
+msgstr "ペルソナの表情"
+
+msgid "Backgrounds"
+msgstr "背景"
+
+msgid "Hide dialogue"
+msgstr "会話を隠す"
+
+msgid "No images found. Configure a sprite pack first."
+msgstr "画像がありません。先にスプライトパックを設定してください。"
+
+msgid "Back"
+msgstr "戻る"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Costumes"
+msgstr "衣装"
+
+msgid "Costume folders"
+msgstr "衣装フォルダ"
+
+msgid "Invalid sprite folder."
+msgstr "無効なスプライトフォルダです。"
+
+msgid "Letterbox tone"
+msgstr "帯の色調"
+
+msgid "Classify Persona too"
+msgstr "ペルソナも分類"
+
+msgid "Default background"
+msgstr "既定の背景"

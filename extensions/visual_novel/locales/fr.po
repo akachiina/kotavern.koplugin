@@ -75,3 +75,120 @@ msgstr "Messages plus récents"
 
 msgid "Latest message"
 msgstr "Dernier message"
+
+msgid "On"
+msgstr "Activé"
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "Stage settings"
+msgstr "Réglages de scène"
+
+msgid "Sprite scale"
+msgstr "Taille des sprites"
+
+msgid "Letterbox"
+msgstr "Bandes cinéma"
+
+msgid "Letterbox direction"
+msgstr "Orientation des bandes"
+
+msgid "Vertical"
+msgstr "Verticale"
+
+msgid "Horizontal"
+msgstr "Horizontale"
+
+msgid "Speaker focus"
+msgstr "Focus sur le locuteur"
+
+msgid "Show persona"
+msgstr "Afficher la Persona"
+
+msgid "Hide inactive persona"
+msgstr "Masquer la Persona inactive"
+
+msgid "NVL reading"
+msgstr "Lecture NVL"
+
+msgid "Use card portrait"
+msgstr "Utiliser le portrait de la fiche"
+
+msgid "Vary expression sprites"
+msgstr "Varier les sprites d'expression"
+
+msgid "Stage tone"
+msgstr "Ton de scène"
+
+msgid "Light"
+msgstr "Clair"
+
+msgid "Gray"
+msgstr "Gris"
+
+msgid "Dark"
+msgstr "Sombre"
+
+msgid "Sprite packs"
+msgstr "Packs de sprites"
+
+msgid "Persona folder"
+msgstr "Dossier de la Persona"
+
+msgid "Fallback expression"
+msgstr "Expression par défaut"
+
+msgid "Expression method"
+msgstr "Méthode d'expression"
+
+msgid "Model tools"
+msgstr "Outils du modèle"
+
+msgid "Manual"
+msgstr "Manuel"
+
+msgid "Main API classifier (extra request)"
+msgstr "Classificateur API principale (requête supplémentaire)"
+
+msgid "Classifier instructions"
+msgstr "Consignes du classificateur"
+
+msgid "Character expressions"
+msgstr "Expressions du personnage"
+
+msgid "Persona expressions"
+msgstr "Expressions de la Persona"
+
+msgid "Backgrounds"
+msgstr "Décors"
+
+msgid "Hide dialogue"
+msgstr "Masquer le dialogue"
+
+msgid "No images found. Configure a sprite pack first."
+msgstr "Aucune image trouvée. Configurez d’abord un pack de sprites."
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Costumes"
+msgstr "Costumes"
+
+msgid "Costume folders"
+msgstr "Dossiers de costumes"
+
+msgid "Invalid sprite folder."
+msgstr "Dossier de sprites invalide."
+
+msgid "Letterbox tone"
+msgstr "Ton des bandes"
+
+msgid "Classify Persona too"
+msgstr "Classer aussi la Persona"
+
+msgid "Default background"
+msgstr "Décor par défaut"
