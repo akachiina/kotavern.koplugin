@@ -1,0 +1,101 @@
+-- Test real Studio prompt builders and proposal gates; use only synthetic
+-- session data and a deterministic substitute for the native transport.
+local dir="extensions/character_studio/"
+local M=dofile(dir.."project.lua")
+local project=M.new("Mira",{workflow="quick",method="auto"})
+local p=project
+p.card.description=string.rep("x",1100)
+p.card.personality=string.rep("y",6400)
+p.card.scenario=string.rep("z",6200)
+p.card.first_mes=string.rep("w",8000)
+p.card.mes_example="LATE_CARD_SOURCE"
+p.card.tags={"META_TAG"}
+p.card.creator_notes="META_CREATOR_NOTES"
+p.card.alternate_greetings={"ALTERNATE_GREETING"}
+p.notes="PRIVATE_PROJECT_NOTE"
+p.reference={text="USER_APPROVED_EXCERPT"}
+for i=0,7 do p.lore[tostring(i)]={uid=i,comment="LABEL_"..i,key={"KEY_"..i},content="BODY_"..i} end
+
+local current,has_tools,generation,sends="project",true,0,0
+local calls,profiles,hooks,events,tools,marks,messages={}, {}, {}, {}, {}, {}, {}
+local api={t=function(s)return s end,store={get=function(_,default)return default end},
+    sessions={current=function() return {id=current,profile=current=="project" and "author" or "playtest"} end,
+        open=function(id) return current==id end, register=function(s)profiles[s.id]=s end,
+        get_data=function()return {card=p.card} end},
+    connections={current=function()return {tools_enabled=has_tools} end},
+    hooks={add=function(k,f)hooks[k]=f end},events={on=function(k,f)events[k]=f end},
+    tools={register=function(s)tools[s.name]=s end},ui={toast=function()end}}
+local function has(s,x) return s:find(x,1,true)~=nil end
+local function render(trigger) return profiles.author.instructions({id=current,session_id=current,trigger=trigger}) end
+local function turn(trigger)
+    local prompt=render(trigger);calls[#calls+1]=prompt
+    generation=generation+1
+    events["generation.started"]{generation_id=generation,path="synthetic",session_id="project"}
+    return prompt
+end
+local function propose(args)
+    return tools.propose.run(args,{generation_id=generation,path="synthetic",session_id="project"})
+end
+local function card(k,v) return {kind="card",field=k,value=v} end
+local function lore(i) return {kind="lore",uid=i,title="New",keys={"new"},content="Change"} end
+api.chat={count=function()return #messages end,status=function()return {} end,
+    messages=function(n,limit) local v={} for i=n,math.min(#messages,n+limit-1) do v[#v+1]=messages[i] end return v end,
+    message_data=function(id,k)return marks[id..k] end,set_message_data=function(id,k,v) marks[id..k]=v;return true end,
+    message=function(id)for _,m in ipairs(messages)do if m.id==id then return m end end end,
+    send=function(text)
+        sends=sends+1
+        messages[#messages+1]={role="user",id="u"..sends,content=text}
+        turn("normal")
+        return true
+    end}
+local template=dofile(dir.."templates.lua")(api)
+local saved=0
+local agent=dofile(dir.."agent.lua")(api,M,function()return p end,function()saved=saved+1;return true end,template)
+local s=turn("normal")
+assert(has(s,"6/8 titles") and has(s,"LABEL_5") and not has(s,"LABEL_6") and not has(s,"KEY_0"))
+assert(has(s,"Incomplete or omitted card fields"))
+assert(not has(s,"LATE_CARD_SOURCE") and has(s,"USER_APPROVED_EXCERPT"))
+for _,v in ipairs({"PRIVATE_PROJECT_NOTE","META_TAG","META_CREATOR_NOTES"}) do assert(not has(s,v)) end
+assert(has(propose(card("description","Changed")),"staged"))
+for _,a in ipairs({card("creator_notes","x"),card("tags",{"new"}),card("personality","t"),card("mes_example","t"),lore(0),lore(7)}) do
+    assert(not has(propose(a),"staged"))
+end
+-- Both legacy and current test snapshots exclude editorial metadata, unchosen
+-- openings, private notes, writing brief, and shared editorial excerpts.
+p.brief="AUTHOR_BRIEF"
+local pt=profiles.playtest.instructions({id="test"})
+for _,v in ipairs({"META_TAG","PRIVATE_PROJECT_NOTE","META_CREATOR_NOTES","ALTERNATE_GREETING","USER_APPROVED_EXCERPT","AUTHOR_BRIEF"}) do assert(not has(pt,v)) end
+assert(not agent.can_focus("card","creator_notes") and not agent.can_focus("card","tags"))
+assert(not agent.request_focus(current,"card","creator_notes","Review notes") and sends==0)
+assert(not agent.request_focus(current,"lore","1000","Review entry") and sends==0)
+assert(agent.request_focus(current,"lore","7","Revise entry seven"))
+s=calls[#calls]
+assert(sends==1 and has(s,"[7] LABEL_7") and has(s,"1. KEY_7") and has(s,"BODY_7") and not has(s,"LABEL_1"))
+assert(has(propose(lore(7)),"staged") and not has(propose(lore(6)),"staged"))
+p.lore["7"].content="Manual edit after prompt capture"
+assert(not has(propose(lore(7)),"staged"))
+messages[#messages+1]={role="assistant",id="a",content="Alternative"}
+assert(has(turn("swipe"),"Manual edit after prompt capture") and sends==1)
+assert(has(turn("continue"),"Manual edit after prompt capture"))
+messages[1].content="Edited user turn"
+assert(not has(turn("swipe"),"Manual edit after prompt capture"))
+assert(agent.request_focus(current,"card","mes_example","Please revise the dialogue examples"))
+assert(has(calls[#calls],"LATE_CARD_SOURCE") and has(propose(card("mes_example","Revised.")),"staged"))
+-- A very long list can exceed the focused budget. It is still visible to the
+-- writer as incomplete, never a silently replaceable proposal source.
+p.card.alternate_greetings={string.rep("a",8000),string.rep("b",8000),string.rep("c",8000)}
+assert(agent.request_focus(current,"card","alternate_greetings","Review alternate openings"))
+assert(has(calls[#calls],"Incomplete or omitted") and not has(propose(card("alternate_greetings",{"x"})),"staged"))
+-- Text-only provider must use the identical complete-source gate.
+has_tools=false
+api.json={decode=function()return lore(4) end}
+turn("normal");messages[#messages+1]={role="assistant",id="t",content="Suggested.\n```proposal\n{}\n```"}
+events["generation.finished"]({generation_id=generation,path="synthetic",status="done",message_id="t"})
+assert(saved==0)
+api.json.decode=function()return lore(7)end
+assert(agent.request_focus(current,"lore",7,"Try one variation") and has(calls[#calls],'"uid":7'))
+messages[#messages+1]={role="assistant",id="t2",content="Suggested.\n```proposal\n{}\n```"}
+events["generation.finished"]({generation_id=generation,path="synthetic",status="done",message_id="t2"})
+assert(saved==1 and p.pending[#p.pending].value.uid==7)
+assert(sends==4)
+print("Character Studio: focused native requests, privacy, bounded sources, retry and grounded proposals passed")

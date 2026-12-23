@@ -6,17 +6,119 @@ return function(api, M, get, put, P)
         local session=S.current()
         return session and session.profile=="author" and (not id or session.id==id) and session
     end
-    local function baseline(p)
-        local stamps={}
-        for _,f in ipairs(M.fields) do stamps[f[1]]=M.fingerprint(M.display(p.card[f[1]])) end
-        for uid,e in pairs(p.lore) do stamps["lore:"..uid]=M.fingerprint((e.comment or "").."\0"..table.concat(e.key or {},"\0").."\0"..(e.content or "")) end
-        return stamps
+    local pending_focus, prepared, running
+    local metadata={creator_notes=true,tags=true}
+    local function can_focus(kind,key)
+        return kind=="card" and M.labels[key]~=nil and not metadata[key]
+            or kind=="lore" and tostring(key):match("^%d+$")~=nil
     end
-    local function in_base(stamps,d)
-        if d.kind=="card" then return stamps[d.field]==M.fingerprint(M.display(d.base)) end
-        if not d.value.uid then return true end
-        local e=d.base or {}
-        return stamps["lore:"..d.value.uid]==M.fingerprint((e.comment or "").."\0"..table.concat(e.key or {},"\0").."\0"..(e.content or ""))
+    local function shown(v)
+        if type(v)~="table" then return M.display(v) end
+        local list={}
+        for i,item in ipairs(v) do list[i]=i..". "..item end
+        return table.concat(list,"\n")
+    end
+    local function clip(s,n)
+        if #s<=n then return s,true end
+        local i=math.max(1,n+1)
+        while i>1 and s:byte(i)>=128 and s:byte(i)<192 do i=i-1 end
+        return s:sub(1,i-1).." […]",false
+    end
+    -- The same pass renders source material and records exactly which
+    -- complete bases the model received. A preview/partial field is read-only.
+    local function draft_context(p,focus,playtest)
+        local out,missing,base={},{},{}
+        local remaining=focus and 17000 or playtest and 16000 or 10000
+        for _,f in ipairs(M.fields) do
+            local k=f[1]
+            if not metadata[k] and not (playtest and (k=="alternate_greetings" or k=="first_mes"))
+                and (not focus or focus.kind=="card" and focus.key==k) then
+                local v=p.card[k]
+                local val=shown(v)
+                local max=math.min(remaining,focus and 17000 or 3200)
+                if val=="" then
+                    base[k]={value=M.clone(v)}
+                elseif max<=0 then
+                    missing[#missing+1]=k
+                else
+                    local excerpt,full=clip(val,max)
+                    out[#out+1]=k..": "..excerpt
+                    remaining=remaining-#excerpt
+                    if full then base[k]={value=M.clone(v)} else missing[#missing+1]=k end
+                end
+            end
+        end
+        if #missing>0 then out[#out+1]="Incomplete or omitted card fields (do not replace): "..table.concat(missing,", ") end
+        if not playtest then
+            if focus and focus.kind=="lore" then
+                local e=p.lore[focus.key]
+                if e then
+                    local view="["..focus.key.."] "..e.comment.."\nTrigger words: "..shown(e.key).."\nEntry: "..e.content
+                    local excerpt,full=clip(view,17000)
+                    out[#out+1]=excerpt
+                    if full then base["lore:"..focus.key]={value=M.clone(e)}
+                    else out[#out+1]="This entry is incomplete; do not replace it." end
+                end
+            elseif not focus then
+                local ids={}
+                for uid in pairs(p.lore) do ids[#ids+1]=uid end
+                table.sort(ids,function(a,b) return tonumber(a)<tonumber(b) end)
+                local list={}
+                for i=1,math.min(6,#ids) do
+                    local uid=ids[i]
+                    list[i]="["..uid.."] "..clip(p.lore[uid].comment or "",160)
+                end
+                if #ids>0 then out[#out+1]="Lorebook index: "..#list.."/"..#ids.." titles; entry keys and contents omitted. "
+                    .."Ask the writer to select an entry before revising it. "..table.concat(list,"; ") end
+            end
+            if focus then out[#out+1]="Focus: "..focus.kind.." "..focus.key..". Only this source is in scope for an edit."
+            else base.new_lore=true end
+        end
+        return table.concat(out,"\n"),base
+    end
+    local function in_base(base,d)
+        if d.kind=="lore" and not d.value.uid then return base.new_lore end
+        local key=d.kind=="card" and d.field or "lore:"..tostring(d.value.uid)
+        return base[key] and M.same(base[key].value,d.base)
+    end
+    local function focus_for(ctx)
+        if pending_focus and pending_focus.id==ctx.id then return pending_focus end
+        -- Native retry, swipe and continue target the tail turn. Reuse only
+        -- the exact user's request, never stale state left over from a screen.
+        if not ctx.trigger or not api.chat.count or not api.chat.messages then return end
+        local n=api.chat.count()
+        if n<1 then return end
+        local tail=api.chat.messages(math.max(1,n-1),2)
+        local msg=tail[#tail]
+        if msg and msg.role=="assistant" and (ctx.trigger=="continue" or ctx.trigger=="swipe") then msg=tail[#tail-1] end
+        if msg and msg.role=="user" and msg.id then
+            local mark=api.chat.message_data(msg.id,"focus")
+            if type(mark)=="table" and mark.id==ctx.id and mark.request==msg.content and can_focus(mark.kind,mark.key) then return mark end
+        end
+    end
+    local function request_focus(id,kind,key,request)
+        if not current(id) then return false,"Project unavailable" end
+        if api.chat.status().generating then return false,"generating" end
+        key=tostring(key)
+        if not can_focus(kind,key) or type(request)~="string" or #request>2048 or not request:find("%S") then
+            return false,"Invalid field value"
+        end
+        local p=get(id)
+        if not p or kind=="lore" and not p.lore[key] then return false,"The draft has changed" end
+        local opened,why=S.open(id)
+        if not opened then return false,why end
+        local focus={id=id,kind=kind,key=key,request=request}
+        pending_focus=focus
+        local before=api.chat.count()
+        local ok,sent,reason=pcall(api.chat.send,request)
+        pending_focus=nil
+        if not ok then return false,"Could not complete this action" end
+        if sent and current(id) then
+            local msgs=api.chat.messages(before+1,1)
+            local m=msgs and msgs[1]
+            if m and m.id and m.role=="user" and m.content==request then api.chat.set_message_data(m.id,"focus",focus) end
+        end
+        return sent,reason
     end
     local function transport(p)
         local mode=p.opts.method
@@ -25,29 +127,10 @@ return function(api, M, get, put, P)
         if mode~="text" and c and c.tools_enabled then return "tools" end
         return "text"
     end
-    local function fields(card,limit)
-        local out,used={},0
-        for _,f in ipairs(M.fields) do
-            local v=M.display(card[f[1]])
-            if v~="" then
-                local s=f[1]..": "..v
-                local budget=math.min(3200,limit-used)
-                if budget<=0 then break end
-                -- Keep UTF-8 boundaries when clipping material supplied to a model.
-                if #s>budget then
-                    local n=budget+1
-                    while n>1 and (s:byte(n) or 0)>=128 and (s:byte(n) or 0)<192 do n=n-1 end
-                    s=s:sub(1,n-1).." […]"
-                end
-                used=used+#s;out[#out+1]=s
-            end
-        end
-        return table.concat(out,"\n")
-    end
     local function tool_schema()
         return {type="object",required={"kind"},properties={
             kind={type="string",enum={"card","lore"}},field={type="string",description="A supported character field"},
-            value={description="A string, or a list of strings for tags and alternate_greetings",
+            value={description="A string, or a list of strings for alternate_greetings",
                 anyOf={{type="string"},{type="array",items={type="string"}}}},
             uid={type="integer",description="Only for an existing draft lore entry"},
             title={type="string"},keys={type="array",items={type="string"}},content={type="string"},
@@ -66,17 +149,22 @@ return function(api, M, get, put, P)
         if p.opts.instructions and p.opts.instructions~="" then out[#out+1]="Writer's directions: "..p.opts.instructions end
         if p.brief~="" then out[#out+1]="Project brief: "..p.brief end
         if type(p.reference)=="table" then out[#out+1]="Selected Lorebook excerpt (reference material):\n"..p.reference.text end
-        out[#out+1]="Current editable draft (reference material):\n"..fields(p.card,10000)
-        local lore={}
-        for uid,e in pairs(p.lore) do lore[#lore+1]="["..uid.."] "..tostring(e.comment or "") end
-        table.sort(lore)
-        if #lore>0 then out[#out+1]="Lorebook entries (id and title): "..table.concat(lore,"; ",1,math.min(6,#lore)) end
+        local focus=focus_for(ctx)
+        local context,base=draft_context(p,focus,false)
+        if ctx.trigger then prepared={id=ctx.id,base=base} end
+        out[#out+1]="Current editable draft (reference material):\n"..context
         local mode=transport(p)
         local names={}
-        for _,f in ipairs(M.fields) do names[#names+1]=f[1] end
-        if mode~="manual" then out[#out+1]="Supported card fields: "..table.concat(names,", ")..
-            ". tags and alternate_greetings are lists of strings. For lore, provide a title, one or more trigger keys, and concise content." end
+        for _,f in ipairs(M.fields) do if base[f[1]] then names[#names+1]=f[1] end end
+        if mode~="manual" then out[#out+1]="Editable card fields in this turn: "..(#names>0 and table.concat(names,", ") or "none")..
+            ". alternate_greetings is a list of strings. For lore, provide a title, one or more trigger keys, and concise content." end
         if mode=="tools" then out[#out+1]="Use the proposal tool for concrete edits; speak in normal prose otherwise."
+        elseif mode=="text" and focus then
+            local example
+            if focus.kind=="lore" then example='{"kind":"lore","uid":'..focus.key..',"title":"...","keys":["..."],"content":"..."}'
+            else example='{"kind":"card","field":"'..focus.key..'","value":'..
+                (focus.key=="alternate_greetings" and '["..."]' or '"..."')..'}' end
+            out[#out+1]="For an edit within scope, end your reply with one fenced proposal JSON object using the following shape:\n```proposal\n"..example.."\n```"
         elseif mode=="text" then out[#out+1]=[[For a concrete edit, end your reply with one fenced proposal JSON object. Example:
 ```proposal
 {"kind":"card","field":"first_mes","value":"The locksmith sets a second key on the table."}
@@ -91,13 +179,15 @@ For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The w
         -- A test conversation keeps its original role, even when Studio or its
         -- source project changes. Legacy snapshots predate editable templates.
         return (snap.role or "This is a test conversation with the following fictional character. Speak as that character, not as an editor.").." "..
-            "Do not claim to save or change the character.\n"..fields(snap.card or {},16000)
+            "Do not claim to save or change the character.\n"..draft_context({card=snap.card or {}},nil,true)
     end}
-    local running
     api.events.on("generation.started",function(e)
         local sess=current()
         local p=sess and get(sess.id)
-        running=p and {session=sess.id,generation=e.generation_id,path=e.path,items={},base=baseline(p)} or nil
+        local base=p and prepared and prepared.id==sess.id and prepared.base
+        if p and not base then base=select(2,draft_context(p,nil,false)) end
+        prepared=nil
+        running=p and {session=sess.id,generation=e.generation_id,path=e.path,items={},base=base} or nil
     end)
     api.tools.register{name="propose",description="Offer a character field or lore entry for the writer to review; never saves a card.",
         parameters=tool_schema(),available=function(ctx)
@@ -153,7 +243,7 @@ For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The w
         if not prose then return text end
         return prose~="" and prose or api.t("Proposal ready in Project")
     end)
-    return {current=current,instructions=instructions,source_ok=function(id,d)
+    return {current=current,instructions=instructions,can_focus=can_focus,request_focus=request_focus,source_ok=function(id,d)
         local s=current(id)
         local m=s and d.source and api.chat.message(d.source.message)
         return m and (m.swipe_id or 1)==d.source.swipe and M.fingerprint(m.content or "")==d.source.fingerprint
