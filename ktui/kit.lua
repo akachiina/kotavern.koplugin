@@ -87,6 +87,8 @@ function Kit.tabs_h()
 end
 
 -- o = { x, y, w, items = { { label, active, on_tap, id } }, actions = { { label, on_tap, id } } }
+-- keep_all opts in to equal-width targets when the ordinary labels cannot fit.
+-- Items can supply compact_label; the font and the row height stay the same.
 function Kit.tabs(view, bb, o)
     local h = Kit.tabs_h()
     local x = o.x + Kit.pad()
@@ -101,29 +103,39 @@ function Kit.tabs(view, bb, o)
         right = ax - u(18)
     end
     -- Tabs share the room the actions leave: tighten the gap before dropping any.
-    local gap = u(28)
+    local gap, slot = u(28), nil
     do
         local total, count = 0, #o.items
         for _i, item in ipairs(o.items) do
-            local role = item.active and "control_bold" or "control"
+            local role = (o.keep_all or item.active) and "control_bold" or "control"
             total = total + P.text_size(Kit.caps_text(item.label), nil, role).w
         end
         local room = right - x
+        -- A screen may supply compact labels when every destination must remain
+        -- reachable. Give each one a full, non-overlapping touch target.
+        if o.keep_all and count > 0 and total + u(12) * (count - 1) > room then
+            slot = math.floor(room / count)
+        end
         if total + gap * (count - 1) > room and count > 1 then
             gap = math.max(u(12), math.floor((room - total) / (count - 1)))
         end
     end
     for _i, item in ipairs(o.items) do
         local role = item.active and "control_bold" or "control"
-        local text = Kit.caps_text(item.label)
-        local width = P.text_size(text, nil, role).w
+        local text = slot and (item.compact_label or item.label) or Kit.caps_text(item.label)
+        local width = slot or P.text_size(text, nil, role).w
         if x + width > right then break end
-        P.vcenter_text(bb, text, x, o.y, width, h, role)
+        if slot then
+            P.center_text_box(bb, text, x, o.y, width, h, role)
+        else
+            P.vcenter_text(bb, text, x, o.y, width, h, role)
+        end
         if item.active then
             P.rect(bb, x, o.y + h - u(4), width, u(4), Theme.ink)
         end
-        P.hit(view, x - u(10), o.y, width + u(20), h, item.on_tap, item.id or ("tab:" .. item.label))
-        x = x + width + gap
+        local extra = slot and 0 or u(10)
+        P.hit(view, x - extra, o.y, slot and width - 1 or width + extra * 2, h, item.on_tap, item.id or ("tab:" .. item.label))
+        x = x + width + (slot and 0 or gap)
     end
     Kit.rule(bb, o.x, o.y + h - px(), o.w, Theme.ink)
     return h

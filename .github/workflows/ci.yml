@@ -49,7 +49,9 @@ jobs:
           luajit tests/test_character_studio.lua
           luajit tests/test_character_studio_context.lua
       - name: Context Inspector capture and privacy
-        run: luajit tests/test_context_inspector.lua
+        run: |
+          luajit tests/test_context_inspector.lua
+          luajit tests/test_context_tabs.lua
       - name: Persona drafts and theme action regressions
         run: |
           luajit tests/test_impersonation.lua

@@ -72,7 +72,8 @@ local function role_chart(bb, x, y, w, h, counts)
     if total == 0 then return end
     local u = Kit.u
     local line = Theme.line_h("support")
-    local bh = math.min(u(24), math.max(u(12), math.floor(h/5)))
+    local rows = math.ceil(#live/2)
+    local bh = math.min(u(24), math.max(u(12), math.floor(h/5)), h-u(10)-rows*line-(rows-1)*u(8))
     P.border(bb,x,y,w,bh,1,Theme.ink,nil,Theme.panel)
     local pos=x+1
     local available=w-2
@@ -112,9 +113,9 @@ function Dashboard:paintTo(bb, x, y)
     local m=r.meta
     local src=m.sources or {}
     local inner=w-pad*2
-    local tabs={{label=_("Current estimate"),active=r.preview,on_tap=function() if not r.preview then self.switch(false) end end,id="context:current"}}
-    if self.has_last then tabs[#tabs+1]={label=_("Last request"),active=not r.preview,on_tap=function() if r.preview then self.switch(true) end end,id="context:last"} end
-    local tabs_h=Kit.tabs(self,bb,{x=x,y=y+top,w=w,items=tabs})
+    local tabs={{label=_("Current estimate"),compact_label=_("Preview"),active=r.preview,on_tap=function() if not r.preview then self.switch(false) end end,id="context:current"}}
+    if self.has_last then tabs[#tabs+1]={label=_("Last request"),compact_label=_("Request"),active=not r.preview,on_tap=function() if r.preview then self.switch(true) end end,id="context:last"} end
+    local tabs_h=Kit.tabs(self,bb,{x=x,y=y+top,w=w,items=tabs,keep_all=true})
     local start=y+top+tabs_h+u(9)
     local landscape=w>h
     local gap=u(22)
@@ -180,11 +181,21 @@ function Dashboard:paintTo(bb, x, y)
     end
     if r.input_tokens then text(_("Reported by provider")..": "..used,"support")
     elseif not window then text(_("Estimated text tokens")..": "..used,"support") end
-    yy=yy+Kit.section(bb,tx,yy,left_w,_("Context composition"))
-    local min_chart=u(12)+u(10)+2*(line+u(8))
-    if limit-yy>=min_chart and m.estimate>0 then
-        role_chart(bb,tx,yy,left_w,min_chart,m.role_tokens or {})
-        yy=yy+min_chart+u(5)
+    local counts=m.role_tokens or {}
+    local live=0
+    for _,n in pairs(counts) do if n>0 then live=live+1 end end
+    local full_chart=u(12)+u(10)+2*(line+u(8))
+    local room=limit-yy
+    -- Keep the ordinary composition when it fits. Under a large font, reserve
+    -- only the rows actually needed; prefer the labeled chart to an empty title.
+    local rows_needed=math.ceil(live/2)
+    local compact_chart=u(12)+u(10)+rows_needed*line+math.max(0,rows_needed-1)*u(8)
+    if live>0 and room>=compact_chart then
+        local with_title=room>=Kit.section_h()+compact_chart
+        if with_title then yy=yy+Kit.section(bb,tx,yy,left_w,_("Context composition")) end
+        local chart_h=limit-yy>=full_chart and full_chart or compact_chart
+        role_chart(bb,tx,yy,left_w,chart_h,counts)
+        yy=yy+chart_h+u(5)
     end
     if r.input_tokens and yy+line<=limit then text(_("Estimated text tokens")..": ~"..m.estimate,"support",Theme.muted) end
     if r.preview and not self.has_last and yy+line+u(12)<=limit then

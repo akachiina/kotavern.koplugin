@@ -44,6 +44,18 @@ local function list(lines, title, values)
     for _, value in ipairs(values) do lines[#lines + 1] = "• " .. tostring(value) end
 end
 
+-- Also expose the exact role estimates as text: a short viewport may not
+-- have enough space for the chart and its legend.
+local function composition(out, counts)
+    if not counts or not next(counts) then return end
+    out[#out + 1] = ""
+    out[#out + 1] = _("Context composition") .. " · " .. _("Estimated text tokens")
+    for _, role in ipairs({{"system", _("System")}, {"user", _("User")},
+            {"assistant", _("Assistant")}, {"other", _("Other")}}) do
+        line(out, role[2], counts[role[1]])
+    end
+end
+
 function M.show(app, captured)
     M.close(app)
     local record = app._context_inspection
@@ -65,7 +77,9 @@ function M.show(app, captured)
                 M.close(app)
                 local explanation = current.session and _("Only visible messages are counted here. The extension adds its own instructions when you send.")
                     or _("Includes static preset prompts, the character, Persona, notes and visible messages before trimming. Dynamic Lorebook entries, macros, group instructions, tools, images and extension changes are not counted.")
-                viewer(app, _("About this estimate"), explanation, {{text=_("Overview"),run=function() switch(false) end}})
+                local out = { explanation }
+                composition(out, current.meta.role_tokens)
+                viewer(app, _("About this estimate"), table.concat(out, "\n"), {{text=_("Overview"),run=function() switch(false) end}})
             end,
         }
         app._context_dialog=dashboard
@@ -94,6 +108,7 @@ function M.show(app, captured)
     line(overview, _("Provider-reported input tokens"), record.input_tokens)
     line(overview, _("Request size"), string.format("%.1f KiB", record.bytes / 1024))
     line(overview, _("Post-processing"), meta.post_processing or _("None"))
+    composition(overview, meta.role_tokens)
     local sources = meta.sources or {}
     overview[#overview + 1] = ""
     line(overview, _("Preset"), sources.preset)
