@@ -26,10 +26,10 @@ msgid "(no keys)"
 msgstr "（无关键词）"
 
 msgid "+ Mine"
-msgstr "+ 我的"
+msgstr "＋ 新建主题"
 
 msgid "0 follows the base font size"
-msgstr "0 表示跟随基础字体大小"
+msgstr "设为 0 即使用应用字号。"
 
 msgid "1 entry"
 msgstr "1 个条目"
@@ -83,7 +83,7 @@ msgid "Actions"
 msgstr "操作"
 
 msgid "Actions link per message"
-msgstr "为每条消息显示操作链接"
+msgstr "显示每条消息的操作菜单"
 
 msgid "Activate (this chat)"
 msgstr "在此聊天中启用"
@@ -113,7 +113,7 @@ msgid "After character"
 msgstr "角色之后"
 
 msgid "Airy"
-msgstr "宽松"
+msgstr "较宽"
 
 msgid "Alignment"
 msgstr "对齐"
@@ -179,7 +179,7 @@ msgid "Apply to"
 msgstr "应用到"
 
 msgid "Apply to all"
-msgstr "应用到全部"
+msgstr "设为默认主题"
 
 msgid "Apply to this chat"
 msgstr "应用到此聊天"
@@ -266,7 +266,7 @@ msgid "Book actions"
 msgstr "书籍操作"
 
 msgid "Book appearance"
-msgstr "书籍外观"
+msgstr "书籍模式外观"
 
 msgid "Book font"
 msgstr "书籍字体"
@@ -296,7 +296,7 @@ msgid "Branch from here"
 msgstr "从此处分支"
 
 msgid "Bubble radius"
-msgstr "气泡圆角"
+msgstr "气泡圆角大小"
 
 msgid "Bubbles"
 msgstr "气泡"
@@ -392,16 +392,16 @@ msgid "Chat Options"
 msgstr "聊天选项"
 
 msgid "Chat appearance"
-msgstr "聊天外观"
+msgstr "列表模式外观"
 
 msgid "Chat exported to "
 msgstr "聊天已导出到："
 
 msgid "Chat font"
-msgstr "聊天字体"
+msgstr "消息字体"
 
 msgid "Chat font size"
-msgstr "聊天字体大小"
+msgstr "字号"
 
 msgid "Chat footer"
 msgstr "聊天页脚"
@@ -428,7 +428,7 @@ msgid "Chat theme"
 msgstr "聊天主题"
 
 msgid "Chat themes"
-msgstr "聊天主题"
+msgstr "列表模式主题"
 
 msgid "Chat width"
 msgstr "聊天宽度"
@@ -476,7 +476,7 @@ msgid "Clear Note"
 msgstr "清除备注"
 
 msgid "Clock, battery and message count above the composer"
-msgstr "在输入框上方显示时钟、电量和消息数"
+msgstr "在输入框上方显示时间、电量和消息数。"
 
 msgid "Close book"
 msgstr "关闭书籍"
@@ -488,7 +488,7 @@ msgid "Collapse newlines"
 msgstr "合并连续换行"
 
 msgid "Colophon"
-msgstr "末页"
+msgstr "书末操作入口"
 
 msgid "Colors"
 msgstr "颜色"
@@ -647,7 +647,7 @@ msgid "Create"
 msgstr "创建"
 
 msgid "Create one from the look you already like"
-msgstr "基于已有的喜欢样式创建"
+msgstr "可以用喜欢的主题作为起点。"
 
 msgid "Creator"
 msgstr "作者"
@@ -659,7 +659,7 @@ msgid "Current connection"
 msgstr "当前连接"
 
 msgid "Current look"
-msgstr "当前样式"
+msgstr "当前主题"
 
 msgid "Current preset"
 msgstr "当前预设"
@@ -947,7 +947,7 @@ msgid "Every N user messages"
 msgstr "每 N 条用户消息"
 
 msgid "Every renamed text goes back to its default."
-msgstr "所有修改过的文本都将恢复默认。"
+msgstr "要将自定义文字全部恢复为原文吗？"
 
 msgid "Example Messages"
 msgstr "示例对话"
@@ -1079,16 +1079,16 @@ msgid "Flat"
 msgstr "平面"
 
 msgid "Follow base size"
-msgstr "跟随基础大小"
+msgstr "与应用一致"
 
 msgid "Follow system"
 msgstr "跟随系统"
 
 msgid "Follow the default"
-msgstr "使用默认设置"
+msgstr "使用默认主题"
 
 msgid "Follow the reader"
-msgstr "跟随阅读器"
+msgstr "使用阅读设置"
 
 msgid "Font installed"
 msgstr "字体已安装"
@@ -1214,7 +1214,7 @@ msgid "Hide action bar"
 msgstr "隐藏操作栏"
 
 msgid "Hide colophon"
-msgstr "隐藏末页"
+msgstr "隐藏书末操作入口"
 
 msgid "Hide cover"
 msgstr "隐藏封面"
@@ -1337,7 +1337,7 @@ msgid "Injected into the AI context"
 msgstr "注入 AI 上下文"
 
 msgid "Inline images"
-msgstr "文内图片"
+msgstr "消息内图片"
 
 msgid "Insert at depth"
 msgstr "在指定深度插入"
@@ -1385,7 +1385,7 @@ msgid "Inverted"
 msgstr "反色"
 
 msgid "Is there anything warm?"
-msgstr "有热的东西吗？"
+msgstr "有什么热的可以喝吗？"
 
 msgid "Italian"
 msgstr "意大利语"
@@ -1517,7 +1517,7 @@ msgid "Menus"
 msgstr "菜单"
 
 msgid "Merge same speaker"
-msgstr "合并同一发言人的连续消息"
+msgstr "合并同一人连续发送的消息"
 
 msgid "Message"
 msgstr "消息"
@@ -1751,7 +1751,7 @@ msgid "No greeting"
 msgstr "无开场白"
 
 msgid "No looks yet."
-msgstr "暂无样式。"
+msgstr "你还没有创建主题。"
 
 msgid "No lorebooks yet. Lorebooks inject context when keywords match the conversation."
 msgstr "暂无世界书。关键词匹配对话时，世界书会注入上下文。"
@@ -1859,7 +1859,7 @@ msgid "Only the speaker's card"
 msgstr "仅发言者的角色卡"
 
 msgid "Only this chat"
-msgstr "仅此对话"
+msgstr "仅此聊天"
 
 msgid "Only when favorite"
 msgstr "仅收藏时"
@@ -1904,7 +1904,7 @@ msgid "Other"
 msgstr "其他"
 
 msgid "Outline user bubbles"
-msgstr "为用户气泡添加边框"
+msgstr "显示我的气泡边框"
 
 msgid "Package"
 msgstr "软件包"
@@ -1913,7 +1913,7 @@ msgid "Page"
 msgstr "页"
 
 msgid "Page break per message"
-msgstr "每条消息后分页"
+msgstr "每条消息另起一页"
 
 msgid "Page, structure, content and labels"
 msgstr "页面、结构、内容和标签"
@@ -2126,7 +2126,7 @@ msgid "Regular"
 msgstr "常规"
 
 msgid "Relaxed"
-msgstr "宽松"
+msgstr "更宽"
 
 msgid "Reload"
 msgstr "重新加载"
@@ -2213,7 +2213,7 @@ msgid "Restore"
 msgstr "恢复"
 
 msgid "Restore all labels"
-msgstr "恢复所有标签"
+msgstr "恢复所有默认文案"
 
 msgid "Restore complete"
 msgstr "恢复完成"
@@ -2300,7 +2300,7 @@ msgid "Secondary logic"
 msgstr "次要关键词逻辑"
 
 msgid "See in book"
-msgstr "在书中查看"
+msgstr "在书籍模式中打开"
 
 msgid "Seed"
 msgstr "随机种子"
@@ -2381,7 +2381,7 @@ msgid "Show avatars"
 msgstr "显示头像"
 
 msgid "Show colophon"
-msgstr "显示末页"
+msgstr "显示书末操作入口"
 
 msgid "Show cover"
 msgstr "显示封面"
@@ -2444,7 +2444,7 @@ msgid "Speaker"
 msgstr "发言人"
 
 msgid "Speaker and time"
-msgstr "发言人和时间"
+msgstr "姓名和时间"
 
 msgid "Speakers"
 msgstr "发言人"
@@ -2474,7 +2474,7 @@ msgid "Start a theme from your current look"
 msgstr "基于当前样式创建主题"
 
 msgid "Start from the look you already like"
-msgstr "从你喜欢的样式开始"
+msgstr "从现有主题开始"
 
 msgid "Start new chat"
 msgstr "开始新聊天"
@@ -2624,7 +2624,7 @@ msgid "The picture goes with your next message."
 msgstr "图片将随下一条消息发送。"
 
 msgid "The rain has not let up all evening. Sit by the fire."
-msgstr "雨下了一整晚。到火边坐吧。"
+msgstr "雨下了一晚上都没停。过来烤烤火吧。"
 
 msgid "The reply came back empty"
 msgstr "回复为空"
@@ -2918,7 +2918,7 @@ msgid "constant"
 msgstr "始终启用"
 
 msgid "defined in this chat"
-msgstr "在此聊天中设置"
+msgstr "此聊天使用单独设置的主题"
 
 msgid "disabled"
 msgstr "已禁用"
@@ -2942,7 +2942,7 @@ msgid "files"
 msgstr "文件"
 
 msgid "follows the default"
-msgstr "跟随默认"
+msgstr "此聊天使用默认主题"
 
 msgid "greetings"
 msgstr "开场白"
@@ -3152,7 +3152,7 @@ msgid "The summary prompt goes back to the default text."
 msgstr "摘要提示词将恢复为默认文本。"
 
 msgid "Compact actions link"
-msgstr "紧凑操作链接"
+msgstr "精简显示菜单入口"
 
 msgid "Extensions"
 msgstr "扩展"
@@ -4001,10 +4001,154 @@ msgid "Experimental Book preview · reader controls omitted"
 msgstr "实验主题预览 · 不含阅读控件"
 
 msgid "Sit by the fire."
-msgstr "坐到火炉旁吧。"
+msgstr "过来烤烤火吧。"
 
 msgid "Experimental theme · message preview"
 msgstr "实验主题 · 消息预览"
 
 msgid "Message content preview"
 msgstr "消息内容预览"
+
+msgid "Message layout"
+msgstr "消息布局"
+
+msgid "Font and spacing"
+msgstr "字体与间距"
+
+msgid "Avatars and message details"
+msgstr "头像与消息信息"
+
+msgid "Page and messages"
+msgstr "页面与消息"
+
+msgid "Reading controls"
+msgstr "阅读控制"
+
+msgid "Save theme"
+msgstr "保存主题"
+
+msgid "Back to editor"
+msgstr "返回编辑器"
+
+msgid "Based on %1"
+msgstr "原始主题：%1"
+
+msgid "Chat background"
+msgstr "聊天背景"
+
+msgid "Bubble corners"
+msgstr "气泡圆角"
+
+msgid "Cover layout"
+msgstr "封面布局"
+
+msgid "Show generation progress"
+msgstr "显示正在生成的回复"
+
+msgid "Words and labels"
+msgstr "书籍模式文字"
+
+msgid "Current theme"
+msgstr "当前主题"
+
+msgid "Change theme"
+msgstr "更换主题"
+
+msgid "Customize"
+msgstr "自定义"
+
+msgid "Use the default theme"
+msgstr "使用默认主题"
+
+msgid "Default for chats"
+msgstr "聊天默认主题"
+
+msgid "Built into KOTavern"
+msgstr "KOTavern 自带"
+
+msgid "My themes"
+msgstr "我的主题"
+
+msgid "Installed theme pack"
+msgstr "已安装的主题包"
+
+msgid "From an extension"
+msgstr "来自扩展"
+
+msgid "Open in Book mode"
+msgstr "在书籍模式中打开"
+
+msgid "Extension themes apply to all chats in this mode."
+msgstr "此模式下，扩展主题会应用到所有聊天。"
+
+msgid "Turn off extension theme"
+msgstr "停用扩展主题"
+
+msgid "Turn off this extension theme for all chats in this mode?"
+msgstr "要在此模式的所有聊天中停用扩展主题吗？"
+
+msgid "Interface spacing"
+msgstr "界面间距"
+
+msgid "Spacious"
+msgstr "宽松"
+
+msgid "No themes here yet."
+msgstr "此分类中暂无主题。"
+
+msgid "More options"
+msgstr "更多选项"
+
+msgid "Where to use this theme"
+msgstr "将此主题用于"
+
+msgid "Chats with their own theme will keep it."
+msgstr "单独设过主题的聊天不会改变。"
+
+msgid "Edit a copy"
+msgstr "编辑副本"
+
+msgid "Edit theme"
+msgstr "编辑主题"
+
+msgid "Use this theme"
+msgstr "使用此主题"
+
+msgid "Theme is no longer available."
+msgstr "此主题已不可用。"
+
+msgid "Could not save theme."
+msgstr "主题保存失败。"
+
+msgid "Reset the settings in this draft?"
+msgstr "要将这份草稿的设置恢复为默认值吗？"
+
+msgid "Book settings"
+msgstr "书籍模式设置"
+
+msgid "Book themes"
+msgstr "书籍模式主题"
+
+msgid "Cover preview"
+msgstr "封面预览"
+
+msgid "This chat uses the default theme."
+msgstr "此聊天使用默认主题。"
+
+msgid "Only in %s"
+msgstr "仅用于与%s的这段聊天"
+
+msgid "Other chats will not change."
+msgstr "其他聊天不受影响。"
+
+msgid "This theme has no cover."
+msgstr "此主题没有封面。"
+
+msgid "Chat and character"
+msgstr "对话与角色"
+
+msgid "Character and Persona"
+msgstr "角色与用户人设"
+
+msgid "Both portraits"
+msgstr "两张头像"

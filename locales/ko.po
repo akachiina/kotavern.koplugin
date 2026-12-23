@@ -26,10 +26,10 @@ msgid "(no keys)"
 msgstr "(키 없음)"
 
 msgid "+ Mine"
-msgstr "+ 내 것"
+msgstr "+ 테마 만들기"
 
 msgid "0 follows the base font size"
-msgstr "0이면 기본 글꼴 크기를 따릅니다"
+msgstr "0으로 설정하면 앱의 글자 크기를 사용합니다."
 
 msgid "1 entry"
 msgstr "항목 1개"
@@ -83,7 +83,7 @@ msgid "Actions"
 msgstr "작업"
 
 msgid "Actions link per message"
-msgstr "메시지마다 작업 링크 표시"
+msgstr "메시지마다 메뉴 표시"
 
 msgid "Activate (this chat)"
 msgstr "이 채팅에서 활성화"
@@ -113,13 +113,13 @@ msgid "After character"
 msgstr "캐릭터 뒤"
 
 msgid "Airy"
-msgstr "넉넉하게"
+msgstr "넓게"
 
 msgid "Alignment"
 msgstr "정렬"
 
 msgid "All"
-msgstr "모두"
+msgstr "전체"
 
 msgid "All cards together"
 msgstr "모든 카드 합치기"
@@ -179,7 +179,7 @@ msgid "Apply to"
 msgstr "적용 대상"
 
 msgid "Apply to all"
-msgstr "모두에 적용"
+msgstr "기본 테마로 지정"
 
 msgid "Apply to this chat"
 msgstr "이 채팅에 적용"
@@ -266,7 +266,7 @@ msgid "Book actions"
 msgstr "책 작업"
 
 msgid "Book appearance"
-msgstr "책 모양"
+msgstr "책 모드 꾸미기"
 
 msgid "Book font"
 msgstr "책 글꼴"
@@ -296,7 +296,7 @@ msgid "Branch from here"
 msgstr "여기서 분기"
 
 msgid "Bubble radius"
-msgstr "말풍선 모서리 반경"
+msgstr "말풍선 모서리 둥글기"
 
 msgid "Bubbles"
 msgstr "말풍선"
@@ -392,16 +392,16 @@ msgid "Chat Options"
 msgstr "채팅 옵션"
 
 msgid "Chat appearance"
-msgstr "채팅 모양"
+msgstr "목록 모드 꾸미기"
 
 msgid "Chat exported to "
 msgstr "채팅 내보내기 위치: "
 
 msgid "Chat font"
-msgstr "채팅 글꼴"
+msgstr "메시지 글꼴"
 
 msgid "Chat font size"
-msgstr "채팅 글꼴 크기"
+msgstr "글자 크기"
 
 msgid "Chat footer"
 msgstr "채팅 하단"
@@ -410,7 +410,7 @@ msgid "Chat imported!"
 msgstr "채팅을 가져왔습니다!"
 
 msgid "Chat mode"
-msgstr "채팅 모드"
+msgstr "대화 모드"
 
 msgid "Chat name"
 msgstr "채팅 이름"
@@ -422,13 +422,13 @@ msgid "Chat style"
 msgstr "채팅 스타일"
 
 msgid "Chat surface"
-msgstr "채팅 배경"
+msgstr "대화 배경"
 
 msgid "Chat theme"
 msgstr "채팅 테마"
 
 msgid "Chat themes"
-msgstr "채팅 테마"
+msgstr "목록 모드 테마"
 
 msgid "Chat width"
 msgstr "채팅 너비"
@@ -476,7 +476,7 @@ msgid "Clear Note"
 msgstr "메모 지우기"
 
 msgid "Clock, battery and message count above the composer"
-msgstr "입력창 위에 시계, 배터리 및 메시지 수 표시"
+msgstr "입력란 위에 시간, 배터리 잔량, 메시지 수를 표시합니다."
 
 msgid "Close book"
 msgstr "책 닫기"
@@ -488,7 +488,7 @@ msgid "Collapse newlines"
 msgstr "연속 줄바꿈 합치기"
 
 msgid "Colophon"
-msgstr "마지막 페이지"
+msgstr "책 끝의 단축 메뉴"
 
 msgid "Colors"
 msgstr "색상"
@@ -632,7 +632,7 @@ msgid "Cover image"
 msgstr "표지 이미지"
 
 msgid "Cover model"
-msgstr "표지 모델"
+msgstr "표지 스타일"
 
 msgid "Cover title"
 msgstr "표지 제목"
@@ -647,7 +647,7 @@ msgid "Create"
 msgstr "만들기"
 
 msgid "Create one from the look you already like"
-msgstr "마음에 드는 기존 스타일로 만들기"
+msgstr "마음에 드는 테마로 시작할 수 있습니다."
 
 msgid "Creator"
 msgstr "제작자"
@@ -659,7 +659,7 @@ msgid "Current connection"
 msgstr "현재 연결"
 
 msgid "Current look"
-msgstr "현재 스타일"
+msgstr "현재 테마"
 
 msgid "Current preset"
 msgstr "현재 프리셋"
@@ -677,7 +677,7 @@ msgid "Danger zone"
 msgstr "위험 구역"
 
 msgid "Dashboard"
-msgstr "대시보드"
+msgstr "홈 화면"
 
 msgid "Data"
 msgstr "데이터"
@@ -947,7 +947,7 @@ msgid "Every N user messages"
 msgstr "사용자 메시지 N개마다"
 
 msgid "Every renamed text goes back to its default."
-msgstr "변경한 모든 텍스트가 기본값으로 돌아갑니다."
+msgstr "직접 바꾼 문구를 모두 원래대로 되돌릴까요?"
 
 msgid "Example Messages"
 msgstr "예시 대화"
@@ -1079,16 +1079,16 @@ msgid "Flat"
 msgstr "평면"
 
 msgid "Follow base size"
-msgstr "기본 크기 따르기"
+msgstr "앱과 같게"
 
 msgid "Follow system"
 msgstr "시스템 설정 따르기"
 
 msgid "Follow the default"
-msgstr "기본 설정 따르기"
+msgstr "기본 테마 사용"
 
 msgid "Follow the reader"
-msgstr "리더 설정 따르기"
+msgstr "독서 설정 사용"
 
 msgid "Font installed"
 msgstr "글꼴을 설치했습니다"
@@ -1097,7 +1097,7 @@ msgid "Font size"
 msgstr "글꼴 크기"
 
 msgid "Font weight"
-msgstr "글꼴 굵기"
+msgstr "글자 굵기"
 
 msgid "Font, margins and cover"
 msgstr "글꼴, 여백, 표지"
@@ -1214,7 +1214,7 @@ msgid "Hide action bar"
 msgstr "작업 표시줄 숨기기"
 
 msgid "Hide colophon"
-msgstr "마지막 페이지 숨기기"
+msgstr "책 끝의 단축 메뉴 숨기기"
 
 msgid "Hide cover"
 msgstr "표지 숨기기"
@@ -1337,7 +1337,7 @@ msgid "Injected into the AI context"
 msgstr "AI 컨텍스트에 삽입"
 
 msgid "Inline images"
-msgstr "본문 이미지"
+msgstr "메시지 안의 이미지"
 
 msgid "Insert at depth"
 msgstr "지정 깊이에 삽입"
@@ -1385,7 +1385,7 @@ msgid "Inverted"
 msgstr "반전"
 
 msgid "Is there anything warm?"
-msgstr "따뜻한 게 있나요?"
+msgstr "뭐 따뜻한 거 마실 거 있어?"
 
 msgid "Italian"
 msgstr "이탈리아어"
@@ -1517,7 +1517,7 @@ msgid "Menus"
 msgstr "메뉴"
 
 msgid "Merge same speaker"
-msgstr "같은 화자의 연속 메시지 합치기"
+msgstr "같은 사람이 연달아 쓴 메시지 묶기"
 
 msgid "Message"
 msgstr "메시지"
@@ -1751,7 +1751,7 @@ msgid "No greeting"
 msgstr "인사말 없음"
 
 msgid "No looks yet."
-msgstr "아직 스타일이 없습니다."
+msgstr "아직 직접 만든 테마가 없습니다."
 
 msgid "No lorebooks yet. Lorebooks inject context when keywords match the conversation."
 msgstr "아직 로어북이 없습니다. 키워드가 대화와 일치하면 컨텍스트를 삽입합니다."
@@ -1859,7 +1859,7 @@ msgid "Only the speaker's card"
 msgstr "말하는 캐릭터의 카드만"
 
 msgid "Only this chat"
-msgstr "이 대화만"
+msgstr "이 대화에만"
 
 msgid "Only when favorite"
 msgstr "즐겨찾기일 때만"
@@ -1904,7 +1904,7 @@ msgid "Other"
 msgstr "기타"
 
 msgid "Outline user bubbles"
-msgstr "사용자 말풍선 테두리 표시"
+msgstr "내 말풍선에 테두리 표시"
 
 msgid "Package"
 msgstr "패키지"
@@ -1913,7 +1913,7 @@ msgid "Page"
 msgstr "페이지"
 
 msgid "Page break per message"
-msgstr "메시지마다 페이지 나누기"
+msgstr "메시지마다 새 페이지로 시작"
 
 msgid "Page, structure, content and labels"
 msgstr "페이지, 구조, 내용 및 레이블"
@@ -2126,7 +2126,7 @@ msgid "Regular"
 msgstr "일반"
 
 msgid "Relaxed"
-msgstr "여유롭게"
+msgstr "더 넓게"
 
 msgid "Reload"
 msgstr "다시 불러오기"
@@ -2213,7 +2213,7 @@ msgid "Restore"
 msgstr "복원"
 
 msgid "Restore all labels"
-msgstr "모든 라벨 복원"
+msgstr "기본 문구로 모두 복원"
 
 msgid "Restore complete"
 msgstr "복원 완료"
@@ -2300,7 +2300,7 @@ msgid "Secondary logic"
 msgstr "보조 키 조건"
 
 msgid "See in book"
-msgstr "책에서 보기"
+msgstr "책 모드로 열기"
 
 msgid "Seed"
 msgstr "시드"
@@ -2381,7 +2381,7 @@ msgid "Show avatars"
 msgstr "아바타 표시"
 
 msgid "Show colophon"
-msgstr "마지막 페이지 표시"
+msgstr "책 끝의 단축 메뉴 표시"
 
 msgid "Show cover"
 msgstr "표지 표시"
@@ -2441,10 +2441,10 @@ msgid "Spanish"
 msgstr "스페인어"
 
 msgid "Speaker"
-msgstr "화자"
+msgstr "보낸 사람"
 
 msgid "Speaker and time"
-msgstr "화자와 시간"
+msgstr "이름과 시간"
 
 msgid "Speakers"
 msgstr "화자"
@@ -2474,7 +2474,7 @@ msgid "Start a theme from your current look"
 msgstr "현재 스타일로 테마 만들기"
 
 msgid "Start from the look you already like"
-msgstr "이미 좋아하는 모양에서 시작"
+msgstr "기존 테마를 바탕으로 만들기"
 
 msgid "Start new chat"
 msgstr "새 채팅 시작"
@@ -2624,7 +2624,7 @@ msgid "The picture goes with your next message."
 msgstr "이미지는 다음 메시지와 함께 전송됩니다."
 
 msgid "The rain has not let up all evening. Sit by the fire."
-msgstr "밤새 비가 그치지 않네요. 불가에 앉으세요."
+msgstr "저녁 내내 비가 오네. 불 가까이 와서 앉아."
 
 msgid "The reply came back empty"
 msgstr "답변이 비어 있습니다"
@@ -2645,7 +2645,7 @@ msgid "Theme exported to "
 msgstr "테마 내보내기 위치: "
 
 msgid "Theme for this chat"
-msgstr "이 채팅의 테마"
+msgstr "이 대화의 테마"
 
 msgid "Theme imported!"
 msgstr "테마를 가져왔습니다!"
@@ -2918,7 +2918,7 @@ msgid "constant"
 msgstr "상시 활성"
 
 msgid "defined in this chat"
-msgstr "이 채팅에서 설정"
+msgstr "이 대화에만 설정된 테마"
 
 msgid "disabled"
 msgstr "비활성화"
@@ -2942,7 +2942,7 @@ msgid "files"
 msgstr "파일"
 
 msgid "follows the default"
-msgstr "기본값 따르기"
+msgstr "이 대화는 기본 테마 사용 중"
 
 msgid "greetings"
 msgstr "인사말"
@@ -3152,7 +3152,7 @@ msgid "The summary prompt goes back to the default text."
 msgstr "요약 프롬프트가 기본 텍스트로 돌아갑니다."
 
 msgid "Compact actions link"
-msgstr "작업 링크를 간단히 표시"
+msgstr "메뉴 링크 작게 표시"
 
 msgid "Extensions"
 msgstr "확장 기능"
@@ -3299,7 +3299,7 @@ msgid "Connect a model"
 msgstr "모델 연결"
 
 msgid "Dashboard settings"
-msgstr "홈 설정"
+msgstr "홈 화면 설정"
 
 msgid "Extend"
 msgstr "확장"
@@ -4001,10 +4001,154 @@ msgid "Experimental Book preview · reader controls omitted"
 msgstr "실험적 테마 · 읽기 조작부 제외"
 
 msgid "Sit by the fire."
-msgstr "불가에 앉아요."
+msgstr "불 가까이 와서 앉아."
 
 msgid "Experimental theme · message preview"
 msgstr "실험적 테마 · 메시지 미리 보기"
 
 msgid "Message content preview"
 msgstr "메시지 미리 보기"
+
+msgid "Message layout"
+msgstr "메시지 배치"
+
+msgid "Font and spacing"
+msgstr "글꼴과 간격"
+
+msgid "Avatars and message details"
+msgstr "아바타와 메시지 정보"
+
+msgid "Page and messages"
+msgstr "페이지와 메시지"
+
+msgid "Reading controls"
+msgstr "읽기 중 조작"
+
+msgid "Save theme"
+msgstr "테마 저장"
+
+msgid "Back to editor"
+msgstr "편집 화면으로"
+
+msgid "Based on %1"
+msgstr "원본 테마: %1"
+
+msgid "Chat background"
+msgstr "대화 배경"
+
+msgid "Bubble corners"
+msgstr "말풍선 모서리 둥글기"
+
+msgid "Cover layout"
+msgstr "표지 구성"
+
+msgid "Show generation progress"
+msgstr "생성 중인 답변 표시"
+
+msgid "Words and labels"
+msgstr "책 모드 표시 문구"
+
+msgid "Current theme"
+msgstr "현재 테마"
+
+msgid "Change theme"
+msgstr "테마 변경"
+
+msgid "Customize"
+msgstr "꾸미기"
+
+msgid "Use the default theme"
+msgstr "기본 테마 사용"
+
+msgid "Default for chats"
+msgstr "대화 기본 테마"
+
+msgid "Built into KOTavern"
+msgstr "KOTavern에 기본 포함"
+
+msgid "My themes"
+msgstr "내 테마"
+
+msgid "Installed theme pack"
+msgstr "설치된 테마 팩"
+
+msgid "From an extension"
+msgstr "확장 기능에서 제공"
+
+msgid "Open in Book mode"
+msgstr "책 모드로 열기"
+
+msgid "Extension themes apply to all chats in this mode."
+msgstr "이 모드에서는 확장 테마가 모든 대화에 적용됩니다."
+
+msgid "Turn off extension theme"
+msgstr "확장 테마 끄기"
+
+msgid "Turn off this extension theme for all chats in this mode?"
+msgstr "이 모드의 모든 대화에서 확장 테마를 끌까요?"
+
+msgid "Interface spacing"
+msgstr "화면 요소 간격"
+
+msgid "Spacious"
+msgstr "넓게"
+
+msgid "No themes here yet."
+msgstr "이 분류에는 아직 테마가 없습니다."
+
+msgid "More options"
+msgstr "추가 옵션"
+
+msgid "Where to use this theme"
+msgstr "이 테마를 사용할 곳"
+
+msgid "Chats with their own theme will keep it."
+msgstr "별도 테마를 지정한 대화는 바뀌지 않습니다."
+
+msgid "Edit a copy"
+msgstr "복사본 편집"
+
+msgid "Edit theme"
+msgstr "테마 편집"
+
+msgid "Use this theme"
+msgstr "이 테마 사용"
+
+msgid "Theme is no longer available."
+msgstr "이 테마는 더 이상 사용할 수 없습니다."
+
+msgid "Could not save theme."
+msgstr "테마를 저장하지 못했습니다."
+
+msgid "Reset the settings in this draft?"
+msgstr "이 초안의 설정을 기본값으로 되돌릴까요?"
+
+msgid "Book settings"
+msgstr "책 모드 설정"
+
+msgid "Book themes"
+msgstr "책 모드 테마"
+
+msgid "Cover preview"
+msgstr "표지 미리 보기"
+
+msgid "This chat uses the default theme."
+msgstr "이 대화에는 기본 테마가 적용됩니다."
+
+msgid "Only in %s"
+msgstr "%s 대화에만 적용"
+
+msgid "Other chats will not change."
+msgstr "다른 대화에는 영향을 주지 않습니다."
+
+msgid "This theme has no cover."
+msgstr "이 테마에는 표지가 없습니다."
+
+msgid "Chat and character"
+msgstr "대화와 캐릭터"
+
+msgid "Character and Persona"
+msgstr "캐릭터와 페르소나"
+
+msgid "Both portraits"
+msgstr "두 프로필 이미지"

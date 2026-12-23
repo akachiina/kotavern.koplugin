@@ -26,10 +26,10 @@ msgid "(no keys)"
 msgstr "（キーなし）"
 
 msgid "+ Mine"
-msgstr "+ 自分の"
+msgstr "＋ テーマを作成"
 
 msgid "0 follows the base font size"
-msgstr "0は基本フォントサイズに従います"
+msgstr "0 にするとアプリの文字サイズを使います。"
 
 msgid "1 entry"
 msgstr "1件"
@@ -83,7 +83,7 @@ msgid "Actions"
 msgstr "操作"
 
 msgid "Actions link per message"
-msgstr "各メッセージに操作リンクを表示"
+msgstr "メッセージごとに操作メニューを表示"
 
 msgid "Activate (this chat)"
 msgstr "このチャットで有効化"
@@ -113,7 +113,7 @@ msgid "After character"
 msgstr "キャラクターの後"
 
 msgid "Airy"
-msgstr "ゆったり"
+msgstr "広め"
 
 msgid "Alignment"
 msgstr "配置"
@@ -179,7 +179,7 @@ msgid "Apply to"
 msgstr "適用先"
 
 msgid "Apply to all"
-msgstr "すべてに適用"
+msgstr "標準テーマに設定"
 
 msgid "Apply to this chat"
 msgstr "このチャットに適用"
@@ -266,7 +266,7 @@ msgid "Book actions"
 msgstr "ブックの操作"
 
 msgid "Book appearance"
-msgstr "ブックの外観"
+msgstr "ブックモードの表示"
 
 msgid "Book font"
 msgstr "ブックのフォント"
@@ -296,7 +296,7 @@ msgid "Branch from here"
 msgstr "ここから分岐"
 
 msgid "Bubble radius"
-msgstr "吹き出しの角丸"
+msgstr "吹き出しの角の丸み"
 
 msgid "Bubbles"
 msgstr "吹き出し"
@@ -392,16 +392,16 @@ msgid "Chat Options"
 msgstr "チャットのオプション"
 
 msgid "Chat appearance"
-msgstr "チャットの外観"
+msgstr "リストモードの表示"
 
 msgid "Chat exported to "
 msgstr "チャットの保存先: "
 
 msgid "Chat font"
-msgstr "チャットのフォント"
+msgstr "メッセージのフォント"
 
 msgid "Chat font size"
-msgstr "チャットのフォントサイズ"
+msgstr "文字サイズ"
 
 msgid "Chat footer"
 msgstr "チャットのフッター"
@@ -410,7 +410,7 @@ msgid "Chat imported!"
 msgstr "チャットをインポートしました！"
 
 msgid "Chat mode"
-msgstr "チャットモード"
+msgstr "チャットの表示モード"
 
 msgid "Chat name"
 msgstr "チャット名"
@@ -428,7 +428,7 @@ msgid "Chat theme"
 msgstr "チャットのテーマ"
 
 msgid "Chat themes"
-msgstr "チャットのテーマ"
+msgstr "リストモードのテーマ"
 
 msgid "Chat width"
 msgstr "チャットの幅"
@@ -476,7 +476,7 @@ msgid "Clear Note"
 msgstr "メモを消去"
 
 msgid "Clock, battery and message count above the composer"
-msgstr "入力欄の上に時計、バッテリー、メッセージ数を表示"
+msgstr "入力欄の上に時刻、電池残量、メッセージ数を表示します。"
 
 msgid "Close book"
 msgstr "ブックを閉じる"
@@ -488,7 +488,7 @@ msgid "Collapse newlines"
 msgstr "連続する改行をまとめる"
 
 msgid "Colophon"
-msgstr "奥付"
+msgstr "巻末の操作リンク"
 
 msgid "Colors"
 msgstr "色"
@@ -632,7 +632,7 @@ msgid "Cover image"
 msgstr "表紙画像"
 
 msgid "Cover model"
-msgstr "表紙モデル"
+msgstr "表紙のスタイル"
 
 msgid "Cover title"
 msgstr "表紙のタイトル"
@@ -647,7 +647,7 @@ msgid "Create"
 msgstr "作成"
 
 msgid "Create one from the look you already like"
-msgstr "お気に入りの外観から作成"
+msgstr "好きなテーマをもとに作成できます。"
 
 msgid "Creator"
 msgstr "作者"
@@ -659,7 +659,7 @@ msgid "Current connection"
 msgstr "現在の接続"
 
 msgid "Current look"
-msgstr "現在の外観"
+msgstr "現在のテーマ"
 
 msgid "Current preset"
 msgstr "現在のプリセット"
@@ -677,7 +677,7 @@ msgid "Danger zone"
 msgstr "危険な操作"
 
 msgid "Dashboard"
-msgstr "ダッシュボード"
+msgstr "ホーム画面"
 
 msgid "Data"
 msgstr "データ"
@@ -947,7 +947,7 @@ msgid "Every N user messages"
 msgstr "ユーザーメッセージN件ごと"
 
 msgid "Every renamed text goes back to its default."
-msgstr "変更したすべてのテキストをデフォルトに戻します。"
+msgstr "変更した表示文をすべて元に戻しますか？"
 
 msgid "Example Messages"
 msgstr "会話例"
@@ -1079,16 +1079,16 @@ msgid "Flat"
 msgstr "フラット"
 
 msgid "Follow base size"
-msgstr "基本サイズに従う"
+msgstr "アプリと同じ"
 
 msgid "Follow system"
 msgstr "システムに従う"
 
 msgid "Follow the default"
-msgstr "デフォルトに従う"
+msgstr "標準テーマを使う"
 
 msgid "Follow the reader"
-msgstr "リーダーに従う"
+msgstr "読書設定を使う"
 
 msgid "Font installed"
 msgstr "フォントをインストールしました"
@@ -1214,7 +1214,7 @@ msgid "Hide action bar"
 msgstr "操作バーを非表示"
 
 msgid "Hide colophon"
-msgstr "奥付を非表示"
+msgstr "巻末の操作リンクを隠す"
 
 msgid "Hide cover"
 msgstr "表紙を非表示"
@@ -1295,7 +1295,7 @@ msgid "Import into which character?"
 msgstr "どのキャラクターにインポートしますか？"
 
 msgid "Import theme"
-msgstr "テーマをインポート"
+msgstr "テーマを読み込む"
 
 msgid "Import theme package…"
 msgstr "テーマパッケージを読み込む…"
@@ -1337,7 +1337,7 @@ msgid "Injected into the AI context"
 msgstr "AIのコンテキストに挿入"
 
 msgid "Inline images"
-msgstr "本文中の画像"
+msgstr "メッセージ内の画像"
 
 msgid "Insert at depth"
 msgstr "指定した深度に挿入"
@@ -1385,7 +1385,7 @@ msgid "Inverted"
 msgstr "反転"
 
 msgid "Is there anything warm?"
-msgstr "何か温かいものはありますか。"
+msgstr "何か温かい飲み物はある？"
 
 msgid "Italian"
 msgstr "イタリア語"
@@ -1517,7 +1517,7 @@ msgid "Menus"
 msgstr "メニュー"
 
 msgid "Merge same speaker"
-msgstr "同じ発言者の連続メッセージをまとめる"
+msgstr "同じ人の連続した発言をまとめる"
 
 msgid "Message"
 msgstr "メッセージ"
@@ -1751,7 +1751,7 @@ msgid "No greeting"
 msgstr "あいさつなし"
 
 msgid "No looks yet."
-msgstr "外観がまだありません。"
+msgstr "自作のテーマはまだありません。"
 
 msgid "No lorebooks yet. Lorebooks inject context when keywords match the conversation."
 msgstr "ロアブックがありません。キーワードが会話に一致するとコンテキストが挿入されます。"
@@ -1859,7 +1859,7 @@ msgid "Only the speaker's card"
 msgstr "話者のカードのみ"
 
 msgid "Only this chat"
-msgstr "この会話だけ"
+msgstr "このチャットのみ"
 
 msgid "Only when favorite"
 msgstr "お気に入りのみ"
@@ -1904,7 +1904,7 @@ msgid "Other"
 msgstr "その他"
 
 msgid "Outline user bubbles"
-msgstr "ユーザーの吹き出しに枠線を付ける"
+msgstr "自分の吹き出しに枠線を付ける"
 
 msgid "Package"
 msgstr "パッケージ"
@@ -2126,7 +2126,7 @@ msgid "Regular"
 msgstr "標準"
 
 msgid "Relaxed"
-msgstr "ゆったり"
+msgstr "さらに広く"
 
 msgid "Reload"
 msgstr "再読み込み"
@@ -2213,7 +2213,7 @@ msgid "Restore"
 msgstr "復元"
 
 msgid "Restore all labels"
-msgstr "すべてのラベルを戻す"
+msgstr "表示文をすべて元に戻す"
 
 msgid "Restore complete"
 msgstr "復元が完了しました"
@@ -2300,7 +2300,7 @@ msgid "Secondary logic"
 msgstr "副キーの条件"
 
 msgid "See in book"
-msgstr "本で見る"
+msgstr "ブックモードで開く"
 
 msgid "Seed"
 msgstr "シード"
@@ -2357,7 +2357,7 @@ msgid "Set as Global Default"
 msgstr "全体のデフォルトに設定"
 
 msgid "Set as default"
-msgstr "デフォルトに設定"
+msgstr "標準に設定"
 
 msgid "Settings"
 msgstr "設定"
@@ -2381,7 +2381,7 @@ msgid "Show avatars"
 msgstr "アバターを表示"
 
 msgid "Show colophon"
-msgstr "奥付を表示"
+msgstr "巻末の操作リンクを表示"
 
 msgid "Show cover"
 msgstr "表紙を表示"
@@ -2444,7 +2444,7 @@ msgid "Speaker"
 msgstr "発言者"
 
 msgid "Speaker and time"
-msgstr "発言者と時刻"
+msgstr "名前と時刻"
 
 msgid "Speakers"
 msgstr "発言者"
@@ -2474,7 +2474,7 @@ msgid "Start a theme from your current look"
 msgstr "現在の外観からテーマを作成"
 
 msgid "Start from the look you already like"
-msgstr "好みの見た目から始める"
+msgstr "既存のテーマをもとに作成"
 
 msgid "Start new chat"
 msgstr "新しいチャットを開始"
@@ -2624,7 +2624,7 @@ msgid "The picture goes with your next message."
 msgstr "画像は次のメッセージと一緒に送られます。"
 
 msgid "The rain has not let up all evening. Sit by the fire."
-msgstr "一晩中、雨がやまない。火のそばへどうぞ。"
+msgstr "夕方からずっと雨だね。火にあたっていきなよ。"
 
 msgid "The reply came back empty"
 msgstr "返信が空でした"
@@ -2918,7 +2918,7 @@ msgid "constant"
 msgstr "常時有効"
 
 msgid "defined in this chat"
-msgstr "このチャットで設定"
+msgstr "このチャット専用のテーマ"
 
 msgid "disabled"
 msgstr "無効"
@@ -2942,7 +2942,7 @@ msgid "files"
 msgstr "ファイル"
 
 msgid "follows the default"
-msgstr "既定に従う"
+msgstr "このチャットは標準テーマを使用中"
 
 msgid "greetings"
 msgstr "あいさつ"
@@ -3152,7 +3152,7 @@ msgid "The summary prompt goes back to the default text."
 msgstr "要約プロンプトが既定の文章に戻ります。"
 
 msgid "Compact actions link"
-msgstr "アクションリンクをコンパクト表示"
+msgstr "メニューへのリンクを小さく表示"
 
 msgid "Extensions"
 msgstr "拡張機能"
@@ -3299,7 +3299,7 @@ msgid "Connect a model"
 msgstr "モデルを接続"
 
 msgid "Dashboard settings"
-msgstr "ホームの設定"
+msgstr "ホーム画面の設定"
 
 msgid "Extend"
 msgstr "拡張"
@@ -4001,10 +4001,154 @@ msgid "Experimental Book preview · reader controls omitted"
 msgstr "実験的テーマ・操作部は省略"
 
 msgid "Sit by the fire."
-msgstr "火のそばに座って。"
+msgstr "火にあたっていきなよ。"
 
 msgid "Experimental theme · message preview"
 msgstr "実験的テーマ・メッセージプレビュー"
 
 msgid "Message content preview"
 msgstr "メッセージプレビュー"
+
+msgid "Message layout"
+msgstr "メッセージのレイアウト"
+
+msgid "Font and spacing"
+msgstr "文字と行間"
+
+msgid "Avatars and message details"
+msgstr "アイコンとメッセージ情報"
+
+msgid "Page and messages"
+msgstr "ページとメッセージ"
+
+msgid "Reading controls"
+msgstr "読書中の操作"
+
+msgid "Save theme"
+msgstr "テーマを保存"
+
+msgid "Back to editor"
+msgstr "編集画面に戻る"
+
+msgid "Based on %1"
+msgstr "元のテーマ：%1"
+
+msgid "Chat background"
+msgstr "チャットの背景"
+
+msgid "Bubble corners"
+msgstr "吹き出しの角の丸み"
+
+msgid "Cover layout"
+msgstr "表紙のレイアウト"
+
+msgid "Show generation progress"
+msgstr "生成中の返信を表示"
+
+msgid "Words and labels"
+msgstr "ブックモードの表示文"
+
+msgid "Current theme"
+msgstr "現在のテーマ"
+
+msgid "Change theme"
+msgstr "テーマを変更"
+
+msgid "Customize"
+msgstr "カスタマイズ"
+
+msgid "Use the default theme"
+msgstr "標準テーマを使う"
+
+msgid "Default for chats"
+msgstr "チャットの標準テーマ"
+
+msgid "Built into KOTavern"
+msgstr "KOTavern 標準搭載"
+
+msgid "My themes"
+msgstr "マイテーマ"
+
+msgid "Installed theme pack"
+msgstr "インストール済みテーマパック"
+
+msgid "From an extension"
+msgstr "拡張機能のテーマ"
+
+msgid "Open in Book mode"
+msgstr "ブックモードで開く"
+
+msgid "Extension themes apply to all chats in this mode."
+msgstr "このモードでは、拡張機能のテーマがすべてのチャットに適用されます。"
+
+msgid "Turn off extension theme"
+msgstr "拡張機能のテーマをオフにする"
+
+msgid "Turn off this extension theme for all chats in this mode?"
+msgstr "このモードのすべてのチャットで、拡張機能のテーマをオフにしますか？"
+
+msgid "Interface spacing"
+msgstr "画面項目の間隔"
+
+msgid "Spacious"
+msgstr "広め"
+
+msgid "No themes here yet."
+msgstr "このカテゴリにはまだテーマがありません。"
+
+msgid "More options"
+msgstr "その他のオプション"
+
+msgid "Where to use this theme"
+msgstr "このテーマを使う範囲"
+
+msgid "Chats with their own theme will keep it."
+msgstr "個別にテーマを設定したチャットは変わりません。"
+
+msgid "Edit a copy"
+msgstr "コピーして編集"
+
+msgid "Edit theme"
+msgstr "テーマを編集"
+
+msgid "Use this theme"
+msgstr "このテーマを使う"
+
+msgid "Theme is no longer available."
+msgstr "このテーマは使用できなくなりました。"
+
+msgid "Could not save theme."
+msgstr "テーマを保存できませんでした。"
+
+msgid "Reset the settings in this draft?"
+msgstr "この下書きの設定を初期値に戻しますか？"
+
+msgid "Book settings"
+msgstr "ブックモードの設定"
+
+msgid "Book themes"
+msgstr "ブックモードのテーマ"
+
+msgid "Cover preview"
+msgstr "表紙のプレビュー"
+
+msgid "This chat uses the default theme."
+msgstr "標準テーマを使用中"
+
+msgid "Only in %s"
+msgstr "%s とのこのチャットのみ"
+
+msgid "Other chats will not change."
+msgstr "ほかのチャットは変わりません。"
+
+msgid "This theme has no cover."
+msgstr "このテーマには表紙がありません。"
+
+msgid "Chat and character"
+msgstr "会話とキャラクター"
+
+msgid "Character and Persona"
+msgstr "キャラクターとペルソナ"
+
+msgid "Both portraits"
+msgstr "両方のプロフィール画像"

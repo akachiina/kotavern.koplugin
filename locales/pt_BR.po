@@ -26,10 +26,10 @@ msgid "(no keys)"
 msgstr "(sem chaves)"
 
 msgid "+ Mine"
-msgstr "+ Meu"
+msgstr "+ Criar tema"
 
 msgid "0 follows the base font size"
-msgstr "0 segue o tamanho da fonte base"
+msgstr "Use 0 para manter o tamanho da fonte do aplicativo."
 
 msgid "1 entry"
 msgstr "1 entrada"
@@ -86,7 +86,7 @@ msgid "Actions"
 msgstr "Ações"
 
 msgid "Actions link per message"
-msgstr "Link de ações por mensagem"
+msgstr "Mostrar menu em cada mensagem"
 
 msgid "Activate (this chat)"
 msgstr "Ativar (neste chat)"
@@ -116,13 +116,13 @@ msgid "After character"
 msgstr "Após personagem"
 
 msgid "Airy"
-msgstr "Arejado"
+msgstr "Amplo"
 
 msgid "Alignment"
 msgstr "Alinhamento"
 
 msgid "All"
-msgstr "Tudo"
+msgstr "Todos"
 
 msgid "All cards together"
 msgstr "Todos os cards juntos"
@@ -194,7 +194,7 @@ msgid "Apply to"
 msgstr "Aplicar a"
 
 msgid "Apply to all"
-msgstr "Aplicar a todas"
+msgstr "Definir como padrão"
 
 msgid "Apply to this chat"
 msgstr "Aplicar a este chat"
@@ -281,7 +281,7 @@ msgid "Book actions"
 msgstr "Ações do livro"
 
 msgid "Book appearance"
-msgstr "Aparência do livro"
+msgstr "Aparência do modo Livro"
 
 msgid "Book font"
 msgstr "Fonte do livro"
@@ -314,7 +314,7 @@ msgid "Branch from here"
 msgstr "Ramificar daqui"
 
 msgid "Bubble radius"
-msgstr "Raio das bolhas"
+msgstr "Cantos dos balões"
 
 msgid "Bubbles"
 msgstr "Bolhas"
@@ -410,16 +410,16 @@ msgid "Chat Options"
 msgstr "Opções do chat"
 
 msgid "Chat appearance"
-msgstr "Aparência do chat"
+msgstr "Aparência do modo Lista"
 
 msgid "Chat exported to "
 msgstr "Chat exportado para "
 
 msgid "Chat font"
-msgstr "Fonte do chat"
+msgstr "Fonte das mensagens"
 
 msgid "Chat font size"
-msgstr "Tamanho da fonte do chat"
+msgstr "Tamanho do texto"
 
 msgid "Chat footer"
 msgstr "Rodapé do chat"
@@ -428,7 +428,7 @@ msgid "Chat imported!"
 msgstr "Chat importado!"
 
 msgid "Chat mode"
-msgstr "Modo de chat"
+msgstr "Modo de conversa"
 
 msgid "Chat name"
 msgstr "Nome do chat"
@@ -440,13 +440,13 @@ msgid "Chat style"
 msgstr "Estilo do chat"
 
 msgid "Chat surface"
-msgstr "Superfície do chat"
+msgstr "Fundo da conversa"
 
 msgid "Chat theme"
 msgstr "Tema do chat"
 
 msgid "Chat themes"
-msgstr "Temas do chat"
+msgstr "Temas do modo Lista"
 
 msgid "Chat width"
 msgstr "Largura do chat"
@@ -494,7 +494,7 @@ msgid "Clear Note"
 msgstr "Limpar nota"
 
 msgid "Clock, battery and message count above the composer"
-msgstr "Relógio, bateria e contagem de mensagens acima do compositor"
+msgstr "Mostra a hora, a bateria e o número de mensagens acima do campo de texto."
 
 msgid "Close book"
 msgstr "Fechar livro"
@@ -506,7 +506,7 @@ msgid "Collapse newlines"
 msgstr "Recolher quebras de linha"
 
 msgid "Colophon"
-msgstr "Colofão"
+msgstr "Atalhos no fim do livro"
 
 msgid "Colors"
 msgstr "Cores"
@@ -656,7 +656,7 @@ msgid "Cover image"
 msgstr "Imagem de capa"
 
 msgid "Cover model"
-msgstr "Modelo de capa"
+msgstr "Estilo da capa"
 
 msgid "Cover title"
 msgstr "Título da capa"
@@ -671,7 +671,7 @@ msgid "Create"
 msgstr "Criar"
 
 msgid "Create one from the look you already like"
-msgstr "Crie uma a partir da aparência que você já gosta"
+msgstr "Escolha um tema como ponto de partida."
 
 msgid "Creator"
 msgstr "Criador"
@@ -683,7 +683,7 @@ msgid "Current connection"
 msgstr "Conexão atual"
 
 msgid "Current look"
-msgstr "Aparência atual"
+msgstr "Tema atual"
 
 msgid "Current preset"
 msgstr "Preset atual"
@@ -701,7 +701,7 @@ msgid "Danger zone"
 msgstr "Zona de perigo"
 
 msgid "Dashboard"
-msgstr "Painel"
+msgstr "Tela inicial"
 
 msgid "Data"
 msgstr "Dados"
@@ -974,7 +974,7 @@ msgid "Every N user messages"
 msgstr "A cada N mensagens do usuário"
 
 msgid "Every renamed text goes back to its default."
-msgstr "Todo texto renomeado volta ao padrão."
+msgstr "Substituir os textos que você alterou pelos originais?"
 
 msgid "Example Messages"
 msgstr "Mensagens de exemplo"
@@ -1112,16 +1112,16 @@ msgid "Flat"
 msgstr "Plano"
 
 msgid "Follow base size"
-msgstr "Seguir o tamanho base"
+msgstr "Como no aplicativo"
 
 msgid "Follow system"
 msgstr "Seguir o sistema"
 
 msgid "Follow the default"
-msgstr "Seguir o padrão"
+msgstr "Usar o tema padrão"
 
 msgid "Follow the reader"
-msgstr "Seguir o leitor"
+msgstr "Usar os ajustes de leitura"
 
 msgid "Font installed"
 msgstr "Fonte instalada"
@@ -1130,7 +1130,7 @@ msgid "Font size"
 msgstr "Tamanho da fonte"
 
 msgid "Font weight"
-msgstr "Peso da fonte"
+msgstr "Espessura das letras"
 
 msgid "Font, margins and cover"
 msgstr "Fonte, margens e capa"
@@ -1247,7 +1247,7 @@ msgid "Hide action bar"
 msgstr "Ocultar barra de ações"
 
 msgid "Hide colophon"
-msgstr "Ocultar colofão"
+msgstr "Ocultar atalhos no fim do livro"
 
 msgid "Hide cover"
 msgstr "Ocultar capa"
@@ -1331,7 +1331,7 @@ msgid "Import into which character?"
 msgstr "Importar para qual personagem?"
 
 msgid "Import theme"
-msgstr "Importar aparência"
+msgstr "Importar tema"
 
 msgid "Import theme package…"
 msgstr "Importar pacote de tema…"
@@ -1373,7 +1373,7 @@ msgid "Injected into the AI context"
 msgstr "Injetado no contexto da IA"
 
 msgid "Inline images"
-msgstr "Imagens no chat"
+msgstr "Imagens nas mensagens"
 
 msgid "Insert at depth"
 msgstr "Inserir na profundidade"
@@ -1421,7 +1421,7 @@ msgid "Inverted"
 msgstr "Invertido"
 
 msgid "Is there anything warm?"
-msgstr "Há algo quente?"
+msgstr "Tem alguma coisa quente pra beber?"
 
 msgid "Italian"
 msgstr "Italiano"
@@ -1556,7 +1556,7 @@ msgid "Menus"
 msgstr "Menus"
 
 msgid "Merge same speaker"
-msgstr "Unir falas do mesmo personagem"
+msgstr "Agrupar mensagens seguidas da mesma pessoa"
 
 msgid "Message"
 msgstr "Mensagem"
@@ -1793,7 +1793,7 @@ msgid "No greeting"
 msgstr "Sem saudação"
 
 msgid "No looks yet."
-msgstr "Nenhuma aparência ainda."
+msgstr "Você ainda não criou nenhum tema."
 
 msgid "No lorebooks yet. Lorebooks inject context when keywords match the conversation."
 msgstr "Sem lorebooks ainda. Lorebooks injetam contexto quando palavras-chave combinam com a conversa."
@@ -1955,7 +1955,7 @@ msgid "Other"
 msgstr "Outros"
 
 msgid "Outline user bubbles"
-msgstr "Contornar bolhas do usuário"
+msgstr "Mostrar borda nos meus balões"
 
 msgid "Package"
 msgstr "Pacote"
@@ -1964,7 +1964,7 @@ msgid "Page"
 msgstr "Página"
 
 msgid "Page break per message"
-msgstr "Quebra de página por mensagem"
+msgstr "Começar cada mensagem em uma nova página"
 
 msgid "Page, structure, content and labels"
 msgstr "Página, estrutura, conteúdo e rótulos"
@@ -2183,7 +2183,7 @@ msgid "Regular"
 msgstr "Normal"
 
 msgid "Relaxed"
-msgstr "Relaxado"
+msgstr "Muito amplo"
 
 msgid "Reload"
 msgstr "Recarregar"
@@ -2270,7 +2270,7 @@ msgid "Restore"
 msgstr "Restaurar"
 
 msgid "Restore all labels"
-msgstr "Restaurar todos os rótulos"
+msgstr "Restaurar os textos originais"
 
 msgid "Restore complete"
 msgstr "Restauração concluída"
@@ -2357,7 +2357,7 @@ msgid "Secondary logic"
 msgstr "Lógica secundária"
 
 msgid "See in book"
-msgstr "Ver no livro"
+msgstr "Abrir no modo Livro"
 
 msgid "Seed"
 msgstr "Semente"
@@ -2438,7 +2438,7 @@ msgid "Show avatars"
 msgstr "Mostrar avatares"
 
 msgid "Show colophon"
-msgstr "Mostrar colofão"
+msgstr "Mostrar atalhos no fim do livro"
 
 msgid "Show cover"
 msgstr "Mostrar capa"
@@ -2498,10 +2498,10 @@ msgid "Spanish"
 msgstr "Espanhol"
 
 msgid "Speaker"
-msgstr "Falante"
+msgstr "Quem falou"
 
 msgid "Speaker and time"
-msgstr "Falante e hora"
+msgstr "Nome e horário"
 
 msgid "Speakers"
 msgstr "Falantes"
@@ -2531,7 +2531,7 @@ msgid "Start a theme from your current look"
 msgstr "Começa um tema a partir do seu visual atual"
 
 msgid "Start from the look you already like"
-msgstr "Comece do visual que você já gosta"
+msgstr "Use um tema existente como base."
 
 msgid "Start new chat"
 msgstr "Iniciar novo chat"
@@ -2681,7 +2681,7 @@ msgid "The picture goes with your next message."
 msgstr "A imagem vai com a sua próxima mensagem."
 
 msgid "The rain has not let up all evening. Sit by the fire."
-msgstr "A chuva não deu trégua a noite toda. Sente-se junto ao fogo."
+msgstr "Não parou de chover a noite toda. Vem se aquecer aqui."
 
 msgid "The reply came back empty"
 msgstr "A resposta veio vazia"
@@ -2702,7 +2702,7 @@ msgid "Theme exported to "
 msgstr "Tema exportado para "
 
 msgid "Theme for this chat"
-msgstr "Tema para este chat"
+msgstr "Tema desta conversa"
 
 msgid "Theme imported!"
 msgstr "Tema importado!"
@@ -2804,7 +2804,7 @@ msgid "Turn it on to use it."
 msgstr "Ligue-a para usar."
 
 msgid "Turn off"
-msgstr "Desligar"
+msgstr "Desativar"
 
 msgid "Turn on"
 msgstr "Ligar"
@@ -2993,7 +2993,7 @@ msgid "constant"
 msgstr "constante"
 
 msgid "defined in this chat"
-msgstr "definido neste chat"
+msgstr "Tema só desta conversa"
 
 msgid "disabled"
 msgstr "desativado"
@@ -3017,7 +3017,7 @@ msgid "files"
 msgstr "arquivos"
 
 msgid "follows the default"
-msgstr "segue o padrão"
+msgstr "Esta conversa usa o tema padrão"
 
 msgid "greetings"
 msgstr "saudações"
@@ -3227,7 +3227,7 @@ msgid "The summary prompt goes back to the default text."
 msgstr "O prompt do resumo volta ao texto padrão."
 
 msgid "Compact actions link"
-msgstr "Link de ações compacto"
+msgstr "Usar atalho compacto para o menu"
 
 msgid "Extensions"
 msgstr "Extensões"
@@ -3374,7 +3374,7 @@ msgid "Connect a model"
 msgstr "Conecte um modelo"
 
 msgid "Dashboard settings"
-msgstr "Ajustes da Início"
+msgstr "Ajustes da tela inicial"
 
 msgid "Extend"
 msgstr "Ampliar"
@@ -4073,10 +4073,154 @@ msgid "Experimental Book preview · reader controls omitted"
 msgstr "Tema experimental · sem controles de leitura"
 
 msgid "Sit by the fire."
-msgstr "Sente-se junto ao fogo."
+msgstr "Vem se aquecer aqui."
 
 msgid "Experimental theme · message preview"
 msgstr "Tema experimental · prévia das mensagens"
 
 msgid "Message content preview"
 msgstr "Prévia das mensagens"
+
+msgid "Message layout"
+msgstr "Estilo das mensagens"
+
+msgid "Font and spacing"
+msgstr "Fonte e espaçamento"
+
+msgid "Avatars and message details"
+msgstr "Avatares e detalhes das mensagens"
+
+msgid "Page and messages"
+msgstr "Página e mensagens"
+
+msgid "Reading controls"
+msgstr "Controles de leitura"
+
+msgid "Save theme"
+msgstr "Salvar tema"
+
+msgid "Back to editor"
+msgstr "Voltar ao editor"
+
+msgid "Based on %1"
+msgstr "Tema de origem: %1"
+
+msgid "Chat background"
+msgstr "Fundo da conversa"
+
+msgid "Bubble corners"
+msgstr "Cantos dos balões"
+
+msgid "Cover layout"
+msgstr "Estilo da capa"
+
+msgid "Show generation progress"
+msgstr "Mostrar a resposta enquanto é gerada"
+
+msgid "Words and labels"
+msgstr "Textos do modo Livro"
+
+msgid "Current theme"
+msgstr "Tema atual"
+
+msgid "Change theme"
+msgstr "Trocar tema"
+
+msgid "Customize"
+msgstr "Personalizar"
+
+msgid "Use the default theme"
+msgstr "Usar o tema padrão"
+
+msgid "Default for chats"
+msgstr "Tema padrão das conversas"
+
+msgid "Built into KOTavern"
+msgstr "Incluído no KOTavern"
+
+msgid "My themes"
+msgstr "Meus temas"
+
+msgid "Installed theme pack"
+msgstr "Pacote de temas instalado"
+
+msgid "From an extension"
+msgstr "De uma extensão"
+
+msgid "Open in Book mode"
+msgstr "Abrir no modo Livro"
+
+msgid "Extension themes apply to all chats in this mode."
+msgstr "Neste modo, o tema da extensão vale para todas as conversas."
+
+msgid "Turn off extension theme"
+msgstr "Desativar tema da extensão"
+
+msgid "Turn off this extension theme for all chats in this mode?"
+msgstr "Desativar o tema da extensão em todas as conversas deste modo?"
+
+msgid "Interface spacing"
+msgstr "Espaçamento da interface"
+
+msgid "Spacious"
+msgstr "Amplo"
+
+msgid "No themes here yet."
+msgstr "Nenhum tema nesta categoria."
+
+msgid "More options"
+msgstr "Mais opções"
+
+msgid "Where to use this theme"
+msgstr "Onde usar este tema?"
+
+msgid "Chats with their own theme will keep it."
+msgstr "Conversas com tema próprio não mudam."
+
+msgid "Edit a copy"
+msgstr "Editar uma cópia"
+
+msgid "Edit theme"
+msgstr "Editar tema"
+
+msgid "Use this theme"
+msgstr "Usar este tema"
+
+msgid "Theme is no longer available."
+msgstr "Este tema não está mais disponível."
+
+msgid "Could not save theme."
+msgstr "Não foi possível salvar o tema."
+
+msgid "Reset the settings in this draft?"
+msgstr "Restaurar os ajustes padrão deste rascunho?"
+
+msgid "Book settings"
+msgstr "Ajustes do modo Livro"
+
+msgid "Book themes"
+msgstr "Temas do modo Livro"
+
+msgid "Cover preview"
+msgstr "Prévia da capa"
+
+msgid "This chat uses the default theme."
+msgstr "Esta conversa usa o tema padrão."
+
+msgid "Only in %s"
+msgstr "Só na conversa com %s"
+
+msgid "Other chats will not change."
+msgstr "As outras conversas não mudam."
+
+msgid "This theme has no cover."
+msgstr "Este tema não tem capa."
+
+msgid "Chat and character"
+msgstr "Conversa e personagem"
+
+msgid "Character and Persona"
+msgstr "Personagem e Persona"
+
+msgid "Both portraits"
+msgstr "Os dois retratos"

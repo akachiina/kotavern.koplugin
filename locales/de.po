@@ -26,10 +26,10 @@ msgid "(no keys)"
 msgstr "(Keine Schlüssel)"
 
 msgid "+ Mine"
-msgstr "+ Eigenes"
+msgstr "+ Neues Design"
 
 msgid "0 follows the base font size"
-msgstr "0 verwendet die Basisschriftgröße"
+msgstr "0 verwendet die Schriftgröße der App."
 
 msgid "1 entry"
 msgstr "1 Eintrag"
@@ -83,7 +83,7 @@ msgid "Actions"
 msgstr "Aktionen"
 
 msgid "Actions link per message"
-msgstr "Aktionslink pro Nachricht"
+msgstr "Menü für jede Nachricht anzeigen"
 
 msgid "Activate (this chat)"
 msgstr "Für diesen Chat aktivieren"
@@ -113,7 +113,7 @@ msgid "After character"
 msgstr "Nach Charakter"
 
 msgid "Airy"
-msgstr "Luftig"
+msgstr "Weit"
 
 msgid "Alignment"
 msgstr "Ausrichtung"
@@ -179,7 +179,7 @@ msgid "Apply to"
 msgstr "Anwenden auf"
 
 msgid "Apply to all"
-msgstr "Auf alle anwenden"
+msgstr "Als Standard festlegen"
 
 msgid "Apply to this chat"
 msgstr "Auf diesen Chat anwenden"
@@ -266,7 +266,7 @@ msgid "Book actions"
 msgstr "Buchaktionen"
 
 msgid "Book appearance"
-msgstr "Buchdarstellung"
+msgstr "Darstellung im Buchmodus"
 
 msgid "Book font"
 msgstr "Buchschrift"
@@ -296,7 +296,7 @@ msgid "Branch from here"
 msgstr "Hier abzweigen"
 
 msgid "Bubble radius"
-msgstr "Sprechblasenradius"
+msgstr "Rundung der Sprechblasen"
 
 msgid "Bubbles"
 msgstr "Sprechblasen"
@@ -392,16 +392,16 @@ msgid "Chat Options"
 msgstr "Chatoptionen"
 
 msgid "Chat appearance"
-msgstr "Chat-Darstellung"
+msgstr "Darstellung im Listenmodus"
 
 msgid "Chat exported to "
 msgstr "Chat exportiert nach: "
 
 msgid "Chat font"
-msgstr "Chatschrift"
+msgstr "Nachrichtenschrift"
 
 msgid "Chat font size"
-msgstr "Chatschriftgröße"
+msgstr "Textgröße"
 
 msgid "Chat footer"
 msgstr "Chatfußzeile"
@@ -428,7 +428,7 @@ msgid "Chat theme"
 msgstr "Chatdesign"
 
 msgid "Chat themes"
-msgstr "Chatdesigns"
+msgstr "Designs für den Listenmodus"
 
 msgid "Chat width"
 msgstr "Chatbreite"
@@ -476,7 +476,7 @@ msgid "Clear Note"
 msgstr "Notiz löschen"
 
 msgid "Clock, battery and message count above the composer"
-msgstr "Uhrzeit, Akku und Nachrichtenzahl über dem Eingabefeld"
+msgstr "Zeigt Uhrzeit, Akkustand und Nachrichtenanzahl über dem Eingabefeld."
 
 msgid "Close book"
 msgstr "Buch schließen"
@@ -488,7 +488,7 @@ msgid "Collapse newlines"
 msgstr "Aufeinanderfolgende Zeilenumbrüche zusammenfassen"
 
 msgid "Colophon"
-msgstr "Schlussseite"
+msgstr "Aktionen am Buchende"
 
 msgid "Colors"
 msgstr "Farben"
@@ -632,7 +632,7 @@ msgid "Cover image"
 msgstr "Coverbild"
 
 msgid "Cover model"
-msgstr "Titelmodell"
+msgstr "Einbandgestaltung"
 
 msgid "Cover title"
 msgstr "Covertitel"
@@ -647,7 +647,7 @@ msgid "Create"
 msgstr "Erstellen"
 
 msgid "Create one from the look you already like"
-msgstr "Aus einem vorhandenen Design erstellen"
+msgstr "Wähle ein Design als Vorlage."
 
 msgid "Creator"
 msgstr "Ersteller"
@@ -677,7 +677,7 @@ msgid "Danger zone"
 msgstr "Gefahrenbereich"
 
 msgid "Dashboard"
-msgstr "Übersicht"
+msgstr "Startseite"
 
 msgid "Data"
 msgstr "Daten"
@@ -947,7 +947,7 @@ msgid "Every N user messages"
 msgstr "Alle N Benutzernachrichten"
 
 msgid "Every renamed text goes back to its default."
-msgstr "Alle umbenannten Texte werden zurückgesetzt."
+msgstr "Angepasste Texte durch die Originaltexte ersetzen?"
 
 msgid "Example Messages"
 msgstr "Beispielnachrichten"
@@ -1079,16 +1079,16 @@ msgid "Flat"
 msgstr "Flach"
 
 msgid "Follow base size"
-msgstr "Basisgröße verwenden"
+msgstr "Wie in der App"
 
 msgid "Follow system"
 msgstr "Systemeinstellung verwenden"
 
 msgid "Follow the default"
-msgstr "Standard verwenden"
+msgstr "Standarddesign verwenden"
 
 msgid "Follow the reader"
-msgstr "Reader-Einstellung verwenden"
+msgstr "Leseeinstellungen verwenden"
 
 msgid "Font installed"
 msgstr "Schrift installiert"
@@ -1214,7 +1214,7 @@ msgid "Hide action bar"
 msgstr "Aktionsleiste ausblenden"
 
 msgid "Hide colophon"
-msgstr "Schlussseite ausblenden"
+msgstr "Aktionen am Buchende ausblenden"
 
 msgid "Hide cover"
 msgstr "Cover ausblenden"
@@ -1337,7 +1337,7 @@ msgid "Injected into the AI context"
 msgstr "In den KI-Kontext eingefügt"
 
 msgid "Inline images"
-msgstr "Bilder im Text"
+msgstr "Bilder in Nachrichten"
 
 msgid "Insert at depth"
 msgstr "Bei Tiefe einfügen"
@@ -1385,7 +1385,7 @@ msgid "Inverted"
 msgstr "Invertiert"
 
 msgid "Is there anything warm?"
-msgstr "Gibt es etwas Warmes?"
+msgstr "Gibt’s etwas Warmes zu trinken?"
 
 msgid "Italian"
 msgstr "Italienisch"
@@ -1517,7 +1517,7 @@ msgid "Menus"
 msgstr "Menüs"
 
 msgid "Merge same speaker"
-msgstr "Aufeinanderfolgende Nachrichten desselben Sprechers zusammenführen"
+msgstr "Folgenachrichten derselben Person gruppieren"
 
 msgid "Message"
 msgstr "Nachricht"
@@ -1751,7 +1751,7 @@ msgid "No greeting"
 msgstr "Keine Begrüßung"
 
 msgid "No looks yet."
-msgstr "Noch keine Designs."
+msgstr "Noch keine eigenen Designs vorhanden."
 
 msgid "No lorebooks yet. Lorebooks inject context when keywords match the conversation."
 msgstr "Noch keine Lorebooks. Sie fügen bei passenden Schlüsselwörtern Kontext hinzu."
@@ -1859,7 +1859,7 @@ msgid "Only the speaker's card"
 msgstr "Nur die Karte des Sprechers"
 
 msgid "Only this chat"
-msgstr "Nur dieser Chat"
+msgstr "Nur für diesen Chat"
 
 msgid "Only when favorite"
 msgstr "Nur bei Favoriten"
@@ -1904,7 +1904,7 @@ msgid "Other"
 msgstr "Sonstiges"
 
 msgid "Outline user bubbles"
-msgstr "Benutzersprechblasen umranden"
+msgstr "Eigene Sprechblasen umranden"
 
 msgid "Package"
 msgstr "Paket"
@@ -1913,7 +1913,7 @@ msgid "Page"
 msgstr "Seite"
 
 msgid "Page break per message"
-msgstr "Seitenumbruch pro Nachricht"
+msgstr "Jede Nachricht auf neuer Seite beginnen"
 
 msgid "Page, structure, content and labels"
 msgstr "Seite, Struktur, Inhalt und Beschriftungen"
@@ -2126,7 +2126,7 @@ msgid "Regular"
 msgstr "Normal"
 
 msgid "Relaxed"
-msgstr "Locker"
+msgstr "Sehr weit"
 
 msgid "Reload"
 msgstr "Neu laden"
@@ -2213,7 +2213,7 @@ msgid "Restore"
 msgstr "Wiederherstellen"
 
 msgid "Restore all labels"
-msgstr "Alle Beschriftungen zurücksetzen"
+msgstr "Originaltexte wiederherstellen"
 
 msgid "Restore complete"
 msgstr "Wiederherstellung abgeschlossen"
@@ -2300,7 +2300,7 @@ msgid "Secondary logic"
 msgstr "Sekundärlogik"
 
 msgid "See in book"
-msgstr "Im Buch ansehen"
+msgstr "Im Buchmodus öffnen"
 
 msgid "Seed"
 msgstr "Seed"
@@ -2381,7 +2381,7 @@ msgid "Show avatars"
 msgstr "Avatare anzeigen"
 
 msgid "Show colophon"
-msgstr "Schlussseite anzeigen"
+msgstr "Aktionen am Buchende anzeigen"
 
 msgid "Show cover"
 msgstr "Cover anzeigen"
@@ -2441,10 +2441,10 @@ msgid "Spanish"
 msgstr "Spanisch"
 
 msgid "Speaker"
-msgstr "Sprecher"
+msgstr "Absender"
 
 msgid "Speaker and time"
-msgstr "Sprecher und Uhrzeit"
+msgstr "Name und Uhrzeit"
 
 msgid "Speakers"
 msgstr "Sprecher"
@@ -2474,7 +2474,7 @@ msgid "Start a theme from your current look"
 msgstr "Design aus der aktuellen Darstellung erstellen"
 
 msgid "Start from the look you already like"
-msgstr "Starte mit dem Aussehen, das dir schon gefällt"
+msgstr "Ein vorhandenes Design als Vorlage nutzen."
 
 msgid "Start new chat"
 msgstr "Neuen Chat starten"
@@ -2624,7 +2624,7 @@ msgid "The picture goes with your next message."
 msgstr "Das Bild wird mit deiner nächsten Nachricht gesendet."
 
 msgid "The rain has not let up all evening. Sit by the fire."
-msgstr "Der Regen hat den ganzen Abend nicht nachgelassen. Setz dich ans Feuer."
+msgstr "Es regnet schon den ganzen Abend. Setz dich ans Feuer."
 
 msgid "The reply came back empty"
 msgstr "Die Antwort war leer"
@@ -2738,7 +2738,7 @@ msgid "Turn it on to use it."
 msgstr "Zum Verwenden einschalten."
 
 msgid "Turn off"
-msgstr "Ausschalten"
+msgstr "Deaktivieren"
 
 msgid "Turn on"
 msgstr "Einschalten"
@@ -2918,7 +2918,7 @@ msgid "constant"
 msgstr "konstant"
 
 msgid "defined in this chat"
-msgstr "in diesem Chat festgelegt"
+msgstr "Eigenes Design für diesen Chat"
 
 msgid "disabled"
 msgstr "deaktiviert"
@@ -2942,7 +2942,7 @@ msgid "files"
 msgstr "Dateien"
 
 msgid "follows the default"
-msgstr "folgt dem Standard"
+msgstr "Dieser Chat verwendet das Standarddesign"
 
 msgid "greetings"
 msgstr "Begrüßungen"
@@ -3152,7 +3152,7 @@ msgid "The summary prompt goes back to the default text."
 msgstr "Der Zusammenfassungs-Prompt kehrt zum Standardtext zurück."
 
 msgid "Compact actions link"
-msgstr "Kompakter Aktionslink"
+msgstr "Menülink platzsparend anzeigen"
 
 msgid "Extensions"
 msgstr "Erweiterungen"
@@ -4008,3 +4008,147 @@ msgstr "Experimentelles Design · Nachrichtenvorschau"
 
 msgid "Message content preview"
 msgstr "Nachrichtenvorschau"
+
+msgid "Message layout"
+msgstr "Nachrichtenlayout"
+
+msgid "Font and spacing"
+msgstr "Schrift und Abstände"
+
+msgid "Avatars and message details"
+msgstr "Avatare und Nachrichtendetails"
+
+msgid "Page and messages"
+msgstr "Seite und Nachrichten"
+
+msgid "Reading controls"
+msgstr "Bedienelemente beim Lesen"
+
+msgid "Save theme"
+msgstr "Design speichern"
+
+msgid "Back to editor"
+msgstr "Zurück zum Editor"
+
+msgid "Based on %1"
+msgstr "Vorlage: %1"
+
+msgid "Chat background"
+msgstr "Chathintergrund"
+
+msgid "Bubble corners"
+msgstr "Ecken der Sprechblasen"
+
+msgid "Cover layout"
+msgstr "Einbandgestaltung"
+
+msgid "Show generation progress"
+msgstr "Antwort während der Generierung anzeigen"
+
+msgid "Words and labels"
+msgstr "Anzeigetexte im Buchmodus"
+
+msgid "Current theme"
+msgstr "Aktuelles Design"
+
+msgid "Change theme"
+msgstr "Design wechseln"
+
+msgid "Customize"
+msgstr "Anpassen"
+
+msgid "Use the default theme"
+msgstr "Standarddesign verwenden"
+
+msgid "Default for chats"
+msgstr "Standard für Chats"
+
+msgid "Built into KOTavern"
+msgstr "Mit KOTavern geliefert"
+
+msgid "My themes"
+msgstr "Meine Designs"
+
+msgid "Installed theme pack"
+msgstr "Installiertes Designpaket"
+
+msgid "From an extension"
+msgstr "Aus einer Erweiterung"
+
+msgid "Open in Book mode"
+msgstr "Im Buchmodus öffnen"
+
+msgid "Extension themes apply to all chats in this mode."
+msgstr "Das Design der Erweiterung gilt in diesem Modus für alle Chats."
+
+msgid "Turn off extension theme"
+msgstr "Erweiterungsdesign deaktivieren"
+
+msgid "Turn off this extension theme for all chats in this mode?"
+msgstr "Erweiterungsdesign für alle Chats in diesem Modus deaktivieren?"
+
+msgid "Interface spacing"
+msgstr "Abstand zwischen Bedienelementen"
+
+msgid "Spacious"
+msgstr "Großzügig"
+
+msgid "No themes here yet."
+msgstr "In dieser Kategorie gibt es noch keine Designs."
+
+msgid "More options"
+msgstr "Weitere Optionen"
+
+msgid "Where to use this theme"
+msgstr "Wo soll dieses Design gelten?"
+
+msgid "Chats with their own theme will keep it."
+msgstr "Chats mit eigenem Design behalten es."
+
+msgid "Edit a copy"
+msgstr "Kopie bearbeiten"
+
+msgid "Edit theme"
+msgstr "Design bearbeiten"
+
+msgid "Use this theme"
+msgstr "Dieses Design verwenden"
+
+msgid "Theme is no longer available."
+msgstr "Dieses Design ist nicht mehr verfügbar."
+
+msgid "Could not save theme."
+msgstr "Das Design konnte nicht gespeichert werden."
+
+msgid "Reset the settings in this draft?"
+msgstr "Die Einstellungen in diesem Entwurf zurücksetzen?"
+
+msgid "Book settings"
+msgstr "Einstellungen des Buchmodus"
+
+msgid "Book themes"
+msgstr "Designs für den Buchmodus"
+
+msgid "Cover preview"
+msgstr "Einbandvorschau"
+
+msgid "This chat uses the default theme."
+msgstr "Dieser Chat verwendet das Standarddesign."
+
+msgid "Only in %s"
+msgstr "Nur im Chat mit %s"
+
+msgid "Other chats will not change."
+msgstr "Andere Chats bleiben unverändert."
+
+msgid "This theme has no cover."
+msgstr "Dieses Thema hat kein Titelblatt."
+
+msgid "Chat and character"
+msgstr "Chat und Charakter"
+
+msgid "Character and Persona"
+msgstr "Charakter und Persona"
+
+msgid "Both portraits"
+msgstr "Beide Porträts"
