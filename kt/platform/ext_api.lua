@@ -335,7 +335,9 @@ function ExtApi.build(app, entry)
     local function chat_path() return app.state.current_chat_path end
 
     local function allowed(path)
-        return Events.allows(id,{path=path or chat_path()})
+        path = path or chat_path()
+        if type(path) == "string" and path:find("/extension_sessions/",1,true) and not Tasks.active(id,task_owner) then return false end
+        return require("kt/platform/ext_sessions").allows_path(app,id,path)
     end
 
     local function metadata(key, path)
@@ -587,8 +589,9 @@ function ExtApi.build(app, entry)
 
     local function guarded_ui(fn, path)
         if type(fn)~="function" then return fn end
+        local epoch=app._workspace_epoch
         return function(...)
-            if not Tasks.active(id,task_owner) or chat_path()~=path then return end
+            if not Tasks.active(id,task_owner) or chat_path()~=path or app._workspace_epoch~=epoch then return end
             local ok,result=pcall(fn,...)
             if not ok then api.log("UI callback failed: "..tostring(result));return end
             return result

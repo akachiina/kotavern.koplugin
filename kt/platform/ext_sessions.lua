@@ -46,6 +46,24 @@ local function profile(owner, key)
     return token(key) and require("kt/platform/ext_api").registry("sessions"):get(owner .. "." .. key)
 end
 
+-- Cooperative API access to an explicitly named workspace does not become
+-- public when its owner closes it. Sharing only lasts while that session is
+-- active. Ordinary chat paths retain their existing public contract.
+function Sessions.allows_path(app, owner, path)
+    if not path then return true end
+    if type(path) ~= "string" then return false end
+    if not path:find("/extension_sessions/", 1, true) then return true end
+    local prefix = Storage.data_dir() .. "/extension_sessions/"
+    if path:sub(1,#prefix) ~= prefix then return false end
+    local file_owner, key = path:sub(#prefix + 1):match("^([%w_%-]+)/([%w_%-]+)%.jsonl$")
+    if not file_owner then return false end
+    local active = app.state.extension_session
+    if active and app.state.current_chat_path == path and active.owner == file_owner and active.id == key then
+        return Events.allows(owner,{path=path})
+    end
+    return owner == file_owner
+end
+
 local function find_connection(id)
     if id == nil then return nil end
     for _, c in ipairs(Storage.list_connections()) do
@@ -166,16 +184,18 @@ local function route(app)
     local s = app.state
     return { page=s.page, history=s.history, screen=s.extension_screen, params=s.extension_params,
         stack=app._extension_screen_stack, path=s.current_chat_path, session=s.extension_session,
-        connection=s.current_connection, offset=s.scroll[app:scroll_key()] }
+        connection=s.current_connection, pending_image=s.pending_image,
+        user_scrolled_up=s.user_scrolled_up, offset=s.scroll[app:scroll_key()] }
 end
 
-local function activate(app, info, path)
+local function activate(app, info, path, connection)
     local p = profile(info.owner, info.profile)
     if not p then return false, "unknown_profile" end
     if app.state.extension_session then
         require("kt/platform/ext_tasks").cancel_scope(app.state.current_chat_path)
     end
-    if not app:_load_chat_state(nil, path, nil) then return false, "read_failed" end
+    if not app:_load_chat_state(nil, path, connection) then return false, "read_failed" end
+    app._workspace_epoch = {}
     app.state.extension_session = info
     app.state.current_character = p.title
     app.state.current_character_data = nil
@@ -209,14 +229,16 @@ function Sessions.leave(app, quiet)
     app:_cancel_generation()
     require("kt/platform/ext_tasks").cancel_scope(s.current_chat_path)
     Events.set_scope(nil)
-    s.extension_session = nil
+    s.extension_session, app._workspace_epoch = nil, nil
     local back = table.remove(app._session_frames or {}) or {}
     local restored
     if back.path then
-        if back.session then restored = activate(app, back.session, back.path)
-        else restored = app:_load_chat_state(nil, back.path, nil) end
+        if back.session then restored = activate(app, back.session, back.path, back.connection)
+        else restored = app:_load_chat_state(nil, back.path, back.connection) end
     end
-    if not restored then
+    if restored and s.current_chat_path == back.path then
+        s.pending_image, s.user_scrolled_up = back.pending_image, back.user_scrolled_up
+    else
         s.current_chat_id, s.current_character, s.current_chat_path, s.current_character_data = nil,nil,nil,nil
         s.current_character_file, s.current_chat_preset_id, s.current_chat_persona_id = nil,nil,nil
         s.current_chat_bubble_theme_id, s.current_chat_book_theme_id = nil,nil
