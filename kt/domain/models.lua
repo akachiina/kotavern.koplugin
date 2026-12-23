@@ -876,6 +876,7 @@ function Models.to_st_message(msg)
     extra.reasoning = (type(msg.reasoning) == "string" and msg.reasoning ~= "") and msg.reasoning or nil
     msg.id = msg.id or require("kt/files/chat_repo").new_id()
     extra.kt_id = msg.id
+    extra.kt_gen_ms, extra.kt_completion_tokens = msg.gen_ms, msg.completion_tokens
     extra.image = msg.image
     st.extra = extra
     -- Who spoke, in the fields SillyTavern uses for group chats.
@@ -934,6 +935,7 @@ function Models.to_st_message(msg)
             -- ST restores these fields from each swipe's extra table. Keep
             -- the active snapshot in sync, including explicit removal.
             if i == st.swipe_id + 1 and not (msg.is_streaming or msg._streaming_reuse) then
+                entry_extra.kt_gen_ms, entry_extra.kt_completion_tokens = msg.gen_ms, msg.completion_tokens
                 entry_extra.display_text = extra.display_text
                 entry_extra.reasoning_display_text = extra.reasoning_display_text
             end
@@ -985,9 +987,12 @@ function Models.switch_display_text(msg, from, to)
         info[from] = type(info[from]) == "table" and info[from] or {}
         local item = info[from]
         item.extra = type(item.extra) == "table" and item.extra or {}
+        item.extra.kt_gen_ms, item.extra.kt_completion_tokens = msg.gen_ms, msg.completion_tokens
         for _, key in ipairs(display_fields) do item.extra[key] = msg.extra[key] end
     end
     local target = type(info[to]) == "table" and info[to].extra
+    msg.gen_ms = type(target) == "table" and tonumber(target.kt_gen_ms) or nil
+    msg.completion_tokens = type(target) == "table" and tonumber(target.kt_completion_tokens) or nil
     for _, key in ipairs(display_fields) do
         msg.extra[key] = type(target) == "table" and target[key] or nil
     end
@@ -1074,6 +1079,8 @@ function Models.from_st_message(st)
     -- Surface the stored reasoning and id; both are rewritten from `msg`.
     local snap_extra = type(_st.extra) == "table" and _st.extra or nil
     if snap_extra then
+        msg.gen_ms = tonumber(snap_extra.kt_gen_ms)
+        msg.completion_tokens = tonumber(snap_extra.kt_completion_tokens)
         msg.extra = {}
         -- The public extras and private import snapshot need not share a
         -- table. Canonical fields below remain owned by the message model.

@@ -41,11 +41,11 @@ local function disk_index(chat, msg, fallback)
     end
 end
 
-function ChatSession:save_message(msg)
+function ChatSession:save_message(msg, index)
     if not self.path then return false end
     if Repo.replace(self.path, msg) then return true end
     -- A file written without ids: find the line by position instead.
-    local index = self:index_of(msg)
+    index = index or self:index_of(msg)
     return Repo.update(self.path, function(chat)
         local at = disk_index(chat, msg, index)
         if not at then return false end
@@ -70,42 +70,67 @@ end
 
 function ChatSession:remove(msg)
     local index = self:index_of(msg)
-    if index then table.remove(self.messages, index) end
-    if self.path then
-        Repo.update(self.path, function(chat)
-            local at = disk_index(chat, msg, index)
-            if not at then return false end
-            table.remove(chat.messages, at)
-        end)
-    end
-    self:emit("message.deleted", msg, index)
+    return index and self:delete(index) or false
 end
 
 function ChatSession:delete(index, from_here)
     local msg = self.messages[index]
-    if not msg then return end
+    if not msg then return false end
+    if not Repo.update(self.path, function(chat)
+        local at = disk_index(chat, msg, index)
+        if not at then return false end
+        if from_here then
+            for i = #chat.messages, at, -1 do chat.messages[i] = nil end
+        else
+            table.remove(chat.messages, at)
+        end
+    end) then return false end
     if from_here then
-        for i = #self.messages, index, -1 do table.remove(self.messages, i) end
+        for i = #self.messages, index, -1 do self.messages[i] = nil end
     else
         table.remove(self.messages, index)
     end
-    self:rewrite()
     self:emit("message.deleted", msg, index)
+    return true
 end
 
 function ChatSession:truncate_after(index)
-    if self.messages[index + 1] then
-        self:delete(index + 1, true)
-    end
+    return not self.messages[index + 1] or self:delete(index + 1, true)
 end
 
 function ChatSession:move(index, dir)
     local target = index + dir
     local msgs = self.messages
     if not msgs[index] or not msgs[target] then return false end
+    if not Repo.update(self.path, function(chat)
+        local a, b = disk_index(chat, msgs[index], index), disk_index(chat, msgs[target], target)
+        if not a or not b then return false end
+        chat.messages[a], chat.messages[b] = chat.messages[b], chat.messages[a]
+    end) then return false end
     msgs[index], msgs[target] = msgs[target], msgs[index]
-    self:rewrite()
     self:emit("message.changed", msgs[target], math.min(index, target))
+    return true
+end
+
+-- Stage just the touched message, including nested swipe metadata. A failed
+-- write must not leave an observable half-edit or invalidate another holder's
+-- reference to the live message.
+local function copy(value)
+    if type(value) ~= "table" then return value end
+    local out = {}
+    for k, v in pairs(value) do out[k] = copy(v) end
+    return out
+end
+
+local function edit(session, msg, event, apply)
+    local index = session:index_of(msg)
+    if not index then return false end
+    local staged = copy(msg)
+    apply(staged)
+    if not session:save_message(staged, index) then return false end
+    for k in pairs(msg) do msg[k] = nil end
+    for k, v in pairs(staged) do msg[k] = v end
+    session:emit(event, msg, index)
     return true
 end
 
@@ -115,36 +140,60 @@ local function active_swipe(msg)
 end
 
 function ChatSession:set_text(msg, text)
-    if msg.content ~= text then Models.clear_display_text(msg) end
-    msg.content = text
-    local id = active_swipe(msg)
-    if id then msg.swipes[id] = text end
-    self:save_message(msg)
-    self:emit("message.changed", msg, self:index_of(msg))
+    return edit(self, msg, "message.changed", function(msg)
+        if msg.content ~= text then Models.clear_display_text(msg) end
+        msg.content = text
+        local id = active_swipe(msg)
+        if id then msg.swipes[id] = text end
+    end)
+end
+
+-- Edit & resend is one disk transaction: do not edit the user's line unless
+-- its obsolete replies can be removed in the same rewrite.
+function ChatSession:edit_and_truncate(index, text)
+    local msg = self.messages[index]
+    if not msg then return false end
+    local staged = copy(msg)
+    if staged.content ~= text then Models.clear_display_text(staged) end
+    staged.content = text
+    local id = active_swipe(staged)
+    if id then staged.swipes[id] = text end
+    if not Repo.update(self.path, function(chat)
+        local at = disk_index(chat, msg, index)
+        if not at then return false end
+        chat.messages[at] = staged
+        for i = #chat.messages, at + 1, -1 do chat.messages[i] = nil end
+    end) then return false end
+    local removed = self.messages[index + 1]
+    for i = #self.messages, index + 1, -1 do self.messages[i] = nil end
+    for k in pairs(msg) do msg[k] = nil end
+    for k, v in pairs(staged) do msg[k] = v end
+    self:emit("message.changed", msg, index)
+    if removed then self:emit("message.deleted", removed, index + 1) end
+    return true
 end
 
 function ChatSession:swipe(msg, id)
     if not (msg.swipes and msg.swipes[id]) then return false end
-    Models.switch_display_text(msg, active_swipe(msg), id)
-    Models.switch_reasoning(msg, active_swipe(msg), id)
-    msg.swipe_id, msg.content = id, msg.swipes[id]
-    self:save_message(msg)
-    self:emit("message.swiped", msg, self:index_of(msg))
-    return true
+    return edit(self, msg, "message.swiped", function(msg)
+        Models.switch_display_text(msg, active_swipe(msg), id)
+        Models.switch_reasoning(msg, active_swipe(msg), id)
+        msg.swipe_id, msg.content = id, msg.swipes[id]
+    end)
 end
 
 function ChatSession:add_swipe(msg, text)
-    msg.swipes = type(msg.swipes) == "table" and msg.swipes or {}
-    if #msg.swipes == 0 and msg.content and msg.content ~= "" then
-        msg.swipes[1] = msg.content
-    end
-    local from = active_swipe(msg) or (#msg.swipes > 0 and 1 or nil)
-    table.insert(msg.swipes, text)
-    Models.switch_display_text(msg, from, #msg.swipes)
-    Models.switch_reasoning(msg, from, #msg.swipes)
-    msg.swipe_id, msg.content = #msg.swipes, text
-    self:save_message(msg)
-    self:emit("message.swiped", msg, self:index_of(msg))
+    return edit(self, msg, "message.swiped", function(msg)
+        msg.swipes = type(msg.swipes) == "table" and msg.swipes or {}
+        if #msg.swipes == 0 and msg.content and msg.content ~= "" then
+            msg.swipes[1] = msg.content
+        end
+        local from = active_swipe(msg) or (#msg.swipes > 0 and 1 or nil)
+        table.insert(msg.swipes, text)
+        Models.switch_display_text(msg, from, #msg.swipes)
+        Models.switch_reasoning(msg, from, #msg.swipes)
+        msg.swipe_id, msg.content = #msg.swipes, text
+    end)
 end
 
 function ChatSession:metadata()

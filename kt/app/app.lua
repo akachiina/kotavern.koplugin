@@ -3193,7 +3193,10 @@ function App:regenerate_message(msg_index)
     end
 
     -- Persist current swipe set so navigation works even if generation fails
-    self:session():save_message(msg)
+    if not self:session():save_message(msg) then
+        Notify.toast(_("Could not save message."), "problem")
+        return
+    end
 
     -- History excludes this message
     local history = {}
@@ -3219,7 +3222,10 @@ function App:cycle_swipe(msg_index, direction)
     elseif new_id > n then
         new_id = 1
     end
-    self:session():swipe(msg, new_id)
+    if not self:session():swipe(msg, new_id) then
+        Notify.toast(_("Could not save message."), "problem")
+        return
+    end
     self:_book_mutated({ kind = "mutation", anchor = "#m" .. msg_index })
     self:refresh(true)
 end
@@ -3356,7 +3362,10 @@ function App:edit_message(msg_index)
         if self_ref.state.is_generating then return self_ref:_notify_busy() end
         text = Util.trim(text)
         if text == "" then return end
-        self_ref:session():set_text(msg, text)
+        if not self_ref:session():set_text(msg, text) then
+            Notify.toast(_("Could not save message."), "problem")
+            return
+        end
         self_ref:_book_mutated({ kind = "mutation", anchor = "#m" .. msg_index })
         self_ref:refresh(true)
     end)
@@ -3375,8 +3384,12 @@ function App:edit_and_resend(msg_index)
         text = Util.trim(text)
         if text == "" then return end
         local session = self_ref:session()
-        session:set_text(msg, text)
-        session:truncate_after(msg_index)
+        if self_ref.state.is_generating then return self_ref:_notify_busy() end
+        if session.messages[msg_index] ~= msg then return end
+        if not session:edit_and_truncate(msg_index, text) then
+            Notify.toast(_("Could not save message."), "problem")
+            return
+        end
         local msgs = self_ref.state.messages
 
         self_ref:_book_mutated({ kind = "mutation", tail = true })
@@ -3399,7 +3412,12 @@ function App:delete_message(msg_index, from_here)
     local self_ref = self
     local label = from_here and _("Delete this message and all after it?") or _("Delete this message?")
     Modals.confirm(label, _("Delete"), function()
-        self_ref:session():delete(msg_index, from_here)
+        if self_ref.state.is_generating then return self_ref:_notify_busy() end
+        if self_ref.state.messages[msg_index] ~= msg then return end
+        if not self_ref:session():delete(msg_index, from_here) then
+            Notify.toast(_("Could not save message."), "problem")
+            return
+        end
         self_ref.state.scroll[self_ref:scroll_key()] = 999999
         self_ref:_book_mutated({
             kind = "mutation",
@@ -6725,7 +6743,7 @@ function App:_run_generation(api_messages, opts, streaming)
         streaming = streaming,
         opts = opts,
         schedule = function(delay, fn) UIManager:scheduleIn(delay, fn) end,
-        clock = function() return require("socket").gettime() end,
+        clock = function() local time = require("ui/time"); return time.to_number(time.now()) end,
         process = function(text, reasoning) return self_ref:_process_reply(text, reasoning) end,
         on_start = function(job) self_ref:_generation_started(job) end,
         on_progress = function(job, text, reasoning) self_ref:_generation_progress(job, text, reasoning) end,
@@ -6892,7 +6910,17 @@ function App:_generation_finished(job, result)
         return
     elseif status == "failed" then
         local text
-        if result.not_started then
+        if result.storage_error then
+            -- The chat still represents the last durable checkpoint. Offer the
+            -- unsaved reply separately; do not send it or silently write again.
+            text = _("Could not save message.")
+            if result.unsaved_text and result.unsaved_text ~= "" and self._opened then
+                require("ktui/modals").input(text, result.unsaved_text, nil, _("Copy"), function(value)
+                    local input = require("device").input
+                    if input and input.setClipboardText then input.setClipboardText(value) end
+                end, nil, true)
+            end
+        elseif result.not_started then
             text = _("Failed to start streaming.")
         else
             local conn = job.connection

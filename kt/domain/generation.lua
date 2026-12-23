@@ -119,7 +119,7 @@ local function stamp(job, msg, result)
     if type(usage) == "table" and tonumber(usage.completion_tokens) then
         msg.completion_tokens = tonumber(usage.completion_tokens)
     end
-    msg.gen_ms = math.floor((os.clock() - job.t0) * 1000)
+    msg.gen_ms = math.max(0, math.floor(((job.clock or os.time)() - job.t0) * 1000))
 end
 
 -- True when a finished request brought nothing to keep.
@@ -131,48 +131,57 @@ end
 
 local function settle_done(job, result)
     local text, reasoning = result.text, result.reasoning
-    if job.kind == "impersonate" then return end
+    if job.kind == "impersonate" then return true end
     local msg = job.message
+    local choices = { text }
+    if type(result.choices) == "table" then
+        for i = 2, #result.choices do
+            choices[i] = processed(job, (job.prefix or "") .. result.choices[i])
+        end
+    end
+    local saved
     if reuses(job) then
         local continued = job.kind == "continue"
         Generation.commit(msg, continued and (job.base .. text) or text, continued, reasoning)
+        for i = 2, #choices do
+            msg.swipes[#msg.swipes + 1] = continued and (job.base .. choices[i]) or choices[i]
+        end
         stamp(job, msg, result)
-        job.session:save_message(msg)
+        saved = job.session:save_message(msg)
     elseif msg then
         msg.is_streaming = nil
-        msg.content, msg.swipes, msg.swipe_id = text, { text }, 1
+        msg.content, msg.swipes, msg.swipe_id = text, choices, 1
         msg.name, msg.reasoning = job.speaker, reasoning or msg.reasoning
         stamp(job, msg, result)
-        job.session:save_message(msg)
+        saved = job.session:save_message(msg)
     else
-        local swipes = { text }
-        if type(result.choices) == "table" and #result.choices > 1 then
-            swipes = {}
-            for i, choice in ipairs(result.choices) do swipes[i] = (processed(job, choice)) end
-        end
-        msg = { role = "assistant", content = swipes[1], name = job.speaker,
-            speaker_id = job.speaker_id, swipes = swipes, swipe_id = 1, reasoning = reasoning }
+        msg = { role = "assistant", content = text, name = job.speaker,
+            speaker_id = job.speaker_id, swipes = choices, swipe_id = 1, reasoning = reasoning }
         stamp(job, msg, result)
         job.message = job.session:add(msg)
+        saved = job.message ~= nil
     end
     result.message = job.message
+    return saved
 end
 
 local function settle_undone(job, result)
     local msg = job.message
-    if not msg then return end
+    if not msg then return true end
+    local saved
     if reuses(job) then
         Generation.restore(msg)
-        job.session:save_message(msg)
+        saved = job.session:save_message(msg)
     elseif (msg.content or "") == "" then
-        job.session:remove(msg)
-        job.message = nil
+        saved = job.session:remove(msg)
+        if saved then job.message = nil end
     else
         msg.is_streaming = nil
         msg.swipes, msg.swipe_id = { msg.content }, 1
-        job.session:save_message(msg)
+        saved = job.session:save_message(msg)
     end
     result.message = job.message
+    return saved
 end
 
 function Generation:finish(job, result)
@@ -182,10 +191,28 @@ function Generation:finish(job, result)
         result.text, result.reasoning = processed(job, result.text, result.reasoning)
         if blank(job, result) then result.status = "empty" end
     end
+    local saved
     if result.status == "done" then
-        settle_done(job, result)
+        saved = settle_done(job, result)
     else
-        settle_undone(job, result)
+        saved = settle_undone(job, result)
+    end
+    if not saved then
+        -- Do not report a successful reply or show it as durable. Keep the
+        -- generated text available for recovery and restore the last checkpoint.
+        result.storage_error = true
+        result.unsaved_text = job.message and job.message.content or result.text
+        if result.status ~= "cancelled" then result.status = "failed" end
+        if job.message then
+            local chat = Repo.load(job.session.path)
+            for _, stored in ipairs(chat and chat.messages or {}) do
+                if stored.id == job.message.id then
+                    for k in pairs(job.message) do job.message[k] = nil end
+                    for k, v in pairs(stored) do job.message[k] = v end
+                    break
+                end
+            end
+        end
     end
     if job.on_finish then job.on_finish(job, result) end
 end
@@ -210,11 +237,15 @@ end
 function Generation:start(job)
     if self.job then return false end
     self.job = job
-    job.t0 = os.clock()
+    job.t0 = (job.clock or os.time)()
     job.saved_at = job.clock and job.clock() or 0
     prepare(job)
     if job.on_start then job.on_start(job) end
     if self.job~=job then return false end
+    if job.streaming and job.kind == "reply" and not job.message then
+        self:finish(job, { status = "failed", storage_error = true })
+        return false
+    end
 
     job.prefix, job.round = "", 0
     self:_request(job)
