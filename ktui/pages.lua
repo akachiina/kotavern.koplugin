@@ -3012,28 +3012,38 @@ function Pages.lorebook_editor(view, bb, x, y, w, h, scroll)
         return 0
     end
 
-    local bar_h = Widgets.page_bar(view, bb, {
-        x = x, y = y, w = w,
-        actions = {
-            { label = _("Rename"), icon = "edit", kind = "secondary", on_tap = function()
-                view.app:rename_lorebook()
-            end },
-            { label = _("Save"), icon = "save", kind = "primary", on_tap = function()
-                view.app:save_lorebook()
-            end },
-        },
-    })
-
-    local list_top = y + bar_h + Theme.scale(2)
     local entries = editing.entries or {}
+    local add = { label = _("New Entry"), icon = "plus", kind = "secondary", on_tap = function()
+        view.app:new_world_entry()
+    end }
+    local actions = {
+        { label = _("Rename"), icon = "edit", kind = "secondary", on_tap = function()
+            view.app:rename_lorebook()
+        end },
+        { label = _("Save"), icon = "save", kind = "primary", on_tap = function()
+            view.app:save_lorebook()
+        end },
+    }
+    local add_on_own_row = false
+    if #entries > 0 then
+        local width = Widgets.button_width(add.label, add.icon) + 2 * Theme.scale(8)
+        for _, action in ipairs(actions) do
+            width = width + Widgets.button_width(action.label, action.icon)
+        end
+        add_on_own_row = width > w - 2 * Theme.scale(26)
+        if not add_on_own_row then table.insert(actions, 1, add) end
+    end
+    local bar_h = Widgets.page_bar(view, bb, { x = x, y = y, w = w, actions = actions })
+    if add_on_own_row then
+        bar_h = bar_h + Widgets.page_bar(view, bb, { x = x, y = y + bar_h, w = w, actions = { add } })
+    end
+    local list_top = y + bar_h + Theme.scale(2)
     if #entries == 0 then
         Widgets.empty_state(view, bb, {
             x = x, y = list_top, w = w, h = h - (list_top - y),
             icon = "book",
             text = _("No entries yet. Entries activate when their keywords match the conversation."),
-            action = { label = _("New Entry"), icon = "plus", on_tap = function()
-                view.app:new_world_entry()
-            end },
+            action = add,
         })
         Scroll.set_list_bounds(view, x, list_top, w, h - (list_top - y), h)
         return 0
@@ -3064,7 +3074,6 @@ function Pages.lorebook_editor(view, bb, x, y, w, h, scroll)
             icon = entry.disable and "ban" or "file",
             title = Widgets.truncate(title, 60),
             subtitle = Widgets.truncate(subtitle, 70),
-            enabled = not entry.disable,
             chevron = true,
             on_tap = function() view.app:edit_world_entry(entry) end,
         })

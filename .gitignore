@@ -47,3 +47,5 @@ __pycache__/
 !/tests/test_book_preview_weight.lua
 !/tests/test_chat_preview.lua
 !/tests/test_appearance_drafts.lua
+!/tests/test_editor_actions.lua
+!/tests/test_lorebook_editor.lua

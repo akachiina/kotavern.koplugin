@@ -5565,15 +5565,31 @@ end
 
 function App:new_world_entry()
     local WI = require("kt/domain/world_info")
-    self.state.editing_entry = WI.parse_entry({})
-    self.state.editing_entry_is_new = true
+    local used = {}
+    for _, entry in ipairs(self.state.editing_world.entries) do
+        used[tostring(entry.uid)] = true
+        if entry._file_key then used[entry._file_key] = true end
+    end
+    local uid = 0
+    while used[tostring(uid)] do uid = uid + 1 end
+    self.state.editing_entry = WI.parse_entry({ uid = uid })
+    self.state.editing_entry_index = nil
     self:navigate("lorebook_entry")
 end
 
 function App:edit_world_entry(entry)
-    self.state.editing_entry = entry
-    self.state.editing_entry_is_new = false
-    self:navigate("lorebook_entry")
+    for index, original in ipairs(self.state.editing_world.entries) do
+        if entry == original then
+            local draft = {}
+            for key, value in pairs(entry) do draft[key] = value end
+            -- The raw ST payload stays opaque. Only the two editable lists need copies.
+            local copy = require("util").tableDeepCopy
+            draft.key, draft.keysecondary = copy(entry.key), copy(entry.keysecondary)
+            self.state.editing_entry, self.state.editing_entry_index = draft, index
+            self:navigate("lorebook_entry")
+            return
+        end
+    end
 end
 
 function App:save_world_entry()
@@ -5588,11 +5604,8 @@ function App:save_world_entry()
             return
         end
     end
-    if self.state.editing_entry_is_new then
-        table.insert(editing.entries, entry)
-        self.state.editing_entry_is_new = false
-    end
-    self.state.editing_entry = nil
+    editing.entries[self.state.editing_entry_index or #editing.entries + 1] = entry
+    self.state.editing_entry, self.state.editing_entry_index = nil, nil
     self:go_back()
 end
 
@@ -5624,16 +5637,15 @@ function App:edit_world_entry_field(key, numeric)
     else
         current = entry[key] ~= nil and tostring(entry[key]) or ""
     end
-    Modals.input(_(key), current, numeric and _("Number") or nil, _("Save"), function(text)
+    Modals.input(key == "content" and _("Content") or _(key), current, numeric and _("Number") or nil, _("Save"), function(text)
         text = text or ""
         if numeric then
-            local n = tonumber(text)
-            entry[key] = n
+            entry[key] = tonumber(text)
         else
-            entry[key] = text ~= "" and text or nil
+            entry[key] = text
         end
         self_ref:refresh(true)
-    end, key == "content")
+    end, nil, key == "content")
 end
 
 function App:choose_world_entry_enum(key, labels)

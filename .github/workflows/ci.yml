@@ -37,6 +37,7 @@ jobs:
         run: |
           luajit tests/test_prompt_parity.lua
           luajit tests/test_world_info_context.lua
+          luajit tests/test_lorebook_editor.lua
       - name: Visual novel stage geometry and asset catalog
         run: |
           luajit tests/test_visual_novel_stage.lua

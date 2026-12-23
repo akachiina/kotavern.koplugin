@@ -103,6 +103,8 @@ function WI.parse_world(data)
     for uid, raw in pairs(entries) do
         if type(raw) == "table" then
             local e = WI.parse_entry(raw, uid)
+            -- A JSON object's key need not be the same as the entry's UID.
+            if type(uid) == "string" then e._file_key = uid end
             table.insert(out, e)
         end
     end
@@ -127,7 +129,7 @@ function WI.from_character_book(book)
                 if raw.position == "after_char" then position = POSITION.AFTER end
                 position = tonumber(ext.position) or position
                 local mapped = {
-                    uid = raw.id or tostring(i),
+                    uid = raw.id or i,
                     key = raw.keys or raw.key,
                     keysecondary = raw.secondary_keys or raw.keysecondary,
                     selective = flag(raw.selective, type(raw.secondary_keys) == "table" and #raw.secondary_keys > 0),
@@ -168,11 +170,11 @@ end
 function WI.to_world_file(entries, original_book)
     local out = { entries = {}, originalData = original_book }
     for i, e in ipairs(entries or {}) do
-        local uid = tostring(e.uid or i)
+        local uid = e.uid or i
         local body = {}
         for k, v in pairs(e._raw or {}) do body[k] = v end
         for k, v in pairs({
-            uid = tonumber(uid) or uid,
+            uid = uid,
             key = e.key,
             keysecondary = e.keysecondary,
             selective = e.selective,
@@ -208,7 +210,8 @@ function WI.to_world_file(entries, original_book)
         for _, key in ipairs({ "caseSensitive", "matchWholeWords" }) do
             if e[key] ~= nil or body[key] ~= null then body[key] = e[key] end
         end
-        out.entries[uid] = body
+        if e._file_key and e._raw.uid == nil then body.uid = nil end
+        out.entries[e._file_key or tostring(uid)] = body
     end
     return out
 end
