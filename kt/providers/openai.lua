@@ -316,7 +316,19 @@ function OpenAI.parse_event(data)
     end
     local out = {}
     if type(data.usage) == "table" then out.usage = data.usage end
-    local choice = data.choices and data.choices[1]
+    local choice
+    for position, part in ipairs(data.choices or {}) do
+        local index = part.index or (position - 1)
+        if index == 0 then
+            choice = part
+        elseif type(index) == "number" and index > 0 then
+            local text = type(part.delta) == "table" and content_text(part.delta.content)
+            if text and text ~= "" then
+                out.alternatives = out.alternatives or {}
+                out.alternatives[index] = text
+            end
+        end
+    end
     if choice then
         local delta = choice.delta
         -- delta.content may decode as JSON.null, not nil, and multimodal

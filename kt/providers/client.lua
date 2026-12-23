@@ -98,9 +98,9 @@ end
 
 -- Whether a failed attempt should be retried (SillyTavern parity: only
 -- transient failures - 429 rate limit and 5xx - with base-2s backoff).
-function Client.should_retry(status, attempt)
-    if status == nil or attempt > RETRY_MAX then return false end
-    return status == 429 or status >= 500
+function Client.should_retry(status, attempt, limit)
+    if status == nil or attempt > (limit or RETRY_MAX) then return false end
+    return status == 429 or (status >= 500 and status < 600)
 end
 
 -- Human name of a well-known provider preset matching base_url (nil when
@@ -229,22 +229,18 @@ local function missing_provider(connection)
     return connection.provider ~= nil and Providers.get(connection.provider) == nil
 end
 
--- Whether the endpoint family normally requires an API key (pre-flight guard
--- support: a missing key fails fast with an actionable message instead of a
--- cryptic provider 401). Local/LAN servers and Pollinations accept keyless
--- requests; everything else (OpenAI/OpenRouter/DeepSeek/...) needs a key.
+-- Only the built-in hosted services have a known requirement. A custom
+-- endpoint (including IPv6, mDNS, or a reverse proxy) decides for itself.
+local keyed_hosts = {}
+for _, preset in ipairs(require("kt/providers/presets")) do
+    if preset.url:match("^https://") and preset.name ~= "Pollinations (free)" then
+        keyed_hosts[url_host(preset.url)] = true
+    end
+end
+keyed_hosts["api.anthropic.com"] = true
+
 function Client.requires_api_key(base_url)
-    local url = tostring(base_url or ""):lower()
-    if url:find("//localhost", 1, true) or url:find("127%.0%.0%.1")
-        or url:find("0%.0%.0%.0")
-        or url:find("192%.168%.") or url:find("//10%.")
-        or url:find("//172%.1[6-9]%.") or url:find("//172%.2%d%.") or url:find("//172%.3[01]%.") then
-        return false
-    end
-    if url:find("pollinations.ai", 1, true) then
-        return false
-    end
-    return true
+    return keyed_hosts[url_host(base_url)] == true
 end
 
 -- 401/403 means the endpoint rejected our credentials (missing, wrong or
@@ -545,6 +541,7 @@ curl_completion = function(url, headers, encoded, callback, backend, provider, m
     f:write(encoded)
     f:close()
 
+    local retry_limit = max_time and 0 or RETRY_MAX -- bounded connection tests never retry
     max_time = max_time or math.floor(SYNC_TIMEOUT * 4)
     local cmd = 'curl -s --max-time ' .. tostring(max_time) .. ' -X POST -w "%{http_code}"'
     local headers_file = header_config(headers)
@@ -596,7 +593,7 @@ curl_completion = function(url, headers, encoded, callback, backend, provider, m
             local code_str = p:read("*a")
             p:close()
             local http_code = tonumber(code_str and code_str:match("(%d%d%d)"))
-            if Client.should_retry(http_code, attempt + 1) then
+            if Client.should_retry(http_code, attempt + 1, retry_limit) then
                 attempt = attempt + 1
                 socket.sleep(RETRY_BASE_DELAY * attempt)
             else
@@ -608,46 +605,76 @@ curl_completion = function(url, headers, encoded, callback, backend, provider, m
     -- curl_bg: run in the background, poll for the HTTP code. The pid is kept
     -- so the request can be aborted (Stop, leaving the chat, closing the app)
     -- instead of running to its timeout with the key file still on disk.
-    local bg_cmd = string.format("%s > %s 2>/dev/null & echo $!", cmd, shell_escape(status_file))
-    local pipe = io.popen(bg_cmd, "r")
-    local pid = pipe and tonumber((pipe:read("*a") or ""):match("%d+"))
-    if pipe then pipe:close() end
-    if not pid then
-        cleanup()
-        if callback then callback(nil, "Failed to spawn curl") end
-        return nil, "Failed to spawn curl"
+    local UIManager = require("ui/uimanager")
+    local timer, pid, start_time
+    local settled, attempt = false, 0
+    local start_attempt
+    local function schedule(delay, action)
+        timer = action
+        UIManager:scheduleIn(delay, action)
     end
 
-    local UIManager = require("ui/uimanager")
-    local start_time = socket.gettime()
-    local timer
-    local aborted = false
-
     local function poll()
-        if aborted then return end
+        if settled then return end
         local fs = io.open(status_file, "r")
-        if fs then
-            local content = fs:read("*a")
-            fs:close()
-            if content and content:match("%d%d%d") then
+        local content = fs and fs:read("*a")
+        if fs then fs:close() end
+        local code = content and tonumber(content:match("^%s*(%d%d%d)%s*$"))
+        if code then
+            pid = nil -- curl has written its final status
+            if Client.should_retry(code, attempt, retry_limit) then
+                schedule(RETRY_BASE_DELAY * attempt, start_attempt)
+            else
+                settled = true
                 handle(content)
-                return
             end
+            return
         end
         if socket.gettime() - start_time > max_time + 5 then
+            settled = true
             os.execute("kill " .. tostring(pid) .. " 2>/dev/null")
             cleanup()
             if callback then callback(nil, "Request timed out") end
             return
         end
-        timer = UIManager:scheduleIn(POLL_INTERVAL, poll)
+        schedule(POLL_INTERVAL, poll)
     end
-    timer = UIManager:scheduleIn(POLL_INTERVAL, poll)
+
+    start_attempt = function()
+        if settled then return end
+        attempt = attempt + 1
+        if attempt > 1 then
+            -- Preserve the private tempfile while clearing the prior HTTP code.
+            local status = io.open(status_file, "w")
+            if not status then
+                settled = true
+                cleanup()
+                if callback then callback(nil, "Failed to create temp file") end
+                return
+            end
+            status:close()
+        end
+        local bg_cmd = string.format("%s > %s 2>/dev/null & echo $!", cmd, shell_escape(status_file))
+        local pipe = io.popen(bg_cmd, "r")
+        pid = pipe and tonumber((pipe:read("*a") or ""):match("%d+"))
+        if pipe then pipe:close() end
+        if not pid then
+            settled = true
+            cleanup()
+            if callback then callback(nil, "Failed to spawn curl") end
+            return nil, "Failed to spawn curl"
+        end
+        start_time = socket.gettime()
+        schedule(POLL_INTERVAL, poll)
+        return true
+    end
+    local started, err = start_attempt()
+    if not started then return nil, err end
     local function abort()
-        if aborted then return end
-        aborted = true
-        if timer then UIManager:unschedule(timer) timer = nil end
-        os.execute("kill " .. tostring(pid) .. " 2>/dev/null")
+        if settled then return end
+        settled = true
+        if timer then UIManager:unschedule(timer) end
+        if pid then os.execute("kill " .. tostring(pid) .. " 2>/dev/null") end
         cleanup()
     end
     return nil, "background", abort
@@ -757,6 +784,7 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
     local accumulated_usage = nil
     local finish_reason
     local calls, call_at = {}, {}
+    local alternatives = {}
     local native_fragments = {}
     local last_size = 0
     local last_data_time = socket.gettime()
@@ -819,16 +847,23 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         end
         cleanup()
         if on_done then
+            local indexes, choices = {}, nil
+            for index in pairs(alternatives) do indexes[#indexes + 1] = index end
+            if #indexes > 0 then
+                table.sort(indexes)
+                choices = { accumulated }
+                for _, index in ipairs(indexes) do
+                    choices[#choices + 1] = table.concat(alternatives[index])
+                end
+            end
             on_done(accumulated,
                 accumulated_reasoning ~= "" and accumulated_reasoning or nil,
-                accumulated_usage, finish, calls[1] and calls or nil, native_turn)
+                accumulated_usage, finish, calls[1] and calls or nil, native_turn, choices)
         end
     end
 
-    -- Handle a single SSE line. Returns true when the stream should end.
-    local function handle_line(line)
-        local data_str = line:match("^data:%s*(.*)$")
-        if not data_str then return false end
+    -- Handle one complete SSE event. Returns true when the stream ends.
+    local function handle_event(data_str)
 
         if data_str == "[DONE]" then
             finished_reply(finish_reason)
@@ -866,6 +901,15 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
                 accumulated_usage[key] = value
             end
         end
+        if type(event.alternatives) == "table" then
+            for index, text in pairs(event.alternatives) do
+                if type(index) == "number" and index > 0 and type(text) == "string" then
+                    local parts = alternatives[index] or {}
+                    parts[#parts + 1] = text
+                    alternatives[index] = parts
+                end
+            end
+        end
         if event.text then
             accumulated = accumulated .. event.text
             if on_chunk then
@@ -893,43 +937,34 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         return false
     end
 
-    -- Parse new data, buffering partial lines. Returns true when the stream ended.
-    local function parse_data(new_data)
-        local full_data = remnant .. new_data
-        remnant = ""
-        while true do
-            local nl = full_data:find("\n", 1, true)
-            if not nl then break end
-            local line = full_data:sub(1, nl - 1)
-            full_data = full_data:sub(nl + 1)
-            -- Some servers send \r\n
-            line = line:gsub("\r$", "")
-            if line ~= "" and handle_line(line) then
-                remnant = full_data
-                return true
-            end
+    -- SSE data fields belong to an event, not a TCP chunk or a single line.
+    local fields = {}
+    local function handle_line(line)
+        if line == "" then
+            if #fields == 0 then return false end
+            local data = table.concat(fields, "\n")
+            fields = {}
+            return handle_event(data)
         end
-        remnant = full_data
+        local value = line:match("^data: ?(.*)$")
+        if value ~= nil then fields[#fields + 1] = value end
+        return false
+    end
+    local function parse_data(new_data)
+        local data = remnant .. new_data
+        local pos = 1
+        while true do
+            local nl = data:find("\n", pos, true)
+            if not nl then break end
+            if handle_line(data:sub(pos, nl - 1):gsub("\r$", "")) then return true end
+            pos = nl + 1
+        end
+        remnant = data:sub(pos)
         return false
     end
 
     local function poll()
         if not running then return end
-
-        -- Idle timeout: only fire when no new data arrived for the configured
-        -- stream idle cap. A total-duration cap would kill legitimately long
-        -- local-model streams that are actively producing tokens.
-        if socket.gettime() - last_data_time > STREAM_IDLE_TIMEOUT then
-            -- A provider may keep the connection open after finishing. A
-            -- reported finish is still a complete reply; only metadata is
-            -- optional. Before finish, a silent connection is an error.
-            if finish_reason then finished_reply(finish_reason)
-            else
-                cleanup()
-                if on_error then on_error("Request timed out") end
-            end
-            return
-        end
 
         local finished = false
         local had_new = false
@@ -937,14 +972,13 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         -- Read response file
         local f = io.open(resp_file, "r")
         if f then
-            local content = f:read("*a")
+            f:seek("set", last_size)
+            local new_data = f:read("*a")
             f:close()
-
-            if #content > last_size then
+            if new_data and #new_data > 0 then
                 had_new = true
                 last_data_time = socket.gettime()
-                local new_data = content:sub(last_size + 1)
-                last_size = #content
+                last_size = last_size + #new_data
                 finished = parse_data(new_data)
             end
         end
@@ -956,14 +990,17 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
         local http_code = not finished and not had_new and read_status() or nil
         if not finished and not had_new and (http_code or not process_alive(pid)) then
             -- Accept a final SSE data line without a newline at clean EOF.
-            if remnant ~= "" and handle_line(remnant) then return end
-            -- Read the error body first: cleanup() deletes the file.
-            local fr = io.open(resp_file, "r")
-            local body = fr and fr:read("*a") or ""
-            if fr then fr:close() end
+            if remnant ~= "" and handle_line(remnant:gsub("\r$", "")) then return end
+            if handle_line("") then return end
             if finish_reason and (not http_code or (http_code >= 200 and http_code < 300)) then
                 finished_reply(finish_reason)
                 return
+            end
+            local body = ""
+            if http_code and http_code >= 400 then
+                -- Diagnostics only need a short error body, never the full stream.
+                local fr = io.open(resp_file, "r")
+                if fr then body = fr:read(DEBUG_BODY_CAP) or ""; fr:close() end
             end
             cleanup()
             if http_code and http_code >= 400 then
@@ -993,13 +1030,25 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
             return
         end
 
+        -- A delayed timer may see an already completed response after wake.
+        -- Only declare an idle timeout after draining ready data and status.
+        if running and not finished and socket.gettime() - last_data_time > STREAM_IDLE_TIMEOUT then
+            if finish_reason then finished_reply(finish_reason)
+            else
+                cleanup()
+                if on_error then on_error("Request timed out") end
+            end
+            return
+        end
         if running and not finished then
-            timer = UIManager:scheduleIn(POLL_INTERVAL, poll)
+            timer = poll
+            UIManager:scheduleIn(POLL_INTERVAL, poll)
         end
     end
 
     -- Start polling
-    timer = UIManager:scheduleIn(POLL_INTERVAL, poll)
+    timer = poll
+    UIManager:scheduleIn(POLL_INTERVAL, poll)
 
     active_streams[stream_id] = cleanup
     return stream_id

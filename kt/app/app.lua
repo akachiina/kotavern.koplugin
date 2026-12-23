@@ -3843,6 +3843,9 @@ function App:extension_request(messages, opts, cb, context)
     local preset = context.preset
     if opts.max_tokens then preset.max_tokens = opts.max_tokens end
     local client = Client:new()
+    local settings = self.state.settings or {}
+    client:set_timeouts(settings.api_timeout, settings.stream_timeout)
+    client:set_retries(settings.api_retries)
     local settled, abort_request = false, nil
     local round = 0
     local function send(retry)
@@ -6660,13 +6663,9 @@ function App:_run_generation(api_messages, opts, streaming)
     local Client = require("kt/providers/client")
     local client = Client:new()
     local settings = self.state.settings or {}
-    if streaming then
-        if settings.stream_chunk_interval then
-            client:set_poll_interval(settings.stream_chunk_interval)
-        end
-        client:set_timeouts(settings.api_timeout, settings.stream_timeout)
-        client:set_retries(settings.api_retries)
-    end
+    if streaming and settings.stream_chunk_interval then client:set_poll_interval(settings.stream_chunk_interval) end
+    client:set_timeouts(settings.api_timeout, settings.stream_timeout)
+    client:set_retries(settings.api_retries)
 
     local kind = (opts.impersonate and "impersonate") or (opts.regenerate and "regenerate")
         or (opts.continue_into and "continue") or "reply"
@@ -7427,7 +7426,7 @@ function App:search_connection_model()
     local client = Client:new()
     -- list_models is synchronous (curl with hard connect/max-time caps); a
     -- 1-2s block on e-ink is fine and matches how test_connection behaves.
-    client:list_models({ base_url = draft.base_url, api_key = draft.api_key }, function(models, err)
+    client:list_models(draft, function(models, err)
         if not models then
             Notify.toast(self_ref:report_api_error{
                     prefix = _("Could not list models: "),

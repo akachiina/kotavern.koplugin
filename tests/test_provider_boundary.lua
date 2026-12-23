@@ -18,7 +18,7 @@ package.loaded["kt/core/util"] = {
 
 local timer
 package.loaded["ui/uimanager"] = {
-    scheduleIn = function(_, _, fn) timer = fn; return fn end,
+    scheduleIn = function(_, _, fn) timer = fn end,
     unschedule = function(_, fn) if timer == fn then timer = nil end end,
 }
 local Client = require("kt/providers/client")
@@ -71,8 +71,10 @@ Providers.remove_owner("fixture")
 
 -- Simulate independent writes from curl and real Client poll/cleanup behavior.
 local real_popen, real_execute = io.popen, os.execute
-local output, status
+local output, status, starts
+starts = 0
 io.popen = function(cmd)
+    starts = starts + 1
     output = assert(cmd:match("-o '([^']+)'"))
     status = assert(cmd:match("> '([^']+)'"))
     return { read = function() return "12345" end, close = function() end }
@@ -93,7 +95,8 @@ local function stream()
     local result = { done = 0, errors = 0 }
     local id = client:start_stream({}, {}, {}, nil, nil, nil)
     check(id == nil, "missing URL guarded")
-    id = client:start_stream({}, { base_url = "http://localhost" }, {}, nil, function(text, _, usage, finish)
+    id = client:start_stream({}, { base_url = "http://localhost" }, {}, nil, function(text, _, usage, finish, _, _, choices)
+        result.choices = choices
         result.done = result.done + 1
         result.text, result.usage, result.finish = text, usage, finish
     end, function(message) result.errors = result.errors + 1; result.error = message end)
@@ -122,5 +125,44 @@ tick()
 check(result.done == 0 and result.errors == 1 and result.error:find("parse_event", 1, true),
     "malformed event settles safely")
 check(timer == nil and io.open(output) == nil and io.open(status) == nil, "malformed event files cleaned")
+-- Independent choices may share an event arriving after a delayed UI poll.
+fixtures["multi\npart"] = { choices = {
+    { index = 1, delta = { content = "alternative" } },
+    { index = 0, delta = { content = "primary" }, finish_reason = "stop" },
+} }
+result = stream()
+write(output, "data: multi\r\ndata: part\r\n\r\ndata: [DONE]\n\n")
+package.loaded.socket.gettime = function() return 1000 end
+tick()
+check(result.done == 1 and result.text == "primary" and #result.choices == 2
+    and result.choices[2] == "alternative", "multi-line SSE, distinct swipes and delayed wake")
+
+check(Client.requires_api_key("https://api.openai.com/v1"), "known public service preflight")
+check(not Client.requires_api_key("http://[::1]:8080/v1")
+    and not Client.requires_api_key("http://llama.local/v1"), "custom keyless endpoints")
+
+-- The default non-streaming transport honors retries; aborting in backoff
+-- must not spawn a process or re-enter a settled callback.
+local function background()
+    local r = { count = 0 }
+    local _, why, abort = client:chat_completion({}, {base_url="http://localhost"}, {}, function(text, err)
+        r.count, r.text, r.err = r.count + 1, text, err
+    end, "curl_bg")
+    check(why == "background" and type(abort) == "function", "background request started")
+    return r, abort
+end
+local r, abort = background()
+write(status, "503"); tick()
+local waiting, attempts = timer, starts
+abort(); waiting()
+check(not timer and starts == attempts and r.count == 0, "cancelled backoff never sends")
+r = background()
+write(status, "429"); tick(); tick()
+write(output, "good"); write(status, "200"); tick()
+check(r.count == 1 and r.text == "OK" and not r.err, "background retry settles once")
+client:set_retries(0)
+r = background()
+write(status, "503"); tick()
+check(r.count == 1 and not r.text and not timer, "retry off means one response")
 io.popen, os.execute = real_popen, real_execute
 print("Provider boundary:", count, "checks passed")

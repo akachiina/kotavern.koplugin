@@ -263,9 +263,9 @@ function Generation:_request(job)
             function(_chunk, accumulated, _delta, reasoning)
                 self:_chunk(job, job.prefix .. accumulated, reasoning)
             end,
-            function(text, reasoning, usage, finish, calls, native_turn)
+            function(text, reasoning, usage, finish, calls, native_turn, choices)
                 self:_reply(job, tools, { status = "done", text = text, reasoning = reasoning,
-                    usage = usage, finish = finish, native_turn = native_turn }, calls)
+                    usage = usage, finish = finish, native_turn = native_turn, choices = choices }, calls)
             end,
             function(err)
                 self:finish(job, { status = "failed", error = err })
