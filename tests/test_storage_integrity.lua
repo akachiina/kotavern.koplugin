@@ -83,6 +83,20 @@ end
 assert(not archive("partial", 2))
 assert(archive("complete", 1))
 assert(read(r .. "/complete/chat/example") == "content")
+local legacy = r .. "/legacy.zip"
+assert(Backup.zip_write(legacy, {
+    {name = "settings.json", data = "{}"},
+    {name = Backup.MANIFEST_NAME, data = Backup.manifest(1)},
+    {name = Backup.MANIFEST_NAME, data = Backup.manifest(2)},
+}))
+assert(Backup.restore_zip(legacy, r .. "/legacy"))
+assert(Backup.read_manifest(r .. "/legacy").files == 2)
+local duplicate = r .. "/duplicate.zip"
+assert(Backup.zip_write(duplicate, {
+    {name = "settings.json", data = "{}"}, {name = "settings.json", data = "{}"},
+    {name = Backup.MANIFEST_NAME, data = Backup.manifest(2)},
+}))
+assert(not Backup.restore_zip(duplicate, r .. "/duplicate"))
 print("storage migration, identity, chat import, and backup integrity: OK")
 
 local Export = require("kt/files/export")
