@@ -71,6 +71,13 @@ Storage.create_chat("Aria A", newcard, "A")
 Storage.create_chat("Aria_A", newcard, "B")
 assert(#Storage.list_chats("Aria A") == 1 and #Storage.list_chats("Aria_A") == 1)
 
+local orphan = Storage.chat_path("Aria A", "Unknown owner")
+put(orphan, "invalid header\n")
+local foreign = Storage.create_chat("Aria A", "another-card.json", "Other owner")
+Storage.delete_chats_for("Aria A", newcard, true)
+assert(lfs.attributes(orphan, "mode") == "file" and lfs.attributes(foreign.path, "mode") == "file")
+assert(#Storage.list_chats("Aria_A") == 2) -- the verified owner plus the retained damaged file
+
 local function archive(label, declared)
     local path = r .. "/" .. label .. ".zip"
     assert(Backup.zip_write(path, {

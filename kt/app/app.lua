@@ -2145,6 +2145,13 @@ function App:delete_character(item)
     local _ = require("kt/core/i18n").t
     local path = item.path
     local name = item.display_name or Storage.character_name_from_path(path)
+    -- A read-only or missing card must not erase its chat history.
+    local removed, err = os.remove(path)
+    if not removed then
+        Notify.toast(_("Operation failed: ") .. tostring(err or path), "problem")
+        return
+    end
+    os.remove(path .. ".source.charx")
     -- remove favorite
     if Storage.is_favorite(path) then
         Storage.toggle_favorite(path)
@@ -2163,12 +2170,10 @@ function App:delete_character(item)
             end
         end
     end
-    Storage.delete_chats_for(name, shared and path or nil)
+    Storage.delete_chats_for(name, path, not shared)
     -- Every generated book belongs to a chat that just went away: drop the
     -- whole cache (it is regenerated on demand).
     self:_book_forget(nil)
-    -- Remove the preserved source only if its card was removed.
-    if os.remove(path) then os.remove(path .. ".source.charx") end
     if self.state._card_cache then
         self.state._card_cache[path] = nil
     end

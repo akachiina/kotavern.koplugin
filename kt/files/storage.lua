@@ -836,15 +836,16 @@ end
 -- one directory ("Anna" vs "anna"); each file's header is the source of truth.
 -- With `card_path`, only the chats started from that card go (another card
 -- with the same name still exists).
-function Storage.delete_chats_for(character_name, card_path)
+function Storage.delete_chats_for(character_name, card_path, include_unbound)
     local want = (tostring(character_name or ""):lower())
     for _i, chat in ipairs(Storage.list_chats(character_name)) do
         local header = read_jsonl_header(chat.path)
         local meta = header and header.chat_metadata
         local owner = meta and meta.character_name
-        -- Keep files whose header names a different character.
-        if (type(owner) ~= "string" or owner:lower() == want)
-            and (not card_path or (meta and meta.character_path) == card_path) then
+        -- A damaged or absent header does not prove ownership. A stale
+        -- same-name association to another card must survive as well.
+        if type(owner) == "string" and owner:lower() == want
+            and (not card_path or meta.character_path == card_path or include_unbound and not meta.character_path) then
             os.remove(chat.path)
         end
     end
