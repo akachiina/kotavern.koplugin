@@ -61,7 +61,9 @@ assert(not app:appearance_apply("chat","builtin:balloons","global") and state.se
 assert(not app:appearance_apply("book","builtin:compact","global") and state.settings.book_theme_id=="book")
 fail=false
 -- Cover files are copied only on explicit save, not when choosing/canceling.
-local dir=os.tmpname();os.remove(dir);assert(os.execute("mkdir -p "..dir)==0)
+local dir=os.tmpname();os.remove(dir)
+local created=os.execute("mkdir -p "..dir)
+assert(created==true or created==0)
 local source=dir.."/fixture.png";local file=assert(io.open(source,"wb"));file:write("fixture");file:close()
 local store=package.loaded["kt/files/storage"]
 store.covers_dir=function()return dir end
