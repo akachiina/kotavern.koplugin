@@ -19,7 +19,7 @@ local ExtApi = {}
 ExtApi.FEATURES = {
     tools = true, sessions = true, library = true, ["library.personas"] = true, ["json.decode"] = true, ["json.encode"] = true,
     ["events"] = true, ["hooks"] = true, ["chat"] = true, ["store"] = true,
-    ["generate"] = true, ["macros"] = true, ["actions"] = true, ["screens"] = true,
+    ["generate"] = true, ["generate.indicator"] = true, ["macros"] = true, ["actions"] = true, ["screens"] = true,
     ["modes"] = true, ["providers"] = true, ["services"] = true, ["ui.canvas"] = true,
     ["menus.chat_menu"] = true, ["actions.character"] = true,
     themes = true, ["chat.commands"] = true, ["chat.participants"] = true,

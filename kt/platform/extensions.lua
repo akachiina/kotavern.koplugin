@@ -371,7 +371,7 @@ end
 function Extensions.unload_all(app)
     if app and Extensions._app ~= app then return end
     -- Reject new work before any cancellation or cleanup callback can run.
-    Tasks.set_runner(nil)
+    Tasks.set_runner(nil, nil, Tasks._activity_changed)
     local loaded = Extensions._loaded
     Extensions._loaded = {}
     Extensions._app = nil
@@ -381,6 +381,7 @@ function Extensions.unload_all(app)
         if ext.cleanup then pcall(ext.cleanup) end
         ExtApi.drop(ext.id)
     end
+    Tasks.set_runner(nil)
     Extensions._loaded = {}
     Extensions._errors = {}
 end
@@ -417,6 +418,8 @@ function Extensions.load_all(app)
         return app:extension_request(messages, opts, cb, context)
     end, app.extension_request_context and function(spec)
         return app:extension_request_context(spec)
+    end, function(path)
+        if app.refresh_task_indicator then app:refresh_task_indicator(path) end
     end)
     local safe = type(settings.extensions) == "table" and settings.extensions.safe_mode
     local entries = Extensions.list(settings)

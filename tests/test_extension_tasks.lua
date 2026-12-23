@@ -126,6 +126,55 @@ eq(response_count,0,"late workspace response dropped")
 replies[2]("ok")
 eq(unrelated.status,"done","unrelated owner work finishes")
 
+-- Task feedback is attached to the submitting chat; it does not require
+-- extending the generation HUD or writing status messages to history.
+local changed, settled = {}, {}
+local chat = "alpha"
+Tasks.set_runner(function(msgs, _, cb)
+    if msgs[1] == "sync" then cb("done") else settled[msgs[1]] = cb end
+    return true
+end, function() return { path = chat } end, function(path)
+    changed[#changed+1] = path
+end)
+local function activity(ext, name, indicator)
+    return Tasks.start(ext, { messages = {name}, indicator = indicator })
+end
+activity("a","sync","Fast")
+eq(#changed,0,"no flash for synchronous task")
+local quiet = activity("a","quiet",nil)
+eq(#changed,0,"silent task does not dirty any screen")
+chat="beta"
+local queued = activity("a","later","Queued")
+eq(queued.status,"queued","activity can be waiting for other chat")
+eq(Tasks.indicator("alpha"),nil,"other conversation has no overlay")
+eq(Tasks.indicator("beta"),"Queued","queued task visible in its own chat")
+local overlap = activity("b","parallel","Other")
+eq(Tasks.indicator("beta"),"Queued  +1","stable order across extensions")
+eq(Tasks.cancel(queued),true,"cancel queued activity")
+eq(Tasks.indicator("beta"),"Other","remaining extension status preserved")
+settled.parallel(nil,"failed")
+eq(Tasks.indicator("beta"),nil,"failed task clears")
+local done = activity("b","finish","Reading")
+settled.finish("ok")
+eq(Tasks.indicator("beta"),nil,"successful task clears")
+local pending = activity("b","stop","Stopping")
+Tasks.invalidate("b")
+eq(Tasks.indicator("beta"),nil,"extension unload clears")
+settled.stop("too late")
+eq(Tasks.indicator("beta"),nil,"late callback cannot restore label")
+eq(#changed,8,"one redraw per asynchronous entry or exit")
+eq(changed[1],"beta","never request a redraw in the wrong chat")
+Tasks.cancel(quiet)
+local too_long = activity("a","long",string.rep("語",86))
+eq(Tasks.indicator(chat),nil,"oversize label ignored without cutting a code point")
+eq(too_long.status,"running","invalid label does not reject otherwise valid request")
+Tasks.cancel(too_long)
+chat = nil
+local outside = activity("a","outside","Loading")
+eq(Tasks.indicator(nil),nil,"no global indicator without an originating chat")
+Tasks.cancel(outside)
+eq(#changed,8,"invalid and unscoped indicators cause no repaints")
+
 Tasks.set_runner(nil)
 Tasks.invalidate("b")
 print(("extension tasks: %d checks passed"):format(checks))

@@ -358,7 +358,7 @@ and api.hooks.list() list supported names. Registration returns true or
 false with a reason for unsupported names, invalid callbacks or priorities.
 
 api.generate{messages,opts,name,on_done,on_error,on_cancel,urgent,
-connection_id?} uses the current connection by default; an optional
+connection_id?,indicator?} uses the current connection by default; an optional
 connection_id selects an existing user-configured connection without
 changing the active chat's connection. This may cost money; make optional
 additional requests explicit to users. Request messages are role/content
@@ -367,7 +367,13 @@ backend, messages and options are snapshotted at submission.
 Returns task or nil and error. on_done(content), on_error(reason),
 on_cancel(task); task.status is queued/running/done/failed/cancelled.
 A task may settle synchronously. urgent prioritizes waiting tasks, not
-interrupting the active request. One
+interrupting the active request. Pass an optional short, localized `indicator`
+(e.g. `api.t("Translating…")`, at most 256 bytes) to show a static status while a request is
+queued or running in its originating chat. It uses the List header or Book bar, not
+a dialog. A hidden Book bar or a theme without status text may omit it.
+Overlapping requests show the oldest label and the number of other pending
+indicators. Immediately settled and silent requests do not trigger a status
+repaint. Completion, failure and cancellation clear it automatically. One
 request runs per extension, others wait. `api.cancel(task)` cancels the
 owner's task; `api.busy()` reports pending work. Disable/reload/close cancels
 the queue without starting waiting tasks. A remote server may already have

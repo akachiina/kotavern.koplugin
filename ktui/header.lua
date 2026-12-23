@@ -159,6 +159,13 @@ local function draw_chat_title(view, bb, x, y, w, h, name, ink)
     local name_h, sub_h = Theme.line_h("heading"), Theme.line_h("support")
     local top = y + math.max(0, math.floor((h - name_h - sub_h) / 2) - Theme.scale(2))
     P.text(bb, Widgets.fit_text(name, w, "heading"), x, top, w, "heading", { color = ink })
+    local activity = require("kt/platform/ext_tasks").indicator(app.state.current_chat_path)
+    if activity then
+        local status = Widgets.fit_text(activity, math.floor(w * 0.65), "support")
+        P.text(bb, status, x, top + name_h, w, "support", { color = ink })
+        local sw = math.min(w, P.text_size(status, nil, "support").w + Theme.scale(12))
+        x, w = x + sw, w - sw
+    end
     line = Widgets.fit_text(line, w, "support")
     P.text(bb, line, x, top + name_h, w, "support", { color = ink })
     local lw = P.text_size(line, nil, "support").w

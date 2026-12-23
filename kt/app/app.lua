@@ -3884,6 +3884,7 @@ function App:extension_request_context(spec)
     if spec and spec.connection_id~=nil then preset.model_id=conn and conn.model_id end
     return {
         connection = conn,
+        path = self.state.current_chat_path,
         workspace = self.state.extension_session and self.state.current_chat_path,
         preset = preset,
         backend = self.state.settings and self.state.settings.api_backend or "curl_bg",
@@ -8388,6 +8389,20 @@ function App:book_theme()
         return BookTheme.normalize(self.state.book_theme_applied)
     end
     return BookTheme.from_settings(self.state.settings)
+end
+
+-- An extension task changed its static status line, not the document.
+function App:refresh_task_indicator(path)
+    if not self.view or path ~= self.state.current_chat_path then return end
+    if self.state.book_active then
+        local session = require("kt/modes/book/session")
+        if session.app() == self and session.chat_path() == path then
+            require("kt/modes/book/bar").refresh(session.ui())
+        end
+    elseif self.state.page == "chat" and self.view.dimen then
+        local r = self.view.dimen
+        self:refresh(false, { x = r.x, y = r.y, w = r.w, h = require("ktui/header").height(self.view) })
+    end
 end
 
 -- Extension-owned data may affect a display hook, book HTML or live bar.

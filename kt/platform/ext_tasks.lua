@@ -18,11 +18,13 @@ Tasks._owners = {}   -- ext_id -> current loaded API instance
 Tasks._runner = nil  -- function(messages, opts, cb, context) -> ok, err, abort
 Tasks._prepare = nil -- snapshot host request context when enqueued
 Tasks._next_id = 0
+local indicators = {} -- only localization-ready labels and originating chat paths
 local scopes = {}     -- ordinary chats are unscoped; workspaces end when closed
 local contexts = {}    -- private snapshot, may contain connection credentials
 
 -- The host wires its request path here (Extensions.load_all).
-function Tasks.set_runner(fn, prepare)
+function Tasks.set_runner(fn, prepare, activity_changed)
+    Tasks._activity_changed = activity_changed
     Tasks._runner = fn
     Tasks._prepare = prepare
 end
@@ -76,11 +78,34 @@ local function call(fn, ...)
     if not ok then log_warn("task callback failed", tostring(err)) end
 end
 
+-- One small surface, shared by all pending requests in the same conversation.
+-- Stable order avoids flicker; never expose the private connection snapshot.
+function Tasks.indicator(path)
+    if not path then return end
+    local first, count = nil, 0
+    for task, info in pairs(indicators) do
+        if info.path == path and info.shown then
+            count = count + 1
+            if not first or task.id < first.id then first = task end
+        end
+    end
+    if first then
+        return indicators[first].label .. (count > 1 and ("  +" .. (count - 1)) or "")
+    end
+end
+
+local function clear_indicator(task)
+    local info = indicators[task]
+    indicators[task] = nil
+    if info and info.shown then call(Tasks._activity_changed, info.path) end
+end
+
 -- Keep the current queue occupied until the completion callback returns.
 -- A callback may enqueue work, cancel the remaining queue, or unload itself.
 local function finish(task, status, result, err)
     if task.status ~= "running" then return end
     task.status = status
+    clear_indicator(task)
     task.result = result
     task.error = err
     task.finished_at = os.time()
@@ -166,12 +191,22 @@ function Tasks.start(ext_id, spec, owner)
     }
     contexts[task] = context
     scopes[task] = context and context.workspace
+    if type(context) == "table" and context.path and type(spec.indicator) == "string" and #spec.indicator <= 256 then
+        local label = spec.indicator:gsub("%c", " "):match("^%s*(.-)%s*$")
+        if label ~= "" then indicators[task] = { path = context.path, label = label } end
+    end
     if spec.urgent then
         table.insert(queue.waiting, 1, task)
     else
         queue.waiting[#queue.waiting + 1] = task
     end
     Tasks.pump(ext_id)
+    -- A synchronous result never flashes a transient label. A waiting task
+    -- does show up, even when another chat currently owns the transport.
+    if indicators[task] then
+        indicators[task].shown = true
+        call(Tasks._activity_changed, indicators[task].path)
+    end
     return task
 end
 
@@ -191,6 +226,7 @@ function Tasks.cancel(task)
         end
     end
     task.status = "cancelled"
+    clear_indicator(task)
     task.finished_at = os.time()
     local abort = task._abort
     task._abort, contexts[task], scopes[task] = nil, nil, nil

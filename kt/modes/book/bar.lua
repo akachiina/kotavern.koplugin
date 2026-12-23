@@ -55,7 +55,7 @@ function Bar.status(app, page, pages)
     if msg and msg.role == "assistant" and type(msg.swipes) == "table" and #msg.swipes > 1 then
         left = _("reply %d of %d"):format(tonumber(msg.swipe_id) or 1, #msg.swipes)
     end
-    return left, _("page %d of %d"):format(page or 1, pages or 1)
+    return require("kt/platform/ext_tasks").indicator(app.state.current_chat_path) or left, _("page %d of %d"):format(page or 1, pages or 1)
 end
 
 function Bar.run(app, id)
@@ -197,6 +197,11 @@ local function paint(ui, app, bb)
     bb:paintRect(r.x, r.y, r.w, r.h, white)
     bb:paintRect(r.x, r.y, r.w, line, black)
     if collapsed() then
+        local activity = require("kt/platform/ext_tasks").indicator(app.state.current_chat_path)
+        if activity then
+            local pad = Screen:scaleBySize(20)
+            text(activity, small, false, black, r.x + pad, r.y, math.max(1, r.w/2 - 2*pad), r.h)
+        end
         text(default_label("bar_toggle"), face, true, black, r.x, r.y, r.w, r.h, "center")
         return
     end

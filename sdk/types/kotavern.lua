@@ -80,6 +80,7 @@
 ---@field name? string
 ---@field connection_id? string
 ---@field opts? {max_tokens: integer}
+---@field indicator? string Localized single-line status in the originating chat while queued or running.
 ---@field urgent? boolean
 ---@field on_done? fun(content:string)
 ---@field on_error? fun(reason:string)
