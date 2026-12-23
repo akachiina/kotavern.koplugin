@@ -108,3 +108,5 @@ both List and Book. `api.themes.grid(spec)` compiles a List message grid;
 compiles a Book surface, allowing Lua to decorate the result. Call
 `api.themes.invalidate()` when theme data changes, not during painting. An
 open Book uses its normal debounced update; identical HTML is not reopened.
+
+Bundled extension icon sources and licenses are listed in [Icon credits](../assets/icon-licenses/README.md).

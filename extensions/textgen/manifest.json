@@ -5,6 +5,7 @@
     "author": "KOTavern",
     "description": "Models served as plain text completion (llama.cpp, KoboldCpp, vLLM), with instruct templates.",
     "entry": "init.lua",
+    "icon": "icon.png",
     "loading_order": 25,
     "default_enabled": true,
     "api": 3,

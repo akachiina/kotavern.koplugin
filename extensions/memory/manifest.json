@@ -5,6 +5,7 @@
     "author": "KOTavern",
     "description": "Rolling summary of the chat, refreshed in the background and injected into the prompt.",
     "entry": "init.lua",
+    "icon": "icon.png",
     "loading_order": 10,
     "default_enabled": true,
     "api": 3,

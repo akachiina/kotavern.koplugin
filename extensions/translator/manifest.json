@@ -4,6 +4,7 @@
     "version": "1.1.0",
     "api": 3,
     "entry": "init.lua",
+    "icon": "icon.png",
     "loading_order": 30,
     "default_enabled": false,
     "author": "KOTavern",

@@ -4,6 +4,7 @@
     "version": "0.1.1",
     "api": 3,
     "entry": "init.lua",
+    "icon": "icon.png",
     "default_enabled": true,
     "author": "KOTavern",
     "description": "Eight experimental List and Book themes demonstrating declarative grids, Lua rendering, action bars and generation HUDs.",
