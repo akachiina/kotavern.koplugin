@@ -272,7 +272,8 @@ function Sessions.prompt(app, history, instruction, continuation_prefill, trigge
     local out = {}
     local Models = require("kt/domain/models")
     for _, msg in ipairs(history or {}) do
-        if not msg.hidden and (msg.role == "user" or msg.role == "assistant" or msg.role == "system") then
+        -- Transcript system notes are local annotations, not profile instructions.
+        if not msg.hidden and (msg.role == "user" or msg.role == "assistant") then
             out[#out+1] = {role=msg.role, content=msg.content or "", image=msg.image}
         end
     end

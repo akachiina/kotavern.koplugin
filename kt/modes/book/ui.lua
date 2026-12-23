@@ -823,18 +823,14 @@ function BookUI.message_actions(app, index)
         callback = function() app:edit_message(index) end,
     }
 
-    if msg.role == "system" or msg.hidden == true then
-        rows[#rows + 1] = {
-            text = _("Unhide"),
-            icon = "eye",
-            callback = function() app:unhide_message(index) end,
-        }
-    else
-        rows[#rows + 1] = {
-            text = _("Hide"),
-            icon = "ban",
-            callback = function() app:hide_message(index) end,
-        }
+    if msg.role ~= "system" and not busy then
+        if msg.hidden == true then
+            table.insert(rows, 1, {text = _("Unhide"), icon = "eye",
+                callback = function() app:unhide_message(index) end})
+        else
+            rows[#rows + 1] = {text = _("Hide"), icon = "ban",
+                callback = function() app:hide_message(index) end}
+        end
     end
 
     rows[#rows + 1] = {

@@ -41,6 +41,56 @@ local Generation = require("kt/domain/generation")
 local session, gen = Session.open("test"), Generation.new()
 local user = assert(session:add({ role = "user", content = "prompt" }))
 local rec = assert(session:add({ role = "assistant", content = "one", swipes = { "one", "two" }, swipe_id = 1 }))
+-- Hiding changes prompt membership, not role, identity, swipes or text.
+for i, msg in ipairs({user, rec}) do
+    local function contains(m)
+        for _, row in ipairs(Models.build_messages({}, "", {m}, {})) do
+            if row.content == msg.content then return true end
+        end
+        return false
+    end
+    assert(session:set_hidden(msg, true) and msg.hidden and not contains(msg))
+    local reopened = assert(Session.open("test"))
+    local turn = reopened.messages[i]
+    assert(turn.id == msg.id and turn.role == msg.role and turn.hidden and not contains(turn))
+    writable = false
+    assert(not reopened:set_hidden(turn, false) and turn.hidden and Repo.load().messages[i].hidden)
+    writable = true
+    assert(reopened:set_hidden(turn, false))
+    local restored = Repo.load().messages[i]
+    assert(not restored.hidden and restored.id == msg.id and restored.role == msg.role and contains(restored))
+    session.messages[i] = turn
+end
+user, rec = session.messages[1], session.messages[2]
+-- The original role in legacy internal JSONL must survive migration to ST
+-- even if a different operation rewrites the chat before it is opened.
+for _, role in ipairs({"user", "assistant"}) do
+    local raw = {role="system", hidden=true, _orig_role=role, content="Legacy turn"}
+    local migrated = Models.from_st_message(Models.to_st_message(raw))
+    assert(migrated.role==role and migrated.hidden)
+    local turn = assert(session:add(Models.normalize_message(raw)))
+    assert(turn.role==role and session:set_hidden(turn,false))
+    local stored = Repo.load().messages[3]
+    assert(stored.role==role and not stored.hidden and stored.content=="Legacy turn")
+    assert(session:delete(3))
+end
+-- Imported ST files need no KOTavern-specific marker.
+for _, row in ipairs({
+    { st={is_user=true, is_system=true, name="Writer", mes="Imported"}, role="user" },
+    { st={is_user=false, is_system=true, name="Ash", mes="Imported"}, role="assistant" },
+    { st={is_user=false, is_system=true, name="System", mes="Private"}, role="system" },
+}) do
+    local m = assert(session:add(Models.from_st_message(row.st)))
+    assert(m.role==row.role and m.hidden)
+    assert(session:set_hidden(m, false)==(row.role~="system"))
+    local restored = Repo.load().messages[3]
+    assert(restored.role==row.role and (restored.hidden==true)==(row.role=="system"))
+    assert(session:delete(3))
+end
+local note = assert(session:add({role="system", name="System", content="Private annotation"}))
+local reopened = assert(Session.open("test"))
+assert(not session:set_hidden(note, false) and not reopened:set_hidden(reopened.messages[3], false))
+assert(Repo.load().messages[3].role == "system" and session:delete(3))
 writable = false
 assert(not session:set_text(rec, "edit") and rec.content == "one" and rec.swipes[1] == "one")
 assert(not session:swipe(rec, 2) and rec.swipe_id == 1)

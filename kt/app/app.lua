@@ -3480,44 +3480,25 @@ function App:persist_message(msg_index)
     if msg then self:session():save_message(msg) end
 end
 
--- Hide a message from the AI context without deleting it (ST /hide).
-function App:hide_message(msg_index)
-    if self.state.is_generating then return end
-    local msg = self.state.messages[msg_index]
-    if not msg or msg.hidden then return end
-    local old_origin = msg._orig_role
-    msg._orig_role = msg.role
-    msg.hidden = true
-    if not self:session():save_message(msg) then
-        msg._orig_role, msg.hidden = old_origin, nil
+-- Hide excludes an otherwise normal turn from the prompt, not the transcript.
+local function set_message_hidden(app, msg_index, hidden)
+    if app.state.is_generating then return end
+    local msg = app.state.messages[msg_index]
+    if not msg or msg.role == "system" or (msg.hidden == true) == hidden then return end
+    if not app:session():set_hidden(msg, hidden) then
         Notify.toast(_("Could not save message."), "problem")
         return
     end
-    self:session():emit("message.changed",msg,msg_index)
-    self:_book_mutated({ kind = "mutation", anchor = "#m" .. msg_index })
-    self:refresh(true)
+    app:_book_mutated({ kind = "mutation", anchor = "#m" .. msg_index })
+    app:refresh(true)
+end
+
+function App:hide_message(msg_index)
+    set_message_hidden(self, msg_index, true)
 end
 
 function App:unhide_message(msg_index)
-    if self.state.is_generating then return end
-    local msg = self.state.messages[msg_index]
-    if not msg or not msg.hidden then return end
-    local old_role,old_origin = msg.role,msg._orig_role
-    msg.hidden = nil
-    if msg.role == "system" then
-        -- Restore the pre-hide role; fall back to user only when the role was
-        -- already lost (legacy files).
-        msg.role = (msg._orig_role and msg._orig_role ~= "system") and msg._orig_role or "user"
-    end
-    msg._orig_role = nil
-    if not self:session():save_message(msg) then
-        msg.hidden,msg.role,msg._orig_role = true,old_role,old_origin
-        Notify.toast(_("Could not save message."), "problem")
-        return
-    end
-    self:session():emit("message.changed",msg,msg_index)
-    self:_book_mutated({ kind = "mutation", anchor = "#m" .. msg_index })
-    self:refresh(true)
+    set_message_hidden(self, msg_index, false)
 end
 
 -- Narrator / system note: visible in the chat, excluded from the AI context.
@@ -4122,19 +4103,14 @@ function App:show_message_actions(msg_index)
             self:edit_message(msg_index)
         end,
     })
-    -- Hide / Unhide (ST /hide: out of the AI context, still visible)
-    if msg.role == "system" or msg.hidden == true then
-        table.insert(actions, {
-            label = _("Unhide"), icon = "eye", on_tap = function()
-                self:unhide_message(msg_index)
-            end,
-        })
-    else
-        table.insert(actions, {
-            label = _("Hide"), icon = "ban", on_tap = function()
-                self:hide_message(msg_index)
-            end,
-        })
+    if msg.role ~= "system" and not self.state.is_generating then
+        if msg.hidden == true then
+            table.insert(actions, 1, {label = _("Unhide"), icon = "eye",
+                on_tap = function() self:unhide_message(msg_index) end})
+        else
+            actions[#actions + 1] = {label = _("Hide"), icon = "ban",
+                on_tap = function() self:hide_message(msg_index) end}
+        end
     end
     -- Branch: snapshot up to this message into a new chat (ST checkpoint)
     if not ctx.owner then

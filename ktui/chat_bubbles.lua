@@ -2266,6 +2266,30 @@ function ChatBubbles.theme_flag(theme, settings, key, default)
     return default
 end
 
+-- Sharing these controls between regular messages and muted notes keeps the
+-- action menu reachable even after hiding the sender row. Tap bounds must
+-- stay in the message band when a row is half-scrolled offscreen.
+local function action_hold(view, idx, x, w, top, bottom)
+    if bottom <= top then return end
+    P.hit_hold(view, x, top, w, bottom - top, function()
+        if view.app.show_message_actions then view.app:show_message_actions(idx) end
+    end, "msghold_" .. idx)
+end
+
+local function action_dots(view, bb, idx, x, top, height, r, gap, band_top, band_bottom)
+    local cy = top + math.floor(height / 2)
+    if cy - r < band_top or cy + r >= band_bottom then return end
+    for k = 0, 2 do
+        P.circle(bb, x + r + k * (r * 2 + gap), cy, r, Theme.chat_muted)
+    end
+    local y = math.max(band_top, top)
+    local slop = Theme.scale(8)
+    P.hit(view, x - slop, y, r * 6 + gap * 2 + slop * 2,
+        math.min(band_bottom, top + height) - y, function()
+            if view.app.show_message_actions then view.app:show_message_actions(idx) end
+        end, "kebab_" .. idx)
+end
+
 -- Chats with more messages than this measure on demand (see ChatBubbles.draw).
 ChatBubbles.LAZY_MIN = 40
 
@@ -2787,7 +2811,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         if is_system then
             -- Hidden / narrator messages: centered muted line, no bubble.
             local text = Widgets.truncate((content_text:gsub("%s+", " ")), 300)
-            local lines, line_h = P.paragraph_metrics(text, area, "small")
+            local body_w = math.max(1, area - kebab_w - Theme.scale(16))
+            local lines, line_h = P.paragraph_metrics(text, body_w, "small")
             layout.kind = "system"
             layout.h = lines * line_h + gap
             layout.entries = { { kind = "text", text = text, role = "small", opts = {}, h = lines * line_h, line_h = line_h, pad = 0, offset = 0 } }
@@ -3140,9 +3165,13 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         -- (an estimated placeholder is measured before it can reach the band)
         if bottom >= y and top <= y + h and not l.estimated then
             if l.kind == "system" then
-                -- Centered muted line
-                draw_blocks(view, bb, l.entries, x + pad, top, area,
+                -- Hidden turns lose their sender row, not their actions.
+                local body_w = math.max(1, area - kebab_w - Theme.scale(16))
+                draw_blocks(view, bb, l.entries, inner_left, top, body_w,
                     Theme.chat_muted, Theme.chat_bg, math.max(top, y), math.min(bottom, y + h))
+                action_hold(view, l.idx, inner_left, area, math.max(top, y), math.min(bottom, y + h))
+                action_dots(view, bb, l.idx, inner_right - kebab_w, top,
+                    math.min(l.h, Theme.line_h("small") + gap), kebab_r, kebab_gap, y, y + h)
             else
                 local shift = l.is_user and user_shift or 0
                 local panel_x, panel_right = panel_x + shift, panel_right + shift
@@ -3154,10 +3183,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 local reasoning_y = l.ops and top or (srow_y + name_off + name_row_h)
                 local bubble_y = l.bubble_y and (l.bubble_y - scroll)
                 if l.ops then
-                    local start = math.max(top, y)
-                    P.hit_hold(view, l.cx, start, l.bubble_w, math.min(bottom, y + h) - start, function()
-                        if view.app.show_message_actions then view.app:show_message_actions(l.idx) end
-                    end, "msghold_" .. l.idx)
+                    action_hold(view, l.idx, l.cx, l.bubble_w, math.max(top, y), math.min(bottom, y + h))
                     local image = l.speaker_image or char_image
                     if l.is_user then image = user_image end
                     Composer.paint(view, clip_bb, l, top + l.reasoning_h, y, y + h, image, draw_blocks)
@@ -3332,15 +3358,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     -- The zone spans the NARROWED panel bounds (chat_width): a
                     -- full-width origin left it inset px off the bubble column.
                     if not l.is_thinking then
-                        local hy = math.max(top, y)
-                        local hh = math.min(bottom, y + h) - hy
-                        if hh > 0 then
-                            P.hit_hold(view, panel_x, hy, panel_right - panel_x, hh, function()
-                                if view.app.show_message_actions then
-                                    view.app:show_message_actions(l.idx)
-                                end
-                            end, "msghold_" .. l.idx)
-                        end
+                        action_hold(view, l.idx, panel_x, panel_right - panel_x,
+                            math.max(top, y), math.min(bottom, y + h))
                     end
 
                     -- Name-row right side: token estimate + ⋯ kebab (ST message
@@ -3356,15 +3375,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                                 row_y0 + math.floor((name_row_h - Theme.line_h("tiny")) / 2),
                                 tw + 2, "tiny", { color = Theme.chat_muted })
                         end
-                        local dot_cy = row_y0 + math.floor(name_row_h / 2)
-                        for k = 0, 2 do
-                            P.circle(bb, kebab_x + kebab_r + k * (kebab_r * 2 + kebab_gap), dot_cy, kebab_r, Theme.chat_muted)
-                        end
-                        P.hit(view, kebab_x - Theme.scale(8), row_y0, kebab_w + Theme.scale(16), name_row_h, function()
-                            if view.app.show_message_actions then
-                                view.app:show_message_actions(l.idx)
-                            end
-                        end, "kebab_" .. l.idx)
+                        action_dots(view, bb, l.idx, kebab_x, row_y0, name_row_h, kebab_r, kebab_gap, y, y + h)
                     end
 
                     -- Script: tapping the speaker's line opens the actions; the

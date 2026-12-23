@@ -139,6 +139,16 @@ local function active_swipe(msg)
     if msg.swipes and id and id >= 1 and id <= #msg.swipes then return id end
 end
 
+-- ST's is_system flag can mean either a hidden turn or a narrator note.
+-- Only user/assistant turns can rejoin the prompt; never invent a new role.
+function ChatSession:set_hidden(msg, hidden)
+    if not msg or (msg.role ~= "user" and msg.role ~= "assistant") then return false end
+    if (msg.hidden == true) == hidden then return true end
+    return edit(self, msg, "message.changed", function(staged)
+        staged.hidden, staged._orig_role = hidden or nil, nil
+    end)
+end
+
 function ChatSession:set_text(msg, text)
     return edit(self, msg, "message.changed", function(msg)
         if msg.content ~= text then Models.clear_display_text(msg) end

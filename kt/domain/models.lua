@@ -927,6 +927,16 @@ end
 --   swipes[]  → all alternate responses (including the active one)
 --   swipe_id  → 1-based index of the active response
 -- Legacy messages (no swipes) are upgraded in place.
+-- Older internal-format JSONL masked a hidden turn as a system message.
+-- A recorded pre-hide role is authoritative; never guess a narrator's role.
+local function stored_role(msg)
+    if msg.role == "system" and msg.hidden == true
+        and (msg._orig_role == "user" or msg._orig_role == "assistant") then
+        return msg._orig_role
+    end
+    return msg.role
+end
+
 function Models.normalize_message(msg)
     if type(msg) ~= "table" then
         return msg
@@ -935,6 +945,7 @@ function Models.normalize_message(msg)
     if msg.mes ~= nil or msg.is_user ~= nil then
         return Models.from_st_message(msg)
     end
+    msg.role = stored_role(msg)
     if msg.role ~= "assistant" then
         return msg
     end
@@ -981,9 +992,10 @@ function Models.to_st_message(msg)
     -- ST as an unknown key) preserves the exact pre-hide role losslessly.
     st.mes = msg.content or ""
     if msg.hidden == true then
-        st.is_user = (msg.role == "user")
+        local role = stored_role(msg)
+        st.is_user = role == "user"
         st.is_system = true
-        st.kt_orig_role = (msg.role == "system") and nil or msg.role
+        st.kt_orig_role = role
     else
         st.is_user = (msg.role == "user")
         st.is_system = (msg.role == "system")

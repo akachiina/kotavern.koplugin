@@ -52,6 +52,15 @@ assert(not a.modes.select("book"))
 local messages=assert(app:_build_api_messages(app.state.messages,nil,false,"normal"))
 assert(#messages==3 and messages[1].content=="Own prompt {{char}}" and messages[2].content==a.id and messages[3].content=="Welcome!")
 assert(called[a.id].session_id==doc.id and not called[b.id])
+assert(app:session():add({role="system",name="System",content="Private note, never send"}))
+local greeting = app.state.messages[1]
+app:hide_message(1)
+local filtered = assert(app:_build_api_messages(app.state.messages,nil,false,"normal"))
+assert(#filtered==2 and filtered[1].content=="Own prompt {{char}}" and filtered[2].content==a.id)
+app:unhide_message(1)
+assert(#assert(app:_build_api_messages(app.state.messages,nil,false,"normal"))==3 and not greeting.hidden)
+assert(app:session():delete(2))
+
 assert(a.chat.update_messages(function(history) history[1].content="Revised introduction" end))
 app.state.pending_image="images/project-not-sent.png"
 assert(a.sessions.open(second.id) and a.sessions.current().id==second.id and app.state.pending_image==nil)
