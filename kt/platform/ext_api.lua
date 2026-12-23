@@ -382,6 +382,7 @@ function ExtApi.build(app, entry)
 
     api.chat = {
         path = chat_path,
+        swipe_extra = require("kt/domain/models").swipe_extra,
         status = function() return Context.status(app) end,
         commands = function(message_id) return Context.commands(app,message_id) end,
         run = function(command,options) return Context.run(app,command,options) end,

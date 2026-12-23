@@ -331,6 +331,12 @@ never log them or expose them to other extensions. See Claude, Gemini
 and Text completion for full protocol-specific examples, not hidden
 requirements.
 
+\`api.chat.swipe_extra(message, index)\` returns an existing response variant's
+extra metadata table, or nil (1-based index). Use it on the mutable messages
+passed to \`api.chat.update_messages\` to edit per-variant values atomically.
+Outside that transaction, edits to a message snapshot are not saved. The
+current display also reads the message's top-level \`extra\`.
+
 ## Managed resources
 
 Use api.asset(relative_path) for files shipped with your extension.

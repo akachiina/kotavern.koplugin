@@ -41,7 +41,7 @@ local function foreach(fn)
     session.messages=messages;return true
 end
 local api={
-    chat={path=function()return "chat"end,message=function(id)return copy(find(id)) end,messages=history,
+    chat={swipe_extra=Models.swipe_extra,path=function()return "chat"end,message=function(id)return copy(find(id)) end,messages=history,
         message_data=function(id,key)
             local e=find(id).extra or {}
             return copy(((e.extensions or {}).translator or {})[key])
@@ -152,4 +152,13 @@ local stale_reason=requests[#requests]
 session:set_text(reloaded,"Edited answer")
 stale_reason.on_done("WRONG")
 assert(not reloaded.extra.reasoning_display_text,"edited message drops pending reasoning")
+messages[1]=imported()
+messages[1]._st.swipe_info[2].extra.unrelated = "preserve"
+actions.clear_chat()
+local cleared = Models.to_st_message(messages[1])
+assert(cleared.swipe_info[2].extra.unrelated == "preserve")
+messages[1] = Models.from_st_message(cleared)
+assert(session:swipe(messages[1],2))
+assert(displayed("reply") == "Hello" and not messages[1].extra.reasoning_display_text,
+    "show original chat clears inactive alternatives after a round trip")
 print("TRANSLATOR PARITY PASS")

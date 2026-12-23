@@ -998,6 +998,14 @@ function Models.clear_display_text(msg)
     for _, key in ipairs(display_fields) do msg.extra[key] = nil end
 end
 
+-- A swipe's stored metadata. The active message also has top-level extra.
+function Models.swipe_extra(msg, index)
+    if type(msg) ~= "table" then return end
+    local info = type(msg._st) == "table" and msg._st.swipe_info or msg.swipe_info
+    local entry = type(info) == "table" and info[index]
+    if type(entry) == "table" and type(entry.extra) == "table" then return entry.extra end
+end
+
 function Models.switch_display_text(msg, from, to)
     if from == to then return end
     msg.extra = type(msg.extra) == "table" and msg.extra or {}

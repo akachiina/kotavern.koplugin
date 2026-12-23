@@ -384,12 +384,16 @@ return function(api)
                     local work = incoming[path] or {}
                     for id in pairs(work) do forget_pending(path, id) end
                     local ok, reason = api.chat.update_messages(function(messages)
+                        local function clear(extra)
+                            if type(extra) ~= "table" then return end
+                            extra.display_text, extra.reasoning_display_text = nil, nil
+                            local own = type(extra.extensions) == "table" and extra.extensions.translator
+                            if type(own) == "table" then own.translation, own.reasoning_translation = nil, nil end
+                        end
                         for _, msg in ipairs(messages) do
-                            local extra = msg.extra
-                            if type(extra) == "table" then
-                                extra.display_text, extra.reasoning_display_text = nil, nil
-                                local own = type(extra.extensions) == "table" and extra.extensions.translator
-                                if type(own) == "table" then own.translation, own.reasoning_translation = nil, nil end
+                            clear(msg.extra)
+                            if api.chat.swipe_extra then
+                                for i = 1, #(msg.swipes or {}) do clear(api.chat.swipe_extra(msg, i)) end
                             end
                         end
                     end)
