@@ -6367,6 +6367,7 @@ function App:_gen_context(trace, history, trigger)
         ctx.wi_before = wi.before
         ctx.wi_after = wi.after
         ctx.wi_injections = wi.injections
+        ctx.wi_slots = wi.slots
         if trace then
             trace.lorebook = wi.selected
             trace.persona_lorebook = wi.persona_lorebook

@@ -503,6 +503,9 @@ function WI.scan(entries, opts)
     -- ST inserts in priority order at the front, so the highest order ends up
     -- last, closest to the chat.
     local before_parts, after_parts, injections = {}, {}, {}
+    local slots, outlets = {}, {}
+    local slot_names = { [POSITION.AN_TOP] = "note_before", [POSITION.AN_BOTTOM] = "note_after",
+        [POSITION.EM_TOP] = "example_before", [POSITION.EM_BOTTOM] = "example_after" }
     for i = #emitted, 1, -1 do
         local e = emitted[i]
         local pos = tonumber(e.position) or POSITION.BEFORE
@@ -512,14 +515,28 @@ function WI.scan(entries, opts)
                 depth = e.depth,
                 role = (e.role == 1 and "user") or (e.role == 2 and "assistant") or "system",
             })
-        elseif pos == POSITION.AFTER or pos == POSITION.AN_BOTTOM or pos == POSITION.EM_BOTTOM or pos == POSITION.OUTLET then
+        elseif pos == POSITION.OUTLET then
+            local name = e.outletName or (e._raw and e._raw.outletName)
+            if type(name) == "string" and name ~= "" then
+                outlets[name] = outlets[name] or {}
+                table.insert(outlets[name], e.content)
+            end
+        elseif slot_names[pos] then
+            local name = slot_names[pos]
+            slots[name] = slots[name] or {}
+            table.insert(slots[name], e.content)
+        elseif pos == POSITION.AFTER then
             table.insert(after_parts, e.content)
         else
             table.insert(before_parts, e.content)
         end
     end
 
+    for key, value in pairs(outlets) do outlets[key] = table.concat(value, "\n") end
+    for key, value in pairs(slots) do slots[key] = table.concat(value, "\n") end
+    slots.outlets = outlets
     return {
+        slots = slots,
         before = table.concat(before_parts, "\n"),
         after = table.concat(after_parts, "\n"),
         injections = injections,
@@ -608,6 +625,7 @@ function WI.active_context(app, character, history, trigger)
     end
 
     return {
+        slots = result.slots,
         before = result.before,
         after = result.after,
         injections = result.injections,

@@ -109,12 +109,14 @@ end
 -- {{time}} {{date}} {{weekday}} {{idle_duration}}? no - time family only,
 -- {{random: a::b::c}}, {{pick: a::b}} (deterministic per seed),
 -- {{roll: 1d20}} / {{roll: d6}}.
+local canonical_macro = {}
+for name in ("char user persona description personality scenario charIfNotGroup group time date isodate isotime weekday model summary memory newline trim noop lastUserMessage"):gmatch("%S+") do
+    canonical_macro[name:lower()] = name
+end
+
 function Models.expand_macros(text, mctx)
     text = tostring(text or "")
-    if not text:find("{{") and not text:find("<USER>") and not text:find("<BOT>") then
-        -- fast path: nothing to expand
-        if not text:find("{{") then return text end
-    end
+    if not text:find("{{", 1, true) and not text:find("<", 1, true) then return text end
     mctx = mctx or {}
     local char = mctx.char or ""
     local user = mctx.user or ""
@@ -123,6 +125,15 @@ function Models.expand_macros(text, mctx)
     -- them expand below.
     local function lit(value)
         return function() return tostring(value or "") end
+    end
+    if text:find("{{", 1, true) then
+        text = text:gsub("{{%s*([%a][%w_]*)%s*}}", function(name)
+            local canonical = canonical_macro[name:lower()]
+            if canonical then return "{{" .. canonical .. "}}" end
+        end)
+        text = text:gsub("{{%s*[Oo][Uu][Tt][Ll][Ee][Tt]%s*::%s*([^{}]-)%s*}}", function(name)
+            return mctx.outlets and mctx.outlets[name] or ""
+        end)
     end
     text = text:gsub("%b{}", function(block)
         if block:match("^{{%s*//") then return "" end
@@ -193,19 +204,21 @@ function Models.expand_macros(text, mctx)
         end
     end
     text = text:gsub("{{%s*char%s*}}", lit(char))
-        :gsub("{{%s*charIfNotGroup%s*}}", lit(char))
+        :gsub("{{%s*charIfNotGroup%s*}}", lit(mctx.group or char))
         :gsub("{{%s*group%s*}}", lit(mctx.group or char))
         :gsub("{{%s*user%s*}}", lit(user))
         :gsub("{{%s*persona%s*}}", lit(mctx.persona))
         :gsub("<BOT>", lit(char))
         :gsub("<USER>", lit(user))
         :gsub("<CHAR>", lit(char))
-        :gsub("<CHARIFNOTGROUP>", lit(char))
+        :gsub("<CHARIFNOTGROUP>", lit(mctx.group or char))
         :gsub("{{%s*time%s*}}", os.date("%H:%M", now))
         :gsub("{{%s*isotime%s*}}", os.date("%H:%M:%S", now))
         :gsub("{{%s*date%s*}}", os.date("%Y-%m-%d", now))
         :gsub("{{%s*weekday%s*}}", os.date("%A", now))
-        :gsub("{{%s*model%s*}}", mctx.model or "")
+        :gsub("{{%s*isodate%s*}}", os.date("%Y-%m-%d", now))
+        :gsub("{{%s*lastUserMessage%s*}}", lit(mctx.last_user_message))
+        :gsub("{{%s*model%s*}}", lit(mctx.model))
         :gsub("{{%s*summary%s*}}", function()
             if extension_summary then mark_macro("summary") end
             return summary or ""
@@ -265,6 +278,15 @@ function Models.enforce_context_budget(messages, ctx)
                 trimmed = true
             end
         end
+        if total > budget then
+            local i = 1
+            while total > budget and i <= #messages do
+                if messages[i]._example then
+                    total = total - approx_tokens(table.remove(messages, i).content)
+                    trimmed = true
+                else i = i + 1 end
+            end
+        end
     end
     local continuation
     if ctx.continuation_prefill then
@@ -279,7 +301,7 @@ function Models.enforce_context_budget(messages, ctx)
         end
     end
     for _i, m in ipairs(messages) do
-        m._keep = nil
+        m._keep, m._example = nil, nil
     end
     if ctx.inspection then
         ctx.inspection.trimmed = removed
@@ -359,6 +381,39 @@ local function setting(preset, key)
     return type(preset.st_fields) == "table" and preset.st_fields[key] or nil
 end
 
+-- Imported ST examples are named system messages. Preserve an unlabelled
+-- block rather than silently dropping a free-form example from an old card.
+local function example_messages(character, ctx, mctx)
+    local result, slots = {}, ctx.wi_slots or {}
+    local function add(content, name)
+        if content ~= "" then result[#result+1] = {role="system", content=content, name=name, _example=true} end
+    end
+    local source = table.concat({slots.example_before or "", character and character.mes_example or "",
+        slots.example_after or ""}, "\n<START>\n")
+    local groups = source:gsub("<[sS][tT][aA][rR][tT]>", "\1")
+    for block in groups:gmatch("[^\1]+") do
+        block = Models.expand_macros(block, mctx):match("^%s*(.-)%s*$")
+        if block ~= "" then
+            local header = setting(ctx.preset, "new_example_chat_prompt")
+            add(Models.expand_macros(header == nil and "[Example Chat]" or header, mctx))
+            local name, lines
+            for line in (block.."\n"):gmatch("(.-)\n") do
+                local label, rest = line:match("^([^:]+):%s*(.*)$")
+                local next_name = label and ((label == mctx.user and "example_user")
+                    or (label == mctx.char and "example_assistant"))
+                if next_name then
+                    if lines then add(table.concat(lines,"\n"), name) end
+                    name, lines = next_name, {mctx.group and line or rest}
+                else
+                    lines = lines or {}; lines[#lines+1] = line
+                end
+            end
+            if lines then add(table.concat(lines,"\n"), name) end
+        end
+    end
+    return result
+end
+
 local function triggered(prompt, trigger)
     local list = prompt.injection_trigger
     if type(list) ~= "table" or #list == 0 then return true end
@@ -402,6 +457,8 @@ local function macro_context(character, persona_desc, ctx)
     ctx.variables = ctx.variables or {}
     return {
         vars = ctx.variables,
+        outlets = ctx.wi_slots and ctx.wi_slots.outlets,
+        last_user_message = ctx.last_user_message,
         char = Models.macro_name(character),
         user = ctx.user_name or "",
         -- Kept even when the description is placed elsewhere or not sent.
@@ -466,6 +523,10 @@ function Models.resolve_prompt_order(preset, character, persona_desc, ctx)
                 local id = item.identifier
                 if id == "chatHistory" and p.marker then
                     sequence[#sequence + 1] = { marker = id }
+                elseif id == "dialogueExamples" and p.marker and tonumber(p.injection_position) ~= 1 then
+                    for _, example in ipairs(example_messages(character, ctx or {}, mctx)) do
+                        sequence[#sequence+1] = example
+                    end
                 else
                     local text = type(p.content) == "string" and p.content or ""
                     if p.marker and MARKER_CONTENT[id] then
@@ -571,14 +632,22 @@ local function author_note(ctx, chat, mctx)
         end
         if users == 0 or users % interval ~= 0 then return "" end
     end
-    return Models.expand_macros(ctx.note_prompt, mctx)
+    local slots, parts = ctx.wi_slots or {}, {}
+    for _, text in ipairs({slots.note_before or "", ctx.note_prompt or "", slots.note_after or ""}) do
+        if text ~= "" then parts[#parts+1] = text end
+    end
+    return Models.expand_macros(table.concat(parts, "\n"), mctx)
 end
 
 function Models.build_messages(character, persona_desc, chat_messages, ctx)
     ctx = ctx or {}
     local messages = {}
+    ctx.last_user_message = nil
+    for i = #(chat_messages or {}), 1, -1 do
+        local m = chat_messages[i]
+        if m.role == "user" and not m.hidden then ctx.last_user_message = m.content; break end
+    end
     local mctx = macro_context(character, persona_desc, ctx)
-
 
     -- Accept ST numeric roles (0/1/2) or plain strings
     local function norm_role(r, default)
@@ -671,7 +740,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
                         table.insert(messages, h)
                     end
                 elseif not item.marker then
-                    table.insert(messages, { role = item.role, content = item.content, _keep = true })
+                    table.insert(messages, { role = item.role, content = item.content, name = item.name, _example = item._example, _keep = true })
                 end
             end
             return Models.enforce_context_budget(messages, ctx)
@@ -724,9 +793,8 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
     if sys_prompt ~= "" then
         table.insert(messages, { role = "system", content = sys_prompt })
     end
-    local examples = Models.example_dialogue(character.mes_example)
-    if examples ~= "" then
-        table.insert(messages, { role = "system", content = Models.expand_macros(examples, mctx) })
+    for _, example in ipairs(example_messages(character, ctx, mctx)) do
+        table.insert(messages, example)
     end
 
     -- In-chat injections (@ depth from the end of history)

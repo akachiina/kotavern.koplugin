@@ -74,4 +74,18 @@ local out = Models.enforce_context_budget({{role="system",content=string.rep("x"
 assert(#out==2 and trace.estimated==80 and not trace.budget_exceeded)
 Models.enforce_context_budget({{role="user",content="abc"}},{openai_max_context=4,openai_max_tokens=4,inspection=trace})
 assert(trace.budget_exceeded and trace.budget==0)
+assert(Models.expand_macros("<CHAR>",{char="Ada"})=="Ada")
+assert(Models.expand_macros("{{CHAR}} {{charIfNotGroup}} {{ISODATE}}",
+    {char="Ada",group="Ada, Bia"}) == "Ada Ada, Bia "..os.date("%Y-%m-%d"))
+local f={name="Ada",mes_example="<START>\n{{user}}: Hello\n{{char}}: Hi"}
+slot("dialogueExamples",{marker=true})
+slot("extras",{content="{{lastUserMessage}} {{outlet::scene}}"})
+local rows=Models.build_messages(f, "", history, {preset=preset,user_name="Jo",
+    wi_slots={note_before="world-note",outlets={scene="castle"}}})
+local mapped={}
+for _,m in ipairs(rows) do mapped[m.content]=m end
+assert(mapped["Hello"].name=="example_user" and mapped.Hi.name=="example_assistant")
+assert(mapped["C castle"] and mapped["world-note"])
+assert(Group.card({generation_mode=1,generation_mode_join_prefix="{{char}} <FIELDNAME>: ",
+    generation_mode_join_suffix=";"},{id="a"},{{id="a",name="Ada",description="tea"}}).description=="Ada Description: tea;")
 print("Prompt parity checks passed.")

@@ -47,4 +47,12 @@ assert(scan({{uid=0,key={"blue"},matchWholeWords=true,content="yes"}},{text="blu
 local blocked=scan({{uid=0,key={"go"},content=string.rep("x",30).." secret",sticky=2},
     {uid=1,key={"secret"},content="B"}},{text="go",budget=4})
 assert(#blocked.activated==0 and not next(blocked.state.sticky))
+local slots = {}
+for _, pos in ipairs({2,3,5,6,7}) do
+    slots[#slots+1] = WI.parse_entry({uid=pos, constant=true, position=pos, outletName="stage", content="p"..pos})
+end
+local special=WI.scan(slots, {})
+assert(special.before=="" and special.after=="" and special.slots.note_before=="p2")
+assert(special.slots.note_after=="p3" and special.slots.example_before=="p5")
+assert(special.slots.example_after=="p6" and special.slots.outlets.stage=="p7")
 print("World Info context checks passed.")

@@ -111,6 +111,7 @@ function Group.next_speakers(group, cast, history, rand)
     return natural(group, members, history, rand)
 end
 
+local FIELD_NAMES = {description="Description", personality="Personality", scenario="Scenario", mes_example="Example Messages"}
 local JOINED = { "description", "personality", "scenario", "mes_example" }
 
 -- The card the prompt is built from when `speaker` talks.
@@ -128,7 +129,9 @@ function Group.card(group, speaker, cards)
                     or not Group.muted(group, member.id)) then
                 -- Each part's {{char}} is the member it came from.
                 local own = Models.macro_name(member)
-                parts[#parts + 1] = text:gsub("{{%s*char%s*}}", function() return own end)
+                local joined = (group.generation_mode_join_prefix or "") .. text .. (group.generation_mode_join_suffix or "")
+                parts[#parts + 1] = joined:gsub("<[Ff][Ii][Ee][Ll][Dd][Nn][Aa][Mm][Ee]>", FIELD_NAMES[field])
+                    :gsub("{{%s*[Cc][Hh][Aa][Rr]%s*}}", function() return own end)
             end
         end
         card[field] = table.concat(parts, "\n")
