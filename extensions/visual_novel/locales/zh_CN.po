@@ -732,3 +732,9 @@ msgstr "隐藏已静音的角色"
 
 msgid "A sprite pack must contain one image folder."
 msgstr "请将精灵图包中的图片放在同一个文件夹中。"
+
+msgid "Choose expressions from the scene menu."
+msgstr "在场景菜单中选择表情。"
+
+msgid "Models that support tools can choose an expression while replying."
+msgstr "支持工具调用的模型可以在回复时选择表情。"

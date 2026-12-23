@@ -732,3 +732,9 @@ msgstr "Stummgeschaltete Charaktere ausblenden"
 
 msgid "A sprite pack must contain one image folder."
 msgstr "Die Bilder eines Sprite-Pakets müssen in einem einzigen Ordner liegen."
+
+msgid "Choose expressions from the scene menu."
+msgstr "Wähle die Gesichtsausdrücke im Szenenmenü."
+
+msgid "Models that support tools can choose an expression while replying."
+msgstr "Modelle mit Werkzeugunterstützung können beim Antworten einen Gesichtsausdruck auswählen."

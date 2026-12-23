@@ -732,3 +732,9 @@ msgstr "음소거된 캐릭터 숨기기"
 
 msgid "A sprite pack must contain one image folder."
 msgstr "스프라이트 팩의 이미지는 한 폴더에 모아 주세요."
+
+msgid "Choose expressions from the scene menu."
+msgstr "장면 메뉴에서 표정을 선택하세요."
+
+msgid "Models that support tools can choose an expression while replying."
+msgstr "도구를 지원하는 모델은 답변할 때 표정을 고를 수 있습니다."

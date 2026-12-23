@@ -732,3 +732,9 @@ msgstr "Nascondi personaggi silenziati"
 
 msgid "A sprite pack must contain one image folder."
 msgstr "Le immagini del pacchetto di sprite devono trovarsi in una sola cartella."
+
+msgid "Choose expressions from the scene menu."
+msgstr "Scegli le espressioni dal menu della scena."
+
+msgid "Models that support tools can choose an expression while replying."
+msgstr "I modelli che supportano gli strumenti possono scegliere un’espressione mentre rispondono."

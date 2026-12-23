@@ -291,24 +291,27 @@ return function(api)
         }
     end}
     api.screens.register{id="vn_classifier",title="Classifier",translate_title=true,where={},build=function()
+        local method=get("classifier","tools")
         local read,write=ref("classifier_prompt","")
         local rows={
             choice("classifier","Expression method","tools",{{"Model tools","tools"},{"Manual","manual"},{"Main API classifier (extra request)","llm"}}),
-            toggle("classify_persona","Classify Persona too",false),
-            toggle("classify_available_only","Available images only",true),
-            {kind="edit",text=t("Classifier instructions"),get=read,set=write,multiline=true},
         }
-        if api.has("connections") then
-            local current=get("classifier_connection","")
-            rows[#rows+1]=action("Classifier connection",function()
-                local actions={{label=t("Current connection"),on_tap=function()save("classifier_connection","")end}}
+        if method=="manual" then
+            rows[#rows+1]=text("Choose expressions from the scene menu.")
+        elseif method=="tools" then
+            rows[#rows+1]=text("Models that support tools can choose an expression while replying.")
+        elseif method=="llm" then
+            rows[#rows+1]=toggle("classify_persona","Classify Persona too",false)
+            rows[#rows+1]=toggle("classify_available_only","Available images only",true)
+            rows[#rows+1]={kind="edit",text=t("Classifier instructions"),get=read,set=write,multiline=true}
+            if api.has("connections") then
+                local read_conn,write_conn=ref("classifier_connection","")
+                local options={{label=t("Current connection"),value=""}}
                 for _,conn in ipairs(api.connections.list()) do
-                    local id=conn.id
-                    if id then actions[#actions+1]={label=conn.name or conn.model_id or id,checked=id==current,
-                        on_tap=function()save("classifier_connection",id)end} end
+                    if conn.id then options[#options+1]={label=conn.name or conn.model_id or conn.id,value=conn.id} end
                 end
-                ui.sheet{title=t("Classifier connection"),actions=actions}
-            end,current=="" and t("Current connection") or nil)
+                rows[#rows+1]={kind="choice",text=t("Classifier connection"),get=read_conn,set=write_conn,options=options}
+            end
         end
         return page{{text=t("Classifier"),rows=rows}}
     end}

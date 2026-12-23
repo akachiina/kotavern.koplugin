@@ -732,3 +732,9 @@ msgstr "Masquer les personnages en sourdine"
 
 msgid "A sprite pack must contain one image folder."
 msgstr "Les images du pack de sprites doivent se trouver dans un seul dossier."
+
+msgid "Choose expressions from the scene menu."
+msgstr "Choisissez les expressions dans le menu de la scène."
+
+msgid "Models that support tools can choose an expression while replying."
+msgstr "Les modèles qui prennent en charge les outils peuvent choisir une expression en répondant."

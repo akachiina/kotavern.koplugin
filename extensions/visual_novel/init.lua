@@ -916,23 +916,26 @@ return function(api)
             ui.sheet{title=t("Sprite packs"),actions=actions}
         end
         local function classifier_connection()
-            local actions={{label=t("Current connection"),on_tap=function()change("classifier_connection","")end}}
+            local selected=preference("classifier_connection","")
+            local actions={{label=t("Current connection"),checked=selected=="",on_tap=function()change("classifier_connection","")end}}
             for _,conn in ipairs(api.connections.list()) do
                 local key=conn.id
-                if key then actions[#actions+1]={label=conn.name or conn.model_id or key,on_tap=function()change("classifier_connection",key)end}end
+                if key then actions[#actions+1]={label=conn.name or conn.model_id or key,checked=key==selected,on_tap=function()change("classifier_connection",key)end}end
             end
             ui.sheet{title=t("Classifier connection"),actions=actions}
         end
         local function classifier_settings()
             local actions={
-                {label=t("Model tools"),on_tap=function()change("classifier","tools")end},
-                {label=t("Manual"),on_tap=function()change("classifier","manual")end},
-                {label=t("Main API classifier (extra request)"),on_tap=function()change("classifier","llm")end},
-                toggle("classify_persona","Classify Persona too"),
-                toggle("classify_available_only","Available images only"),
-                {label=t("Classifier instructions"),on_tap=function()field("classifier_prompt","Classifier instructions","")end},
+                {label=t("Model tools"),checked=opts.classifier=="tools",on_tap=function()change("classifier","tools")end},
+                {label=t("Manual"),checked=opts.classifier=="manual",on_tap=function()change("classifier","manual")end},
+                {label=t("Main API classifier (extra request)"),checked=opts.classifier=="llm",on_tap=function()change("classifier","llm")end},
             }
-            if api.has("connections") then actions[#actions+1]={label=t("Classifier connection"),on_tap=classifier_connection}end
+            if opts.classifier=="llm" then
+                actions[#actions+1]=toggle("classify_persona","Classify Persona too")
+                actions[#actions+1]=toggle("classify_available_only","Available images only")
+                actions[#actions+1]={label=t("Classifier instructions"),on_tap=function()field("classifier_prompt","Classifier instructions","")end}
+                if api.has("connections") then actions[#actions+1]={label=t("Classifier connection"),on_tap=classifier_connection}end
+            end
             ui.sheet{title=t("Expression method"),actions=actions}
         end
         local actions={
