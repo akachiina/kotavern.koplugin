@@ -3876,3 +3876,6 @@ msgstr "프롬프트 블록"
 
 msgid "Reported by provider"
 msgstr "공급자 보고"
+
+msgid "The destination already contains KOTavern data."
+msgstr "대상 폴더에 이미 KOTavern 데이터가 있습니다."

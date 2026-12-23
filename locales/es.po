@@ -3948,3 +3948,6 @@ msgstr "Bloques de prompt"
 
 msgid "Reported by provider"
 msgstr "Informado por el proveedor"
+
+msgid "The destination already contains KOTavern data."
+msgstr "La carpeta de destino ya contiene datos de KOTavern."

@@ -3876,3 +3876,6 @@ msgstr "Prompt-Blöcke"
 
 msgid "Reported by provider"
 msgstr "Vom Anbieter gemeldet"
+
+msgid "The destination already contains KOTavern data."
+msgstr "Der Zielordner enthält bereits KOTavern-Daten."

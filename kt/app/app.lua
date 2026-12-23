@@ -9259,6 +9259,8 @@ function App:move_data_root()
             local msg = _("Invalid folder.")
             if err == "same" then
                 msg = _("Already using this folder.")
+            elseif err == "occupied" then
+                msg = _("The destination already contains KOTavern data.")
             elseif err == "copy" then
                 msg = _("Operation failed: ") .. dir
             end

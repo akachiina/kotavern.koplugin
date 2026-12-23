@@ -3876,3 +3876,6 @@ msgstr "プロンプトブロック"
 
 msgid "Reported by provider"
 msgstr "プロバイダー報告値"
+
+msgid "The destination already contains KOTavern data."
+msgstr "移動先のフォルダーには既にKOTavernのデータがあります。"
