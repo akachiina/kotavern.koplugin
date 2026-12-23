@@ -657,7 +657,7 @@ function AppView:paintTo(bb, x, y)
     local wide = m.screen_w > m.screen_h
     local layout = Layout.compute(m.screen_w, m.screen_h, {
         header_h = content_top - y, nav_h = m.nav_h, page = self.app.state.page,
-        rail_w = wide and Nav.rail_w() or 0, pane_min = Theme.scale(200), immersive=immersive,
+        rail_w = wide and Nav.rail_w() or 0, pane_min = self.app.state.extension_session and math.huge or Theme.scale(200), immersive=immersive,
     })
     local c = layout.content
     -- Content-only region for async content repaints (thumbnails, image

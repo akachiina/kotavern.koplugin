@@ -640,6 +640,8 @@ local function inject_history(history, injections)
     end
 end
 
+Models.inject_history = inject_history
+
 local function author_note(ctx, chat, mctx)
     local interval = tonumber(ctx.note_interval) or 1
     if interval <= 0 then return "" end

@@ -18,6 +18,7 @@ Tasks._owners = {}   -- ext_id -> current loaded API instance
 Tasks._runner = nil  -- function(messages, opts, cb, context) -> ok, err, abort
 Tasks._prepare = nil -- snapshot host request context when enqueued
 Tasks._next_id = 0
+local scopes = {}     -- ordinary chats are unscoped; workspaces end when closed
 local contexts = {}    -- private snapshot, may contain connection credentials
 
 -- The host wires its request path here (Extensions.load_all).
@@ -83,7 +84,7 @@ local function finish(task, status, result, err)
     task.result = result
     task.error = err
     task.finished_at = os.time()
-    task._abort = nil
+    task._abort, scopes[task] = nil, nil
     local queue = Tasks._queues[task.ext]
     if status == "done" then call(task.on_done, result)
     else call(task.on_error, err) end
@@ -164,6 +165,7 @@ function Tasks.start(ext_id, spec, owner)
         on_cancel = spec.on_cancel,
     }
     contexts[task] = context
+    scopes[task] = context and context.workspace
     if spec.urgent then
         table.insert(queue.waiting, 1, task)
     else
@@ -191,7 +193,7 @@ function Tasks.cancel(task)
     task.status = "cancelled"
     task.finished_at = os.time()
     local abort = task._abort
-    task._abort, contexts[task] = nil, nil
+    task._abort, contexts[task], scopes[task] = nil, nil, nil
     call(abort)
     -- Keep the queue occupied across the callback to avoid starting work before
     -- cancellation notification is complete.
@@ -220,6 +222,31 @@ end
 
 function Tasks.busy(ext_id)
     return #Tasks.list(ext_id) > 0
+end
+
+-- Stop only work begun in the discarded workspace. Freeze every affected
+-- queue first: an on_cancel callback must not pump another closing request.
+function Tasks.cancel_scope(path)
+    if not path then return end
+    local affected = {}
+    for ext, queue in pairs(Tasks._queues) do
+        for _, task in ipairs(Tasks.list(ext)) do
+            if scopes[task] == path and not queue.cancelling then
+                affected[ext] = queue
+                queue.cancelling = true
+                break
+            end
+        end
+    end
+    for ext in pairs(affected) do
+        for _, task in ipairs(Tasks.list(ext)) do
+            if scopes[task] == path then Tasks.cancel(task) end
+        end
+    end
+    for ext,queue in pairs(affected) do
+        queue.cancelling = false
+        Tasks.pump(ext)
+    end
 end
 
 -- The extension is unloading: drop its work and forget its queue.

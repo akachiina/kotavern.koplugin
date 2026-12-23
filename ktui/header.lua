@@ -136,7 +136,8 @@ local function page_title(view)
     elseif page == "lorebook_entry" then
         return _("Edit Entry")
     elseif page == "chat" then
-        return state.current_group and state.current_group.name
+        return state.extension_session and state.extension_session.title
+            or state.current_group and state.current_group.name
             or state.current_character or _("Chat")
     elseif page == "chat_history" then
         return _("Past Chats") .. " (" .. tostring(#(state.past_chats or {})) .. ")"

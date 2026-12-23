@@ -367,6 +367,7 @@ function Storage.disk_usage()
                 count = count + 1
             end
         elseif c.key == "config" then
+            bytes, count = dir_size(root .. "/extension_sessions")
             for _, f in ipairs({ root .. "/connections.json", root .. "/settings.json",
                 root .. "/favorites.json", root .. "/personas.json", root .. "/debug.txt" }) do
                 local size = lfs.attributes(f, "size")

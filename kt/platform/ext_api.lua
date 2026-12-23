@@ -17,7 +17,7 @@ local Context = require("kt/platform/ext_context")
 local ExtApi = {}
 
 ExtApi.FEATURES = {
-    tools = true,
+    tools = true, sessions = true,
     ["events"] = true, ["hooks"] = true, ["chat"] = true, ["store"] = true,
     ["generate"] = true, ["macros"] = true, ["actions"] = true, ["screens"] = true,
     ["modes"] = true, ["providers"] = true, ["services"] = true, ["ui.canvas"] = true,
@@ -33,6 +33,7 @@ local contributions
 
 function ExtApi.reset()
     contributions = {
+        sessions = Registry.new("session profiles"),
         actions = Registry.new("actions"),
         menus = Registry.new("menus"),
         screens = Registry.new("screens"),
@@ -61,7 +62,7 @@ function ExtApi.tools(ctx, current)
         return ok and result==true
     end
     for _i, tool in ipairs(contributions.tools:list()) do
-        if available(tool, ctx) then
+        if Events.allows(tool.owner, ctx) and available(tool, ctx) then
             offered[tool.id] = tool
             list[#list + 1] = { name = tool.id, description = tool.description, parameters = tool.parameters }
         end
@@ -213,6 +214,9 @@ function ExtApi.build(app, entry)
 
     local api = { id = id, version = 3, dir = entry.dir }
 
+    api.sessions = require("kt/platform/ext_sessions").api(app, id,
+        function() return Tasks.active(id, task_owner) end, copy, serializable)
+
     function api.has(feature) return ExtApi.FEATURES[feature] == true end
     function api.features()
         local out={}
@@ -320,9 +324,13 @@ function ExtApi.build(app, entry)
 
     local function chat_path() return app.state.current_chat_path end
 
+    local function allowed(path)
+        return Events.allows(id,{path=path or chat_path()})
+    end
+
     local function metadata(key, path)
         path = path or chat_path()
-        local header = path and Storage.chat_header(path)
+        local header = path and allowed(path) and Storage.chat_header(path)
         if not header then return nil end
         local meta = require("kt/domain/models").from_st_header(header)
         if key == nil then return copy(meta) end
@@ -331,7 +339,7 @@ function ExtApi.build(app, entry)
 
     local function set_metadata(key, value, path)
         path = path or chat_path()
-        if not path or type(key) ~= "string" or not serializable(value) then return false end
+        if not path or not allowed(path) or type(key) ~= "string" or not serializable(value) then return false end
         return Repo.update(path, function(chat)
             local meta = (chat.header and chat.header.chat_metadata) or {}
             meta[key] = copy(value)
@@ -360,7 +368,7 @@ function ExtApi.build(app, entry)
     }
 
     local function find_message(message_id)
-        if type(message_id) ~= "string" or message_id == "" then return nil end
+        if not allowed() or type(message_id) ~= "string" or message_id == "" then return nil end
         for _i, msg in ipairs(app.state.messages or {}) do
             if msg.id == message_id then return msg end
         end
@@ -387,7 +395,10 @@ function ExtApi.build(app, entry)
         swipe_extra = require("kt/domain/models").swipe_extra,
         status = function() return Context.status(app) end,
         commands = function(message_id) return Context.commands(app,message_id) end,
-        run = function(command,options) return Context.run(app,command,options) end,
+        run = function(command,options)
+            if not allowed() then return false, "session_not_shared" end
+            return Context.run(app,command,options)
+        end,
         participants = function() return Context.participants(app) end,
         participant = function(actor_id) return copy(Context.participant(app,actor_id)) end,
         message = function(message_id) return copy(find_message(message_id)) end,
@@ -395,14 +406,16 @@ function ExtApi.build(app, entry)
         -- Recover deferred input on the next composer open, including after
         -- extension unload. expected enables a compare-and-set clear.
         draft = function(path)
+            if not allowed(path) then return nil end
             return app:chat_draft(path)
         end,
         set_draft = function(text, path, expected)
+            if not allowed(path) then return false, "session_not_shared" end
             return app:set_chat_draft(text, path, expected)
         end,
-        count = function() return #(app.state.messages or {}) end,
+        count = function() return allowed() and #(app.state.messages or {}) or 0 end,
         messages = function(first, limit, options)
-            local messages = app.state.messages or {}
+            local messages = allowed() and app.state.messages or {}
             if first == nil and limit == nil and not (options and options.display) then return copy(messages) end
             first = math.max(1, math.floor(tonumber(first) or 1))
             limit = math.max(0, math.floor(tonumber(limit) or #messages))
@@ -434,7 +447,7 @@ function ExtApi.build(app, entry)
         -- Change messages and persist them. fn gets the list of one chat file.
         update_messages = function(fn, path)
             path = path or chat_path()
-            if not path or type(fn) ~= "function" then return false end
+            if not path or not allowed(path) or type(fn) ~= "function" then return false end
             -- A single committed snapshot is shared by disk and the active
             -- session. Do not replace an in-flight generation's live messages.
             local active = path == chat_path()
@@ -555,6 +568,7 @@ function ExtApi.build(app, entry)
         send = function(text)
             if type(text) ~= "string" or text:match("^%s*$") then return false, "empty message" end
             if not chat_path() then return false, "no open chat" end
+            if not allowed() then return false, "session_not_shared" end
             if app.state.is_generating then return false, "a reply is still being generated" end
             return app:_do_send_message(text)
         end,
@@ -620,7 +634,10 @@ function ExtApi.build(app, entry)
 
     -- One request in flight per extension, the rest wait in order.
     -- spec = { name, messages, opts, on_done, on_error, on_cancel, urgent }
-    function api.generate(spec) return Tasks.start(id, spec, task_owner) end
+    function api.generate(spec)
+        if not allowed() then return nil,"session_not_shared" end
+        return Tasks.start(id, spec, task_owner)
+    end
     function api.cancel(task)
         return Tasks.owns(id, task_owner, task) and Tasks.cancel(task)
     end
@@ -895,6 +912,7 @@ function ExtApi.build(app, entry)
             return out
         end,
         select = function(name)
+            if app.state.extension_session then return false,"session_mode_fixed" end
             if type(name)~="string" then return false,"invalid_mode" end
             local key=ExtApi.modes.get(name) and name or id.."."..name
             if not ExtApi.modes.get(key) then return false,"unknown_mode" end

@@ -26,7 +26,7 @@ function Modes.remove_owner(owner)
 end
 
 function Modes.current(app)
-    local id = not app.state.force_list and app.state.settings.chat_mode or "list"
+    local id = not app.state.extension_session and not app.state.force_list and app.state.settings.chat_mode or "list"
     return registry:get(id) or registry:get("list")
 end
 

@@ -93,6 +93,7 @@ function Context.run(app,name,options)
 end
 
 function Context.mode(app)
+    if app.state.extension_session then return "list" end
     local modes=app:extension_modes()
     local record=modes.active(app)
     if record then return record.mode.id end
@@ -104,7 +105,9 @@ end
 function Context.status(app)
     local state=app.state
     local job=app._generation and app._generation.job
+    local session=state.extension_session
     return {path=state.current_chat_path,mode=Context.mode(app),
+        owner=session and session.owner, session_id=session and session.id, profile=session and session.profile,
         count=#(state.messages or {}),generating=state.is_generating==true,
         generation_id=job and job.id, generation_kind=job and job.kind,
         group=state.current_group and state.current_group.id or nil}

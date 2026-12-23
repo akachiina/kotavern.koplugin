@@ -16,6 +16,7 @@ local Repo = require("kt/files/chat_repo")
 local Events = require("kt/platform/events")
 local Extensions = require("kt/platform/extensions")
 local ChatSession = require("kt/domain/chat_session")
+local ExtSessions = require("kt/platform/ext_sessions")
 local Generation = require("kt/domain/generation")
 local Modes = require("kt/modes/registry")
 local I18n = require("kt/core/i18n")
@@ -356,6 +357,7 @@ function App:_migrate_book_look()
 end
 
 function App:_active_persona()
+    if self.state.extension_session then return nil end
     local personas = Storage.list_personas()
     local id = self.state.current_chat_persona_id or personas.active
     if not id then
@@ -988,6 +990,7 @@ local function close_step(name, action)
 end
 
 function App:close()
+    while self.state.extension_session do ExtSessions.leave(self, true) end
     require("kt/platform/diag").mark("app:close")
     require("kt/platform/diag").finish()
     -- Invalidate pending work before returning to the host UI.
@@ -1212,6 +1215,12 @@ function App:_diag_begin()
 end
 
 function App:navigate(page, extra)
+    local session = self.state.extension_session
+    local own_screen = page == "extension_screen" and extra and type(extra.extension_screen) == "string" and
+        session and extra.extension_screen:sub(1,#session.owner+1) == session.owner .. "."
+    if session and page ~= "chat" and not own_screen and page ~= "context_inspector" then
+        while self.state.extension_session do ExtSessions.leave(self, true) end
+    end
     if page~="extension_screen" then self._extension_screen_stack=nil end
     Modes.navigating(self, page, extra and extra.extension_screen)
     if page ~= "chats" then self.state.chats_selected = nil end
@@ -1251,6 +1260,7 @@ function App:go_back(force)
         local ok, used = pcall(canvas.back)
         if ok and used then return self:refresh(true) end
     end
+    if self.state.extension_session and self.state.page == "chat" then return ExtSessions.leave(self) end
     if self.state.page=="extension_screen" and self._extension_screen_stack and #self._extension_screen_stack>0 then
         local back=table.remove(self._extension_screen_stack)
         if back.path==self.state.current_chat_path and require("kt/platform/extensions").screen(back.id) then
@@ -2768,6 +2778,7 @@ function App:_greeting_swipes(character, greeting, mctx)
 end
 
 function App:_start_new_chat(char_path, char_name, connection, character, chat_name, greeting)
+    while self.state.extension_session do ExtSessions.leave(self, true) end
     local _ = require("kt/core/i18n").t
 
     self:_cancel_generation()
@@ -2916,6 +2927,7 @@ function App:_load_chat_state(char_name, chat_path, connection)
     Groups.load(self, metadata, self.state.messages)
     self.state.chat_first_mes = ""
     self.state.user_scrolled_up = nil
+    self.state.context_trim_warned = nil
     self.state.reasoning_open = {}
     self.state.reasoning_full = {}
     self.state.scroll["chat_" .. self.state.current_chat_id] = 999999
@@ -2936,6 +2948,7 @@ end
 
 -- Enter an existing chat
 function App:open_chat(char_name, chat_path, connection)
+    while self.state.extension_session do ExtSessions.leave(self, true) end
     -- Cancel any generation still running for the previous chat: its reply
     -- would otherwise land in this chat's in-memory message list (or block
     -- Send here until it finished).
@@ -2956,6 +2969,7 @@ end
 
 -- Open a chat as a "book" in the native reader (crengine).
 function App:open_book(chat_path)
+    if self.state.extension_session then return end
     if not chat_path then return end
     Modes.leave(self, "book")
     require("kt/platform/diag").mark("book:open")
@@ -3039,6 +3053,7 @@ end
 -- chat on screen. Off the chat page the mode simply applies to the next
 -- chat opened.
 function App:set_chat_mode(mode)
+    if self.state.extension_session then return end
     if not Modes.get(mode) then
         mode = "list"
     end
@@ -3177,7 +3192,7 @@ function App:send_message()
         if Util.trim(text) == "" then
             -- ST send_if_empty: a configured placeholder makes empty submits
             -- meaningful; otherwise ignore.
-            local placeholder = self.state.settings.send_if_empty
+            local placeholder = not self.state.extension_session and self.state.settings.send_if_empty
             text = type(placeholder) == "string" and placeholder or ""
         end
         if text == "" then
@@ -3289,14 +3304,14 @@ function App:continue_message(msg_index, auto_continue_n)
     -- and apply continue_postfix at the seam so the model resumes cleanly.
     local hist_msg = {}
     for k, v in pairs(msg) do hist_msg[k] = v end
-    local postfix = preset.continue_postfix
+    local postfix = not self.state.extension_session and preset.continue_postfix
     if type(postfix) == "string" and postfix ~= ""
         and not tostring(hist_msg.content):match("%s$") then
         hist_msg.content = tostring(hist_msg.content) .. postfix
     end
     table.insert(history, hist_msg)
 
-    local nudge = preset.continue_nudge_prompt
+    local nudge = not self.state.extension_session and preset.continue_nudge_prompt
     if type(nudge) ~= "string" or nudge == "" then
         nudge = DEFAULT_CONTINUE_NUDGE
     end
@@ -3348,6 +3363,7 @@ end
 -- Apply the Auto-Continue decision: brief toast (so the e-ink user sees why
 -- the screen keeps generating) and schedule the chained Continue.
 function App:_maybe_auto_continue(target, opts, chat_path)
+    if self.state.extension_session then return false end
     local next_opts = self:_auto_continue_decision(target, opts)
     if not next_opts then return false end
     local self_ref = self
@@ -3527,6 +3543,7 @@ end
 
 -- Branch: snapshot messages [1..msg_index] into a new chat (ST checkpoint).
 function App:branch_from(msg_index)
+    if self.state.extension_session then return end
     if self.state.is_generating then return end
     local _ = require("kt/core/i18n").t
     local path = self.state.current_chat_path
@@ -3639,6 +3656,11 @@ end
 -- extension; the app only provides these generic services.
 
 function App:load_extensions()
+    -- No old extension callbacks (or its foreground HTTP request) survive reload.
+    if self.state.extension_session then
+        while self.state.extension_session do ExtSessions.leave(self, true) end
+        self.state.history, self.state.page = {"dashboard"}, "library"
+    end
     self._extension_screen_stack=nil
     local active = Modes.leave(self, "reload")
     local Extensions = require("kt/platform/extensions")
@@ -3681,6 +3703,7 @@ end
 
 -- The regex scripts in effect: the user's, the active preset's and the card's.
 function App:regex_scripts()
+    if self.state.extension_session then return {} end
     local ok, preset = pcall(function() return self:active_preset() end)
     local character
     if self.state.current_character_data or self.state.current_character_file then
@@ -3880,6 +3903,7 @@ function App:extension_request_context(spec)
     if spec and spec.connection_id~=nil then preset.model_id=conn and conn.model_id end
     return {
         connection = conn,
+        workspace = self.state.extension_session and self.state.current_chat_path,
         preset = preset,
         backend = self.state.settings and self.state.settings.api_backend or "curl_bg",
     }
@@ -4354,6 +4378,7 @@ function App:show_past_chats()
 end
 
 function App:open_past_chat(chat)
+    while self.state.extension_session do ExtSessions.leave(self, true) end
     if not chat or not chat.path then return end
     self:_cancel_generation()
     -- Persona and preset come from the chat itself; only the connection falls
@@ -4623,6 +4648,7 @@ end
 local DEFAULT_IMPERSONATION_PROMPT = "[Write your next reply from the point of view of {{user}}, using the chat history so far as a guideline for the writing style of {{user}}. Write 1 reply only in internet RP style. Don't write as {{char}} or system.]"
 
 function App:impersonate()
+    if self.state.extension_session then return end
     if self.state.is_generating then return end
     local _ = require("kt/core/i18n").t
     local Modals = require("ktui/modals")
@@ -5501,6 +5527,18 @@ end
 --   default preset → nil (falls back to connection/built-in parameters).
 function App:active_preset()
     local presets = Storage.list_presets()
+    if self.state.extension_session then
+        local conn = self.state.current_connection or {}
+        for _, p in ipairs(presets) do
+            if p.id == conn.preset_id then
+                local preset = {}
+                for k,v in pairs(p) do preset[k]=v end
+                preset.model_id = conn.model_id
+                return preset
+            end
+        end
+        return nil
+    end
     local wanted = self.state.current_chat_preset_id
         or (self.state.settings and self.state.settings.default_preset_id)
     if not wanted and self.state.current_connection then
@@ -6488,6 +6526,20 @@ end
 -- Build the API message array and surface context trimming once per send.
 -- `instruction` is a final system line (continue nudge, impersonation).
 function App:_build_api_messages(history, instruction, continuation_prefill, trigger)
+    if self.state.extension_session then
+        local messages, reason, trace, trimmed = ExtSessions.prompt(self, history, instruction, continuation_prefill, trigger)
+        if not messages then
+            Notify.toast(_("Could not build the session prompt.") .. " " .. tostring(reason), "problem")
+            return nil
+        end
+        self._context_sources = self._context_sources or setmetatable({}, {__mode="k"})
+        self._context_sources[messages] = trace
+        if trimmed and not self.state.context_trim_warned then
+            self.state.context_trim_warned=true
+            Notify.toast(_("History trimmed to fit the model's context window."), "notice")
+        end
+        return messages
+    end
     local PromptBuilder = require("kt/domain/prompt_builder")
     local Extensions = require("kt/platform/extensions")
     local character = self:_resolve_character_data()
@@ -6641,6 +6693,7 @@ function App:report_api_error(o)
 end
 
 function App:_do_generate(api_messages, opts)
+    if not api_messages then return end
     opts = opts or {}
     -- Re-entry guard: never spawn a second concurrent request (two curl
     -- processes writing the same JSONL corrupts both finalizers).
@@ -6795,8 +6848,8 @@ function App:_generation_tools(kind,generation_id)
     local info=Context.connection_info(connection)
     if not info or not info.tools_enabled or kind=="impersonate" then return nil end
     local function context()
-        return {path=self.state.current_chat_path,mode=Context.mode(self),kind=kind,
-            generation_id=generation_id,speaker_id=Context.speaker_id(self)}
+        return Events.context({path=self.state.current_chat_path,mode=Context.mode(self),kind=kind,
+            generation_id=generation_id,speaker_id=Context.speaker_id(self)})
     end
     return require("kt/platform/ext_api").tools(context(),function()
         local job=self._generation and self._generation.job
@@ -7097,6 +7150,9 @@ end
 -- Post-process finished AI output (ST behavior settings): collapse excess
 -- newlines and trim trailing incomplete sentences.
 function App:_postprocess_ai(text)
+    if self.state.extension_session then
+        return Events.run_hook("reply", tostring(text or ""), {path=self.state.current_chat_path})
+    end
     text = tostring(text or "")
     local s = self.state.settings or {}
     if s.collapse_newlines then

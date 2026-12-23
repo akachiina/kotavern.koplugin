@@ -102,6 +102,30 @@ eq(task.status, "cancelled", "reentrant invalidate")
 eq(late_abort, 1, "transport aborted once handle arrives")
 eq(Tasks.busy("reentrant"), false, "reentrant queue gone")
 
+local w = Tasks.activate("workspace")
+local log, replies, interrupted = {}, {}, 0
+Tasks.set_runner(function(messages, _, cb)
+    log[#log+1] = messages[1]
+    replies[#replies+1] = cb
+    return true, nil, function() interrupted = interrupted + 1 end
+end, function(spec) return {workspace=spec.scope} end)
+local response_count = 0
+local function queued(text,scope)
+    return Tasks.start("workspace",{messages={text},scope=scope,on_done=function() response_count=response_count+1 end},w)
+end
+local active=queued("in flight","temporary")
+local waiting=queued("never sent","temporary")
+local unrelated=queued("unrelated","different")
+Tasks.cancel_scope("temporary")
+eq(active.status,"cancelled","close workspace aborts active")
+eq(waiting.status,"cancelled","close workspace cancels queued")
+eq(interrupted,1,"only running transport aborted")
+eq(table.concat(log,","),"in flight,unrelated","only unrelated work proceeds")
+replies[1]("too late")
+eq(response_count,0,"late workspace response dropped")
+replies[2]("ok")
+eq(unrelated.status,"done","unrelated owner work finishes")
+
 Tasks.set_runner(nil)
 Tasks.invalidate("b")
 print(("extension tasks: %d checks passed"):format(checks))

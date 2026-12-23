@@ -5,10 +5,10 @@ local Events = {}
 
 local MAX_FAILURES = 3
 
-local listeners, hooks, problems
+local listeners, hooks, problems, scope
 
 function Events.reset()
-    listeners, hooks, problems = {}, {}, {}
+    listeners, hooks, problems, scope = {}, {}, {}, nil
 end
 Events.reset()
 
@@ -52,9 +52,29 @@ function Events.on(name, fn, owner)
     table.insert(listeners[name], { fn = fn, owner = owner, failures = 0 })
 end
 
+-- Scope the ordinary event/hook pipeline without changing legacy registrations.
+-- Host callbacks are trusted; third-party participation is explicitly granted
+-- by the session profile. This is composition policy, not a Lua sandbox.
+function Events.set_scope(path, session, allowed)
+    scope = path and { path=path, info=session, allowed=allowed or {} } or nil
+end
+
+function Events.context(ctx)
+    if scope and ctx and ctx.path == scope.path then
+        ctx.owner, ctx.session_id, ctx.profile = scope.info.owner, scope.info.id, scope.info.profile
+    end
+    return ctx
+end
+
+function Events.allows(owner, ctx)
+    return not scope or not ctx or ctx.path ~= scope.path or not owner
+        or scope.info.owner == owner or scope.allowed[owner] == true
+end
+
 function Events.emit(name, payload)
+    Events.context(payload)
     for _i, entry in ipairs(listeners[name] or {}) do
-        guard(entry, name, copy(payload or {}))
+        if Events.allows(entry.owner, payload) then guard(entry, name, copy(payload or {})) end
     end
 end
 
@@ -93,24 +113,27 @@ local function valid_result(name, value)
 end
 
 function Events.run_hook(name, value, ctx, observe)
+    Events.context(ctx)
     for _, entry in ipairs(hooks[name] or {}) do
-        -- Hooks may edit the supplied value in place, but a malformed return
-        -- or a thrown callback must not discard the previous contributions.
-        local candidate, context = copy(value), copy(ctx or {})
-        local reason
-        context.cancel = function(_self, why) reason = why or true end
-        local ok, result = guard(entry, name, context, candidate)
-        if ok then
-            if result == nil then result = candidate end
-            if valid_result(name, result) then
-                if observe then
-                    -- Internal observer is deliberately not passed to extensions.
-                    pcall(observe, entry.owner, value, result)
+        if Events.allows(entry.owner, ctx) then
+            -- Hooks may edit the supplied value in place, but a malformed return
+            -- or a thrown callback must not discard the previous contributions.
+            local candidate, context = copy(value), copy(ctx or {})
+            local reason
+            context.cancel = function(_self, why) reason = why or true end
+            local ok, result = guard(entry, name, context, candidate)
+            if ok then
+                if result == nil then result = candidate end
+                if valid_result(name, result) then
+                    if observe then
+                        -- Internal observer is deliberately not passed to extensions.
+                        pcall(observe, entry.owner, value, result)
+                    end
+                    value = result
+                    if reason then return value, reason end
+                else
+                    Events.record_failure(entry, name, "invalid hook result")
                 end
-                value = result
-                if reason then return value, reason end
-            else
-                Events.record_failure(entry, name, "invalid hook result")
             end
         end
     end
