@@ -17,7 +17,7 @@ local Context = require("kt/platform/ext_context")
 local ExtApi = {}
 
 ExtApi.FEATURES = {
-    tools = true, sessions = true,
+    tools = true, sessions = true, library = true, ["json.decode"] = true, ["json.encode"] = true,
     ["events"] = true, ["hooks"] = true, ["chat"] = true, ["store"] = true,
     ["generate"] = true, ["macros"] = true, ["actions"] = true, ["screens"] = true,
     ["modes"] = true, ["providers"] = true, ["services"] = true, ["ui.canvas"] = true,
@@ -216,6 +216,16 @@ function ExtApi.build(app, entry)
 
     api.sessions = require("kt/platform/ext_sessions").api(app, id,
         function() return Tasks.active(id, task_owner) end, copy, serializable)
+
+    local library = require("kt/platform/ext_library").create(app)
+    api.library = {}
+    for name, method in pairs(library) do
+        api.library[name] = function(...)
+            if not Tasks.active(id, task_owner) then return nil, "extension_unloaded" end
+            return method(...)
+        end
+    end
+    api.json = require("kt/platform/ext_json").create()
 
     function api.has(feature) return ExtApi.FEATURES[feature] == true end
     function api.features()
