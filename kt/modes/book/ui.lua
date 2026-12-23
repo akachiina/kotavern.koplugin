@@ -1632,7 +1632,7 @@ function BookUI.global_actions(app)
         row("export_txt", _("Export TXT"), "file", function() app:export_chat_txt() end),
         row("close_book", _("Close book"), "back", function() session().close() end),
     })
-    Modals.actions(title, rows)
+    Modals.actions(title, rows, { wrap_shortcuts = true })
 end
 
 -- === End of book ===

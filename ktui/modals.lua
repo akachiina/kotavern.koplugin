@@ -246,14 +246,83 @@ function Modals.update_prompt(tag, on_update, on_later, on_cancel)
     UIManager:show(Modals.build_update_prompt(tag, on_update, on_later, on_cancel))
 end
 
+-- Keep a shortcut group readable using ButtonTable's actual equal-width cells.
+-- Measure only multi-action rows, with the current native button face (including
+-- changes applied by the host). A very long individual label can still ellipsize.
+local function fit_shortcuts(buttons, line, dialog_width)
+    local Button = require("ui/widget/button")
+    local ButtonTable = require("ui/widget/buttontable")
+    local Font = require("ui/font")
+    local Size = require("ui/size")
+    local Text = require("ui/widget/textwidget")
+    local width = dialog_width - 2 * (Size.border.window + Size.padding.button)
+    local face = Font:getFace(Button.text_font_face, Button.text_font_size)
+    local function label_width(item, at_face)
+        local text = Text:new{ text = item.text, face = at_face, bold = Button.text_font_bold }
+        local pad = item.align == "left" and Size.padding.large or Size.padding.button
+        local w = text:getSize().w + 2 * pad
+        text:free()
+        return w
+    end
+    local need = {}
+    for i, item in ipairs(line) do
+        item.avoid_text_truncation = false
+        need[i] = label_width(item, face)
+    end
+    local function fits(first, n)
+        local cell = math.floor((width - (n - 1) * ButtonTable.sep_width) / n)
+        for i = first, first + n - 1 do if need[i] > cell then return false end end
+        return true
+    end
+    local first = 1
+    while first <= #line do
+        local remaining = #line - first + 1
+        local n = remaining
+        while n > 1 and not fits(first, n) do n = n - 1 end
+        -- Prefer 3 + 2 to 4 + 1 when both trailing labels fit as a pair.
+        if n > 2 and remaining - n == 1 and fits(#line - 1, 2) then n = n - 1 end
+        local group = {}
+        for i = first, first + n - 1 do group[#group + 1] = line[i] end
+        buttons[#buttons + 1] = group
+        first = first + n
+    end
+    -- At sub-unit scales, a cached synthetic bold face may report its previous
+    -- size. Button's own loop then requests the same size forever. Preserve its
+    -- normal fitting for every single action unless that specific loop stalls.
+    if not Font:getAdjustedFace(face, Button.text_font_bold).wants_bold then return end
+    return function(item)
+        if label_width(item, face) <= width then return end
+        local stalled = false
+        for size = Button.text_font_size - 1, 8, -1 do -- Button's native lower bound
+            local smaller = Font:getFace(Button.text_font_face, size)
+            local adjusted = Font:getAdjustedFace(smaller, Button.text_font_bold)
+            stalled = stalled or adjusted.orig_size > size
+            if label_width(item, smaller) <= width then
+                if stalled then item.font_size = size; item.avoid_text_truncation = false end
+                return
+            end
+        end
+        -- If not even one line at the native minimum fits, keep normal-sized
+        -- ellipsized text rather than shrinking a long unbroken name to 8.
+        if stalled then item.avoid_text_truncation = false end
+    end
+end
+
+-- Native ButtonDialog menu (ZenPM's Modals.actions). opts:
 --   rows = { { text, icon, align, checked_func, callback } }
 --   anchor (Geom from the tapped hitbox), anchor_right (hang left off anchor)
 --   compact + compact_min_width, align, title + title_icon (icon + title row),
 --   show_cancel (default true), cancel_callback
--- Native ButtonDialog menu (ZenPM's Modals.actions). opts:
+--   wrap_shortcuts: fit grouped actions using native label widths
 function Modals.actions(title, rows, options)
     options = options or {}
     local dialog
+    local Screen = require("device").screen
+    local width, fit_single
+    if options.wrap_shortcuts then
+        width = ButtonDialog.width or math.floor(math.min(Screen:getWidth(), Screen:getHeight())
+            * (ButtonDialog.width_factor or 0.9))
+    end
     local anchor = options.anchor
     if anchor and options.anchor_right then
         local source = anchor
@@ -288,7 +357,11 @@ function Modals.actions(title, rows, options)
         local line = {}
         -- `buttons` puts several side by side.
         for _j, item in ipairs(row.buttons or { row }) do line[#line + 1] = button(item) end
-        table.insert(buttons, line)
+        if width and #line > 1 then
+            fit_single = fit_shortcuts(buttons, line, width)
+        else
+            buttons[#buttons + 1] = line
+        end
     end
     if options.show_cancel ~= false then
         table.insert(buttons, {
@@ -305,9 +378,14 @@ function Modals.actions(title, rows, options)
     if options.title_icon then
         dialog_title = nil
     end
-    local Screen = require("device").screen
+    if fit_single then
+        for _, line in ipairs(buttons) do
+            if #line == 1 and line[1].avoid_text_truncation == nil then fit_single(line[1]) end
+        end
+    end
     dialog = ButtonDialog:new{
         title = dialog_title,
+        width = width,
         buttons = buttons,
         anchor = anchor,
         shrink_min_width = options.compact_min_width and Screen:scaleBySize(options.compact_min_width) or nil,

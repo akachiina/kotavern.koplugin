@@ -50,3 +50,5 @@ __pycache__/
 !/tests/test_editor_actions.lua
 !/tests/test_lorebook_editor.lua
 !/tests/test_persona_review.lua
+
+!/tests/test_book_menu_shortcuts.lua
