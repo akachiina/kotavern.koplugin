@@ -45,6 +45,14 @@ function Nav.section(page, history)
     return "dashboard"
 end
 
+-- Owned sessions keep the navigator in the section that launched them.
+-- Nested playtests are part of the same route, not the ordinary chat index.
+local function active_section(app)
+    local origin = app.state.extension_session and app._session_frames and app._session_frames[1]
+    if origin then return Nav.section(origin.page, origin.history) end
+    return Nav.section(app.state.page, app.state.history)
+end
+
 -- Translated tab labels in item order (pure: follows the active language).
 function Nav.labels()
     local out = {}
@@ -74,7 +82,7 @@ function Nav.draw(view, bb, x, y, w, h)
     P.box(bb, x, y, w, h, { border = false, background = Theme.bg })
     local rule_h = Kit.double_rule(bb, x, y, w)
 
-    local section = Nav.section(view.app.state.page, view.app.state.history)
+    local section = active_section(view.app)
     local ix = x
     for i, item in ipairs(NAV_ITEMS) do
         local iw = widths[i]
@@ -101,7 +109,7 @@ function Nav.draw_rail(view, bb, x, y, w, h)
     local line = math.max(1, Theme.scale(1))
     P.rect(bb, x + w - line * 4, y, line, h, Theme.ink)
     P.rect(bb, x + w - line, y, line, h, Theme.ink)
-    local section = Nav.section(view.app.state.page, view.app.state.history)
+    local section = active_section(view.app)
     local item_h = math.min(math.floor(h / #NAV_ITEMS), Theme.scale(64))
     local pad = Theme.scale(20)
     local iy = y + Theme.scale(8)
