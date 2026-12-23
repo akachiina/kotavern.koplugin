@@ -72,6 +72,10 @@ function Bar.run(app, id)
         return
     end
     if busy then return end
+    if id == "impersonate" then
+        if not app.state.extension_session then app:impersonate() end
+        return
+    end
     local msg, index = last_message(app)
     if id == "previous" then
         if msg then app:cycle_swipe(index, -1) end
@@ -111,7 +115,7 @@ local function default_label(id, busy)
         bar_toggle = collapsed() and "▴" or "▾",
         write = busy and ("■ " .. _("Stop")) or _("Write"),
         previous = "‹", another = _("Another"), next = "›",
-        continue = _("Continue"), menu = _("Menu") .. " ≡",
+        impersonate = _("Impersonate"), continue = _("Continue"), menu = _("Menu") .. " ≡",
     }
     return labels[id]
 end
@@ -140,7 +144,10 @@ local function paint_themed(ui, app, bb)
         collapsed = compact, w = r.w - gutter, h = r.h, landscape = Screen:getWidth() > Screen:getHeight(),
         busy = busy, page = page, pages = pages, swipe = swipe,
         status_left = left, status_right = right, facts = Chrome.facts(app),
-        enabled = function(id) return not busy or id == "write" or id == "menu" or id == "bar_toggle" end,
+        enabled = function(id)
+            if id == "impersonate" and app.state.extension_session then return false end
+            return not busy or id == "write" or id == "menu" or id == "bar_toggle"
+        end,
         label = function(id) return default_label(id, busy) end,
     }
     local rec = Chrome.record("bar", holder, spec)

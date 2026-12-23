@@ -124,7 +124,7 @@ end
 
 -- True when a finished request brought nothing to keep.
 local function blank(job, result)
-    if job.kind == "impersonate" then return false end
+    if job.kind == "impersonate" then return not tostring(result.text or ""):find("%S") end
     if type(result.choices) == "table" and #result.choices > 1 then return false end
     return not tostring(result.text or ""):find("%S")
 end

@@ -615,7 +615,8 @@ function WI.active_context(app, character, history, trigger)
         budget = tonumber(cfg.budget) or 0, msg_count = #msgs,
         state = type(cfg.state) == "table" and cfg.state or {},
     })
-    if result.changed then
+    -- A proposed user turn is a preview: evaluating lore must not consume its timers.
+    if result.changed and trigger ~= "impersonate" then
         require("kt/files/chat_repo").update(path, function(chat)
             local cm = chat.header and chat.header.chat_metadata
             if not cm then return false end

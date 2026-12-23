@@ -3938,3 +3938,54 @@ msgstr "部分估算 · 仅当前发言者"
 
 msgid "No request captured for this chat"
 msgstr "此对话暂无请求记录"
+
+msgid "Impersonation prompt"
+msgstr "代写提示词"
+
+msgid "Ask for guidance before generating"
+msgstr "生成前询问指导"
+
+msgid "Add optional direction for the Persona's next message."
+msgstr "为用户角色的下一条消息提供指导。"
+
+msgid "Initial alternatives"
+msgstr "初始备选数"
+
+msgid "Active Persona"
+msgstr "当前用户角色"
+
+msgid "Guidance (optional)"
+msgstr "指导（可选）"
+
+msgid "Guidance"
+msgstr "指导"
+
+msgid "Tap to add guidance"
+msgstr "点击添加指导"
+
+msgid "Draft · not sent"
+msgstr "草稿 · 未发送"
+
+msgid "Writing as %s…"
+msgstr "正以 %s 的身份编写…"
+
+msgid "The message has not been sent."
+msgstr "消息尚未发送。"
+
+msgid "Tap the text to edit."
+msgstr "点击文本进行编辑。"
+
+msgid "Generate"
+msgstr "生成"
+
+msgid "Keep draft"
+msgstr "保留草稿"
+
+msgid "Could not generate a draft."
+msgstr "无法生成草稿。"
+
+msgid "More alternatives may require more requests."
+msgstr "更多备选可能需要更多请求。"
+
+msgid "Send or remove the attachment in the composer first."
+msgstr "请先发送或移除输入框中的附件。"

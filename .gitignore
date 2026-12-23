@@ -41,3 +41,5 @@ __pycache__/
 
 !/tests/test_prompt_parity.lua
 !/tests/test_world_info_context.lua
+!/tests/test_impersonation.lua
+!/tests/test_impersonate_theme.lua

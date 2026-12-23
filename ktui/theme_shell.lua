@@ -39,7 +39,7 @@ function Shell.resolve(view, x, y, w, h)
         item.x, item.y = item.x + x, item.y + y
         if item.file then item.file = renderer.dir .. "/" .. item.file end
     end
-    return { rects = rects, decor = decor }
+    return { rects = rects, decor = decor, style = spec.style }
 end
 
 -- Decorations of the shell (rects, images, text), painted behind the list.

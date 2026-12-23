@@ -88,8 +88,13 @@ local function button(b, name, x, y, w, h, st)
     elseif edge == "frame" then b.frame(x, y, w, h, "ink") end
     local role = st.role or "default"
     local inset = st.inset or 0
-    b.text(st.label or b.label(name), x + inset, y + centred(h, role, scale), w - 2 * inset,
-        role, st.align or "center", enabled and (st.color or "ink") or "muted", st.bold)
+    local color = enabled and (st.color or "ink") or "muted"
+    local icon_drawn = st.icon and not st.label and b._icon
+        and b._icon(st.icon, x + inset, y, w - 2 * inset, h, color)
+    if not icon_drawn then
+        b.text(st.label or b.label(name), x + inset, y + centred(h, role, scale), w - 2 * inset,
+            role, st.align or "center", color, st.bold)
+    end
     b.action(name, x, y, w, h)
 end
 
@@ -142,6 +147,14 @@ function Chrome.record(kind, holder, spec)
         actions[#actions + 1] = { id = id, x = l, y = t, w = r - l, h = bot - t }
         has[id] = true
     end
+    if kind == "bar" then
+        function b._icon(name, x, y, w, h, color)
+            if not require("ktui/icons").known(name) then return false end
+            S.add("icon", x, y, S.px(w), S.px(h), color)
+            S.ops[#S.ops].name = name
+            return true
+        end
+    end
     function b._live(op_kind, x, y, w, h)
         S.add(op_kind, x, y, S.px(w), S.px(h))
         return S.ops[#S.ops]
@@ -167,7 +180,15 @@ end
 function Chrome.paint(bb, rec, x, y)
     local ctx = { ink = Chrome.token("ink"), token = Chrome.token }
     for _i, op in ipairs(rec.ops) do
-        Surface.paint(bb, op, x + op.x, y + op.y, ctx)
+        if op.kind == "icon" then
+            local size = math.min(Theme.scale(14), math.floor(math.min(op.w, op.h) / 2))
+            if size > 0 then
+                require("ktui/icons").center(bb, op.name, x + op.x, y + op.y, op.w, op.h, size,
+                    { color = op.color == "muted" and Theme.muted or Chrome.token(op.color), invert = op.color == "paper" })
+            end
+        else
+            Surface.paint(bb, op, x + op.x, y + op.y, ctx)
+        end
     end
 end
 

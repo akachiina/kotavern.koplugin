@@ -140,6 +140,12 @@ function Icons.has_asset(name)
     return asset_path(name) ~= nil
 end
 
+-- Theme-supplied semantic names are identifiers, never asset paths.
+function Icons.known(name)
+    return type(name) == "string" and #name <= 64 and name:match("^[%w_-]+$") ~= nil
+        and (map[name] ~= nil or Icons.has_asset(name))
+end
+
 -- Invert black ink on dark surfaces: explicit opts.invert wins, otherwise
 -- the inverted theme flips every icon (page background is black there).
 local function want_invert(opts)

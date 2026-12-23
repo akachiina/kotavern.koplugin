@@ -3938,3 +3938,54 @@ msgstr "Estimation partielle · personnage actif uniquement"
 
 msgid "No request captured for this chat"
 msgstr "Aucune requête enregistrée pour cette conversation"
+
+msgid "Impersonation prompt"
+msgstr "Prompt d’incarnation"
+
+msgid "Ask for guidance before generating"
+msgstr "Demander une consigne avant de générer"
+
+msgid "Add optional direction for the Persona's next message."
+msgstr "Orientez le prochain message de la Persona."
+
+msgid "Initial alternatives"
+msgstr "Alternatives initiales"
+
+msgid "Active Persona"
+msgstr "Persona active"
+
+msgid "Guidance (optional)"
+msgstr "Consigne (facultative)"
+
+msgid "Guidance"
+msgstr "Consigne"
+
+msgid "Tap to add guidance"
+msgstr "Touchez pour ajouter une consigne"
+
+msgid "Draft · not sent"
+msgstr "Brouillon · non envoyé"
+
+msgid "Writing as %s…"
+msgstr "Écriture en tant que %s…"
+
+msgid "The message has not been sent."
+msgstr "Le message n’a pas encore été envoyé."
+
+msgid "Tap the text to edit."
+msgstr "Touchez le texte pour le modifier."
+
+msgid "Generate"
+msgstr "Générer"
+
+msgid "Keep draft"
+msgstr "Conserver le brouillon"
+
+msgid "Could not generate a draft."
+msgstr "Impossible de générer un brouillon."
+
+msgid "More alternatives may require more requests."
+msgstr "Des alternatives supplémentaires peuvent nécessiter plus de requêtes."
+
+msgid "Send or remove the attachment in the composer first."
+msgstr "Envoyez ou retirez d’abord la pièce jointe du champ de saisie."

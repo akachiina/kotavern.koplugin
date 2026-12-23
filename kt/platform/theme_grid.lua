@@ -286,11 +286,11 @@ end
 -- One resolver, several vocabularies: the page shell (messages, composer,
 -- portrait) and the Book's native parts (action bar, generation panel). The
 -- host owns what each name MEANS; the spec only places and skins it.
-local REGIONS = { messages = true, composer = true, portrait = true }
+local REGIONS = { messages = true, composer = true, portrait = true, impersonate = true }
 local VOCAB = {
     page = { names = REGIONS, required = { "messages" } },
     bar = { names = { write = true, previous = true, another = true, next = true,
-        continue = true, menu = true, bar_toggle = true, status_left = true, status_right = true },
+        continue = true, impersonate = true, menu = true, bar_toggle = true, status_left = true, status_right = true },
         required = { "write", "menu" }, height = { 40, 160 } },
     hud = { names = { status = true, preview = true, stop = true, expand = true },
         required = { "preview", "stop" }, height = { 60, 320 } },
@@ -391,7 +391,13 @@ local function check_style(styles, vocab)
         if not vocab.names[name] then return "style: unknown slot " .. tostring(name) end
         if type(st) ~= "table" then return "style " .. name .. " must be a table" end
         for key, value in pairs(st) do
-            if not STYLE_KEYS[key] or type(value) ~= STYLE_KEYS[key] then
+            local icon_slot = (vocab == VOCAB.page and name == "impersonate")
+                or (vocab.names == VOCAB.bar.names and name ~= "status_left" and name ~= "status_right")
+            if key == "icon" and icon_slot then
+                if type(value) ~= "string" or #value > 64 or not value:match("^[%w_-]+$") then
+                    return "style " .. name .. ": bad icon"
+                end
+            elseif not STYLE_KEYS[key] or type(value) ~= STYLE_KEYS[key] then
                 return "style " .. name .. ": bad " .. tostring(key)
             end
         end
@@ -573,7 +579,7 @@ end
 -- slot) draw; `slot(name, x, y, w, h, style)` is the host drawing the real
 -- thing (an action button, the status line, the live preview) in a rect.
 local ORDER = {
-    bar = { "bar_toggle", "status_left", "status_right", "write", "previous", "another", "next", "continue", "menu" },
+    bar = { "bar_toggle", "status_left", "status_right", "write", "previous", "another", "next", "continue", "impersonate", "menu" },
     hud = { "status", "preview", "stop", "expand" },
 }
 local function identity(n) return n end

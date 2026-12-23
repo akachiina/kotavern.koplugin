@@ -13,6 +13,7 @@ Chat with characters on your e-ink reader. KOTavern reads the same character car
 **Characters and chats**
 - Import SillyTavern cards (PNG or JSON) and CharX archives. With a CharX card, **Export original CHARX** gives you the untouched package, including its sprites and other assets. Use PNG or JSON to export your local card edits; these formats do not package the extra files.
 - Personas, group chats, alternate greetings, swipes ("Another"), Continue and Impersonate.
+- Impersonate drafts the next message as your Persona, with optional guidance and alternatives to review before sending. Customize its prompt in the active preset.
 - Branches and checkpoints, search inside a chat, and image input for vision models.
 - Reasoning blocks from models that think, kept apart from the reply.
 

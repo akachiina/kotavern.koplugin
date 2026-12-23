@@ -94,7 +94,7 @@ end
 -- pattern: used by search prompts so the user can wipe the filter inline).
 -- multiline adds allow_newline (Enter inserts a line break instead of firing
 -- the OK button - KOReader's own tradeoff; scrolling stays swipe N/S).
-function Modals.input(title, input, hint, ok_text, callback, clear_callback, multiline)
+function Modals.input(title, input, hint, ok_text, callback, clear_callback, multiline, clear_label)
     local dialog
     local buttons = {
         {
@@ -116,7 +116,7 @@ function Modals.input(title, input, hint, ok_text, callback, clear_callback, mul
     if clear_callback then
         table.insert(buttons, 1, {
             {
-                text = _("Clear"),
+                text = clear_label or _("Clear"),
                 callback = function()
                     UIManager:close(dialog)
                     clear_callback()

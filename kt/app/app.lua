@@ -91,6 +91,8 @@ local SETTINGS_DEFAULTS = {
     auto_continue = false,
     auto_continue_length = 200,
     send_if_empty = "",        -- ST send_if_empty: placeholder sent on empty submit
+    impersonation_ask_guidance = true,
+    impersonation_initial_alternatives = 1,
     reasoning_auto_parse = true,   -- ST auto-parse: strip <think>…</think> into a collapsible line
     reasoning_prefix = "<think>",
     reasoning_suffix = "</think>",
@@ -1215,6 +1217,7 @@ function App:_diag_begin()
 end
 
 function App:navigate(page, extra)
+    if self.state.page == "chat" and page ~= "chat" then self:_close_impersonation() end
     local session = self.state.extension_session
     local own_screen = page == "extension_screen" and extra and type(extra.extension_screen) == "string" and
         session and extra.extension_screen:sub(1,#session.owner+1) == session.owner .. "."
@@ -1271,6 +1274,7 @@ function App:go_back(force)
     self._extension_screen_stack=nil
     require("ktui/gifanim").stop_all(self)
     local prev = table.remove(self.state.history or {}) or "dashboard"
+    if self.state.page == "chat" and prev ~= "chat" then self:_close_impersonation() end
     Modes.navigating(self, prev, self.state.extension_screen)
     self.state.page = prev
     -- The editor pages stay targeted when the user comes back from an
@@ -2445,6 +2449,7 @@ function App:choose_chat_persona()
 end
 
 function App:set_chat_persona(persona_id)
+    self:_close_impersonation()
     self.state.current_chat_persona_id = persona_id
     local path = self.state.current_chat_path
     if path then
@@ -2905,6 +2910,7 @@ function App:_load_chat_state(char_name, chat_path, connection)
         end
     end
 
+    self:_close_impersonation()
     Modes.leave(self, "chat")
     if self.state.current_chat_path ~= chat_path then
         self:_clear_context_inspection()
@@ -3014,6 +3020,7 @@ end
 -- the SAME instance back once is safe. `_opened` keeps a closing app from
 -- being resurrected.
 function App:on_book_closed()
+    self:_close_impersonation()
     self.state.book_active = nil
     self.state.book_path = nil
     if self.view and self._opened and not view_on_stack(self.view) then
@@ -4665,40 +4672,107 @@ function App:_sort_extension_actions(rows)
     return rows
 end
 
--- Impersonation (ST): generate one reply as the user, then open it in the
--- input dialog so they can edit before actually sending.
+-- Generate possible lines for the active Persona, not replies from the character.
 local DEFAULT_IMPERSONATION_PROMPT = "[Write your next reply from the point of view of {{user}}, using the chat history so far as a guideline for the writing style of {{user}}. Write 1 reply only in internet RP style. Don't write as {{char}} or system.]"
 
+function App:default_impersonation_prompt()
+    return DEFAULT_IMPERSONATION_PROMPT
+end
+
+function App:_close_impersonation()
+    local flow = self._impersonation
+    if not flow then return end
+    self._impersonation = nil
+    require("ktui/impersonation").close(self)
+    local job = self._generation and self._generation.job
+    if job and job.opts and job.opts.impersonate == flow then self._generation:cancel() end
+end
+
 function App:impersonate()
-    if self.state.extension_session then return end
-    if self.state.is_generating then return end
-    local _ = require("kt/core/i18n").t
-    local Modals = require("ktui/modals")
-    if not self.state.current_connection then
+    local s = self.state
+    if s.extension_session or not s.current_chat_path or s.is_generating then return end
+    if not s.current_connection then
         Notify.toast(_("No API connection configured."), "notice")
         return
     end
-
-    local preset = self:active_preset() or {}
-    local tpl = preset.impersonation_prompt
-    if type(tpl) ~= "string" or tpl == "" then
-        tpl = DEFAULT_IMPERSONATION_PROMPT
+    self:_close_impersonation()
+    local session = self:session()
+    local persona = self:_active_persona()
+    local connection = s.current_connection
+    local model, selected, selected_preset = connection.model_id, s.current_chat_persona_id, s.current_chat_preset_id
+    local flow = {path=session.path, name=self:_active_persona_name(), persona_id=persona and persona.id or false}
+    self._impersonation = flow
+    flow.valid = function()
+        return self._impersonation == flow and self._opened ~= false and not s.extension_session
+            and s.current_chat_path == flow.path and self:session() == session
+            and s.current_connection == connection and connection.model_id == model
+            and s.current_chat_persona_id == selected and s.current_chat_preset_id == selected_preset
     end
-
-    local ok_name, user_name = pcall(function() return self:_active_persona_name() end)
-    user_name = (ok_name and user_name) or self.state.current_character or "You"
-    local api_messages = self:_build_api_messages(self.state.messages, tpl, nil, "impersonate")
-
-    local self_ref = self
-    self:_run_generation(api_messages, { impersonate = { on_text = function(text)
-        Modals.input(_("Write as ") .. user_name, text,
-            _("Edit your message, then Send"), _("Send"), function(typed)
-            typed = Util.trim(tostring(typed or ""))
-            if typed ~= "" then
-                self_ref:_do_send_message(typed)
+    -- The global Persona can also change without a per-chat selection.
+    -- Check its identity only at action/settlement boundaries, not every paint.
+    flow.verify = function()
+        if flow.valid() then
+            local current = self:_active_persona()
+            if (current and current.id or false) == flow.persona_id then return true end
+        end
+        if self._impersonation == flow then self:_close_impersonation() end
+        return false
+    end
+    flow.generate = function(guidance, callback, previous)
+        if flow.submitted or not flow.verify() or s.is_generating or not s.current_connection then return false end
+        local preset = self:active_preset() or {}
+        local tpl = preset.impersonation_prompt
+        if type(tpl) ~= "string" or Util.trim(tpl) == "" then tpl = DEFAULT_IMPERSONATION_PROMPT end
+        -- Vary the actual request rather than overriding a fixed sampling seed.
+        -- Include at most the last two openings, never the candidates as chat turns.
+        if type(previous) == "table" and #previous > 0 then
+            local different = {}
+            for i=math.max(1,#previous-1),#previous do
+                local text = previous[i]
+                if type(text) == "string" and text:find("%S") then
+                    local limit = math.min(#text, 320)
+                    while limit > 0 and limit < #text and text:byte(limit+1) >= 128 and text:byte(limit+1) < 192 do limit=limit-1 end
+                    different[#different+1] = text:sub(1,limit)
+                end
             end
-        end, nil, true)
-    end } }, false)
+            if #different > 0 then
+                guidance = (guidance or "") .. "\nDraft a different possible reply. Earlier alternatives (not conversation history):\n"
+                    .. table.concat(different,"\n---\n")
+            end
+        end
+        local messages = self:_build_api_messages(s.messages, tpl, nil, "impersonate", guidance)
+        if not messages then return false end
+        flow.on_result = callback
+        return self:_run_generation(messages, {impersonate=flow}, false)
+    end
+    flow.stop = function()
+        if not flow.valid() then return false end
+        local job = self._generation and self._generation.job
+        if job and job.opts and job.opts.impersonate == flow then return self._generation:stop() end
+    end
+    flow.send = function(text)
+        if flow.submitted or not flow.verify() or s.is_generating or type(text) ~= "string" or Util.trim(text) == "" then return false end
+        -- An input hook may defer its send. Never let that deferred send
+        -- accidentally take an attachment from the regular composer.
+        if s.pending_image then
+            Notify.toast(_("Send or remove the attachment in the composer first."), "notice")
+            return false
+        end
+        local before = self:chat_draft(flow.path)
+        flow.submitted = true
+        local ok, reason = self:_do_send_message(text)
+        if not ok and reason and flow.valid() then
+            local after = self:chat_draft(flow.path)
+            -- Native input hooks may durably take ownership of a draft (e.g.,
+            -- translation). Close this editor without duplicating their send.
+            if after == text or after == before .. "\n\n" .. text then
+                return true, "held"
+            end
+        end
+        flow.submitted = ok == true
+        return ok, reason
+    end
+    require("ktui/impersonation").show(self, flow)
 end
 
 -- === Prompt Manager (preset prompts/prompt_order) ===
@@ -5576,6 +5650,7 @@ function App:active_preset()
 end
 
 function App:set_chat_preset(preset_id)
+    self:_close_impersonation()
     self.state.current_chat_preset_id = preset_id
     local path = self.state.current_chat_path
     if path then
@@ -5592,6 +5667,7 @@ end
 -- Per-chat API connection override (book mode has no Sheets, but the canvas
 -- Chat Options keeps its own inline picker; this is the shared setter).
 function App:set_chat_connection(connection)
+    self:_close_impersonation()
     if not connection then return end
     self.state.current_connection = connection
     local path = self.state.current_chat_path
@@ -6198,6 +6274,25 @@ function App:edit_continue_nudge()
     end)
 end
 
+-- The ST preset already imports/exports this field; expose the actual
+-- default and keep reset local to the editable preset until Save.
+function App:edit_impersonation_prompt()
+    local Modals = require("ktui/modals")
+    local draft = self.state.editing_preset
+    if not draft then return end
+    local current = draft.impersonation_prompt
+    if type(current) ~= "string" or current == "" then current = self:default_impersonation_prompt() end
+    local function save(value)
+        if self.state.editing_preset ~= draft then return end
+        local prompt = Util.trim(tostring(value or ""))
+        draft.impersonation_prompt = prompt ~= "" and prompt or nil
+        self:refresh(true)
+    end
+    Modals.input(_("Impersonation prompt"), current,
+        _("Blank = built-in default"), _("Save"), save, function() save(nil) end,
+        true, _("Restore defaults"))
+end
+
 function App:save_preset_edit()
     local InfoMessage = require("ui/widget/infomessage")
     local _ = require("kt/core/i18n").t
@@ -6545,8 +6640,8 @@ function App:_save_variables(vars)
 end
 
 -- Build the API message array and surface context trimming once per send.
--- `instruction` is a final system line (continue nudge, impersonation).
-function App:_build_api_messages(history, instruction, continuation_prefill, trigger)
+-- Impersonation uses a final user control turn; ordinary nudges remain system lines.
+function App:_build_api_messages(history, instruction, continuation_prefill, trigger, guidance)
     if self.state.extension_session then
         local messages, reason, trace, trimmed = ExtSessions.prompt(self, history, instruction, continuation_prefill, trigger)
         if not messages then
@@ -6584,9 +6679,11 @@ function App:_build_api_messages(history, instruction, continuation_prefill, tri
         model = preset and preset.model_id,
         start_reply_with = conn and conn.start_reply_with,
         instruction = instruction,
+        impersonate = trigger == "impersonate",
+        guidance = guidance,
         continuation_prefill = continuation_prefill,
     })
-    self:_save_variables(context.variables)
+    if trigger ~= "impersonate" then self:_save_variables(context.variables) end
     require("kt/files/images").resolve(messages)
     trace.note = type(context.note_prompt) == "string" and context.note_prompt ~= ""
     trace.depth_prompt = type(context.depth_prompt) == "string" and context.depth_prompt ~= ""
@@ -6786,14 +6883,16 @@ function App:_process_reply(text, native_reasoning)
 end
 
 -- Every request that produces chat text runs through here.
--- opts: regenerate | continue_into (message), impersonate = { on_text },
+-- opts: regenerate | continue_into (message), impersonate = Persona draft flow,
 --       auto_continue_n.
 function App:_run_generation(api_messages, opts, streaming)
     opts = opts or {}
     local trace = self._context_sources and self._context_sources[api_messages]
     if trace and trace.budget_exceeded then
-        self.state.group_queue, self.state.loading = nil, nil
-        self:refresh(true)
+        if not opts.impersonate then
+            self.state.group_queue, self.state.loading = nil, nil
+            self:refresh(true)
+        end
         Notify.toast(_("Context budget") .. ": " .. tostring(trace.estimated) .. " > " .. tostring(trace.budget), "problem")
         return
     end
@@ -6826,18 +6925,28 @@ function App:_run_generation(api_messages, opts, streaming)
         record.path, record.generation_id, record.status = path, generation_id, "pending"
         self._context_inspection = record
     end
-    self:generation():start({
+    local flow = opts.impersonate
+    local preset = flow and (self:active_preset() or {}) or self:_generation_preset()
+    if flow then
+        -- The review UI bounds and counts separate requests even on providers
+        -- without n support. Never inherit costly chat-wide swipe counts.
+        local copy = {}
+        for k,v in pairs(preset) do copy[k]=v end
+        copy.n = 1
+        preset = copy
+    end
+    return self:generation():start({
         id = generation_id,
         kind = kind,
         session = self:session(),
         target = opts.regenerate or opts.continue_into,
-        speaker = self.state.current_character,
-        speaker_id = self.state.current_group and self.state.group_speaker or nil,
+        speaker = flow and flow.name or self.state.current_character,
+        speaker_id = flow and "user" or self.state.current_group and self.state.group_speaker or nil,
         messages = api_messages,
         client = client,
         tools = self:_generation_tools(kind,generation_id),
         connection = self.state.current_connection,
-        preset = self:_generation_preset(),
+        preset = preset,
         -- The user-selected backend for non-streaming requests (default
         -- curl_bg never blocks the UI).
         backend = settings.api_backend or "curl_bg",
@@ -6845,7 +6954,17 @@ function App:_run_generation(api_messages, opts, streaming)
         opts = opts,
         schedule = function(delay, fn) UIManager:scheduleIn(delay, fn) end,
         clock = function() local time = require("ui/time"); return time.to_number(time.now()) end,
-        process = function(text, reasoning) return self_ref:_process_reply(text, reasoning) end,
+        process = function(text, reasoning)
+            if not flow then return self_ref:_process_reply(text, reasoning) end
+            -- No assistant/group post-processing, reply hooks, or input hooks
+            -- while drafting. Input hooks run once on an explicit Send.
+            local settings = self_ref.state.settings or {}
+            text = tostring(text or "")
+            if settings.reasoning_auto_parse ~= false then
+                text = require("kt/domain/models").extract_reasoning(text, settings.reasoning_prefix, settings.reasoning_suffix)
+            end
+            return Util.trim(require("kt/domain/group").strip_name(text,flow.name))
+        end,
         on_start = function(job) self_ref:_generation_started(job) end,
         on_progress = function(job, text, reasoning) self_ref:_generation_progress(job, text, reasoning) end,
         on_finish = function(job, result) self_ref:_generation_finished(job, result) end,
@@ -6929,22 +7048,26 @@ function App:_generation_started(job)
     require("kt/platform/diag").note("generation:start " .. tostring(job.kind))
     require("kt/platform/diag").set("generating", true)
     self.state.is_generating = true
-    self:_book_generation(true)
-    self.state.loading = nil
-    self.state.stream_buffer = ""
-    self._stream_partial_count = 0
-    self._last_stream_paint = nil
-    self.state.user_scrolled_up = nil
-    -- A fresh reply renders with the reasoning blocks collapsed (ST parity).
-    self.state.reasoning_open = {}
-    self.state.reasoning_full = {}
-    if not job.streaming then
-        self.state.thinking = true
-        self.state.thinking_frame = 0
-        self.state.scroll[self:scroll_key()] = 999999
-        self:_start_thinking_pulse()
+    if job.kind == "impersonate" then
+        self:_hold_standby(true)
+    else
+        self:_book_generation(true)
+        self.state.loading = nil
+        self.state.stream_buffer = ""
+        self._stream_partial_count = 0
+        self._last_stream_paint = nil
+        self.state.user_scrolled_up = nil
+        -- A fresh reply renders with the reasoning blocks collapsed (ST parity).
+        self.state.reasoning_open = {}
+        self.state.reasoning_full = {}
+        if not job.streaming then
+            self.state.thinking = true
+            self.state.thinking_frame = 0
+            self.state.scroll[self:scroll_key()] = 999999
+            self:_start_thinking_pulse()
+        end
+        self:refresh(true)
     end
-    self:refresh(true)
     Events.emit("generation.started", { path=job.session.path, kind=job.kind,
         generation_id=job.id, message_id=job.message and job.message.id,
         speaker_id=job.speaker_id or require("kt/platform/ext_context").speaker_id(self) })
@@ -6955,7 +7078,7 @@ function App:_generation_progress(job, accumulated, reasoning)
         generation_id=job and job.id, kind=job and job.kind,
         message_id=job and job.message and job.message.id,
         speaker_id=job and (job.speaker_id or require("kt/platform/ext_context").speaker_id(self)) })
-    if self._generation and self._generation.job~=job then return end
+    if job.kind == "impersonate" or self._generation and self._generation.job~=job then return end
     self.state.stream_buffer = accumulated
     -- Book mode: the streaming HUD previews the reply at the bottom of the page.
     self:_book_stream_tick(accumulated, reasoning)
@@ -6995,13 +7118,28 @@ function App:_generation_finished(job, result)
     self.state.stream_buffer = ""
     -- Book mode: the reply (or its failure) is settled; this hides the HUD and
     -- reloads the book.
-    self:_book_generation(false)
+    if job.kind == "impersonate" then self:_hold_standby(false) else self:_book_generation(false) end
 
     local message=result.message
     Events.emit("generation.finished", { path = path, kind = job.kind, status = status,
         generation_id=job.id, message_id=message and message.id,
         swipe_id=message and message.swipe_id, speaker_id=job.speaker_id or require("kt/platform/ext_context").speaker_id(self) })
-    if job.kind ~= "impersonate" and status ~= "done" then Groups.finished(self, status) end
+    if job.kind == "impersonate" then
+        local flow = job.opts.impersonate
+        local cb = flow.on_result
+        flow.on_result = nil
+        if cb and flow.verify() then
+            local detail = result.text
+            if status == "failed" then
+                detail = self:report_api_error{prefix=_("API Error: "), connection=job.connection,
+                    model=job.preset.model_id or job.connection.model_id, backend=job.backend,
+                    message=result.error or _("Unknown error")}
+            end
+            cb(status, detail)
+        end
+        return
+    end
+    if status ~= "done" then Groups.finished(self, status) end
     -- A chat is being left: no screen work for it.
     if status == "cancelled" then return end
 
@@ -7034,8 +7172,6 @@ function App:_generation_finished(job, result)
             }
         end
         Notify.toast(text, "problem")
-    elseif status == "done" and job.kind == "impersonate" then
-        job.opts.impersonate.on_text(result.text)
     elseif status == "done" then
         if job.kind == "reply" then
             self.state.scroll[self:scroll_key()] = 999999
@@ -7156,6 +7292,7 @@ end
 -- Used when switching chats, deleting a chat or closing the app: without it a
 -- reply would land in the wrong chat or bring back a deleted file.
 function App:_cancel_generation()
+    self:_close_impersonation()
     self:_stop_thinking_pulse()
     self:generation():cancel()
 end

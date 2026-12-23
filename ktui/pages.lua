@@ -2303,6 +2303,19 @@ function Pages.settings_behavior(view, bb, x, y, w, h, scroll)
               return (type(v) == "string" and v ~= "") and v or _("Off")
           end,
           callback = function() app:prompt_send_if_empty() end },
+        { section = true, text = _("Impersonate") },
+        toggle("impersonation_ask_guidance", _("Ask for guidance before generating"),
+            _("Add optional direction for the Persona's next message."), true),
+        { text = _("Initial alternatives"), subtext = _("More alternatives may require more requests."),
+          value = function()
+              local n = tonumber(app.state.settings.impersonation_initial_alternatives) or 1
+              return tostring(math.max(1, math.min(5, math.floor(n))))
+          end, chevron = true,
+          callback = function()
+              local options = {}
+              for n = 1, 5 do options[n] = {label = tostring(n), value = n} end
+              app:choose_setting("impersonation_initial_alternatives", _("Initial alternatives"), options)
+          end },
         { section = true, text = _("Reasoning") },
         toggle("reasoning_auto_parse", _("Reasoning auto-parse"), _("Strip think tags into the collapsible reasoning block"), true),
         { text = _("Reasoning prefix"),
@@ -3326,6 +3339,12 @@ function Pages.preset_editor(view, bb, x, y, w, h, scroll)
             -- Prompt-Manager companions, anchored to their section's last row.
             if field.key == "streaming" then
                 -- End of Main: the Continue nudge is prompt scaffolding.
+                local prompt = draft.impersonation_prompt
+                table.insert(rows, {
+                    title = _("Impersonation prompt"),
+                    preview = type(prompt) == "string" and prompt ~= "" and prompt or _("Default"),
+                    on_tap = function() view.app:edit_impersonation_prompt() end,
+                })
                 local nudge = draft.continue_nudge_prompt
                 table.insert(rows, {
                     title = _("Continue Nudge Prompt"),
@@ -4060,6 +4079,8 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
     -- areas win. A field to write in and one black button (Stop while a reply
     -- is being generated).
     local u = Theme.scale
+    local shortcut = shell and shell.rects.impersonate
+    local can_impersonate = not is_generating and not state.extension_session
     if not floating_write then
     P.rect(bb, cx, action_y, cw, action_bar_h, bar_bg)
     local rule = math.max(1, u(1))
@@ -4073,7 +4094,12 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
     local bx = cx + cw - side - bw
     P.rect(bb, bx, by, bw, bh, bar_ink)
     P.center_text_box(bb, label, bx, by, bw, bh, "control_bold", { color = bar_bg })
-    local fw = bx - u(14) - (cx + side)
+    local field_end = bx - u(14)
+    if not shell and can_impersonate and field_end - cx - side >= bh + u(110) then
+        shortcut = { x = field_end - bh, y = by, w = bh, h = bh }
+        field_end = shortcut.x - u(10)
+    end
+    local fw = field_end - (cx + side)
     P.stroke(bb, cx + side, by, fw, bh, rule, bar_ink)
     local hint = is_generating and _("The reply is being written…")
         or view.app.state.pending_image and _("Say something about the picture…")
@@ -4098,6 +4124,23 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
         P.hit(view, fx, fy, fb, fb, function()
             if is_generating then view.app:stop_generation() else view.app:send_message() end
         end, "chat_write_float")
+    end
+    if shortcut and can_impersonate and shortcut.w >= u(36) and shortcut.h >= u(36)
+            and shortcut.x >= x and shortcut.y >= y
+            and shortcut.x + shortcut.w <= x + w and shortcut.y + shortcut.h <= y + h then
+        local st = shell and shell.style and shell.style.impersonate or {}
+        local sx, sy, sw, sh = shortcut.x, shortcut.y, shortcut.w, shortcut.h
+        P.rect(bb, sx, sy, sw, sh, bar_bg)
+        P.stroke(bb, sx, sy, sw, sh, math.max(1, u(1)), bar_ink)
+        if st.label and st.label ~= "" then
+            P.center_text_box(bb, Widgets.fit_text(st.label, sw - u(6), "support"), sx, sy, sw, sh,
+                "support", { color = bar_ink })
+        else
+            local icon = st.icon or "edit"
+            if not Icons.known(icon) then icon = "edit" end
+            Icons.center(bb, icon, sx, sy, sw, sh, u(14), { color = bar_ink })
+        end
+        P.hit(view, sx, sy, sw, sh, function() view.app:impersonate() end, "chat_impersonate")
     end
     if shell then require("ktui/theme_shell").paint_portrait(view, bb, shell) end
 

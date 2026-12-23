@@ -7,7 +7,8 @@
 --   context            note, lorebook, preset... (see kt/domain/models)
 --   transform(messages) interceptor over the finished request
 --   start_reply_with   text the model should continue from
---   instruction        final system line (continue nudge, impersonation)
+--   instruction        final control (user for impersonation, system for normal nudges)
+--   guidance           optional literal direction for the Persona draft
 --   continuation_prefill   preserve final history assistant turn as partial text
 -- Returns messages, trimmed (history was cut to fit the context).
 local Models = require("kt/domain/models")
@@ -35,7 +36,26 @@ function PromptBuilder.build(spec)
     local context = spec.context or {}
     context.group = group_names(spec.cast)
     context.continuation_prefill = spec.continuation_prefill
+    local function instruction()
+        return Models.expand_macros(spec.instruction, {
+            char = Models.macro_name(spec.character), user = context.user_name or "You",
+            model = context.model or context.preset and context.preset.model_id or spec.model or "",
+            pick_seed = context.pick_seed, group = context.group, vars = context.variables,
+            persona = context.persona_text or spec.persona or "",
+        })
+    end
+    if spec.impersonate and type(spec.instruction) == "string" then
+        local text = instruction()
+        if type(spec.guidance) == "string" and spec.guidance:find("%S") then
+            text = text .. "\n\nWriter's direction for this draft:\n" .. spec.guidance
+        end
+        -- Include this protected control in the FIRST budget pass. Otherwise
+        -- a full chat is rejected even though trimming one old turn would fit.
+        context.final_user_control = text
+    end
     local messages, trimmed, continuation = Models.build_messages(spec.character, spec.persona, spec.history, context)
+
+    context.final_user_control = nil
 
     -- Interceptor: may add, drop or rewrite entries.
     if spec.transform then
@@ -46,7 +66,7 @@ function PromptBuilder.build(spec)
     -- ST start_reply_with: a partial assistant turn the model continues from
     -- (local OpenAI-compatible servers; the official API ignores it).
     local srw = spec.start_reply_with
-    if not spec.continuation_prefill and type(srw) == "string" and srw ~= "" and #messages > 0 then
+    if not spec.impersonate and not spec.continuation_prefill and type(srw) == "string" and srw ~= "" and #messages > 0 then
         -- The last entry may be the history's own table: copy before editing.
         local last = messages[#messages]
         local copy = {}
@@ -54,17 +74,8 @@ function PromptBuilder.build(spec)
         messages[#messages] = copy
         prefill(messages, srw)
     end
-    if type(spec.instruction) == "string" and spec.instruction ~= "" then
-        local name = Models.macro_name(spec.character)
-        messages[#messages + 1] = { role = "system", content = Models.expand_macros(spec.instruction, {
-            char = name,
-            user = context.user_name or "You",
-            model = context.model or context.preset and context.preset.model_id or spec.model or "",
-            pick_seed = context.pick_seed,
-            group = context.group,
-            vars = context.variables,
-            persona = context.persona_text or spec.persona or "",
-        }) }
+    if not spec.impersonate and type(spec.instruction) == "string" and spec.instruction ~= "" then
+        messages[#messages + 1] = {role="system", content=instruction()}
     end
 
     if continuation then

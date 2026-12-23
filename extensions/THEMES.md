@@ -49,10 +49,28 @@ first-matching list of further overrides (min_w, max_w, landscape).
 A List shell controls page regions rather than message layout:
 cols, rows, areas, pad, gap, decor, when. Rows and columns have the same
 sizing except "auto". Regions are "portrait", "messages" (required),
-"composer" and ".". A missing composer gets the native floating write
+"composer", "impersonate" (optional shortcut) and ".". A missing composer gets the native floating write
 button. shell may be a static spec or function receiving the available
 w, h, landscape and name. It returns the same spec. See Journal and
 Screenplay in the bundled Lua Themes.
+
+The native composer has a compact pencil for **Impersonate**. A custom
+shell chooses whether and where it appears: omit the slot to hide it,
+or place it in any free grid cell at least 36 × 36 design units. Existing
+shells without the slot keep their layout. For example:
+
+~~~lua
+shell = {
+    cols = { 64, "1fr" }, rows = { "1fr", 72 },
+    areas = { { "messages", "messages" }, { "impersonate", "composer" } },
+    style = { impersonate = { icon = "edit" } },
+}
+~~~
+
+Use a semantic icon name or a short `label` instead (label takes priority).
+A Lua shell can return the same table with translated labels. The shortcut
+is hidden during generation and in extension-owned sessions; it uses the
+same native draft action as the conversation menu.
 
 To draw a message with code instead of grid, provide message=function(m).
 The fields include w, label_h, avatar_size, role, is_user, time, date,
@@ -103,8 +121,17 @@ when, style, decor and height.
 
 | Part | Slots (native meaning) | Height |
 |---|---|---|
-| bar | write, previous, another, next, continue, menu, bar_toggle, status_left, status_right | 40–160 |
+| bar | write, previous, another, next, continue, impersonate, menu, bar_toggle, status_left, status_right | 40–160 |
 | hud | status, preview, stop, expand | 60–320 |
+
+The optional Book `impersonate` action is not in the default bar. Add it
+to `areas` or call `b.slot("impersonate", x, y, w, h, style)` in a Lua
+bar; leave it out to keep only the native menu entry. Every Book bar action
+can use a native semantic icon instead of its label, e.g.
+`style = { impersonate = { icon = "edit", edge = "frame" } }`. A custom
+label wins over the icon; an unknown icon falls back to the native label.
+A Lua bar can also use `b.image("icons/pen.png", x, y, w, h)` and
+`b.action("impersonate", x, y, w, h)` for its own artwork.
 
 Required expanded bar slots: write and menu. Include bar_toggle too;
 for older themes the host supplies it. Required HUD slots: preview and stop.

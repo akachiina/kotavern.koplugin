@@ -288,6 +288,9 @@ end
 -- the newest history entry. Returns messages (without the marks), trimmed_flag.
 function Models.enforce_context_budget(messages, ctx)
     ctx = ctx or {}
+    if ctx.final_user_control then
+        messages[#messages+1] = {role="user", content=ctx.final_user_control, _keep=true}
+    end
     local trimmed = false
     local removed = 0
     local max_ctx = tonumber(ctx.openai_max_context)

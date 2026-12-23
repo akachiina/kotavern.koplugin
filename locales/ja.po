@@ -3938,3 +3938,54 @@ msgstr "部分推定・現在の話者のみ"
 
 msgid "No request captured for this chat"
 msgstr "このチャットの送信記録はまだありません"
+
+msgid "Impersonation prompt"
+msgstr "なりきり用プロンプト"
+
+msgid "Ask for guidance before generating"
+msgstr "生成前に指示を確認する"
+
+msgid "Add optional direction for the Persona's next message."
+msgstr "ペルソナの次の発言を指定できます。"
+
+msgid "Initial alternatives"
+msgstr "最初に生成する候補数"
+
+msgid "Active Persona"
+msgstr "使用中のペルソナ"
+
+msgid "Guidance (optional)"
+msgstr "指示（任意）"
+
+msgid "Guidance"
+msgstr "指示"
+
+msgid "Tap to add guidance"
+msgstr "タップして指示を追加"
+
+msgid "Draft · not sent"
+msgstr "下書き・未送信"
+
+msgid "Writing as %s…"
+msgstr "%sとして執筆中…"
+
+msgid "The message has not been sent."
+msgstr "メッセージはまだ送信されていません。"
+
+msgid "Tap the text to edit."
+msgstr "テキストをタップして編集できます。"
+
+msgid "Generate"
+msgstr "生成"
+
+msgid "Keep draft"
+msgstr "下書きを保持"
+
+msgid "Could not generate a draft."
+msgstr "下書きを生成できませんでした。"
+
+msgid "More alternatives may require more requests."
+msgstr "候補を増やすとリクエスト回数が増える場合があります。"
+
+msgid "Send or remove the attachment in the composer first."
+msgstr "先に入力欄の添付ファイルを送信または削除してください。"

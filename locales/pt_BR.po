@@ -4010,3 +4010,54 @@ msgstr "Estimativa parcial · só o personagem atual"
 
 msgid "No request captured for this chat"
 msgstr "Nenhuma requisição registrada nesta conversa"
+
+msgid "Impersonation prompt"
+msgstr "Prompt de personificação"
+
+msgid "Ask for guidance before generating"
+msgstr "Pedir orientação antes de gerar"
+
+msgid "Add optional direction for the Persona's next message."
+msgstr "Oriente a próxima fala da Persona."
+
+msgid "Initial alternatives"
+msgstr "Alternativas iniciais"
+
+msgid "Active Persona"
+msgstr "Persona ativa"
+
+msgid "Guidance (optional)"
+msgstr "Orientação (opcional)"
+
+msgid "Guidance"
+msgstr "Orientação"
+
+msgid "Tap to add guidance"
+msgstr "Toque para adicionar uma orientação"
+
+msgid "Draft · not sent"
+msgstr "Rascunho · não enviado"
+
+msgid "Writing as %s…"
+msgstr "Escrevendo como %s…"
+
+msgid "The message has not been sent."
+msgstr "A mensagem ainda não foi enviada."
+
+msgid "Tap the text to edit."
+msgstr "Toque no texto para editar."
+
+msgid "Generate"
+msgstr "Gerar"
+
+msgid "Keep draft"
+msgstr "Manter rascunho"
+
+msgid "Could not generate a draft."
+msgstr "Não foi possível gerar um rascunho."
+
+msgid "More alternatives may require more requests."
+msgstr "Mais alternativas podem exigir mais requisições."
+
+msgid "Send or remove the attachment in the composer first."
+msgstr "Envie ou remova o anexo do campo de escrita primeiro."
