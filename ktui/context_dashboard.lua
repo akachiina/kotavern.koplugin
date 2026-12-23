@@ -109,81 +109,94 @@ function Dashboard:paintTo(bb, x, y)
     Kit.double_rule(bb,x,y+top,w)
 
     local r=self.record
-    local meta=r.meta
-    local sources=meta.sources or {}
+    local m=r.meta
+    local src=m.sources or {}
     local inner=w-pad*2
-    local lower=h-u(16)
+    local tabs={{label=_("Current estimate"),active=r.preview,on_tap=function() if not r.preview then self.switch(false) end end,id="context:current"}}
+    if self.has_last then tabs[#tabs+1]={label=_("Last request"),active=not r.preview,on_tap=function() if r.preview then self.switch(true) end end,id="context:last"} end
+    local tabs_h=Kit.tabs(self,bb,{x=x,y=y+top,w=w,items=tabs})
+    local start=y+top+tabs_h+u(9)
     local landscape=w>h
-    local gap=u(20)
+    local gap=u(22)
     local left_w=landscape and math.floor((inner-gap)/2) or inner
-    local right_x=landscape and x+pad+left_w+gap or x+pad
-    local right_w=landscape and inner-left_w-gap or inner
-    local action_min=math.max(u(44),Theme.line_h("control_bold")+u(12))
-    local action_space=3*action_min+Kit.section_h()+u(8)
-    local portrait_limit=y+lower-action_space
-    local line=Theme.line_h("support")
-    local heading=Theme.line_h("heading")
-    local graph_h=u(24)+u(10)+2*(line+u(8))
-    local expected=top+u(75)+2*heading+4*line+2*Kit.section_h()+graph_h
-        + (sources.budget and line or 0)+3*action_min
-    local compact=not landscape and expected>lower
-    local yy=y+top+u(compact and 10 or 18)
     local tx=x+pad
-    local function text(s, at, width, role, color)
-        local height=Theme.line_h(role)
-        P.text(bb,s,tx,at,width,role,{color=color or Theme.ink})
-        return height
+    local right_x=landscape and tx+left_w+gap or tx
+    local right_w=landscape and inner-left_w-gap or inner
+    local line=Theme.line_h("support")
+    local yy=start
+    local function text(label,role,color)
+        P.text(bb,label,tx,yy,left_w,role,{color=color or Theme.ink})
+        yy=yy+Theme.line_h(role)+u(3)
     end
-    yy=yy+text(tostring(meta.model or "?"),yy,left_w,"heading")+u(4)
-    yy=yy+text(tostring(meta.provider).." · "..self.status,yy,left_w,"support",Theme.muted)+u(3)
-    if not compact then
-        yy=yy+text(os.date("%Y-%m-%d %H:%M",meta.time).." · ".._("Request round").." "..meta.round,
-            yy,left_w,"support",Theme.muted)+u(9)
+    text(m.model or _("No model selected"),"heading")
+    if r.preview then
+        text(r.session and _("Visible history only") or
+            (r.group and _("Partial estimate · current speaker only") or _("Before trimming · dynamic content excluded")),"support")
+        text(_("Preset")..": "..(m.preset or _("None")),"support",Theme.muted)
+    else
+        text((self.status or "").." · "..os.date("%Y-%m-%d %H:%M",m.time),"support",Theme.muted)
     end
-    Kit.rule(bb,tx,yy,left_w)
+    local rows
+    if r.preview then
+        rows={{title=_("About this estimate"),subtitle=_("What is included before sending"),run=self.on_details}}
+    else
+        rows={
+            {title=_("Sources"),subtitle=_("Lorebook entries")..": "..(src.lore_count or 0).." · ".._("Prompt blocks")..": "..(src.blocks or 0), run=self.on_sources},
+            {title=_("Request body"),value=string.format("%.1f KiB",r.bytes/1024),run=self.on_body},
+            {title=_("Request details"),subtitle=_("History messages removed")..": "..(src.trimmed or 0),run=self.on_details},
+        }
+    end
+    local row_min=math.max(u(39),Theme.line_h("control_bold")+u(8))
+    local bottom=y+h-u(9)
+    local limit=bottom-(landscape and 0 or (#rows*row_min+u(6)))
+    yy=yy+Kit.section(bb,tx,yy,left_w,_("Configured context limit"))
+    local amount=r.input_tokens or m.estimate or 0
+    local used=(r.input_tokens and "" or "~")..amount
+    local window=src.window
+    if window and window>0 then
+        local percent=amount*100/window
+        text(used.." / "..window.." ".._("Tokens").."  ·  "..string.format("%.0f%%",percent),"control_bold")
+        local bh=u(16)
+        P.border(bb,tx,yy,left_w,bh,1,Theme.ink,nil,Theme.bg)
+        local width=left_w-2
+        local reserve=math.max(0,src.response_reserve or 0)
+        local used_w=math.min(width,math.floor(width*amount/window+.5))
+        local reserve_w=math.min(width,math.floor(width*reserve/window+.5))
+        if reserve_w>0 then P.rect(bb,tx+left_w-1-reserve_w,yy+1,reserve_w,bh-2,Theme.soft) end
+        if used_w>0 then P.rect(bb,tx+1,yy+1,used_w,bh-2,Theme.ink) end
+        yy=yy+bh+u(6)
+        local output=_("Reply reserve")..": "..reserve
+        local input=_("Input budget")..": "..math.max(0,window-reserve)
+        local budget_line=output.." · "..input
+        if P.text_size(budget_line,nil,"support").w<=left_w then
+            text(budget_line,"support")
+        else
+            text(output,"support")
+            text(input,"support")
+        end
+        if amount+reserve>window then text(_("Over the input budget")..": +"..(amount+reserve-window),"control_bold") end
+    else
+        text(_("No context limit configured"),"control_bold")
+    end
+    if r.input_tokens then text(_("Reported by provider")..": "..used,"support")
+    elseif not window then text(_("Estimated text tokens")..": "..used,"support") end
     yy=yy+Kit.section(bb,tx,yy,left_w,_("Context composition"))
-    local count=r.input_tokens and tostring(r.input_tokens) or ("~"..tostring(meta.estimate))
-    yy=yy+text(count.." ".._("Tokens"),yy,left_w,"heading")+u(3)
-    yy=yy+text(r.input_tokens and _("Reported by provider") or _("Estimated text tokens"),
-        yy,left_w,"support",Theme.muted)+u(4)
-    if r.input_tokens then
-        yy=yy+text(_("Estimated text tokens")..": ~"..meta.estimate,
-            yy,left_w,"support",Theme.muted)+u(5)
+    local min_chart=u(12)+u(10)+2*(line+u(8))
+    if limit-yy>=min_chart and m.estimate>0 then
+        role_chart(bb,tx,yy,left_w,min_chart,m.role_tokens or {})
+        yy=yy+min_chart+u(5)
     end
-    local limit=landscape and y+lower or portrait_limit
-    -- Always reserve space for the three inspection actions. On small or
-    -- large-font screens, the detail reader still exposes all metrics.
-    local room=limit-yy-u(5)
-    local minimum_graph=u(12)+u(10)+2*(line+u(8))
-    if room>=minimum_graph then
-        local actual=math.min(graph_h,room)
-        role_chart(bb,tx,yy,left_w,actual,meta.role_tokens or {})
-        yy=yy+actual+u(4)
+    if r.input_tokens and yy+line<=limit then text(_("Estimated text tokens")..": ~"..m.estimate,"support",Theme.muted) end
+    if r.preview and not self.has_last and yy+line+u(12)<=limit then
+        yy=yy+u(10)
+        text(_("No request captured for this chat"),"support",Theme.muted)
     end
-    if sources.budget and yy+line+u(4)<=limit then
-        yy=yy+text(_("Context budget")..": "..tostring(sources.budget),yy,left_w,"support",Theme.muted)+u(4)
-    end
-    local ry=landscape and y+top+u(18) or math.min(yy,portrait_limit)
+    local ry=landscape and start or math.min(yy+u(10),limit)
     Kit.rule(bb,right_x,ry,right_w)
-    ry=ry+Kit.section(bb,right_x,ry,right_w,_("Inspect"))
-    local rows={
-        { title=_("Sources"), subtitle=_("Lorebook entries")..": "..(sources.lore_count or 0)
-            .." · ".._("Prompt blocks")..": "..(sources.blocks or 0), run=self.on_sources },
-        { title=_("Request body"), subtitle=string.format("%.1f KiB",r.bytes/1024),
-            value=string.format("%.1f KiB",r.bytes/1024), run=self.on_body },
-        { title=_("Request details"), subtitle=_("History messages removed")..": "..(sources.trimmed or 0),
-            run=self.on_details },
-    }
-    local rh=math.min(Kit.row_h(true),math.floor((y+lower-ry)/3))
-    -- Short displays keep every action reachable; use single-line rows when
-    -- the normal two-line presentation would not fit.
-    local min_h=action_min
-    if rh<min_h then rh=math.max(1,math.floor((y+lower-ry)/3)) end
+    local rh=math.min(Kit.row_h(true),math.floor((bottom-ry)/#rows))
     for i,row in ipairs(rows) do
-        if ry+rh>y+h then break end
         Kit.row(self,bb,{x=right_x,y=ry,w=right_w,h=rh,title=row.title,
-            subtitle=rh>=Kit.row_h(true) and row.subtitle or nil,
-            value=rh<Kit.row_h(true) and row.value or nil,
+            subtitle=rh>=Kit.row_h(true) and row.subtitle or nil, value=row.value,
             chevron=true,on_tap=row.run,id="context:row:"..i})
         ry=ry+rh
     end

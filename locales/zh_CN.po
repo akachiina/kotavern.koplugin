@@ -3888,3 +3888,53 @@ msgstr "目标文件夹已包含 KOTavern 数据。"
 
 msgid "Could not build the session prompt."
 msgstr "无法构建会话提示词。"
+
+msgid "Current estimate"
+msgstr "当前估算"
+
+msgid "Last request"
+msgstr "上次请求"
+
+msgid "No model selected"
+msgstr "未选择模型"
+
+msgid "About this estimate"
+msgstr "估算方式"
+
+msgid "What is included before sending"
+msgstr "发送前的统计范围"
+
+
+msgid "Reply reserve"
+msgstr "回复预留"
+
+msgid "Input budget"
+msgstr "输入上限"
+
+msgid "No context limit configured"
+msgstr "未设置上下文上限"
+
+
+msgid "Only visible messages are counted here. The extension adds its own instructions when you send."
+msgstr "此处仅统计可见消息。扩展会在发送时添加自己的指令。"
+
+msgid "Includes static preset prompts, the character, Persona, notes and visible messages before trimming. Dynamic Lorebook entries, macros, group instructions, tools, images and extension changes are not counted."
+msgstr "统计裁剪前的固定预设提示词、角色、人设、备注和可见消息，不包括动态世界书条目、动态宏、群聊指令、工具、图像和扩展修改。"
+
+msgid "Configured context limit"
+msgstr "已设上下文上限"
+
+msgid "Over the input budget"
+msgstr "超出输入上限"
+
+msgid "Before trimming · dynamic content excluded"
+msgstr "裁剪前 · 不含动态内容"
+
+msgid "Visible history only"
+msgstr "仅可见历史"
+
+msgid "Partial estimate · current speaker only"
+msgstr "部分估算 · 仅当前发言者"
+
+msgid "No request captured for this chat"
+msgstr "此对话暂无请求记录"

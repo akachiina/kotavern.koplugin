@@ -1549,11 +1549,13 @@ function BookUI.global_actions(app)
         { text = _("History"), callback = function()
             in_list(function() app:show_past_chats() end)
         end },
+        { text = _("Context"), callback = function() app:show_context_inspector() end },
         { text = _("Branch"), enabled = #(st.messages or {}) > 0, callback = function()
             app:branch_from(#(st.messages or {}))
         end },
-        { text = label(app, "impersonate", _("Impersonate")), callback = function() app:impersonate() end },
     } }
+
+    rows[#rows + 1] = row("impersonate", _("Impersonate"), "edit", function() app:impersonate() end)
 
     local function named(text, value)
         return value and value ~= "" and (text .. ": " .. value) or text
@@ -1568,9 +1570,6 @@ function BookUI.global_actions(app)
         icon = "user", callback = function() BookUI.choose_persona(app) end }
     rows[#rows + 1] = { text = named(label(app, "preset", _("Preset")), preset and preset.name),
         icon = "sliders", callback = function() BookUI.choose_preset(app) end }
-
-    rows[#rows + 1] = { text = _("Context Inspector"), icon = "info-circle",
-        callback = function() app:show_context_inspector() end }
 
     local Extensions = require("kt/platform/extensions")
     local extension_rows = {}

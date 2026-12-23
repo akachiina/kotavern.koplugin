@@ -66,11 +66,12 @@ translated label. Return the edited model or mutate the snapshot in place.
 Builders compose by ascending `order`, then registered ID. An invalid or
 throwing builder is discarded without undoing earlier contributions.
 
-Native quick IDs: `new`, `history`, `branch`, `impersonate`. Native
-section IDs: `connection`, `conversation`. Native body IDs: `model`,
-`persona`, `preset`, `context_inspector`, `find`, `attachment`, `speaker`,
+Default conversation shortcuts: `new`, `history`, `context_inspector`, `branch`. Native
+section IDs: `connection`, `conversation`. Native body IDs: `impersonate`, `model`,
+`persona`, `preset`, `find`, `attachment`, `speaker`,
 `group_settings`, `main_chat`, `notes_lore`, `appearance`, `extensions` and
-`more`. Availability depends on the current session; move rows from the
+`more`. Owned sessions initially expose `context_inspector` in the body and reserve
+the shortcuts for their owner. Availability depends on the current session; move rows from the
 snapshot rather than assuming a native command exists. Nested native
 confirmation dialogs and submenus are not exposed as callbacks.
 

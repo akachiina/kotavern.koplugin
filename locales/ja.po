@@ -3888,3 +3888,53 @@ msgstr "移動先のフォルダーには既にKOTavernのデータがありま�
 
 msgid "Could not build the session prompt."
 msgstr "セッションのプロンプトを作成できませんでした。"
+
+msgid "Current estimate"
+msgstr "現在の推定"
+
+msgid "Last request"
+msgstr "前回のリクエスト"
+
+msgid "No model selected"
+msgstr "モデル未選択"
+
+msgid "About this estimate"
+msgstr "推定の仕組み"
+
+msgid "What is included before sending"
+msgstr "送信前に集計する項目"
+
+
+msgid "Reply reserve"
+msgstr "応答用の予約枠"
+
+msgid "Input budget"
+msgstr "入力上限"
+
+msgid "No context limit configured"
+msgstr "コンテキスト上限は未設定です"
+
+
+msgid "Only visible messages are counted here. The extension adds its own instructions when you send."
+msgstr "ここでは表示中のメッセージのみ集計します。拡張機能独自の指示は送信時に追加されます。"
+
+msgid "Includes static preset prompts, the character, Persona, notes and visible messages before trimming. Dynamic Lorebook entries, macros, group instructions, tools, images and extension changes are not counted."
+msgstr "履歴を短縮する前のプリセットの固定プロンプト、キャラクター、ペルソナ、ノート、表示中のメッセージを集計します。動的なロアブック項目やマクロ、グループの指示、ツール、画像、拡張機能による変更は含みません。"
+
+msgid "Configured context limit"
+msgstr "設定したコンテキスト上限"
+
+msgid "Over the input budget"
+msgstr "入力上限を超過"
+
+msgid "Before trimming · dynamic content excluded"
+msgstr "短縮前・動的な内容を除く"
+
+msgid "Visible history only"
+msgstr "表示中の履歴のみ"
+
+msgid "Partial estimate · current speaker only"
+msgstr "部分推定・現在の話者のみ"
+
+msgid "No request captured for this chat"
+msgstr "このチャットの送信記録はまだありません"

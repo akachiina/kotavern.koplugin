@@ -44,15 +44,34 @@ local function list(lines, title, values)
     for _, value in ipairs(values) do lines[#lines + 1] = "• " .. tostring(value) end
 end
 
-function M.show(app)
+function M.show(app, captured)
     M.close(app)
     local record = app._context_inspection
     local path = app.state.current_chat_path
-    if not record or record.path ~= path then
-        viewer(app, _("Context Inspector"), _("No request captured for this conversation yet. Generate a reply to inspect its context."))
+    local function valid() return path ~= nil and app.state.current_chat_path == path and app._opened ~= false end
+    if not valid() then return end
+    local has_last = record ~= nil and record.path == path
+    local function switch(to_last)
+        if valid() then M.show(app, to_last) end
+    end
+    if not captured or not has_last then
+        local current = app:_preview_context()
+        local dashboard
+        dashboard = require("ktui/context_dashboard"):new{
+            record=current, has_last=has_last, switch=switch,
+            on_close=function() if app._context_dialog == dashboard then app._context_dialog=nil end end,
+            on_details=function()
+                if not valid() then return end
+                M.close(app)
+                local explanation = current.session and _("Only visible messages are counted here. The extension adds its own instructions when you send.")
+                    or _("Includes static preset prompts, the character, Persona, notes and visible messages before trimming. Dynamic Lorebook entries, macros, group instructions, tools, images and extension changes are not counted.")
+                viewer(app, _("About this estimate"), explanation, {{text=_("Overview"),run=function() switch(false) end}})
+            end,
+        }
+        app._context_dialog=dashboard
+        require("ui/uimanager"):show(dashboard)
         return
     end
-    local function valid() return app.state.current_chat_path == path and app._opened ~= false end
     local meta = record.meta
     local statuses = {
         pending = _("Generating…"), done = _("Completed"), stopped = _("Stopped"),
@@ -133,7 +152,7 @@ function M.show(app)
             require("ui/uimanager"):nextTick(function() if valid() then fn() end end)
         end
         dashboard = require("ktui/context_dashboard"):new{
-            record = record, status = statuses[record.status] or record.status,
+            record = record, has_last=true, switch=switch, status = statuses[record.status] or record.status,
             on_close = function() if app._context_dialog == dashboard then app._context_dialog = nil end end,
             on_sources = function() open_detail(show_sources) end,
             on_body = function() open_detail(function()

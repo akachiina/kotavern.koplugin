@@ -17,6 +17,20 @@ local function utf8_prefix(s, n)
     return s:sub(1, n)
 end
 
+-- O(messages), no content copies. Non-text payloads have no portable token estimate.
+function Inspector.text_counts(messages)
+    local total, counts = 0, {}
+    for _, m in ipairs(messages or {}) do
+        if type(m.content) == "string" then
+            local n = math.ceil(#m.content / 4)
+            local role = (m.role == "system" or m.role == "assistant" or m.role == "user") and m.role or "other"
+            counts[role] = (counts[role] or 0) + n
+            total = total + n
+        end
+    end
+    return total, counts
+end
+
 local first_fields = { system = 1, systemInstruction = 1, messages = 2, contents = 2,
     prompt = 2, role = 1, name = 2, content = 3, parts = 3, tool_calls = 4 }
 local function keys(t)

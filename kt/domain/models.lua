@@ -114,10 +114,22 @@ for name in ("char user persona description personality scenario charIfNotGroup 
     canonical_macro[name:lower()] = name
 end
 
+local preview_fields = { char=true, user=true, persona=true, model=true,
+                description=true, personality=true, scenario=true, group=true }
+
 function Models.expand_macros(text, mctx)
     text = tostring(text or "")
     if not text:find("{{", 1, true) and not text:find("<", 1, true) then return text end
     mctx = mctx or {}
+    if mctx.static_preview then
+        -- Only expand known text fields. Never run a variable, random roll,
+        -- extension or time-dependent macro while inspecting a conversation.
+        return (text:gsub("%b{}", function(block)
+            if block:sub(1,2) ~= "{{" then return block end
+            local name = block:match("^{{%s*([%a]+)%s*}}$")
+            return name and preview_fields[name] and tostring(mctx[name] or "") or ""
+        end))
+    end
     local char = mctx.char or ""
     local user = mctx.user or ""
 
@@ -261,6 +273,15 @@ function Models.expand_macros(text, mctx)
     return text
 end
 
+-- The configured window belongs to the active preset. Extension sessions have
+-- their own documented fallback; ordinary conversations may be unbounded.
+function Models.context_limits(preset, connection, extension_session)
+    preset, connection = preset or {}, connection or {}
+    local limit = tonumber(preset.openai_max_context or (extension_session and 8192))
+    local reserve = tonumber(preset.max_tokens or (extension_session and (connection.max_tokens or 1024)))
+    return limit, reserve
+end
+
 -- Enforce the model context window: drop OLDEST history entries until the
 -- estimated prompt fits (max_context - max_tokens). Leading system messages and
 -- everything marked _keep (preset prompts, card, @depth injections) stay, as do
@@ -322,6 +343,8 @@ function Models.enforce_context_budget(messages, ctx)
         m._keep, m._example = nil, nil
     end
     if ctx.inspection then
+        ctx.inspection.window = max_ctx and max_ctx > 0 and max_ctx or nil
+        ctx.inspection.response_reserve = ctx.inspection.window and (tonumber(ctx.openai_max_tokens) or 0) or nil
         ctx.inspection.trimmed = removed
         ctx.inspection.budget = max_ctx and max_ctx > 0 and budget or nil
         ctx.inspection.estimated = total
@@ -474,6 +497,7 @@ local function macro_context(character, persona_desc, ctx)
     -- One store per build, so a preset's prompts see each other's variables.
     ctx.variables = ctx.variables or {}
     return {
+        static_preview = ctx.static_preview,
         vars = ctx.variables,
         outlets = ctx.wi_slots and ctx.wi_slots.outlets,
         last_user_message = ctx.last_user_message,

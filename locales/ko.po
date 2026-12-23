@@ -3888,3 +3888,53 @@ msgstr "대상 폴더에 이미 KOTavern 데이터가 있습니다."
 
 msgid "Could not build the session prompt."
 msgstr "세션 프롬프트를 구성하지 못했습니다."
+
+msgid "Current estimate"
+msgstr "현재 추정치"
+
+msgid "Last request"
+msgstr "마지막 요청"
+
+msgid "No model selected"
+msgstr "선택한 모델 없음"
+
+msgid "About this estimate"
+msgstr "추정 방식"
+
+msgid "What is included before sending"
+msgstr "전송 전 집계 항목"
+
+
+msgid "Reply reserve"
+msgstr "응답 예약분"
+
+msgid "Input budget"
+msgstr "입력 한도"
+
+msgid "No context limit configured"
+msgstr "설정된 컨텍스트 한도 없음"
+
+
+msgid "Only visible messages are counted here. The extension adds its own instructions when you send."
+msgstr "여기서는 표시되는 메시지만 셉니다. 확장 기능의 지침은 보낼 때 추가됩니다."
+
+msgid "Includes static preset prompts, the character, Persona, notes and visible messages before trimming. Dynamic Lorebook entries, macros, group instructions, tools, images and extension changes are not counted."
+msgstr "기록을 줄이기 전의 고정 프리셋 프롬프트, 캐릭터, 페르소나, 메모와 표시되는 메시지를 셉니다. 동적 로어북 항목과 매크로, 그룹 지침, 도구, 이미지, 확장 기능의 변경 사항은 제외합니다."
+
+msgid "Configured context limit"
+msgstr "설정된 컨텍스트 한도"
+
+msgid "Over the input budget"
+msgstr "입력 한도 초과"
+
+msgid "Before trimming · dynamic content excluded"
+msgstr "기록 축소 전 · 동적 내용 제외"
+
+msgid "Visible history only"
+msgstr "표시되는 기록만 집계"
+
+msgid "Partial estimate · current speaker only"
+msgstr "부분 추정 · 현재 화자만 포함"
+
+msgid "No request captured for this chat"
+msgstr "이 대화에 기록된 요청이 없습니다"

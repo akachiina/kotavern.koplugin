@@ -4431,6 +4431,46 @@ function App:choose_connection()
     Sheets.show(self, { title = _("Select API"), actions = items })
 end
 
+-- Read-only preview: never call generation preparation, which activates
+-- Lorebooks, extensions and variable macros, or consume a one-shot override.
+function App:_preview_context()
+    local s = self.state
+    local Models = require("kt/domain/models")
+    local Inspector = require("kt/domain/context_inspector")
+    local preset, conn = self:active_preset() or {}, s.current_connection or {}
+    local ctx = { static_preview = true, trigger = "normal", preset = preset }
+    local history = s.messages or {}
+    local messages = {}
+    if s.extension_session then
+        -- A session's instructions may be an arbitrary extension callback.
+        for _, m in ipairs(history) do
+            if not m.hidden and (m.role == "user" or m.role == "assistant") then messages[#messages+1] = m end
+        end
+    else
+        local header = s.current_chat_path and Storage.chat_header(s.current_chat_path)
+        local md = Models.from_st_header(header)
+        for _, key in ipairs({"note_prompt","note_depth","note_interval","note_position","note_role"}) do ctx[key]=md[key] end
+        local character = self:_resolve_character_data()
+        local dp = type(character.extensions)=="table" and character.extensions.depth_prompt
+        if type(dp)=="table" then ctx.depth_prompt,ctx.depth_prompt_role,ctx.depth_prompt_depth=dp.prompt,dp.role,dp.depth end
+        local persona = self:_active_persona()
+        ctx.user_name = persona and (persona.name or persona.display_name) or "You"
+        ctx.model = preset.model_id or conn.model_id or conn.model
+        ctx.new_chat_starter = true
+        for _, m in ipairs(history) do
+            if m.role ~= "system" and not m.hidden then ctx.new_chat_starter = false; break end
+        end
+        -- No budget here: show demand before trimming, not a promised wire size.
+        messages = Models.build_messages(character, self:_place_persona(ctx, persona), history, ctx)
+    end
+    local total, roles = Inspector.text_counts(messages)
+    local window, reserve = Models.context_limits(preset, conn, s.extension_session)
+    return { preview=true, session=not not s.extension_session, group=not not s.current_group, meta={
+        model=preset.model_id or conn.model_id or conn.model, provider=conn.provider,
+        preset=preset.name, estimate=total,role_tokens=roles,messages=#messages,
+        sources={window=window and window>0 and window or nil,response_reserve=reserve or 0} } }
+end
+
 function App:_clear_context_inspection()
     self._context_inspection, self._context_sources = nil, nil
     if self._context_dialog then require("ktui/context_inspector").close(self) end
@@ -4480,14 +4520,14 @@ function App:show_chat_options()
 
     local actions = {
         { id = "connection", header = true, label = _("With whom and how") },
+        { id = "impersonate", label = _("Impersonate"), icon = "edit", chevron = true,
+          on_tap = function() self:impersonate() end },
         { id = "model", label = _("Model"), value = connection and (connection.name or connection.model_id) or _("None"),
           chevron = true, on_tap = function() self:choose_connection() end },
         { id = "persona", label = _("Persona"), value = persona_name, chevron = true,
           on_tap = function() self:choose_chat_persona() end },
         { id = "preset", label = _("Preset"), value = preset and preset.name or _("None"), chevron = true,
           on_tap = function() self:choose_chat_preset() end },
-        { id = "context_inspector", label = _("Context Inspector"), chevron = true,
-          on_tap = function() self:show_context_inspector() end },
         { id = "conversation", header = true, label = _("In this chat") },
     }
     for _i, action in ipairs(pinned) do
@@ -4557,6 +4597,8 @@ function App:show_chat_options()
             end },
         }) }
 
+    local inspect = { id = "context_inspector", label = _("Context"), icon = "info-circle",
+        on_tap = function() self:show_context_inspector() end }
     local quick = {
         { id = "new", label = _("New"), icon = "plus", on_tap = function()
             if group then
@@ -4566,21 +4608,24 @@ function App:show_chat_options()
             self:start_new_chat(self.state.current_character_file, self.state.current_character)
         end },
         { id = "history", label = _("History"), icon = "clock", on_tap = function() self:show_past_chats() end },
+        inspect,
         { id = "branch", label = _("Branch"), icon = "branch", enabled = #messages > 0, on_tap = function()
             self:branch_from(#self.state.messages)
         end },
-        { id = "impersonate", label = _("Impersonate"), icon = "edit", on_tap = function() self:impersonate() end },
     }
     if ctx.owner then
         -- The ordinary shortcuts create files in a character's history. An
         -- owned conversation uses the same sheet but not those operations.
+        -- Keep the inspector in the body: owners may use all four shortcuts.
+        inspect.label, inspect.chevron = _("Context Inspector"), true
         quick = {}
-        local allowed = {connection=true, conversation=true, model=true, context_inspector=true, find=true}
+        local allowed = {connection=true, conversation=true, model=true, find=true}
         for _, row in ipairs(pinned) do allowed[row.id] = true end
         if #grouped > 0 then allowed.extensions = true end
         local scoped = {}
         for _, row in ipairs(actions) do
             if allowed[row.id] then scoped[#scoped+1] = row end
+            if row.id == "model" then scoped[#scoped+1] = inspect end
         end
         actions = scoped
     end
@@ -6441,8 +6486,7 @@ function App:_gen_context(trace, history, trigger)
         -- Context budget (Models.enforce_context_budget): trim oldest history
         -- so the prompt fits the model window instead of surfacing a raw API
         -- overflow error.
-        ctx.openai_max_context = tonumber(preset.openai_max_context)
-        ctx.openai_max_tokens = tonumber(preset.max_tokens)
+        ctx.openai_max_context, ctx.openai_max_tokens = require("kt/domain/models").context_limits(preset)
     end
     -- Macro expansion context ({{user}}/{{char}}/{{random}}...)
     local ok_name, persona_name = pcall(function() return self:_active_persona_name() end)
@@ -6772,15 +6816,7 @@ function App:_run_generation(api_messages, opts, streaming)
         local job = self:generation().job
         if not job or job.id ~= generation_id or self.state.current_chat_path ~= path then return end
         round = round + 1
-        local estimate, role_tokens = 0, {}
-        for _, msg in ipairs(prepared_messages or {}) do
-            if type(msg.content) == "string" then
-                local count = math.ceil(#msg.content / 4)
-                local role = (msg.role == "system" or msg.role == "user" or msg.role == "assistant") and msg.role or "other"
-                role_tokens[role] = (role_tokens[role] or 0) + count
-                estimate = estimate + count
-            end
-        end
+        local estimate, role_tokens = require("kt/domain/context_inspector").text_counts(prepared_messages)
         local record = require("kt/domain/context_inspector").capture(payload, bytes, connection, {
             time = os.time(), round = round, kind = kind, provider = connection.provider or "openai",
             model = (job.preset or {}).model_id or connection.model_id,

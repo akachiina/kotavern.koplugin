@@ -291,9 +291,9 @@ function Sessions.prompt(app, history, instruction, continuation_prefill, trigge
     if instruction then out[#out+1] = {role="system",content=instruction,_keep=true} end
     local preset = app:active_preset() or {}
     local trace = {history=#history, character=spec.title, hooks={}, macros={}, lore_count=0}
-    local messages, trimmed = require("kt/domain/models").enforce_context_budget(out, {
-        inspection=trace, continuation_prefill=continuation_prefill, openai_max_context=preset.openai_max_context or 8192,
-        openai_max_tokens=preset.max_tokens or (s.current_connection or {}).max_tokens or 1024,
+    local window, reserve = Models.context_limits(preset, s.current_connection, true)
+    local messages, trimmed = Models.enforce_context_budget(out, {
+        inspection=trace, continuation_prefill=continuation_prefill, openai_max_context=window, openai_max_tokens=reserve,
     })
     require("kt/files/images").resolve(messages)
     return messages, nil, trace, trimmed

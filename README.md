@@ -20,7 +20,7 @@ Chat with characters on your e-ink reader. KOTavern reads the same character car
 - Presets with samplers (temperature, top P/K/A, min P, penalties, seed) and SillyTavern prompt ordering. Import also recognizes the shared samplers in ST Text Completion presets; backend-specific fields are preserved for export, not necessarily applied by KOTavern.
 - World Info lorebooks, Author's Note, macros and variables.
 - Regex scripts (SillyTavern format) and Quick Reply sets.
-- Context Inspector in the conversation menu: inspect the last prepared provider request, estimated text-token composition, prompt sources and reported usage. The bounded snapshot is kept only in memory, without transport credentials or binary attachments.
+- Context Inspector in the conversation menu: check estimated context usage against the configured window before sending, or inspect the last prepared request, its prompt sources and any usage reported by the provider. The estimate excludes dynamic content and does not send a request. The bounded snapshot is kept only in memory, without transport credentials or binary attachments.
 
 **Two ways to read**
 - **Book mode** (default): the chat is a book in KOReader's own reader. Page turns, fonts, margins and highlights work as in any book.

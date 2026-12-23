@@ -3960,3 +3960,53 @@ msgstr "La carpeta de destino ya contiene datos de KOTavern."
 
 msgid "Could not build the session prompt."
 msgstr "No se pudo preparar el prompt de la sesión."
+
+msgid "Current estimate"
+msgstr "Estimación actual"
+
+msgid "Last request"
+msgstr "Última solicitud"
+
+msgid "No model selected"
+msgstr "Ningún modelo seleccionado"
+
+msgid "About this estimate"
+msgstr "Cómo se calcula"
+
+msgid "What is included before sending"
+msgstr "Qué se cuenta antes del envío"
+
+
+msgid "Reply reserve"
+msgstr "Reserva para la respuesta"
+
+msgid "Input budget"
+msgstr "Límite de entrada"
+
+msgid "No context limit configured"
+msgstr "Sin límite de contexto configurado"
+
+
+msgid "Only visible messages are counted here. The extension adds its own instructions when you send."
+msgstr "Aquí solo se cuentan los mensajes visibles. La extensión añade sus instrucciones al enviar."
+
+msgid "Includes static preset prompts, the character, Persona, notes and visible messages before trimming. Dynamic Lorebook entries, macros, group instructions, tools, images and extension changes are not counted."
+msgstr "Incluye los prompts fijos del preset, el personaje, la Persona, las notas y los mensajes visibles antes de recortar el historial. Excluye entradas dinámicas del Lorebook, macros dinámicas, instrucciones de grupo, herramientas, imágenes y cambios de extensiones."
+
+msgid "Configured context limit"
+msgstr "Límite de contexto configurado"
+
+msgid "Over the input budget"
+msgstr "Supera el límite de entrada"
+
+msgid "Before trimming · dynamic content excluded"
+msgstr "Antes del recorte · sin contenido dinámico"
+
+msgid "Visible history only"
+msgstr "Solo el historial visible"
+
+msgid "Partial estimate · current speaker only"
+msgstr "Estimación parcial · solo el personaje actual"
+
+msgid "No request captured for this chat"
+msgstr "No hay solicitudes registradas en este chat"
