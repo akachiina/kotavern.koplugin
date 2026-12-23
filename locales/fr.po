@@ -970,6 +970,9 @@ msgstr "Exporter la discussion"
 msgid "Export JSON"
 msgstr "Exporter en JSON"
 
+msgid "Export original CHARX"
+msgstr "Exporter le CHARX d’origine"
+
 msgid "Export PNG"
 msgstr "Exporter en PNG"
 

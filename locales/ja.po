@@ -970,6 +970,9 @@ msgstr "チャットをエクスポート"
 msgid "Export JSON"
 msgstr "JSONをエクスポート"
 
+msgid "Export original CHARX"
+msgstr "元のCHARXを書き出す"
+
 msgid "Export PNG"
 msgstr "PNGをエクスポート"
 

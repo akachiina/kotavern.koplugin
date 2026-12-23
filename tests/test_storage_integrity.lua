@@ -84,3 +84,51 @@ assert(not archive("partial", 2))
 assert(archive("complete", 1))
 assert(read(r .. "/complete/chat/example") == "content")
 print("storage migration, identity, chat import, and backup integrity: OK")
+
+local Export = require("kt/files/export")
+local Cards = require("kt/files/card_import")
+local Png = require("kt/files/png")
+local World = require("kt/domain/world_info")
+local json = require("json")
+local copy = r .. "/v2.json"
+put(copy, '{"spec":"chara_card_v2","spec_version":"2.0","future":null,"data":{"name":"Val","description":"Before","future":{"nullable":null},"extensions":{"opaque":[1,2]},"alternate_greetings":[]}}')
+local char = assert(Png.parse_character(copy))
+char.description = "After"
+local edited = r .. "/updated.png"
+assert(Export.character_to_png(char, edited))
+local doc = Png.document(edited)
+assert(doc.spec == "chara_card_v2" and doc.future == json.util.null)
+assert(doc.data.description == "After" and doc.data.future.nullable == json.util.null)
+assert(doc.data.extensions.opaque[2] == 2 and json.util.IsArray(doc.data.alternate_greetings))
+assert(Cards.copy(copy, newroot .. "/characters").status == "imported")
+assert(Cards.copy(copy, newroot .. "/characters").status == "duplicate")
+put(r .. "/unrelated.json", '{"name":"A setting"}')
+assert(Cards.copy(r .. "/unrelated.json", newroot .. "/characters").status == "failed")
+local preset_path = r .. "/preset.json"
+put(preset_path, '{"openai_max_tokens":444,"unknown":null,"deep":{"null":null}}')
+local pre = assert(Export.read_preset_json(preset_path))
+pre.max_tokens = nil
+local exported = Export.preset_to_st(pre)
+assert(exported.openai_max_tokens == nil and exported.unknown == json.util.null)
+assert(exported.deep.null == json.util.null and pre.st_fields.deep.null == nil)
+local w = World.parse_world({entries={ ["1"]={ uid=1, keysecondary={"x"}, selective=false,
+    useProbability=false, probability=5, scanDepth=6, caseSensitive=json.util.null } }})
+w[1].scanDepth = nil
+local out = World.to_world_file(w).entries["1"]
+assert(out.selective == false and out.useProbability == false and out.scanDepth == nil)
+assert(out.caseSensitive == json.util.null)
+local embedded = { entries={{ id=1, keys={"A"}, name="N", content="X",
+    extensions={ automation_id="hooks", unknown=7 }, future="retain" }} }
+local extracted = World.to_world_file(World.from_character_book(embedded), embedded)
+assert(extracted.entries["1"].extensions.unknown == 7 and extracted.entries["1"].future == "retain")
+assert(extracted.entries["1"].automationId == "hooks" and extracted.originalData == embedded)
+-- Imported source archives stay portable even when the host uses only the portrait.
+local archive_path = r .. "/Val.charx"
+assert(Backup.zip_write(archive_path, {
+    {name = "card.json", data = '{"spec":"chara_card_v3","spec_version":"3.0","data":{"name":"Val","description":"Original","assets":[{"uri":"embeded://art/joy.png","type":"emotion"}]}}'},
+    {name = "art/joy.png", data = "synthetic asset contents"},
+}))
+local from_archive = assert(require("kt/files/charx").import(archive_path, newroot .. "/characters"))
+assert(Png.parse_character(from_archive).name == "Val")
+assert(read(from_archive .. ".source.charx") == read(archive_path))
+print("cards, source archives, preset fields and lorebooks: OK")

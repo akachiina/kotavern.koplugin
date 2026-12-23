@@ -1,6 +1,6 @@
 -- CharX (Character Card V3 in a zip): card.json plus assets. We keep the card
 -- and its main portrait, stored as an ordinary PNG (or JSON) character.
--- Expressions, backgrounds and other assets are not used.
+-- The companion archive preserves all original assets without extracting them.
 local JSON = require("json")
 local Png = require("kt/files/png")
 local Export = require("kt/files/export")
@@ -69,8 +69,9 @@ function CharX.build(card_json, read_asset, dir)
         local source = dir .. "/" .. stem .. ".card.json.tmp"
         local written = Util.write_file(source, card_json)
         local parsed = written and Png.parse_json_card(source, card.name)
+        local ok = parsed and Export.rewrite_png_card(path, parsed)
         os.remove(source)
-        if not parsed or not Export.rewrite_png_card(path, parsed) then
+        if not ok then
             os.remove(path)
             return nil, "cannot write the card into the image"
         end
@@ -94,6 +95,10 @@ function CharX.import(file_path, dir)
     local path, err = CharX.build(read("card.json", MAX_CARD),
         function(name) return read(name, MAX_ICON) end, dir)
     archive:close()
+    if path then
+        local kept, copy_err = Export.copy_file(file_path, path .. ".source.charx")
+        if not kept then os.remove(path); return nil, copy_err end
+    end
     return path, err
 end
 

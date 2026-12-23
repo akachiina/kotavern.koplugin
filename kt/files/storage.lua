@@ -168,7 +168,7 @@ local function write_file(path, content)
 end
 
 -- JSON file helpers
-local function read_json_file(path)
+local function read_json_file(path, keep_null)
     local f = io.open(path, "r")
     if not f then
         return nil
@@ -180,13 +180,13 @@ local function read_json_file(path)
     end
     local ok, data = pcall(Util.decode_json, content)
     if ok then
-        return Util.clean_json(data)
+        return keep_null and data or Util.clean_json(data)
     end
     keep_corrupt(path, content)
     return nil
 end
 
-local function write_json_file(path, data)
+local function write_json_file(path, data, keep_null)
     local dir = path:match("^(.*/)")
     if dir then
         ensure_dir(dir)
@@ -194,7 +194,7 @@ local function write_json_file(path, data)
     local json = require("json")
     -- Defensive: LuaJSON null sentinels that leaked through callers would make
     -- json.encode fail and silently drop the whole write.
-    data = Util.clean_json(data)
+    if not keep_null then data = Util.clean_json(data) end
     local ok, encoded = pcall(json.encode, data)
     if not ok then
         return false, encoded
@@ -723,7 +723,7 @@ end
 function Storage.load_world(name)
     local path = world_path(name)
     return cached_table(path, function()
-        local data = read_json_file(path)
+        local data = read_json_file(path, true)
         return type(data) == "table" and data or nil
     end)
 end
@@ -731,15 +731,45 @@ end
 function Storage.save_world(name, data)
     -- The list is cached by the directory mtime (one-second resolution).
     _read_cache[Storage.worlds_dir()] = nil
-    return write_json_file(world_path(name), data)
+    return write_json_file(world_path(name), data, true)
 end
 
 function Storage.delete_world(name)
     local path = world_path(name)
-    os.remove(path)
+    local removed, err = os.remove(path)
     _read_cache[path] = nil
     _read_cache[Storage.worlds_dir()] = nil
-    return true
+    return not not removed, err
+end
+
+-- Save the new copy first; remove the old name only once every referenced
+-- chat and Persona is durable. A write error leaves both names usable.
+function Storage.rename_world(old, name, body)
+    if lfs.attributes(world_path(name)) then return false end
+    if not Storage.save_world(name, body) then return false end
+    for _, info in ipairs(Storage.list_all_chats()) do
+        local header = Storage.chat_header(info.path)
+        local cfg = header and header.chat_metadata and header.chat_metadata.world_info
+        if type(cfg) == "table" and cfg.selected == old then
+            local f = io.open(info.path, "rb")
+            if not f then return false end
+            local first, rest = f:read("*l"), f:read("*a")
+            f:close()
+            local ok, original = pcall(Util.decode_json, first or "")
+            if not rest or not ok or type(original) ~= "table" then return false end
+            original.chat_metadata.world_info.selected = name
+            local encoded, data = pcall(require("json").encode, original)
+            if not encoded or not write_file(info.path, data .. "\n" .. rest) then return false end
+            _read_cache[info.path .. "#header"] = nil
+        end
+    end
+    local personas = read_json_file(data_dir() .. "/personas.json", true)
+    local changed = false
+    for _, person in ipairs(type(personas) == "table" and type(personas.list) == "table" and personas.list or {}) do
+        if type(person) == "table" and person.lorebook == old then person.lorebook = name; changed = true end
+    end
+    if changed and not write_json_file(data_dir() .. "/personas.json", personas, true) then return false end
+    return Storage.delete_world(old)
 end
 
 function Storage.list_personas()

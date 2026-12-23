@@ -997,6 +997,9 @@ msgstr "Exportar chat"
 msgid "Export JSON"
 msgstr "Exportar JSON"
 
+msgid "Export original CHARX"
+msgstr "Exportar el CHARX original"
+
 msgid "Export PNG"
 msgstr "Exportar PNG"
 

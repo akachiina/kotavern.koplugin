@@ -970,6 +970,9 @@ msgstr "채팅 내보내기"
 msgid "Export JSON"
 msgstr "JSON 내보내기"
 
+msgid "Export original CHARX"
+msgstr "원본 CHARX 내보내기"
+
 msgid "Export PNG"
 msgstr "PNG 내보내기"
 

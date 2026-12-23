@@ -154,13 +154,40 @@ local function card_data(char)
     return out
 end
 
--- Full ccv3 wrapper used by every writer.
+-- Keep the original envelope and all non-editable fields (including explicit
+-- nulls) on edits. Only decode the uncleaned document again on export, never
+-- hold a second copy of every character in the library cache.
 local function build_card(char)
-    return {
-        spec = "chara_card_v3",
-        spec_version = "3.0",
-        data = card_data(char),
-    }
+    local doc = char.png_path and require("kt/files/png").document(char.png_path)
+    local original = type(doc) == "table"
+    if not original then doc = { spec = "chara_card_v3", spec_version = "3.0", data = card_data(char) } end
+    local fields = type(doc.data) == "table" and doc.data or doc
+    for _, key in ipairs({ "name", "description", "personality", "scenario", "first_mes", "mes_example",
+        "creator_notes", "system_prompt", "post_history_instructions", "creator", "character_version" }) do
+        if type(char[key]) == "string" and (not original or fields[key] ~= nil or char[key] ~= "") then
+            fields[key] = char[key]
+        end
+    end
+    for _, key in ipairs({ "alternate_greetings", "tags", "group_only_greetings" }) do
+        local value = char[key] or fields[key]
+        if (not original or fields[key] ~= nil or type(value) == "table" and #value > 0
+            or key == "group_only_greetings" and doc.spec == "chara_card_v3") then
+            local arr = {}
+            for _, item in ipairs(type(value) == "table" and value or {}) do arr[#arr + 1] = item end
+            fields[key] = JSON.util.InitArray(arr)
+        end
+    end
+    if type(fields.extensions) == "table" then fields.extensions.fav, fields.extensions.chat = nil, nil end
+    fields.fav, fields.chat = nil, nil
+    return doc
+end
+
+local function card_chunks(char)
+    local doc = build_card(char)
+    local encoded = b64enc(JSON.encode(doc))
+    local chunks = png_chunk("tEXt", "chara" .. "\0" .. encoded)
+    if doc.spec == "chara_card_v3" then chunks = chunks .. png_chunk("tEXt", "ccv3" .. "\0" .. encoded) end
+    return chunks
 end
 
 -- With a PNG `source_path` the export keeps that image and only swaps the card
@@ -179,15 +206,11 @@ function Export.character_to_png(char, filepath, source_path)
             return Export.rewrite_png_card(filepath, char)
         end
     end
-    local card = build_card(char)
-    local json_str = JSON.encode(card)
-    local b64_data = b64enc(json_str)
-    local text_data = "chara" .. "\0" .. b64_data
 
     local ihdr_data = uint32be_str(1) .. uint32be_str(1) .. string.char(8, 6, 0, 0, 0)
     local png = PNG_SIG
         .. png_chunk("IHDR", ihdr_data)
-        .. png_chunk("tEXt", text_data)
+        .. card_chunks(char)
         .. png_chunk("IDAT", ZLIB_1x1)
         .. png_chunk("IEND", "")
 
@@ -220,29 +243,30 @@ function Export.rewrite_png_card(filepath, char)
         return false, "Not a valid PNG file"
     end
 
-    local json_str = JSON.encode(build_card(char))
-    local text_data = "chara" .. "\0" .. b64enc(json_str)
+    local chunks = card_chunks(char)
 
     -- Walk chunks, replace any card tEXt, inject ours before the first IDAT.
     local pos = 9
     local out = PNG_SIG
     local injected = false
     while pos <= #content do
+        if pos + 11 > #content then return false, "Incomplete PNG chunk" end
         local len = 0
         for i = 0, 3 do
-            len = len * 256 + content:byte(pos + i) or 0
+            len = len * 256 + content:byte(pos + i)
         end
+        if pos + 11 + len > #content then return false, "Incomplete PNG chunk" end
         local ctype = content:sub(pos + 4, pos + 7)
         local chunk = content:sub(pos, pos + 8 + len + 4 - 1)
         if ctype == "tEXt" then
             local payload = content:sub(pos + 8, pos + 8 + len - 1)
             local keyword = payload:match("^([^%z]+)%z")
-            if keyword == "ccv3" or keyword == "chara" then
+            if keyword and (keyword:lower() == "ccv3" or keyword:lower() == "chara") then
                 -- drop old card chunk, replaced by ours below
                 chunk = nil
             end
         elseif ctype == "IDAT" and not injected then
-            out = out .. png_chunk("tEXt", text_data)
+            out = out .. chunks
             injected = true
         end
         if chunk then
@@ -262,9 +286,21 @@ end
 function Export.copy_file(src, dst)
     local f = io.open(src, "rb")
     if not f then return false, "Cannot open " .. src end
-    local content = f:read("*a")
+    local tmp = dst .. ".tmp"
+    local out, err = io.open(tmp, "wb")
+    if not out then f:close(); return false, err end
+    while true do
+        local chunk, read_err = f:read(65536)
+        if not chunk then err = read_err; break end
+        local written
+        written, err = out:write(chunk)
+        if not written then break end
+    end
     f:close()
-    if not Util.write_file(dst, content) then return false, "Cannot write " .. dst end
+    local closed, close_err = out:close()
+    if err or not closed then os.remove(tmp); return false, err or close_err end
+    local moved, move_err = os.rename(tmp, dst)
+    if not moved then os.remove(tmp); return false, move_err end
     return true, dst
 end
 
@@ -304,6 +340,9 @@ local ST_PRESET_KEYS = {
     prompt_order = "prompt_order",
 }
 
+local mapped_st_keys = { stream_openai = true }
+for _, key in pairs(ST_PRESET_KEYS) do mapped_st_keys[key] = true end
+
 -- Convert a KOTavern preset (as persisted in Storage.list_presets()) into the
 -- flat ST preset object. Known fields map to ST names; unknown ST fields are
 -- preserved from preset.st_fields (round-trip).
@@ -319,8 +358,23 @@ function Export.preset_to_st(preset)
     end
     if type(preset.st_fields) == "table" then
         for k, v in pairs(preset.st_fields) do
-            if st[k] == nil then
+            if st[k] == nil and not mapped_st_keys[k] then
                 st[k] = v
+            end
+        end
+    end
+    -- Explicit null is real data in extension-defined preset fields. Restore
+    -- it only on the serialized copy, not on the runtime preset.
+    if type(preset.st_nulls) == "table" then
+        st = require("util").tableDeepCopy(st)
+        for _, path in ipairs(preset.st_nulls) do
+            local parent = st
+            for i = 1, #path - 1 do
+                parent = parent[path[i]]
+                if type(parent) ~= "table" then break end
+            end
+            if type(parent) == "table" and parent[path[#path]] == nil then
+                parent[path[#path]] = JSON.util.null
             end
         end
     end
@@ -369,7 +423,7 @@ function Export.preset_from_st(data)
     end
     local st_fields = {}
     for k, v in pairs(data) do
-        if ST_PRESET_KEYS[k] == nil and k ~= "stream_openai" then
+        if not mapped_st_keys[k] then
             st_fields[k] = v
         end
     end
@@ -398,7 +452,27 @@ function Export.read_preset_json(filepath)
         return nil, "Invalid preset JSON file"
     end
     -- LuaJSON null sentinels would poison st_fields and break later encodes.
-    return Export.preset_from_st(Util.clean_json(data))
+    local nulls, path = {}, {}
+    local function collect(value)
+        for k, v in pairs(value) do
+            path[#path + 1] = k
+            if v == JSON.util.null then
+                local copy = {}
+                for i, part in ipairs(path) do copy[i] = part end
+                nulls[#nulls + 1] = copy
+            elseif type(v) == "table" then collect(v) end
+            path[#path] = nil
+        end
+    end
+    for k, v in pairs(data) do
+        if not mapped_st_keys[k] then
+            if v == JSON.util.null then nulls[#nulls + 1] = {k}
+            elseif type(v) == "table" then path[1] = k; collect(v); path[1] = nil end
+        end
+    end
+    local preset = Export.preset_from_st(Util.clean_json(data))
+    if #nulls > 0 then preset.st_nulls = nulls end
+    return preset
 end
 
 return Export

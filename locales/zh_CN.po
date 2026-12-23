@@ -970,6 +970,9 @@ msgstr "导出聊天"
 msgid "Export JSON"
 msgstr "导出 JSON"
 
+msgid "Export original CHARX"
+msgstr "导出原始 CHARX 文件"
+
 msgid "Export PNG"
 msgstr "导出 PNG"
 

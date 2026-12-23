@@ -6,6 +6,8 @@ local CardImport = {}
 
 -- Result: { status = "imported" | "duplicate" | "failed", path, reason }
 function CardImport.copy(src, dest_dir)
+    local card, parse_err = require("kt/files/png").parse_character(src)
+    if not card then return { status = "failed", reason = tostring(parse_err or "Invalid character card") } end
     local f, open_err = io.open(src, "rb")
     if not f then return { status = "failed", reason = tostring(open_err or "cannot read") } end
     local content = f:read("*a")

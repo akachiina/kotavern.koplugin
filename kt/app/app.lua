@@ -1933,14 +1933,10 @@ function App:show_character_editor(item)
     local InfoMessage = require("ui/widget/infomessage")
     local _ = require("kt/core/i18n").t
     local path = item.path
-    local card = item._card_cache
+    local card = require("kt/files/png").parse_character(path)
     if not card then
-        local ok, parsed = pcall(require("kt/files/png").parse_character, path)
-        if not ok or type(parsed) ~= "table" then
-            Notify.toast(_("Could not read this character card."), "problem")
-            return
-        end
-        card = parsed
+        Notify.toast(_("Could not read this character card."), "problem")
+        return
     end
     self.state.editing_character = {
         path = path,
@@ -2110,6 +2106,9 @@ function App:save_character_edit()
     if self.state._card_cache and self.state._card_cache[editing.path] then
         self.state._card_cache[editing.path] = nil
     end
+    if self.state.current_character_file == editing.path then
+        self.state.current_character_data = nil
+    end
     self.state.editing_character = nil
     self:refresh_characters()
     self:go_back()
@@ -2127,6 +2126,14 @@ function App:duplicate_character(item)
     if not ok or not err then
         Notify.toast(_("Failed to duplicate: ") .. tostring(err or "error"), "problem")
         return
+    end
+    if require("libs/libkoreader-lfs").attributes(path .. ".source.charx", "mode") == "file" then
+        local kept, copy_err = require("kt/files/export").copy_file(path .. ".source.charx", dest .. ".source.charx")
+        if not kept then
+            os.remove(dest)
+            Notify.toast(_("Failed to duplicate: ") .. tostring(copy_err), "problem")
+            return
+        end
     end
     self:refresh_characters()
     self:refresh(true)
@@ -2160,8 +2167,8 @@ function App:delete_character(item)
     -- Every generated book belongs to a chat that just went away: drop the
     -- whole cache (it is regenerated on demand).
     self:_book_forget(nil)
-    -- remove card file
-    os.remove(path)
+    -- Remove the preserved source only if its card was removed.
+    if os.remove(path) then os.remove(path .. ".source.charx") end
     if self.state._card_cache then
         self.state._card_cache[path] = nil
     end
@@ -2507,7 +2514,7 @@ function App:export_character(item)
     local char_name = item.display_name or Storage.character_name_from_path(item.path)
     local fname_base = Util.safe_filename(char_name)
     local Sheets = require("ktui/sheets")
-    Sheets.show(self_ref, { title = _("Export Card"), actions = {
+    local actions = {
         { label = _("Export PNG"), icon = "image", on_tap = function()
                 self_ref:choose_export_dir(function(dir)
                     local Export = require("kt/files/export")
@@ -2533,7 +2540,18 @@ function App:export_character(item)
                 end)
             end,
         },
-    } })
+    }
+    local original = item.path .. ".source.charx"
+    if require("libs/libkoreader-lfs").attributes(original, "mode") == "file" then
+        actions[#actions + 1] = { label = _("Export original CHARX"), icon = "file", on_tap = function()
+            self_ref:choose_export_dir(function(dir)
+                local ok, res = require("kt/files/export").copy_file(original, dir .. "/" .. fname_base .. ".charx")
+                if ok then Notify.toast(_("Card exported to ") .. res, "done")
+                else Notify.toast(_("Export failed: ") .. tostring(res), "problem") end
+            end)
+        end }
+    end
+    Sheets.show(self_ref, { title = _("Export Card"), actions = actions })
 end
 
 function App:import_chat(file_path)
@@ -5167,7 +5185,10 @@ function App:show_lorebook_actions(item)
                 return
             end
             local name = Storage.unique_world_name(character.name or "card")
-            Storage.save_world(name, WI.to_world_file(entries))
+            if not Storage.save_world(name, WI.to_world_file(entries, character.character_book)) then
+                Notify.toast(_("Could not save the lorebook."), "problem")
+                return
+            end
             self_ref:activate_lorebook(name)
         end })
     else
@@ -5282,12 +5303,15 @@ function App:save_lorebook()
     for key, value in pairs(editing.extra or {}) do
         if key ~= "entries" then body[key] = value end
     end
-    if not Storage.save_world(editing.name, body) then
+    local saved
+    if editing.old_name and editing.old_name ~= editing.name then
+        saved = Storage.rename_world(editing.old_name, editing.name, body)
+    else
+        saved = Storage.save_world(editing.name, body)
+    end
+    if not saved then
         Notify.toast(_("Could not save the lorebook."), "problem")
         return
-    end
-    if editing.old_name and editing.old_name ~= editing.name then
-        Storage.delete_world(editing.old_name)
     end
     self.state.editing_world = nil
     self:go_back()
@@ -5911,45 +5935,12 @@ App.PRESET_FIELDS = {
     { key = "continue_postfix", title = N_("Continue postfix (appended before resuming)") },
 }
 
--- Draft handed to the preset editor. Scalars are copied; nested tables
--- (prompts/prompt_order/st_fields - and any future structure) are shared by
--- REFERENCE with the persisted record, so the Prompt Manager edits the real
--- preset and Save writes them back intact. Text fields the editor exposes but
--- the old whitelist dropped (stop, continue_postfix, reasoning_effort,
--- verbosity) ride along too - losing them on every Edit was a data-loss bug.
+-- Keep the preset editor isolated until Save, including nested prompt order.
 App.PRESET_DRAFT_TEXT_FIELDS = { "stop", "continue_postfix", "reasoning_effort", "verbosity",
     "continue_nudge_prompt", "impersonation_prompt", "imported_effort", "imported_verbosity" }
 
 function App:present_preset(pre)
-    local draft = {
-        id = pre.id,
-        name = pre.name,
-        model_id = pre.model_id,
-        temperature = pre.temperature,
-        max_tokens = pre.max_tokens,
-        openai_max_context = pre.openai_max_context,
-        top_p = pre.top_p,
-        top_k = pre.top_k,
-        top_a = pre.top_a,
-        min_p = pre.min_p,
-        repetition_penalty = pre.repetition_penalty,
-        frequency_penalty = pre.frequency_penalty,
-        presence_penalty = pre.presence_penalty,
-        seed = pre.seed,
-        n = pre.n,
-        streaming = pre.streaming,
-        st_fields = pre.st_fields,
-    }
-    for _i, key in ipairs(App.PRESET_DRAFT_TEXT_FIELDS) do
-        draft[key] = pre[key]
-    end
-    -- Shared tables: the editor mutates the persisted structures in place.
-    for k, v in pairs(pre) do
-        if type(v) == "table" and draft[k] == nil then
-            draft[k] = v
-        end
-    end
-    return draft
+    return require("util").tableDeepCopy(pre)
 end
 
 -- Utility prompts every chat-completion preset starts with (SillyTavern

@@ -93,10 +93,10 @@ function Png.extract_json(filepath)
                 data = f:read(len)
             end
             f:read(4) -- CRC
-            if ctype == "tEXt" then
+            if ctype == "tEXt" and type(data) == "string" then
                 local null_pos = data:find("\0")
                 if null_pos then
-                    local keyword = data:sub(1, null_pos - 1)
+                    local keyword = data:sub(1, null_pos - 1):lower()
                     local text = data:sub(null_pos + 1)
                     if keyword == "ccv3" then
                         ccv3_data = text
@@ -124,7 +124,7 @@ function Png.extract_json(filepath)
     return json_str
 end
 
-local function parse_json_file(path)
+local function decode_file(path)
     local f = io.open(path, "r")
     if not f then
         return nil, "Cannot open JSON file"
@@ -135,7 +135,7 @@ local function parse_json_file(path)
     if not ok then
         return nil, "Failed to parse JSON character file"
     end
-    return Util.clean_json(data)
+    return data
 end
 
 -- The card as the app uses it. `raw` is the card's own table, so the fields
@@ -167,31 +167,38 @@ local function normalize(data, name, path)
     }
 end
 
-function Png.parse_json_card(path, name)
-    local data, err = parse_json_file(path)
-    if type(data) ~= "table" then
-        return nil, err
-    end
-    return normalize(data, name or path:match("([^/\\]+)%.[Jj][Ss][Oo][Nn]$") or "unknown", path)
+function Png.document(path)
+    if not path then return nil end
+    if not path:lower():match("%.png$") then return decode_file(path) end
+    local json_str, err = Png.extract_json(path)
+    if not json_str then return nil, err end
+    local ok, data = pcall(Util.decode_json, json_str)
+    if not ok then return nil, "Failed to parse character JSON" end
+    return data
 end
 
--- Parse a PNG character card or JSON character file and return a normalized character table
-function Png.parse_character(png_path)
-    if png_path:lower():match("%.json$") then
-        return Png.parse_json_card(png_path)
+local function parsed_document(path, name)
+    local doc, err = Png.document(path)
+    if type(doc) ~= "table" then return nil, err or "Invalid character card" end
+    local card = doc.data or doc
+    if type(card) ~= "table" or type(card.name) ~= "string" or not card.name:match("%S") then
+        return nil, "Character card has no name"
     end
+    -- A name alone is also common in settings, themes and other JSON files.
+    if doc.spec ~= "chara_card_v2" and doc.spec ~= "chara_card_v3"
+        and type(card.description) ~= "string" and type(card.first_mes) ~= "string"
+        and type(card.personality) ~= "string" and type(card.mes_example) ~= "string" then
+        return nil, "Unrecognized character card format"
+    end
+    return normalize(Util.clean_json(doc), name, path)
+end
 
-    local json_str, err = Png.extract_json(png_path)
-    if not json_str then
-        return nil, err
-    end
+function Png.parse_json_card(path, name)
+    return parsed_document(path, name or path:match("([^/]+)%.[^%.]+$") or "unknown")
+end
 
-    local ok, data = pcall(Util.decode_json, json_str)
-    if not ok then
-        return nil, "Failed to parse character JSON"
-    end
-    data = Util.clean_json(data)
-    return normalize(data, png_path:match("([^/]+)%.png$") or "unknown", png_path)
+function Png.parse_character(path)
+    return Png.parse_json_card(path)
 end
 
 return Png

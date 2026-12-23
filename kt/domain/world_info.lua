@@ -25,8 +25,13 @@ local POSITION = {
 }
 WI.POSITION = POSITION
 
+local function flag(value, fallback)
+    if type(value) == "boolean" then return value end
+    return fallback
+end
+
 -- Normalize a raw ST entry into a full entry with defaults.
-function WI.parse_entry(raw)
+function WI.parse_entry(raw, fallback_uid)
     raw = raw or {}
     local function str(v) return type(v) == "string" and v or nil end
     local function num(v, d) return tonumber(v) or d end
@@ -50,10 +55,10 @@ function WI.parse_entry(raw)
     end
 
     local entry = {
-        uid = raw.uid,
+        uid = raw.uid or fallback_uid,
         key = keylist(raw.key),
         keysecondary = keylist(raw.keysecondary),
-        selective = raw.selective == true or (#keylist(raw.keysecondary) > 0),
+        selective = flag(raw.selective, #keylist(raw.keysecondary) > 0),
         selectiveLogic = num(raw.selectiveLogic, SELECTIVE_LOGIC.AND_ANY),
         content = str(raw.content) or "",
         comment = str(raw.comment) or "",
@@ -64,7 +69,7 @@ function WI.parse_entry(raw)
         constant = bool(raw.constant),
         disable = bool(raw.disable),
         probability = num(raw.probability, 100),
-        useProbability = raw.useProbability == true or num(raw.probability, 100) < 100,
+        useProbability = flag(raw.useProbability, num(raw.probability, 100) < 100),
         excludeRecursion = bool(raw.excludeRecursion),
         preventRecursion = bool(raw.preventRecursion),
         -- true, or the recursion level the entry waits for.
@@ -75,8 +80,8 @@ function WI.parse_entry(raw)
         groupWeight = num(raw.groupWeight, 100),
         groupOverride = bool(raw.groupOverride),
         scanDepth = raw.scanDepth and num(raw.scanDepth) or nil,
-        caseSensitive = bool(raw.caseSensitive),
-        matchWholeWords = bool(raw.matchWholeWords),
+        caseSensitive = flag(raw.caseSensitive),
+        matchWholeWords = flag(raw.matchWholeWords),
         sticky = num(raw.sticky, 0),
         cooldown = num(raw.cooldown, 0),
         delay = num(raw.delay, 0),
@@ -97,8 +102,7 @@ function WI.parse_world(data)
     if type(entries) ~= "table" then return out end
     for uid, raw in pairs(entries) do
         if type(raw) == "table" then
-            local e = WI.parse_entry(raw)
-            if e.uid == nil then e.uid = tostring(uid) end
+            local e = WI.parse_entry(raw, uid)
             table.insert(out, e)
         end
     end
@@ -122,11 +126,11 @@ function WI.from_character_book(book)
                 local position = POSITION.BEFORE
                 if raw.position == "after_char" then position = POSITION.AFTER end
                 position = tonumber(ext.position) or position
-                table.insert(out, WI.parse_entry({
+                local mapped = {
                     uid = raw.id or tostring(i),
                     key = raw.keys or raw.key,
                     keysecondary = raw.secondary_keys or raw.keysecondary,
-                    selective = raw.selective or (raw.secondary_keys and #raw.secondary_keys > 0),
+                    selective = flag(raw.selective, type(raw.secondary_keys) == "table" and #raw.secondary_keys > 0),
                     selectiveLogic = ext.selectiveLogic or raw.selective_logic,
                     content = raw.content,
                     comment = raw.comment or raw.name,
@@ -145,12 +149,15 @@ function WI.from_character_book(book)
                     groupWeight = ext.group_weight,
                     groupOverride = ext.group_override,
                     scanDepth = ext.scan_depth,
-                    caseSensitive = ext.case_sensitive or raw.case_sensitive,
+                    caseSensitive = flag(ext.case_sensitive, raw.case_sensitive),
                     matchWholeWords = ext.match_whole_words,
                     sticky = ext.sticky,
                     cooldown = ext.cooldown,
                     delay = ext.delay,
-                }))
+                    automationId = ext.automation_id,
+                }
+                for k, v in pairs(raw) do if mapped[k] == nil then mapped[k] = v end end
+                table.insert(out, WI.parse_entry(mapped))
             end
         end
     end
@@ -158,8 +165,8 @@ function WI.from_character_book(book)
 end
 
 -- Convert entries back to a ST world file body.
-function WI.to_world_file(entries)
-    local out = { entries = {} }
+function WI.to_world_file(entries, original_book)
+    local out = { entries = {}, originalData = original_book }
     for i, e in ipairs(entries or {}) do
         local uid = tostring(e.uid or i)
         local body = {}
@@ -194,6 +201,12 @@ function WI.to_world_file(entries)
             delay = e.delay,
         }) do
             body[k] = v
+        end
+        -- Removing an override must not resurrect it from the raw snapshot.
+        body.scanDepth = e.scanDepth
+        local null = require("json").util.null
+        for _, key in ipairs({ "caseSensitive", "matchWholeWords" }) do
+            if e[key] ~= nil or body[key] ~= null then body[key] = e[key] end
         end
         out.entries[uid] = body
     end
