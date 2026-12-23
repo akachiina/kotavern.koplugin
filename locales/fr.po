@@ -3885,3 +3885,6 @@ msgstr "Indiqué par le fournisseur"
 
 msgid "The destination already contains KOTavern data."
 msgstr "Le dossier de destination contient déjà des données de KOTavern."
+
+msgid "Could not build the session prompt."
+msgstr "Impossible de préparer le prompt de la session."

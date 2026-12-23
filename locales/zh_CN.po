@@ -3885,3 +3885,6 @@ msgstr "提供商报告"
 
 msgid "The destination already contains KOTavern data."
 msgstr "目标文件夹已包含 KOTavern 数据。"
+
+msgid "Could not build the session prompt."
+msgstr "无法构建会话提示词。"

@@ -3885,3 +3885,6 @@ msgstr "공급자 보고"
 
 msgid "The destination already contains KOTavern data."
 msgstr "대상 폴더에 이미 KOTavern 데이터가 있습니다."
+
+msgid "Could not build the session prompt."
+msgstr "세션 프롬프트를 구성하지 못했습니다."

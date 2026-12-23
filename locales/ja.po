@@ -3885,3 +3885,6 @@ msgstr "プロバイダー報告値"
 
 msgid "The destination already contains KOTavern data."
 msgstr "移動先のフォルダーには既にKOTavernのデータがあります。"
+
+msgid "Could not build the session prompt."
+msgstr "セッションのプロンプトを作成できませんでした。"

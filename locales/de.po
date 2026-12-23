@@ -3885,3 +3885,6 @@ msgstr "Vom Anbieter gemeldet"
 
 msgid "The destination already contains KOTavern data."
 msgstr "Der Zielordner enthält bereits KOTavern-Daten."
+
+msgid "Could not build the session prompt."
+msgstr "Der Sitzungsprompt konnte nicht erstellt werden."
