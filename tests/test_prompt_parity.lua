@@ -35,4 +35,43 @@ picks = Group.next_speakers({activation_strategy=3},cast,{{role="user"},{role="a
 assert(picks[1] == "a")
 assert(RE.apply("Ada", {{findRegex="/Ada/", replaceString="[{{MATCH}}]", placement={2}}},
     "prompt", {role="assistant"}) == "[Ada]")
+local preset = {prompts = {}, prompt_order = {{character_id=100001,order={}}}}
+local function slot(id, props)
+    props.identifier = id
+    preset.prompts[#preset.prompts + 1] = props
+    local row = { identifier=id, enabled=true }
+    table.insert(preset.prompt_order[1].order, row)
+    return row
+end
+slot("l", {content="Low",injection_position=1,injection_depth=1,injection_order=100})
+slot("h", {content="High",injection_position=1,injection_depth=1,injection_order=10})
+slot("s", {content="Tie",injection_position=1,injection_depth=1,injection_order=100})
+slot("continue", {content="Only continue",injection_trigger={"continue"}})
+local marker = slot("chatHistory", {marker=true})
+local history = {{role="user",content="A"},{role="assistant",content="B"},{role="user",content="C"}}
+local function contents(ctx)
+    local texts = {}
+    for _, m in ipairs(Models.build_messages({}, "", history, ctx)) do texts[#texts+1]=m.content end
+    return table.concat(texts,"|")
+end
+assert(contents({preset=preset}) == "A|B|High|Low\nTie|C")
+marker.enabled = false
+assert(contents({preset=preset}) == "")
+assert(contents({preset=preset,trigger="continue"}) == "Only continue")
+marker.enabled = true
+for _, layout in ipairs({false, preset}) do
+    for pos=0,2 do
+        local ctx = {preset=layout, note_prompt="test-note", note_position=pos,note_interval=2}
+        assert(contents(ctx):find("test-note",1,true))
+        ctx.note_interval=0
+        assert(not contents(ctx):find("test-note",1,true))
+    end
+end
+local trace = {}
+local out = Models.enforce_context_budget({{role="system",content=string.rep("x",120)},
+    {role="user",content=string.rep("x",200)},{role="assistant",content=string.rep("x",200)}},
+    {openai_max_context=100,openai_max_tokens=20,inspection=trace})
+assert(#out==2 and trace.estimated==80 and not trace.budget_exceeded)
+Models.enforce_context_budget({{role="user",content="abc"}},{openai_max_context=4,openai_max_tokens=4,inspection=trace})
+assert(trace.budget_exceeded and trace.budget==0)
 print("Prompt parity checks passed.")

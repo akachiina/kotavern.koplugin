@@ -233,15 +233,16 @@ end
 -- Enforce the model context window: drop OLDEST history entries until the
 -- estimated prompt fits (max_context - max_tokens). Leading system messages and
 -- everything marked _keep (preset prompts, card, @depth injections) stay, as do
--- the last 2 history entries. Returns messages (without the marks), trimmed_flag.
+-- the newest history entry. Returns messages (without the marks), trimmed_flag.
 function Models.enforce_context_budget(messages, ctx)
     ctx = ctx or {}
     local trimmed = false
     local removed = 0
     local max_ctx = tonumber(ctx.openai_max_context)
     local budget = max_ctx and max_ctx > 0 and max_ctx - (tonumber(ctx.openai_max_tokens) or 0) or 0
-    if budget > 0 then
-        local total = 0
+    local total = 0
+    if max_ctx and max_ctx > 0 then
+        budget = math.max(0, budget)
         for _, m in ipairs(messages) do
             total = total + approx_tokens(m.content)
         end
@@ -254,7 +255,7 @@ function Models.enforce_context_budget(messages, ctx)
             if not messages[i]._keep then history = history + 1 end
         end
         local i = head
-        while total > budget and history > 2 and i <= #messages do
+        while total > budget and history > 1 and i <= #messages do
             if messages[i]._keep then
                 i = i + 1
             else
@@ -282,7 +283,9 @@ function Models.enforce_context_budget(messages, ctx)
     end
     if ctx.inspection then
         ctx.inspection.trimmed = removed
-        ctx.inspection.budget = budget > 0 and budget or nil
+        ctx.inspection.budget = max_ctx and max_ctx > 0 and budget or nil
+        ctx.inspection.estimated = total
+        ctx.inspection.budget_exceeded = ctx.inspection.budget ~= nil and total > budget
     end
     return messages, trimmed, continuation
 end
@@ -348,6 +351,19 @@ function Models.example_dialogue(text, header)
         if block ~= "" then blocks[#blocks + 1] = header .. "\n" .. block end
     end
     return table.concat(blocks, "\n\n")
+end
+
+local function setting(preset, key)
+    if type(preset) ~= "table" then return nil end
+    if preset[key] ~= nil then return preset[key] end
+    return type(preset.st_fields) == "table" and preset.st_fields[key] or nil
+end
+
+local function triggered(prompt, trigger)
+    local list = prompt.injection_trigger
+    if type(list) ~= "table" or #list == 0 then return true end
+    for _, kind in ipairs(list) do if kind == trigger then return true end end
+    return false
 end
 
 local MARKER_CONTENT = {
@@ -446,35 +462,40 @@ function Models.resolve_prompt_order(preset, character, persona_desc, ctx)
     for _, item in ipairs(order_list) do
         if item.enabled ~= false then
             local p = by_id[item.identifier]
-            if p then
-                if p.marker and MARKER_CONTENT[item.identifier] then
-                    if item.identifier == "chatHistory" then
-                        table.insert(sequence, { marker = "chatHistory" })
-                    else
-                        local fn = MARKER_CONTENT[item.identifier]
-                        local content = Models.expand_macros(fn(character, persona_desc, ctx), mctx)
-                        if content and content ~= "" then
-                            table.insert(sequence, { role = p.role or "system", content = content })
-                        end
-                    end
+            if p and triggered(p, ctx and ctx.trigger or "normal") then
+                local id = item.identifier
+                if id == "chatHistory" and p.marker then
+                    sequence[#sequence + 1] = { marker = id }
                 else
                     local text = type(p.content) == "string" and p.content or ""
-                    local field = OVERRIDES[item.identifier]
-                    if field and not p.forbid_overrides then
-                        text = card_override(character and character[field], text) or text
-                    end
-                    if text == "" then
-                        -- nothing to send
-                    elseif tonumber(p.injection_position) == 1 then
-                        table.insert(injections, {
-                            content = Models.expand_macros(text, mctx),
-                            depth = tonumber(p.injection_depth) or 4,
-                            role = p.role or "system",
-                        })
+                    if p.marker and MARKER_CONTENT[id] then
+                        text = MARKER_CONTENT[id](character, persona_desc, ctx)
+                        if text ~= "" then
+                            if id == "scenario" or id == "charPersonality" then
+                                local format = setting(preset, id == "scenario" and "scenario_format" or "personality_format")
+                                if format and format ~= "" then text = format end
+                            elseif id == "worldInfoBefore" or id == "worldInfoAfter" then
+                                local format = setting(preset, "wi_format")
+                                if format and format:match("%S") then
+                                    text = format:gsub("{0}", function() return text end)
+                                end
+                            end
+                        end
                     else
-                        local content = Models.expand_macros(text, mctx)
-                        if content ~= "" then
-                            table.insert(sequence, { role = p.role or "system", content = content })
+                        local field = OVERRIDES[id]
+                        if field and not p.forbid_overrides then
+                            text = card_override(character and character[field], text) or text
+                        end
+                    end
+                    local content = Models.expand_macros(text, mctx)
+                    if content ~= "" then
+                        local entry = { role = p.role or "system", content = content }
+                        if tonumber(p.injection_position) == 1 then
+                            entry.depth = tonumber(p.injection_depth) or 4
+                            entry.order = tonumber(p.injection_order) or 100
+                            injections[#injections + 1] = entry
+                        else
+                            sequence[#sequence + 1] = entry
                         end
                     end
                 end
@@ -510,6 +531,49 @@ local function prompt_history(character, persona_desc, chat_messages, ctx)
     return history
 end
 
+-- All depths refer to the original history. Never measure subsequent
+-- insertions against an array already containing the previous ones.
+local function inject_history(history, injections)
+    local groups, roles = {}, { assistant = 1, user = 2, system = 3 }
+    for i, inj in ipairs(injections) do
+        inj._index = i
+        inj.order = inj.order or 100
+        inj.depth = math.max(0, math.floor(inj.depth or 4))
+    end
+    table.sort(injections, function(a, b)
+        if a.depth ~= b.depth then return a.depth > b.depth end
+        if a.order ~= b.order then return a.order < b.order end
+        if a.role ~= b.role then return (roles[a.role] or 3) < (roles[b.role] or 3) end
+        return a._index < b._index
+    end)
+    for _, inj in ipairs(injections) do
+        local last = groups[#groups]
+        if last and last.depth == inj.depth and last.order == inj.order and last.role == inj.role then
+            last.content = last.content .. "\n" .. inj.content
+        else
+            groups[#groups + 1] = { depth = inj.depth, order = inj.order,
+                role = inj.role, content = inj.content }
+        end
+    end
+    for i, group in ipairs(groups) do
+        local pos = math.max(0, #history - (i - 1) - group.depth) + i
+        table.insert(history, pos, { role = group.role, content = group.content, _keep = true })
+    end
+end
+
+local function author_note(ctx, chat, mctx)
+    local interval = tonumber(ctx.note_interval) or 1
+    if interval <= 0 then return "" end
+    if interval ~= 1 then
+        local users = 0
+        for _, m in ipairs(chat or {}) do
+            if m.role == "user" and not m.hidden then users = users + 1 end
+        end
+        if users == 0 or users % interval ~= 0 then return "" end
+    end
+    return Models.expand_macros(ctx.note_prompt, mctx)
+end
+
 function Models.build_messages(character, persona_desc, chat_messages, ctx)
     ctx = ctx or {}
     local messages = {}
@@ -529,7 +593,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
         local sequence, prompt_injections = Models.resolve_prompt_order(ctx.preset, character, persona_desc, ctx)
         if sequence then
             local history = prompt_history(character, persona_desc, chat_messages, ctx)
-            if ctx.new_chat_starter then
+            if ctx.new_chat_starter and not setting(ctx.preset, ctx.group and "new_group_chat_prompt" or "new_chat_prompt") then
                 table.insert(history, { role = "user", content = "[Start a new Chat]" })
             end
 
@@ -538,7 +602,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
             for _, inj in ipairs(prompt_injections or {}) do
                 table.insert(injections, inj)
             end
-            local note = Models.expand_macros(ctx.note_prompt, mctx)
+            local note = author_note(ctx, chat_messages, mctx)
             local note_position = tonumber(ctx.note_position) or 1
             if note ~= "" and note_position == 2 then
                 table.insert(sequence, 1, { role = "system", content = "[Author's Note: " .. note .. "]" })
@@ -551,14 +615,10 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
                 table.insert(sequence, at, { role = "system", content = note })
             end
             if note ~= "" and note_position == 1 then
-                local interval = tonumber(ctx.note_interval) or 1
-                if interval <= 1 or (#history % interval) == 0 then
-                    table.insert(injections, {
-                        content = note,
-                        depth = tonumber(ctx.note_depth) or 4,
-                        role = norm_role(tonumber(ctx.note_role), "system"),
-                    })
-                end
+                table.insert(injections, {
+                    content = note, depth = tonumber(ctx.note_depth) or 4,
+                    role = norm_role(tonumber(ctx.note_role), "system"),
+                })
             end
             if ctx.depth_prompt and ctx.depth_prompt ~= "" then
                 table.insert(injections, {
@@ -602,28 +662,16 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
             for _, item in ipairs(sequence) do
                 if item.marker == "chatHistory" and not history_done then
                     history_done = true
-                    -- deeper injections first so earlier insertions keep positions
-                    for i = 1, #injections do injections[i]._i = i end
-                    table.sort(injections, function(a, b)
-                        local da, db = a.depth or 4, b.depth or 4
-                        if da ~= db then return da > db end
-                        return (a._i or 0) < (b._i or 0)
-                    end)
-                    for _, inj in ipairs(injections) do
-                        local pos = math.max(0, #history - math.max(0, inj.depth))
-                        table.insert(history, pos + 1, { role = inj.role, content = inj.content, _keep = true })
+                    inject_history(history, injections)
+                    local header = setting(ctx.preset, ctx.group and "new_group_chat_prompt" or "new_chat_prompt")
+                    if type(header) == "string" and header ~= "" then
+                        messages[#messages + 1] = { role = "system", content = Models.expand_macros(header, mctx), _keep = true }
                     end
                     for _, h in ipairs(history) do
                         table.insert(messages, h)
                     end
-                else
+                elseif not item.marker then
                     table.insert(messages, { role = item.role, content = item.content, _keep = true })
-                end
-            end
-            -- Presets without a chatHistory marker still get the history
-            if not history_done and #history > 0 then
-                for _, h in ipairs(history) do
-                    table.insert(messages, h)
                 end
             end
             return Models.enforce_context_budget(messages, ctx)
@@ -636,7 +684,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
     -- Author's Note with position "in prompt" (0) / "before scenario" (2):
     -- folded into the system message. Position 1 (default) is injected in-chat.
     local note_in_chat = true
-    local note_text = Models.expand_macros(ctx.note_prompt, mctx)
+    local note_text = author_note(ctx, chat_messages, mctx)
     if note_text and note_text ~= "" then
         local pos = tonumber(ctx.note_position) or 1
         if pos == 0 then
@@ -729,11 +777,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
         table.insert(history, { role = "user", content = "[Start a new Chat]" })
     end
 
-    -- Apply @depth injections (depth = messages from the end)
-    for _, inj in ipairs(injections) do
-        local pos = math.max(0, #history - math.max(0, inj.depth))
-        table.insert(history, pos + 1, { role = inj.role, content = inj.content, _keep = true })
-    end
+    inject_history(history, injections)
 
     for _, entry in ipairs(history) do
         table.insert(messages, entry)

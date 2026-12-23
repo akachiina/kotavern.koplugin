@@ -6402,7 +6402,7 @@ function App:_gen_context(trace, history, trigger)
     -- ST "[Start a new Chat]" starter: no visible turns → give the model a
     -- user turn to respond to (not persisted; lives only in this prompt).
     local visible = 0
-    for _, m in ipairs(self.state.messages or {}) do
+    for _, m in ipairs(history or self.state.messages or {}) do
         if m.role ~= "system" and m.hidden ~= true then visible = visible + 1 end
     end
     if visible == 0 then
@@ -6678,6 +6678,13 @@ end
 --       auto_continue_n.
 function App:_run_generation(api_messages, opts, streaming)
     opts = opts or {}
+    local trace = self._context_sources and self._context_sources[api_messages]
+    if trace and trace.budget_exceeded then
+        self.state.group_queue, self.state.loading = nil, nil
+        self:refresh(true)
+        Notify.toast(_("Context budget") .. ": " .. tostring(trace.estimated) .. " > " .. tostring(trace.budget), "problem")
+        return
+    end
     local Client = require("kt/providers/client")
     local client = Client:new()
     local settings = self.state.settings or {}
@@ -6692,7 +6699,6 @@ function App:_run_generation(api_messages, opts, streaming)
     local generation_id=self._generation_serial
     local path = self.state.current_chat_path
     local connection = self.state.current_connection
-    local trace = self._context_sources and self._context_sources[api_messages]
     local round = 0
     client.inspect_request = function(payload, bytes, prepared_messages)
         local job = self:generation().job

@@ -79,6 +79,14 @@ function PromptBuilder.build(spec)
         end
     end
 
+    local trace = context.inspection
+    if trace and trace.budget then
+        local estimate = 0
+        for _, message in ipairs(messages) do
+            estimate = estimate + math.ceil(#tostring(message.content or "") / 4)
+        end
+        trace.estimated, trace.budget_exceeded = estimate, estimate > trace.budget
+    end
     return messages, trimmed
 end
 
