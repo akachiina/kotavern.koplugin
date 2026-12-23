@@ -53,7 +53,7 @@ local function connect_step(view, bb, x, y, w)
     top = top + Theme.line_h("title") + u(4)
     local text = _("Talking needs a model. Add a connection to start.")
     local text_h = P.paragraph_height(text, inner, "support")
-    P.paragraph(bb, text, x + pad, top, inner, text_h, "support")
+    P.paragraph(bb, text, x + pad, top, inner, text_h, "support", { bgcolor = Theme.bg })
     top = top + text_h + u(14)
     local label = _("New Connection")
     Kit.button(view, bb, { x = x + pad, y = top, w = Kit.button_w(label), label = label,
@@ -224,6 +224,7 @@ local function draw(view, bb, x, y, w, h, scroll, list_only)
                 secondary = { label = _("Create"), icon = "edit", on_tap = function() app:create_character() end } }
         end
         empty.x, empty.y, empty.w, empty.h = x, top, w, body_h
+        empty.bgcolor = Theme.bg
         Widgets.empty_state(view, bb, empty)
         Scroll.set_list_bounds(view, x, top, w, body_h, body_h)
         return 0

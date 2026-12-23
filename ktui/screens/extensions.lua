@@ -303,7 +303,7 @@ function Manager.draw(view,bb,x,y,w,h,scroll)
     P.rect(bb,x,y,w,toolbar,Theme.bg)
     P.rect(bb,x,footer_y,w,warning_h,Theme.bg)
     Kit.rule(bb,x,footer_y,w,Theme.ink)
-    P.paragraph(bb,warning,x+pad,footer_y+u(10),inner,warning_h-u(20),"quote")
+    P.paragraph(bb,warning,x+pad,footer_y+u(10),inner,warning_h-u(20),"quote",{bgcolor=Theme.bg})
     if show_button then Kit.button(view,bb,{x=x+w-pad-bw,y=y+u(6),w=bw,h=Theme.btn_h(),label=button_label,
         kind="secondary",id="extensions:check",on_tap=function()
             if op then app:cancel_extension_operation()else app:check_extension_updates()end
@@ -335,7 +335,7 @@ function Manager.draw(view,bb,x,y,w,h,scroll)
         end
     end
     if #items==0 then
-        P.paragraph(bb,_("No extensions found."),x+pad,ly+u(20),inner,math.max(1,lh-u(40)),"default")
+        P.paragraph(bb,_("No extensions found."),x+pad,ly+u(20),inner,math.max(1,lh-u(40)),"default",{bgcolor=Theme.bg})
         chrome()
         return 0
     end

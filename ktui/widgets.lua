@@ -598,7 +598,7 @@ function W.empty_state(view, bb, o)
     -- old paint left-anchored the label at x+20 so long lines read "in a
     -- corner" while the icon floated centered above them.
     P.paragraph(bb, o.text or "", tx, text_y, tw, text_h, "small",
-        { color = Theme.muted, align = "center" })
+        { color = Theme.muted, bgcolor = o.bgcolor, align = "center" })
     local button_y = y0 + block_h + Theme.scale(14)
     for index, action in ipairs({ o.action, o.secondary }) do
         local bw, bh = W.button_width(action.label, action.icon)

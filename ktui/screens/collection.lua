@@ -19,7 +19,7 @@ function Collection.draw(view, bb, x, y, w, h, scroll, spec)
         Widgets.empty_state(view, bb, {
             x = x, y = y, w = w, h = h, icon = spec.empty.icon,
             -- No button: the page's header already carries the "New" pill.
-            text = spec.empty.text,
+            text = spec.empty.text, bgcolor = Theme.bg,
         })
         Scroll.set_list_bounds(view, x, y, w, h, h)
         return 0
