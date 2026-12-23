@@ -114,6 +114,26 @@ local doc = Png.document(edited)
 assert(doc.spec == "chara_card_v2" and doc.future == json.util.null)
 assert(doc.data.description == "After" and doc.data.future.nullable == json.util.null)
 assert(doc.data.extensions.opaque[2] == 2 and json.util.IsArray(doc.data.alternate_greetings))
+local v3 = r .. "/v3.png"
+assert(Export.character_to_png({name="Val", creator_notes="Original note"}, v3))
+assert(Png.document(v3).spec == "chara_card_v3" and Png.document(v3).data.creator_notes == "Original note")
+-- Simulate a V2-only reader by omitting the complete ccv3 chunk; other
+-- chunks and CRCs remain unchanged.
+local png, parts, pos = read(v3), {}, 9
+while pos <= #png do
+    local a,b,c,d = png:byte(pos, pos+3)
+    local len = ((a*256+b)*256+c)*256+d
+    local last = pos + len + 11
+    if png:sub(pos+4,pos+7) ~= "tEXt" or png:sub(pos+8,pos+12) ~= "ccv3\0" then
+        parts[#parts+1] = png:sub(pos,last)
+    end
+    pos = last+1
+end
+local legacy_card = r .. "/legacy-card.png"
+put(legacy_card, png:sub(1,8) .. table.concat(parts))
+local fallback = Png.document(legacy_card)
+assert(fallback.spec == "chara_card_v2" and fallback.spec_version == "2.0")
+assert(fallback.data.creator_notes:find("Original note", 1, true) and fallback.data.creator_notes:find("V3", 1, true))
 assert(Cards.copy(copy, newroot .. "/characters").status == "imported")
 assert(Cards.copy(copy, newroot .. "/characters").status == "duplicate")
 put(r .. "/unrelated.json", '{"name":"A setting"}')

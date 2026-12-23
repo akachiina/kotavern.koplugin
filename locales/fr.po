@@ -970,6 +970,9 @@ msgstr "Exporter la discussion"
 msgid "Export JSON"
 msgstr "Exporter en JSON"
 
+msgid "Includes all original assets, without local edits."
+msgstr "Contient les ressources d’origine, sans les modifications locales."
+
 msgid "Export original CHARX"
 msgstr "Exporter le CHARX d’origine"
 

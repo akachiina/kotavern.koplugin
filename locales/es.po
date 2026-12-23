@@ -997,6 +997,9 @@ msgstr "Exportar chat"
 msgid "Export JSON"
 msgstr "Exportar JSON"
 
+msgid "Includes all original assets, without local edits."
+msgstr "Incluye los recursos originales, sin los cambios locales."
+
 msgid "Export original CHARX"
 msgstr "Exportar el CHARX original"
 

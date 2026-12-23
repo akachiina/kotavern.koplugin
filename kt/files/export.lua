@@ -185,9 +185,16 @@ end
 local function card_chunks(char)
     local doc = build_card(char)
     local encoded = b64enc(JSON.encode(doc))
-    local chunks = png_chunk("tEXt", "chara" .. "\0" .. encoded)
-    if doc.spec == "chara_card_v3" then chunks = chunks .. png_chunk("tEXt", "ccv3" .. "\0" .. encoded) end
-    return chunks
+    if doc.spec ~= "chara_card_v3" then return png_chunk("tEXt", "chara" .. "\0" .. encoded) end
+    -- Older readers only know the V2 chara chunk. The advisory and the
+    -- compatibility envelope must never alter the author’s primary V3 data.
+    local v2 = { spec = "chara_card_v2", spec_version = "2.0", data = {} }
+    for key, value in pairs(doc.data) do v2.data[key] = value end
+    local notice = "V2 compatibility copy of a V3 card. Use a V3 reader for the complete card."
+    local notes = type(v2.data.creator_notes) == "string" and v2.data.creator_notes or ""
+    v2.data.creator_notes = notes == "" and notice or notes .. "\n\n" .. notice
+    return png_chunk("tEXt", "chara" .. "\0" .. b64enc(JSON.encode(v2)))
+        .. png_chunk("tEXt", "ccv3" .. "\0" .. encoded)
 end
 
 -- With a PNG `source_path` the export keeps that image and only swaps the card

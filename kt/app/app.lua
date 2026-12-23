@@ -2543,7 +2543,8 @@ function App:export_character(item)
     }
     local original = item.path .. ".source.charx"
     if require("libs/libkoreader-lfs").attributes(original, "mode") == "file" then
-        actions[#actions + 1] = { label = _("Export original CHARX"), icon = "file", on_tap = function()
+        actions[#actions + 1] = { label = _("Export original CHARX"), icon = "file",
+            sublabel = _("Includes all original assets, without local edits."), on_tap = function()
             self_ref:choose_export_dir(function(dir)
                 local ok, res = require("kt/files/export").copy_file(original, dir .. "/" .. fname_base .. ".charx")
                 if ok then Notify.toast(_("Card exported to ") .. res, "done")
