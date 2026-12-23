@@ -678,3 +678,24 @@ msgstr "Modo de creación"
 
 msgid "Could not stage this proposal. Try again or use Writing help."
 msgstr "No se pudo preparar la propuesta. Inténtalo de nuevo o usa la ayuda de escritura."
+
+msgid "New project defaults"
+msgstr "Valores para nuevos proyectos"
+
+msgid "How to suggest edits"
+msgstr "Cómo sugerir cambios"
+
+msgid "Prefer tools; accept a formatted reply if needed."
+msgstr "Da prioridad a las herramientas, pero también admite sugerencias en el texto de la respuesta."
+
+msgid "Read suggested edits from a formatted reply."
+msgstr "Extrae las sugerencias de un bloque de texto en la respuesta."
+
+msgid "Discuss ideas without creating changes to review."
+msgstr "Comenta ideas sin proponer cambios para revisión."
+
+msgid "Advanced"
+msgstr "Avanzado"
+
+msgid "Accepted changes go into the draft, not the Library."
+msgstr "Al aceptar un cambio, solo se modifica el borrador, no la Biblioteca."

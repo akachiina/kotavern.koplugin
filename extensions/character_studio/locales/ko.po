@@ -678,3 +678,24 @@ msgstr "창작 모드"
 
 msgid "Could not stage this proposal. Try again or use Writing help."
 msgstr "제안을 준비할 수 없습니다. 다시 시도하거나 창작 도움을 사용하세요."
+
+msgid "New project defaults"
+msgstr "새 프로젝트 기본 설정"
+
+msgid "How to suggest edits"
+msgstr "수정 제안 방식"
+
+msgid "Prefer tools; accept a formatted reply if needed."
+msgstr "도구를 우선 사용하되 필요하면 답변의 정해진 형식으로 작성된 제안도 받습니다."
+
+msgid "Read suggested edits from a formatted reply."
+msgstr "답변에서 정해진 형식의 텍스트를 읽어 수정안을 만듭니다."
+
+msgid "Discuss ideas without creating changes to review."
+msgstr "아이디어만 논의하고 검토할 수정안은 만들지 않습니다."
+
+msgid "Advanced"
+msgstr "고급 설정"
+
+msgid "Accepted changes go into the draft, not the Library."
+msgstr "승인한 변경 사항은 초안에만 적용됩니다. 라이브러리는 바뀌지 않습니다."

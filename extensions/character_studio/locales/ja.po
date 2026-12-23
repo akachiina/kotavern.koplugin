@@ -678,3 +678,24 @@ msgstr "作成モード"
 
 msgid "Could not stage this proposal. Try again or use Writing help."
 msgstr "提案を準備できませんでした。もう一度試すか、執筆支援を利用してください。"
+
+msgid "New project defaults"
+msgstr "新規プロジェクトの初期設定"
+
+msgid "How to suggest edits"
+msgstr "変更の提案方法"
+
+msgid "Prefer tools; accept a formatted reply if needed."
+msgstr "ツールを優先し、必要に応じて返信内の定型テキストも読み取ります。"
+
+msgid "Read suggested edits from a formatted reply."
+msgstr "返信内の定型テキストから変更案を読み取ります。"
+
+msgid "Discuss ideas without creating changes to review."
+msgstr "アイデアを相談するだけで、承認が必要な変更案は作りません。"
+
+msgid "Advanced"
+msgstr "詳細設定"
+
+msgid "Accepted changes go into the draft, not the Library."
+msgstr "承認した変更は下書きにだけ反映されます。ライブラリの内容は変わりません。"

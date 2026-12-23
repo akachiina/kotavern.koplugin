@@ -678,3 +678,24 @@ msgstr "创作模式"
 
 msgid "Could not stage this proposal. Try again or use Writing help."
 msgstr "无法准备此修改建议。请重试或使用创作帮助。"
+
+msgid "New project defaults"
+msgstr "新项目默认设置"
+
+msgid "How to suggest edits"
+msgstr "修改建议方式"
+
+msgid "Prefer tools; accept a formatted reply if needed."
+msgstr "优先使用工具，必要时也从回复中读取指定格式的建议。"
+
+msgid "Read suggested edits from a formatted reply."
+msgstr "从回复中提取按指定格式写出的修改建议。"
+
+msgid "Discuss ideas without creating changes to review."
+msgstr "只讨论想法，不生成需要审核的修改建议。"
+
+msgid "Advanced"
+msgstr "高级设置"
+
+msgid "Accepted changes go into the draft, not the Library."
+msgstr "接受建议只会更新草稿，不会更改资料库。"

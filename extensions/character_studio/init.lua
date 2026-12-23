@@ -245,8 +245,11 @@ return function(api)
         local filled=0
         for _,f in ipairs(M.fields_for(p)) do if M.display(p.card[f[1]])~="" then filled=filled+1 end end
         local persona=M.kind(p)=="persona"
-        local out={ui.row{title=p.title,subtitle=t("Draft").." · "..t("Pending proposals")..": "..#p.pending},
-            row("Review proposals",function() open_project_child(id,"review") end,nil,tostring(#p.pending)),
+        local pending=#p.pending
+        local function review() open_project_child(id,"review") end
+        local function publish() open_project_child(id,"publish") end
+        local out={ui.row{title=p.title,subtitle=t("Draft").." · "..t("Pending proposals")..": "..pending},
+            pending>0 and ui.primary(t("Review proposals"),review) or row("Review proposals",review,nil,"0"),
             row("Concept",function() note("brief","Concept") end,nil,p.brief=="" and t("Not set") or t("Defined")),
             row(persona and "Persona" or "Character Card",function() open_project_child(id,persona and "persona" or "card") end,nil,t("Fields")..": "..filled)}
         if not persona then
@@ -255,7 +258,7 @@ return function(api)
         end
         out[#out+1]=row("Private notes",function() note("notes","Private notes") end,t("Never sent to the model"))
         out[#out+1]=row("Project settings",function() go("preferences",{id=id}) end)
-        out[#out+1]=ui.primary(t("Check and save"),function() open_project_child(id,"publish") end)
+        out[#out+1]=pending>0 and row("Check and save",publish) or ui.primary(t("Check and save"),publish)
         return out
     end)
     -- Greetings may contain blank lines themselves. Edit each item as an
@@ -457,7 +460,10 @@ return function(api)
     project_screen("review","Review proposals",function(id,p)
         local out={}
         if #p.pending==0 then out[1]=ui.text(t("No proposals yet. Ask the writing partner to suggest an edit.")) end
-        if #p.pending>0 then out[#out+1]=ui.text(t("Pending proposals")..": "..#p.pending) end
+        if #p.pending>0 then
+            out[#out+1]=ui.row{title=t("Pending proposals")..": "..#p.pending}
+            out[#out+1]=ui.text(t("Accepted changes go into the draft, not the Library."))
+        end
         local n,pages=page_of(p.pending,positions[id.."review"],function(d)
             local label=d.kind=="lore" and lore_title(d.value) or t(M.labels[d.field])
             return ui.row{title=label,subtitle=t(d.kind=="lore" and "Lorebook" or d.kind=="persona" and "Persona" or "Character Card").." · "..short(d.kind=="lore" and d.value.content or d.value,76),

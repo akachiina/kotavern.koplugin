@@ -77,16 +77,28 @@ api.chat={message_data=function(id,k)return marks[id..k] end,
     set_message_data=function(id,k,v)marks[id..k]=v;return true end,
     message=function(id)return messages[id] end,status=function()return {generating=false} end,
     send=function(x)return x~="" end}
-local function page(id,params)return screens[id].build({params=params}) end
+local function page(id,params)
+    local view=screens[id].build({params=params})
+    if not view.sections then return view end
+    local rows={}
+    for _,section in ipairs(view.sections) do
+        for _,item in ipairs(section.rows) do rows[#rows+1]=item end
+    end
+    return rows
+end
 local function has(rows,label)
-    for _,r in ipairs(rows) do if r.title==label or r.label==label then return true end end
+    for _,r in ipairs(rows) do if r.title==label or r.label==label or r.text==label then return true end end
 end
 local function tap(rows,label)
-    for _,r in ipairs(rows) do if r.title==label or r.label==label then assert(r.on_tap,label)();return end end
+    for _,r in ipairs(rows) do if r.title==label or r.label==label or r.text==label then assert(r.on_tap,label)();return end end
     error("missing UI action: "..label)
 end
 assert(loadfile(dir.."init.lua"))()(api)
 assert(screens.studio.where[1]=="library" and screens.preferences.where[1]=="settings")
+local defaults=screens.preferences.build({params={}})
+assert(defaults.sections[1].text=="New project defaults" and defaults.sections[2].text=="Models and language")
+tap(page("preferences",{}),"How to suggest edits")
+assert(#dialog==3 and dialog[1].checked and dialog[3].sublabel=="Discuss ideas without creating changes to review.")
 tap(page("studio"),"Create a character");dialog("Mira");tap(dialog,"Guided conversation")
 local sid=active;assert(data[sid].connection_id=="local");local function draft()return data[sid].data.project end
 eq(data[sid].profile,"author");eq(draft().opts.workflow,"guided");assert(#library==0)
