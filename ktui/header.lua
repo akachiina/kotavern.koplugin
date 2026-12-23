@@ -89,9 +89,11 @@ local function page_title(view)
         local names = {
             settings = _("Settings"),
             settings_appearance = _("Appearance"),
+            appearance_gallery = _("Themes"),
+            appearance_details = _("Theme"),
             settings_appearance_chat = _("Chat themes"),
-            appearance_chat_edit = _("Chat appearance"),
-            appearance_book_edit = _("Book appearance"),
+            appearance_chat_edit = _("Edit theme"),
+            appearance_book_edit = _("Edit theme"),
             settings_bubble_themes = _("Themes"),
             settings_book = _("Book appearance"),
             settings_book_themes = _("Themes"),

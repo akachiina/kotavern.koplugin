@@ -150,7 +150,7 @@ end
 
 -- A settings row that opens a sheet of options with the current one checked.
 -- options = { { label, value } }; `display` overrides the value text.
-function Pages.option_row(app, text, current, options, on_pick, display)
+function Pages.option_row(app, text, current, options, on_pick, display, on_reset)
     return {
         text = text,
         value = function() return display or tostring(current) end,
@@ -163,6 +163,9 @@ function Pages.option_row(app, text, current, options, on_pick, display)
                     checked = (tostring(opt.value) == tostring(current)),
                     on_tap = function() on_pick(opt.value) end,
                 }
+            end
+            if on_reset then
+                actions[#actions+1]={label=_("Back to default"),icon="refresh",on_tap=on_reset}
             end
             Sheets.show(app, { title = text, actions = actions })
         end,
@@ -447,527 +450,13 @@ function Pages.settings_appearance(view, bb, x, y, w, h)
     return Appearance.draw(view, bb, x, y, w, h)
 end
 
--- === Appearance: pick a look (a sheet, never a page) ======================
--- One sheet lists the looks of a scope and applies them; the scope switch
--- sits at its top, so "apply to this chat" vs "apply to the default" is
--- explicit without another screen. The hub and both editors open this sheet;
--- opts.after runs once a look is applied (the editors return to the hub, the
--- hub itself just repaints).
-function Pages.appearance_look_sheet(app, kind, opts)
-    local Sheets = require("ktui/sheets")
-    local Storage = require("kt/files/storage")
-    local has_chat = app.state.current_chat_path ~= nil
-    local after = opts and opts.after
-    local scope = app.state.appearance_scope
-    if scope ~= "chat" and scope ~= "global" then
-        scope = has_chat and "chat" or "global"
-    end
-    if scope == "chat" and not has_chat then scope = "global" end
-
-    local style_labels = chat_style_labels()
-    local preset_labels = {
-        default = _("Default"), novel = _("Novel"),
-        compact = _("Compact"), minimal = _("Minimal"),
-    }
-
-    local function active_id()
-        if kind == "book" then
-            if scope == "chat" then return app.state.current_chat_book_theme_id end
-            return app.state.settings.book_theme_id
-        end
-        if scope == "chat" then return app.state.current_chat_bubble_theme_id end
-        return app.state.settings.bubble_theme_id
-    end
-
-    local function finish()
-        if after then after() else app:refresh(true) end
-    end
-
-    local function show()
-        app.state.appearance_scope = scope
-        local active = active_id() or ""
-        local actions = {
-            {
-                label = _("This chat"), icon = "comments",
-                checked = (scope == "chat"), enabled = has_chat,
-                on_tap = function() scope = "chat"; show() end,
-            },
-            {
-                label = _("Default"), icon = "star",
-                checked = (scope == "global"),
-                on_tap = function() scope = "global"; show() end,
-            },
-        }
-        if scope == "chat" then
-            actions[#actions + 1] = {
-                label = _("Follow the default"), icon = "chev-left",
-                on_tap = function()
-                    app:appearance_follow_default(kind)
-                    finish()
-                end,
-            }
-        end
-        local user_themes = kind == "book"
-            and (Storage.list_book_themes() or {})
-            or (Storage.list_chat_themes() or {})
-        if #user_themes == 0 then
-            actions[#actions + 1] = {
-                label = _("No looks yet."),
-                sublabel = _("Create one from the look you already like"),
-                on_tap = function() app:appearance_new(kind, scope) end,
-            }
-        end
-        for ti = 1, #user_themes do
-            local entry = user_themes[ti]
-            local id = entry.id
-            local sublabel
-            if kind == "book" then
-                sublabel = preset_labels[entry.theme and entry.theme.preset]
-                    or _("Custom")
-            else
-                local th = entry.theme or {}
-                sublabel = style_labels[th.style] or _("Script")
-            end
-            actions[#actions + 1] = {
-                label = entry.name or "?",
-                sublabel = sublabel,
-                checked = (id == active),
-                on_tap = function()
-                    app:appearance_apply(kind, id, scope)
-                    finish()
-                end,
-            }
-        end
-        local builtins = kind == "book"
-            and require("kt/modes/book/theme").BUILTINS()
-            or require("ktui/chat_theme").BUILTINS()
-        for bi = 1, #builtins do
-            local entry = builtins[bi]
-            local id = entry.id
-            actions[#actions + 1] = {
-                label = kind == "book" and (preset_labels[id:match("^builtin:(.+)$")] or entry.name)
-                    or entry.name or "?",
-                checked = (id == active),
-                on_tap = function()
-                    app:appearance_apply(kind, id, scope)
-                    finish()
-                end,
-            }
-        end
-        if kind == "chat" then
-            for _i, entry in ipairs(require("ktui/theme_pack").list()) do
-                actions[#actions + 1] = {
-                    label = entry.name, sublabel = _("Theme package"),
-                    checked = (entry.id == active),
-                    on_tap = function()
-                        app:appearance_apply(kind, entry.id, scope)
-                        finish()
-                    end,
-                }
-            end
-            actions[#actions + 1] = {
-                label = _("Import theme package…"), icon = "upload",
-                on_tap = function() app:import_theme_pack() end,
-            }
-        end
-        actions[#actions + 1] = {
-            label = _("New theme…"), icon = "plus",
-            sublabel = _("Start from the look you already like"),
-            on_tap = function() app:appearance_new(kind, scope) end,
-        }
-        actions[#actions + 1] = {
-            label = _("Manage themes…"), icon = "sliders",
-            on_tap = function()
-                app:navigate(kind == "book" and "settings_book_themes"
-                    or "settings_bubble_themes")
-            end,
-        }
-        Sheets.show(app, { title = _("Themes"), actions = actions })
-    end
-    show()
+-- Both native modes use the same draft editor shell.
+function Pages.appearance_chat_edit(view, bb, x, y, w, h)
+    return require("ktui/theme_editor").draw(view, bb, x, y, w, h, "chat", Pages)
 end
 
--- === Appearance: Essential chat editor ====================================
--- One short screen (~10 knobs). Everything else lives behind "All settings…"
--- (the full editor), and every picker ends with a per-knob reset.
-function Pages.appearance_chat_edit(view, bb, x, y, w, h, scroll)
-    local app = view.app
-    local ChatTheme = require("ktui/chat_theme")
-    local scope = app.state.appearance_scope
-    local has_chat = app.state.current_chat_path ~= nil
-    if scope ~= "chat" and scope ~= "global" then
-        scope = has_chat and "chat" or "global"
-    end
-    if scope == "chat" and not has_chat then scope = "global" end
-    if not app.state.editing_theme_id then
-        app:appearance_open_editor("chat", scope)
-        return 0
-    end
-
-    local theme = app:chat_look()
-    local theme_name = _("Custom")
-    local ok_name, _t, name = pcall(function()
-        return app:find_chat_theme(app.state.editing_theme_id)
-    end)
-    if ok_name and name then theme_name = name end
-
-    local width_labels = {
-        ["100"] = _("Full"), ["85"] = _("Wide"),
-        ["70"] = _("Medium"), ["50"] = _("Narrow"),
-    }
-    local spacing_labels = {
-        ["85"] = _("Compact"), ["100"] = _("Normal"),
-        ["115"] = _("Airy"), ["130"] = _("Relaxed"),
-    }
-    local style_labels = chat_style_labels()
-
-    local function pick(text, current, options, key, display)
-        return {
-            text = text,
-            value = function() return display or tostring(current) end,
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                local actions = {}
-                for oi = 1, #options do
-                    local opt = options[oi]
-                    actions[#actions + 1] = {
-                        label = opt.label,
-                        checked = (tostring(opt.value) == tostring(current)),
-                        on_tap = function()
-                            app:edit_chat_theme_key(key, opt.value)
-                            app:refresh(true)
-                        end,
-                    }
-                end
-                actions[#actions + 1] = {
-                    label = _("Back to default"), icon = "refresh",
-                    on_tap = function() app:appearance_reset_key("chat", key) end,
-                }
-                Sheets.show(app, { title = text, actions = actions })
-            end,
-        }
-    end
-
-    local function color_row(title, key)
-        return {
-            text = title,
-            swatch = true,
-            value = function()
-                return (theme.colors[key] ~= "") and theme.colors[key] or _("Default")
-            end,
-            callback = function() app:prompt_theme_color(key, title) end,
-        }
-    end
-
-    local rows = {
-        {
-            text = _("Apply to"),
-            value = function() return scope == "chat" and _("This chat") or _("Default") end,
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                Sheets.show(app, {
-                    title = _("Apply to"),
-                    actions = {
-                        { label = _("This chat"), icon = "comments",
-                          checked = scope == "chat", enabled = has_chat,
-                          on_tap = function() app:appearance_open_editor("chat", "chat") end },
-                        { label = _("Default"), icon = "star",
-                          checked = scope == "global",
-                          on_tap = function() app:appearance_open_editor("chat", "global") end },
-                    },
-                })
-            end,
-        },
-        {
-            text = _("Theme"),
-            value = function() return theme_name end,
-            callback = function()
-                -- Same look sheet as the hub (no chooser page); applying one
-                -- ends this edit, so land back on the hub.
-                Pages.appearance_look_sheet(app, "chat", {
-                    after = function() app:navigate("settings_appearance") end,
-                })
-            end,
-        },
-        { section = true, text = _("Essential") },
-        pick(_("Chat style"), theme.style, chat_style_choices(style_labels), "style", style_labels[theme.style] or theme.style),
-        pick(_("Chat width"), theme.chat_width, {
-            { label = _("Full"), value = 100 },
-            { label = _("Wide"), value = 85 },
-            { label = _("Medium"), value = 70 },
-            { label = _("Narrow"), value = 50 },
-        }, "chat_width", width_labels[tostring(theme.chat_width)] or tostring(theme.chat_width)),
-        {
-            text = _("Chat font"),
-            value = function()
-                local f = theme.font_file or ""
-                return (f ~= "") and (f:match("[^/]+$") or f) or _("System default")
-            end,
-            callback = function() app:choose_chat_font() end,
-        },
-        {
-            text = _("Chat font size"),
-            value = function()
-                return (theme.font_size > 0) and tostring(theme.font_size)
-                    or _("Follow base size")
-            end,
-            callback = function() app:prompt_chat_font_size() end,
-        },
-        pick(_("Line spacing"), theme.line_spacing, {
-            { label = _("Compact"), value = 85 },
-            { label = _("Normal"), value = 100 },
-            { label = _("Airy"), value = 115 },
-            { label = _("Relaxed"), value = 130 },
-        }, "line_spacing", spacing_labels[tostring(theme.line_spacing)] or tostring(theme.line_spacing)),
-        color_row(_("Text"), "text"),
-        color_row(_("Chat surface"), "surface"),
-        color_row(_("AI messages"), "ai_panel"),
-        color_row(_("User messages"), "user_panel"),
-        {
-            text = _("Show avatars"),
-            toggle = true,
-            value = function() return theme.show_avatars end,
-            callback = function()
-                app:edit_chat_theme_key("show_avatars", not theme.show_avatars)
-                app:refresh(true)
-            end,
-        },
-        { section = true, text = _("More") },
-        {
-            text = _("All settings…"),
-            icon = "sliders",
-            subtext = _("Borders, avatars, details and CSS"),
-            callback = function()
-                app:navigate("theme_edit", {
-                    editing_theme_id = app.state.editing_theme_id,
-                })
-            end,
-        },
-        {
-            text = _("Restore defaults"),
-            icon = "refresh",
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                Sheets.confirm(app, {
-                    title = _("Restore defaults"),
-                    text = _("The look goes back to the default preset."),
-                    ok_label = _("Restore"),
-                    on_ok = function() app:appearance_reset("chat") end,
-                })
-            end,
-        },
-    }
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
-end
-
--- === Appearance: Essential book editor ====================================
-function Pages.appearance_book_edit(view, bb, x, y, w, h, scroll)
-    local app = view.app
-    local scope = app.state.appearance_scope
-    local has_chat = app.state.current_chat_path ~= nil
-    if scope ~= "chat" and scope ~= "global" then
-        scope = has_chat and "chat" or "global"
-    end
-    if scope == "chat" and not has_chat then scope = "global" end
-    if not app.state.editing_book_theme_id then
-        app:appearance_open_editor("book", scope)
-        return 0
-    end
-
-    local theme = app:book_theme()
-    local theme_name = _("Custom")
-    local ok_name, entry = pcall(function()
-        return app:find_book_theme(app.state.editing_book_theme_id)
-    end)
-    if ok_name and entry and entry.name then theme_name = entry.name end
-
-    local margin_labels = {
-        narrow = _("Narrow"), normal = _("Normal"), wide = _("Wide"),
-    }
-    local title_labels = {
-        speaker = _("Speaker"), speaker_time = _("Speaker and time"),
-        time = _("Time"), number = _("Number"), none = _("None"),
-    }
-    local separator_labels = {
-        line = _("Line"), ornament = _("Ornament"),
-        space = _("Space"), none = _("None"),
-    }
-    local cover_model_labels = {
-        none = _("None"), simple = _("Simple"), page = _("Page"),
-        poster = _("Poster"), minimal = _("Minimal"),
-    }
-    local cover_image_labels = {
-        none = _("None"), character = _("Character"),
-        persona = _("Persona"), both = _("Both"), custom = _("Custom"),
-    }
-
-    local function pick(text, current, options, key, display)
-        return {
-            text = text,
-            value = function() return display or tostring(current) end,
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                local actions = {}
-                for oi = 1, #options do
-                    local opt = options[oi]
-                    actions[#actions + 1] = {
-                        label = opt.label,
-                        checked = (tostring(opt.value) == tostring(current)),
-                        on_tap = function()
-                            app:set_book_theme_key(key, opt.value)
-                            app:refresh(true)
-                        end,
-                    }
-                end
-                actions[#actions + 1] = {
-                    label = _("Back to default"), icon = "refresh",
-                    on_tap = function() app:appearance_reset_key("book", key) end,
-                }
-                Sheets.show(app, { title = text, actions = actions })
-            end,
-        }
-    end
-
-    local rows = {
-        {
-            text = _("Apply to"),
-            value = function() return scope == "chat" and _("This chat") or _("Default") end,
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                Sheets.show(app, {
-                    title = _("Apply to"),
-                    actions = {
-                        { label = _("This chat"), icon = "comments",
-                          checked = scope == "chat", enabled = has_chat,
-                          on_tap = function() app:appearance_open_editor("book", "chat") end },
-                        { label = _("Default"), icon = "star",
-                          checked = scope == "global",
-                          on_tap = function() app:appearance_open_editor("book", "global") end },
-                    },
-                })
-            end,
-        },
-        {
-            text = _("Theme"),
-            value = function() return theme_name end,
-            callback = function()
-                -- Same look sheet as the hub (no chooser page); applying one
-                -- ends this edit, so land back on the hub.
-                Pages.appearance_look_sheet(app, "book", {
-                    after = function() app:navigate("settings_appearance") end,
-                })
-            end,
-        },
-        { section = true, text = _("Essential") },
-        {
-            text = _("Book font"),
-            value = function()
-                local face = theme.font_face or ""
-                return (face ~= "") and face or _("Follow the reader")
-            end,
-            callback = function() app:choose_book_font() end,
-        },
-        pick(_("Font size"), theme.font_size, {
-            { label = _("Follow the reader"), value = 0 },
-            { label = "18", value = 18 }, { label = "20", value = 20 },
-            { label = "22", value = 22 }, { label = "24", value = 24 },
-            { label = "26", value = 26 }, { label = "28", value = 28 },
-            { label = "30", value = 30 },
-        }, "font_size", theme.font_size > 0 and tostring(theme.font_size)
-            or _("Follow the reader")),
-        pick(_("Line spacing"), theme.line_spacing, {
-            { label = _("Follow the reader"), value = 0 },
-            { label = "90", value = 90 }, { label = "100", value = 100 },
-            { label = "110", value = 110 }, { label = "120", value = 120 },
-            { label = "130", value = 130 }, { label = "150", value = 150 },
-        }, "line_spacing", theme.line_spacing > 0 and tostring(theme.line_spacing)
-            or _("Follow the reader")),
-        pick(_("Margins"), theme.margin, {
-            { label = _("Narrow"), value = "narrow" },
-            { label = _("Normal"), value = "normal" },
-            { label = _("Wide"), value = "wide" },
-        }, "margin", margin_labels[theme.margin] or theme.margin),
-        pick(_("Message titles"), theme.message_title, {
-            { label = _("Speaker"), value = "speaker" },
-            { label = _("Speaker and time"), value = "speaker_time" },
-            { label = _("Time"), value = "time" },
-            { label = _("Number"), value = "number" },
-            { label = _("None"), value = "none" },
-        }, "message_title", title_labels[theme.message_title] or theme.message_title),
-        pick(_("Separator"), theme.separator, {
-            { label = _("Line"), value = "line" },
-            { label = _("Ornament"), value = "ornament" },
-            { label = _("Space"), value = "space" },
-            { label = _("None"), value = "none" },
-        }, "separator", separator_labels[theme.separator] or theme.separator),
-        pick(_("Cover model"), theme.cover_model, {
-            { label = _("None"), value = "none" },
-            { label = _("Simple"), value = "simple" },
-            { label = _("Page"), value = "page" },
-            { label = _("Poster"), value = "poster" },
-            { label = _("Minimal"), value = "minimal" },
-        }, "cover_model", cover_model_labels[theme.cover_model] or theme.cover_model),
-        pick(_("Cover image"), theme.cover_image, {
-            { label = _("None"), value = "none" },
-            { label = _("Character"), value = "character" },
-            { label = _("Persona"), value = "persona" },
-            { label = _("Both"), value = "both" },
-            { label = _("Custom"), value = "custom" },
-        }, "cover_image", cover_image_labels[theme.cover_image] or theme.cover_image),
-        {
-            text = _("Show reasoning"),
-            toggle = true,
-            value = function() return theme.show_reasoning end,
-            callback = function()
-                app:set_book_theme_key("show_reasoning", not theme.show_reasoning)
-                app:refresh(true)
-            end,
-        },
-        { section = true, text = _("More") },
-        {
-            text = _("All settings…"),
-            icon = "sliders",
-            subtext = _("Page, structure, content and labels"),
-            callback = function()
-                app:navigate("settings_book_edit", {
-                    editing_book_theme_id = app.state.editing_book_theme_id,
-                })
-            end,
-        },
-        {
-            text = _("Cover…"),
-            icon = "book",
-            subtext = _("Model, title, art and dedication"),
-            callback = function()
-                app:navigate("settings_book_cover", {
-                    editing_book_theme_id = app.state.editing_book_theme_id,
-                })
-            end,
-        },
-        {
-            text = _("Text labels"),
-            icon = "edit",
-            callback = function()
-                app:navigate("settings_book_labels", {
-                    editing_book_theme_id = app.state.editing_book_theme_id,
-                })
-            end,
-        },
-        {
-            text = _("Restore defaults"),
-            icon = "refresh",
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                Sheets.confirm(app, {
-                    title = _("Restore defaults"),
-                    text = _("The book look goes back to the default preset. Labels are kept."),
-                    ok_label = _("Restore"),
-                    on_ok = function() app:appearance_reset("book") end,
-                })
-            end,
-        },
-    }
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+function Pages.appearance_book_edit(view, bb, x, y, w, h)
+    return require("ktui/theme_editor").draw(view, bb, x, y, w, h, "book", Pages)
 end
 
 -- === Extensions ===
@@ -1137,20 +626,17 @@ function Pages.settings_book_themes(view, bb, x, y, w, h, scroll)
         Pages.book_theme_rows(view.app))
 end
 
--- === Book look: the editor ===============================================
--- The knobs of ONE look (the one being edited). The look being edited is
--- app:book_theme() (the editor screen wins over the live look).
-function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
-    local app = view.app
+-- Grouped field specifications; these callbacks operate on the editor draft.
+function Pages.book_editor_rows(app)
     local BookTheme = require("kt/modes/book/theme")
     local _ = require("kt/core/i18n").t
     local theme = app:book_theme()
-    local editing_id = app.state.editing_book_theme_id
 
     -- A picker row. `current` is the RAW value (the checkmark compares it
     -- with the option values); `display` is what the row shows.
-    local function pick_row(text, current, options, on_pick, display)
-        return Pages.option_row(app, text, current, options, on_pick, display)
+    local function pick_row(text, current, options, on_pick, display, key)
+        return Pages.option_row(app, text, current, options, on_pick, display,
+            key and app.state.appearance_draft and function() app:appearance_draft_reset(key) end)
     end
 
     local function toggle_row(text, current, key)
@@ -1207,23 +693,7 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
         placeholder = _("Placeholder"), hidden = _("Hidden"),
     }
 
-    local rows = {}
-
-    -- The theme actions FIRST (like the chat theme editor): the destructive
-    -- ones must not hide under a screen of knobs.
-    if editing_id then
-        local entry = app:find_book_theme(editing_id)
-        rows[#rows + 1] = {
-            text = _("Theme actions…"),
-            icon = "sliders",
-            subtext = _("Rename, default, duplicate, export, delete"),
-            callback = function()
-                if entry then
-                    app:show_book_theme_actions(entry)
-                end
-            end,
-        }
-    end
+    local rows = { { group = "reading" } }
 
     rows[#rows + 1] = {
         text = _("Book preset"),
@@ -1240,14 +710,7 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
                     label = preset_labels[id] or preset.name,
                     checked = (theme.preset == id),
                     on_tap = function()
-                        -- Keep user labels and the look's name when applying a preset.
-                        local copy = BookTheme.normalize(preset.theme)
-                        for key, value in pairs(copy) do
-                            if key ~= "labels" and key ~= "name" and key ~= "preset" then
-                                app:set_book_theme_key(key, value)
-                            end
-                        end
-                        app:set_book_theme_key("preset", id)
+                        app:appearance_draft_apply_book_preset(id)
                     end,
                 }
             end
@@ -1259,7 +722,6 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
             Sheets.show(app, { title = _("Book preset"), actions = actions })
         end,
     }
-    rows[#rows + 1] = { section = true, text = _("Page") }
     rows[#rows + 1] = {
         text = _("Book font"),
         value = function()
@@ -1280,7 +742,7 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
             { label = "30", value = 30 },
         },
         function(value) app:set_book_theme_key("font_size", value) end,
-        theme.font_size > 0 and tostring(theme.font_size) or _("Follow the reader"))
+        theme.font_size > 0 and tostring(theme.font_size) or _("Follow the reader"), "font_size")
     rows[#rows + 1] = pick_row(_("Line spacing"), theme.line_spacing,
         {
             { label = _("Follow the reader"), value = 0 },
@@ -1292,7 +754,7 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
             { label = "150", value = 150 },
         },
         function(value) app:set_book_theme_key("line_spacing", value) end,
-        theme.line_spacing > 0 and tostring(theme.line_spacing) or _("Follow the reader"))
+        theme.line_spacing > 0 and tostring(theme.line_spacing) or _("Follow the reader"), "line_spacing")
     rows[#rows + 1] = pick_row(_("Font weight"), theme.font_weight,
         {
             { label = _("Follow the reader"), value = 0 },
@@ -1309,7 +771,7 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
             { label = _("Wide"), value = "wide" },
         },
         function(value) app:set_book_theme_key("margin", value) end,
-        margin_labels[theme.margin] or theme.margin)
+        margin_labels[theme.margin] or theme.margin, "margin")
     rows[#rows + 1] = toggle_row(_("Justify text"), theme.justify, "justify")
     rows[#rows + 1] = toggle_row(_("Hyphenation"), theme.hyphenate, "hyphenate")
     rows[#rows + 1] = pick_row(_("Paragraph spacing"), theme.paragraph_spacing,
@@ -1320,20 +782,7 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
         },
         function(value) app:set_book_theme_key("paragraph_spacing", value) end,
         paragraph_labels[theme.paragraph_spacing] or theme.paragraph_spacing)
-    rows[#rows + 1] = { section = true, text = _("Structure") }
-    rows[#rows + 1] = {
-        text = _("Cover…"),
-        icon = "book",
-        subtext = _("Model, title, art and dedication"),
-        value = function()
-            local model_labels = {
-                none = _("None"), simple = _("Simple"), page = _("Page"),
-                poster = _("Poster"), minimal = _("Minimal"),
-            }
-            return model_labels[theme.cover_model] or _("Simple")
-        end,
-        callback = function() app:navigate("settings_book_cover") end,
-    }
+    rows[#rows + 1] = { group = "messages" }
     rows[#rows + 1] = pick_row(_("Avatars"), theme.avatars,
         {
             { label = _("None"), value = "none" },
@@ -1359,7 +808,7 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
             { label = _("None"), value = "none" },
         },
         function(value) app:set_book_theme_key("message_title", value) end,
-        message_title_labels[theme.message_title] or theme.message_title)
+        message_title_labels[theme.message_title] or theme.message_title, "message_title")
     rows[#rows + 1] = pick_row(_("User messages"), theme.user_style,
         {
             { label = _("Quote"), value = "quote" },
@@ -1389,11 +838,10 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
             { label = _("None"), value = "none" },
         },
         function(value) app:set_book_theme_key("separator", value) end,
-        separator_labels[theme.separator] or theme.separator)
+        separator_labels[theme.separator] or theme.separator, "separator")
     rows[#rows + 1] = toggle_row(_("Merge same speaker"), theme.merge_speakers, "merge_speakers")
     rows[#rows + 1] = toggle_row(_("Page break per message"), theme.page_break, "page_break")
     rows[#rows + 1] = toggle_row(_("Drop cap"), theme.drop_cap, "drop_cap")
-    rows[#rows + 1] = { section = true, text = _("Content") }
     rows[#rows + 1] = pick_row(_("Code blocks"), theme.code_style,
         {
             { label = _("Boxed"), value = "box" },
@@ -1425,8 +873,8 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
         },
         function(value) app:set_book_theme_key("inline_images", value) end,
         inline_images_labels[theme.inline_images] or theme.inline_images)
-    rows[#rows + 1] = { section = true, text = _("While generating") }
-    rows[#rows + 1] = toggle_row(_("Streaming panel"), theme.hud, "hud")
+    rows[#rows + 1] = { group = "controls" }
+    rows[#rows + 1] = toggle_row(_("Show generation progress"), theme.hud, "hud")
     rows[#rows + 1] = pick_row(_("Panel position"), theme.hud_position,
         {
             { label = _("Bottom"), value = "bottom" },
@@ -1451,48 +899,31 @@ function Pages.settings_book_edit(view, bb, x, y, w, h, scroll)
     rows[#rows + 1] = toggle_row(_("Elapsed time"), theme.hud_elapsed, "hud_elapsed")
     rows[#rows + 1] = toggle_row(_("Character count"), theme.hud_counter, "hud_counter")
     rows[#rows + 1] = toggle_row(_("Preview reasoning"), theme.hud_reasoning, "hud_reasoning")
-    rows[#rows + 1] = { section = true, text = _("Advanced") }
+    rows[#rows + 1] = { group = "css" }
     rows[#rows + 1] = {
         text = _("Custom CSS"),
         value = function()
             local css = theme.custom_css or ""
-            return (css ~= "") and tostring(#css) .. " chars" or _("None")
+            return (css ~= "") and _("Custom") or _("None")
         end,
         callback = function() app:prompt_book_custom_css() end,
     }
-    rows[#rows + 1] = {
-        text = _("Text labels"),
-        icon = "edit",
-        callback = function() app:navigate("settings_book_labels") end,
-    }
-    rows[#rows + 1] = {
-        text = _("Restore defaults"),
-        icon = "refresh",
-        callback = function()
-            local Sheets = require("ktui/sheets")
-            Sheets.confirm(app, {
-                title = _("Restore defaults"),
-                text = _("The book look goes back to the default preset. Labels are kept."),
-                ok_label = _("Restore"),
-                on_ok = function() app:reset_book_look() end,
-            })
-        end,
-    }
-
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+    return rows
 end
+
+Pages.settings_book_edit = Pages.appearance_book_edit
 
 -- === Book cover ============================================================
 -- The cover is a section of the generated HTML (the book is not an EPUB), so
 -- every knob here is markup/CSS: model, text, art and framing. The user's own
 -- art is copied into the data dir (App:choose_cover_image), never referenced
 -- in place, so a moved card cannot leave the book with a broken cover.
-function Pages.settings_book_cover(view, bb, x, y, w, h, scroll)
-    local app = view.app
+function Pages.book_cover_rows(app)
     local theme = app:book_theme()
 
-    local function pick_row(text, current, options, on_pick, display)
-        return Pages.option_row(app, text, current, options, on_pick, display)
+    local function pick_row(text, current, options, on_pick, display, key)
+        return Pages.option_row(app, text, current, options, on_pick, display,
+            key and app.state.appearance_draft and function() app:appearance_draft_reset(key) end)
     end
 
     local function toggle_row(text, current, key)
@@ -1526,15 +957,15 @@ function Pages.settings_book_cover(view, bb, x, y, w, h, scroll)
     }
     local title_labels = {
         chat = _("Chat name"), character = _("Character name"),
-        both = _("Both"), custom = _("Custom"),
+        both = _("Chat and character"), custom = _("Custom"),
     }
     local subtitle_labels = {
         none = _("None"), character = _("Character"),
-        persona = _("Persona"), both = _("Both"),
+        persona = _("Persona"), both = _("Character and Persona"),
     }
     local image_labels = {
         none = _("None"), character = _("Character"),
-        persona = _("Persona"), both = _("Both"), custom = _("Custom"),
+        persona = _("Persona"), both = _("Both portraits"), custom = _("Custom"),
     }
     local frame_labels = {
         none = _("None"), line = _("Line"), panel = _("Panel"),
@@ -1557,7 +988,7 @@ function Pages.settings_book_cover(view, bb, x, y, w, h, scroll)
 
     local rows = {
         { section = true, text = _("Cover") },
-        pick_row(_("Cover model"), theme.cover_model,
+        pick_row(_("Cover layout"), theme.cover_model,
             {
                 { label = _("None"), value = "none" },
                 { label = _("Simple"), value = "simple" },
@@ -1566,12 +997,12 @@ function Pages.settings_book_cover(view, bb, x, y, w, h, scroll)
                 { label = _("Minimal"), value = "minimal" },
             },
             function(value) app:set_book_theme_key("cover_model", value) end,
-            model_labels[theme.cover_model] or theme.cover_model),
+            model_labels[theme.cover_model] or theme.cover_model, "cover_model"),
         pick_row(_("Cover title"), theme.cover_title,
             {
                 { label = _("Chat name"), value = "chat" },
                 { label = _("Character name"), value = "character" },
-                { label = _("Both"), value = "both" },
+                { label = title_labels.both, value = "both" },
                 { label = _("Custom"), value = "custom" },
             },
             function(value) app:set_book_theme_key("cover_title", value) end,
@@ -1584,7 +1015,7 @@ function Pages.settings_book_cover(view, bb, x, y, w, h, scroll)
                 { label = _("None"), value = "none" },
                 { label = _("Character"), value = "character" },
                 { label = _("Persona"), value = "persona" },
-                { label = _("Both"), value = "both" },
+                { label = subtitle_labels.both, value = "both" },
             },
             function(value) app:set_book_theme_key("cover_subtitle", value) end,
             subtitle_labels[theme.cover_subtitle] or theme.cover_subtitle),
@@ -1597,11 +1028,11 @@ function Pages.settings_book_cover(view, bb, x, y, w, h, scroll)
                 { label = _("None"), value = "none" },
                 { label = _("Character"), value = "character" },
                 { label = _("Persona"), value = "persona" },
-                { label = _("Both"), value = "both" },
+                { label = image_labels.both, value = "both" },
                 { label = _("Custom"), value = "custom" },
             },
             function(value) app:set_book_theme_key("cover_image", value) end,
-            image_value),
+            image_value, "cover_image"),
         {
             text = _("Choose image…"),
             icon = "image",
@@ -1657,7 +1088,11 @@ function Pages.settings_book_cover(view, bb, x, y, w, h, scroll)
         toggle_row(_("Go to the end link"), theme.cover_actions, "cover_actions"),
     }
 
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+    return rows
+end
+
+function Pages.settings_book_cover(view, bb, x, y, w, h, scroll)
+    return Pages.settings_section(view, bb, x, y, w, h, scroll, Pages.book_cover_rows(view.app))
 end
 
 -- === Book labels ============================================================
@@ -1811,14 +1246,9 @@ function Pages.settings_bubble_themes(view, bb, x, y, w, h, scroll)
     -- Settings mode.
     local saved_label = _("Your themes")
     local default_tag = _("Default")
-    local rename_label = _("Rename")
     local duplicate_label = _("Duplicate")
-    local delete_label = _("Delete")
     local export_label = _("Export theme")
     local set_default_label = _("Set as default")
-    local unset_default_label = _("Unset default")
-    local theme_name_label = _("Theme name")
-    local save_label = _("Save")
 
     if #themes > 0 then
         table.insert(rows, { section = true, text = saved_label })
@@ -1868,11 +1298,7 @@ function Pages.settings_bubble_themes(view, bb, x, y, w, h, scroll)
                       end },
                     { label = duplicate_label, icon = "copy",
                       on_tap = function()
-                          local copy_id = self_ref:duplicate_bubble_theme(builtin.id)
-                          if copy_id then
-                              self_ref:navigate("theme_edit",
-                                  { editing_theme_id = copy_id })
-                          end
+                          self_ref:appearance_open_editor("chat","global",builtin.id,true)
                       end },
                     { label = export_label, icon = "upload",
                       on_tap = function()
@@ -1886,38 +1312,9 @@ function Pages.settings_bubble_themes(view, bb, x, y, w, h, scroll)
     return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 end
 
-function Pages.theme_edit(view, bb, x, y, w, h, scroll)
-    -- B6 theme editor: ONE user theme, explicitly chosen from the manager.
-    -- Rows read app:chat_look() (the EDITED theme on this page) and write
-    -- through edit_chat_theme_key (explicit target - builtins never land
-    -- here). No preview band (author decision); the page title carries
-    -- the theme name.
-    local app = view.app
-    local ChatTheme = require("ktui/chat_theme")
-
-    local editing_id = app.state.editing_theme_id
-    if not editing_id then
-        -- Direct entry without a target: fall back to the manager.
-        app:navigate("settings_bubble_themes")
-        return 0
-    end
-    local theme_table, theme_name = app:find_chat_theme(editing_id)
-    if not theme_table then
-        app:navigate("settings_bubble_themes")
-        return 0
-    end
-    if (editing_id or ""):sub(1, 8) == "builtin:" then
-        -- Builtins are read-only code; the manager sheets own them.
-        app:navigate("settings_bubble_themes")
-        return 0
-    end
-
+function Pages.chat_editor_rows(app)
     local look = app:chat_look()
     local style_labels = chat_style_labels()
-    local width_labels = {
-        ["100"] = _("Full"), ["85"] = _("Wide"),
-        ["70"] = _("Medium"), ["50"] = _("Narrow"),
-    }
     local radius_labels = {
         small = _("Small"), normal = _("Normal"), large = _("Large"),
     }
@@ -1932,8 +1329,9 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
     local function pct_value(map, v)
         return map[tostring(v)] or tostring(v)
     end
-    local function pick_row(text, current, options, on_pick, display)
-        return Pages.option_row(app, text, current, options, on_pick, display)
+    local function pick_row(text, current, options, on_pick, display, key)
+        return Pages.option_row(app, text, current, options, on_pick, display,
+            key and app.state.appearance_draft and function() app:appearance_draft_reset(key) end)
     end
     local function toggle_row(text, current, key)
         return {
@@ -1957,80 +1355,13 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
         }
     end
 
-    -- Theme actions FIRST (author call): rename/default/duplicate/export/delete
-    -- used to be the LAST section, so a destructive tap meant scrolling past
-    -- every appearance knob. The whole block now sits at the top, and Delete
-    -- gets the standard confirm sheet (all other deletes have one) since it
-    -- is now one tap from the top.
     local rows = {
-        { section = true, text = _("Theme") },
-        {
-            text = _("Theme actions…"),
-            icon = "sliders",
-            subtext = _("Rename, default, duplicate, export, delete"),
-            callback = function()
-                local Sheets = require("ktui/sheets")
-                local _ = require("kt/core/i18n").t
-                local self_ref = app
-                local is_default = (app.state.settings.bubble_theme_id == editing_id)
-                local actions = {
-                    { label = is_default and _("Unset default") or _("Set as default"),
-                      icon = "star",
-                      on_tap = function()
-                          self_ref:save_setting("bubble_theme_id",
-                              is_default and "" or editing_id)
-                          self_ref:refresh_bubble_theme()
-                          self_ref:refresh(true)
-                      end },
-                    { label = _("Rename"), icon = "edit",
-                      on_tap = function()
-                          local Modals = require("ktui/modals")
-                          Modals.input(_("Theme name"), theme_name or "",
-                              _("Theme name"), _("Save"), function(text)
-                                  self_ref:rename_bubble_theme(editing_id, text)
-                              end)
-                      end },
-                    { label = _("Duplicate"), icon = "copy",
-                      on_tap = function()
-                          self_ref:duplicate_bubble_theme(editing_id)
-                          self_ref:refresh(true)
-                      end },
-                    { label = _("Export theme"), icon = "upload",
-                      on_tap = function()
-                          self_ref:export_bubble_theme(editing_id)
-                      end },
-                    { label = _("Delete"), icon = "trash", danger = true,
-                      on_tap = function()
-                          local Sheets2 = require("ktui/sheets")
-                          Sheets2.confirm(self_ref, {
-                              title = _("Delete theme"),
-                              text = _("Delete this theme permanently?"),
-                              ok_label = _("Delete"), danger = true,
-                              on_ok = function()
-                                  self_ref:delete_bubble_theme(editing_id)
-                              end,
-                          })
-                      end },
-                }
-                if app.state.in_chat_context == true then
-                    table.insert(actions, 1, {
-                        label = _("Apply to this chat"), icon = "check",
-                        on_tap = function()
-                            self_ref:set_chat_bubble_theme(editing_id)
-                            self_ref:navigate("chat")
-                        end,
-                    })
-                end
-                Sheets.show(app, { title = theme_name or _("Themes"), actions = actions })
-            end,
-        },
-        { section = true, text = _("Chat") },
-        pick_row(_("Chat style"), style_labels[look.style] or look.style, chat_style_choices(style_labels), function(v)
+        { group = "layout" },
+        pick_row(_("Chat style"), look.style, chat_style_choices(style_labels), function(v)
             app:edit_chat_theme_key("style", v)
             app:refresh(true)
-        end),
-        pick_row(_("Chat width"), width_labels[tostring(look.chat_width)]
-            or tostring(look.chat_width), {
+        end, style_labels[look.style] or look.style, "style"),
+        pick_row(_("Chat width"), tostring(look.chat_width), {
             { label = _("Full"), value = "100" },
             { label = _("Wide"), value = "85" },
             { label = _("Medium"), value = "70" },
@@ -2038,17 +1369,16 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
         }, function(v)
             app:edit_chat_theme_key("chat_width", tonumber(v))
             app:refresh(true)
-        end),
-        pick_row(_("Bubble radius"),
-            radius_labels[look.bubble_radius] or look.bubble_radius, {
+        end, tostring(look.chat_width) .. "%", "chat_width"),
+        pick_row(_("Bubble corners"), look.bubble_radius, {
             { label = _("Small"), value = "small" },
             { label = _("Normal"), value = "normal" },
             { label = _("Large"), value = "large" },
         }, function(v)
             app:edit_chat_theme_key("bubble_radius", v)
             app:refresh(true)
-        end),
-        { section = true, text = _("Text") },
+        end, radius_labels[look.bubble_radius] or look.bubble_radius),
+        { group = "font" },
         {
             text = _("Chat font"),
             value = function()
@@ -2066,7 +1396,7 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
             callback = function() app:prompt_chat_font_size() end,
         },
         pick_row(_("Line spacing"),
-            pct_value(spacing_labels, look.line_spacing), {
+            tostring(look.line_spacing), {
             { label = _("Compact"), value = "85" },
             { label = _("Normal"), value = "100" },
             { label = _("Airy"), value = "115" },
@@ -2074,19 +1404,19 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
         }, function(v)
             app:edit_chat_theme_key("line_spacing", tonumber(v))
             app:refresh(true)
-        end),
-        { section = true, text = _("Colors") },
+        end, pct_value(spacing_labels, look.line_spacing), "line_spacing"),
+        { group = "colors" },
         color_row(_("Text"), "text"),
-        color_row(_("Chat surface"), "surface"),
+        color_row(_("Chat background"), "surface"),
         color_row(_("AI messages"), "ai_panel"),
         color_row(_("User messages"), "user_panel"),
         color_row(_("Border"), "border"),
         color_row(_("Italics"), "italics"),
         color_row(_("Quote"), "quote"),
-        { section = true, text = _("Messages") },
+        { group = "avatars" },
         toggle_row(_("Show avatars"), look.show_avatars, "show_avatars"),
         pick_row(_("Avatar shape"),
-            shape_labels[look.avatar_shape] or look.avatar_shape, {
+            look.avatar_shape, {
             { label = _("Round"), value = "round" },
             { label = _("Rounded"), value = "rounded" },
             { label = _("Square"), value = "square" },
@@ -2094,17 +1424,16 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
         }, function(v)
             app:edit_chat_theme_key("avatar_shape", v)
             app:refresh(true)
-        end),
-        pick_row(_("Avatar size"),
-            (look.avatar_size == "small" and _("Small"))
-            or (look.avatar_size == "large" and _("Large")) or _("Normal"), {
+        end, shape_labels[look.avatar_shape] or look.avatar_shape),
+        pick_row(_("Avatar size"), look.avatar_size, {
             { label = _("Small"), value = "small" },
             { label = _("Normal"), value = "normal" },
             { label = _("Large"), value = "large" },
         }, function(v)
             app:edit_chat_theme_key("avatar_size", v)
             app:refresh(true)
-        end),
+        end, (look.avatar_size == "small" and _("Small"))
+            or (look.avatar_size == "large" and _("Large")) or _("Normal")),
         toggle_row(_("Show timestamps"), look.show_timestamps, "show_timestamps"),
         toggle_row(_("Show token counts"), look.show_tokens, "show_tokens"),
         toggle_row(_("Show message IDs"), look.show_msg_ids, "show_msg_ids"),
@@ -2112,16 +1441,6 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
         toggle_row(_("Inline images"), look.show_inline_images, "show_inline_images"),
         toggle_row(_("Outline user bubbles"), look.outline_user_bubbles,
             "outline_user_bubbles"),
-        { section = true, text = _("Advanced") },
-        {
-            text = _("Custom CSS"),
-            subtext = _("CSS appended to the chat stylesheet (ST custom_css)"),
-            value = function()
-                local c = look.custom_css or ""
-                return (c ~= "") and tostring(#c) .. " chars" or _("None")
-            end,
-            callback = function() app:prompt_custom_css() end,
-        },
         {
             text = _("Chat footer"),
             subtext = _("Clock, battery and message count above the composer"),
@@ -2133,12 +1452,23 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
                 app:refresh(true)
             end,
         },
+        { group = "css" },
+        {
+            text = _("Custom CSS"),
+            value = function()
+                local c = look.custom_css or ""
+                return (c ~= "") and _("Custom") or _("None")
+            end,
+            callback = function() app:prompt_custom_css() end,
+        },
     }
 
-    return Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
+    return rows
 end
 
 
+
+Pages.theme_edit = Pages.appearance_chat_edit
 
 -- Dashboard customization: grid layout, card height, what to show on the
 -- cards and the caption band style.

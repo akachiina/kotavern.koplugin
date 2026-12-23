@@ -26,7 +26,7 @@ Chat with characters on your e-ink reader. KOTavern reads the same character car
 **Two ways to read**
 - **Book mode** (default): the chat is a book in KOReader's own reader. Page turns, fonts, margins and highlights work as in any book.
 - **List mode**: a classic chat view with its own looks.
-- Appearance previews use the same List message renderer and Book document engine with sample messages, without applying the selected look. They show the content rather than the full chat shell or reader controls.
+- Appearance has paged List and Book theme galleries with live content previews and a grouped draft editor. Saving a new theme does not apply it; choose this conversation or the default separately. Experimental extension themes are labeled and remain global to their mode.
 - Highlight a passage in any book and send it to your last chat.
 
 **Made for e-ink**
@@ -132,7 +132,7 @@ that initial result was newer than the installed package.
 | Character cards (PNG/JSON, V2 and V3, CharX), chats (`.jsonl`), presets, World Info, regex scripts, Quick Replies | STscript, TTS, vector storage, image generation, animated backgrounds |
 | Group chats, branches, swipes, reasoning blocks, macros and variables | Importing SillyTavern group files and custom instruct templates |
 
-Claude and Gemini through their native APIs and function calling have not been tested against the real services yet. Chat themes are still being polished. In Appearance → Chat, **Balloons** alternates messages left and right. **Bubbles (ST)** under All themes keeps SillyTavern’s panel layout. Exporting Balloons gives SillyTavern its closest panel style; importing the same file back into KOTavern restores the alternating layout.
+Claude and Gemini through their native APIs and function calling have not been tested against the real services yet. Chat themes are still being polished. In Appearance → List → Change theme, **Balloons** alternates messages left and right. **Bubbles (ST)** keeps SillyTavern’s panel layout. Exporting Balloons gives SillyTavern its closest panel style; importing the same file back into KOTavern restores the alternating layout.
 
 ## 🤝 Contributing
 

@@ -68,14 +68,15 @@ local function sample_renderer(renderer)
     return copy
 end
 
-local function make_image(w,h,t,renderer,opts)
+local function make_image(w,h,t,renderer,opts,section)
     local path,doc,bitmap
     local ok,err=pcall(function()
         renderer=sample_renderer(renderer)
+        local short=section=="compact" or h<require("ktui/theme").scale(238)
         local html=Book.build{theme=t,labels=t.labels,lua_theme=renderer,
             character_name="Seraphina",persona_name=_("You"),chat_name=_("Preview"),
             created_at=1706700000,messages={
-                {role="assistant",name="Seraphina",content=_("The rain has not let up all evening. Sit by the fire."),send_date=1706700000},
+                {role="assistant",name="Seraphina",content=short and _("Sit by the fire.") or _("The rain has not let up all evening. Sit by the fire."),send_date=1706700000},
                 {role="user",name=_("You"),content=_("Is there anything warm?"),send_date=1706700060},
             }}
         for _,hook in ipairs(renderer and {renderer,renderer.cover or {},renderer.separator or {}} or {}) do
@@ -108,7 +109,7 @@ local function make_image(w,h,t,renderer,opts)
         assert(doc:loadDocument(path,false),"CRengine could not open the sample book")
         os.remove(path) -- parsed into this view; never keep an HTML preview in the book library
         doc:renderDocument()
-        doc:gotoLink("#m1")
+        if section~="cover" then doc:gotoLink("#m1") end
         bitmap=BB.new(w,h,opts.color and BB.TYPE_BBRGB32 or BB.TYPE_BB8)
         doc:drawCurrentPage(bitmap,opts.color,opts.night,false,false)
     end)
@@ -118,21 +119,21 @@ local function make_image(w,h,t,renderer,opts)
     return bitmap
 end
 
-function M.render(app,bb,x,y,w,h,candidate,renderer)
+function M.render(app,bb,x,y,w,h,candidate,renderer,section)
     if w<=0 or h<=0 or w*h>2500000 then return nil,"unsupported preview dimensions" end
     local api=require("kt/platform/ext_api")
-    renderer=renderer or api.theme(app.state.settings,"book")
+    if renderer == nil then renderer=api.theme(app.state.settings,"book") end -- false: explicit native look
     local t=renderer and renderer.look and Look.overlay(candidate,renderer.look) or Look.normalize(candidate)
     local opts=reader_options(t,require("device").screen)
     -- Include the entire stylesheet (BookTheme.sig only fingerprints its ends)
     -- and the extension invalidation epoch. Retain at most one raster per app; release it on leaving Appearance.
-    local key=table.concat({w,h,Look.sig(t),t.custom_css,I18n.get_lang() or "",api.theme_epoch,
+    local key=table.concat({w,h,section or "messages",Look.sig(t),t.custom_css,I18n.get_lang() or "",api.theme_epoch,
         tostring(renderer),opts.face,opts.size,opts.spacing,opts.left,opts.right,opts.weight,
         opts.css,opts.embedded,opts.block_mode,opts.dpi,tostring(opts.color),tostring(opts.night)},"\0")
     local c=app._book_appearance_preview
     if not c or c.key~=key then
         M.clear(app)
-        local image,err=make_image(w,h,t,renderer,opts)
+        local image,err=make_image(w,h,t,renderer,opts,section)
         c={key=key,image=image,error=err}
         app._book_appearance_preview=c
     end

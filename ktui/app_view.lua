@@ -743,6 +743,10 @@ function AppView:draw_content(bb, x, y, w, h)
         max_scroll = Pages.settings(self, bb, x, y, w, h, scroll)
     elseif page == "settings_appearance" then
         max_scroll = Pages.settings_appearance(self, bb, x, y, w, h, scroll)
+    elseif page == "appearance_gallery" then
+        max_scroll = require("ktui/screens/appearance").gallery(self, bb, x, y, w, h, scroll)
+    elseif page == "appearance_details" then
+        max_scroll = require("ktui/screens/appearance").details(self, bb, x, y, w, h, scroll)
     elseif page == "settings_appearance_chat" then
         max_scroll = Pages.settings_appearance_chat(self, bb, x, y, w, h, scroll)
     elseif page == "settings_extensions" then

@@ -1,270 +1,440 @@
--- Settings > Appearance: one screen with three tabs (App, Chat, Book). The
--- chat and book tabs preview a look before applying it to this chat or to
--- every chat.
+-- Appearance displays the actual selected theme; browsing and editing a
+-- candidate never changes a chat. A theme's scope is chosen at application.
+local P=require("ktui/primitives")
+local T=require("ktui/theme")
+local K=require("ktui/kit")
+local W=require("ktui/widgets")
+local Catalog=require("ktui/appearance_catalog")
+local I18n=require("kt/core/i18n")
+local _=I18n.t
+local u=K.u
+local A={}
 
-local P = require("ktui/primitives")
-local Theme = require("ktui/theme")
-local Kit = require("ktui/kit")
-local _ = require("kt/core/i18n").t
-
-local Appearance = {}
-
-local u = Kit.u
-local SHOWN_LOOKS = 3
-
-local function looks(kind)
-    local Storage = require("kt/files/storage")
-    local builtins = kind == "book" and require("kt/modes/book/theme").BUILTINS()
-        or require("ktui/chat_theme").BUILTINS()
-    local mine = (kind == "book" and Storage.list_book_themes() or Storage.list_chat_themes()) or {}
-    local book_names = { ["builtin:default"] = _("Default"), ["builtin:novel"] = _("Novel"),
-        ["builtin:compact"] = _("Compact") }
-    local out = {}
-    for _i, entry in ipairs(builtins) do
-        out[#out + 1] = { id = entry.id, theme = entry.theme,
-            name = kind == "book" and book_names[entry.id] or entry.name }
-    end
-    if kind == "chat" then
-        for _i, entry in ipairs(require("ktui/theme_pack").list()) do out[#out + 1] = entry end
-    end
-    for _i, entry in ipairs(mine) do out[#out + 1] = entry end
-    return out
+local function row(view,bb,x,y,w,h,title,value,id,fn)
+    return K.row(view,bb,{x=x,y=y,w=w,h=h,title=title,value=value,id="appearance:"..id,
+        on_tap=fn,chevron=fn~=nil})
 end
-
-local function find_look(list, id)
-    for _i, entry in ipairs(list) do
-        if entry.id == id then return entry end
-    end
+local function btn(view,bb,x,y,w,h,label,id,fn,primary)
+    K.button(view,bb,{x=x,y=y,w=w,h=h,label=label,id="appearance:"..id,
+        kind=primary and "primary" or "secondary",enabled=fn~=nil,on_tap=fn})
 end
-
--- The id in effect here: the chat's own look, else the default one.
-local function active_id(app, kind)
-    local s = app.state
-    local own, global
-    if kind == "book" then
-        own, global = s.current_chat_book_theme_id, s.settings.book_theme_id
-    else
-        own, global = s.current_chat_bubble_theme_id, s.settings.bubble_theme_id
-    end
-    if s.current_chat_path and type(own) == "string" and own ~= "" then return own, "chat" end
-    return global, "global"
+local function pair(view,bb,x,y,w,h,left,right)
+    local gap=u(8)
+    local half=math.floor((w-gap)/2)
+    btn(view,bb,x,y,half,h,unpack(left))
+    btn(view,bb,x+half+gap,y,w-half-gap,h,unpack(right))
 end
-
--- Render the selected look on an isolated sample, through the same rendering
--- engines as the live List and Book. Never paint a guessed representation.
-local function preview(app, bb, x, y, w, h, kind, theme)
-    local mode = kind == "chat" and "list" or "book"
-    local renderer = require("kt/platform/ext_api").theme(app.state.settings, mode)
-    local caption
-    if kind == "book" then
-        caption = renderer and _("Experimental Book preview · reader controls omitted")
-            or _("Book content preview · reader controls omitted")
-    else
-        caption = renderer and _("Experimental theme · message preview") or _("Message content preview")
+local function select_tabs(view,bb,x,y,w,items)
+    -- Fixed cells keep the last tab accessible at large fonts and in languages
+    -- with longer names (Kit.tabs intentionally drops tabs that don't fit).
+    local h=K.tabs_h()
+    local side=math.floor(w/#items)
+    for i,tab in ipairs(items) do
+        local cx=x+(i-1)*side
+        local cw=i==#items and w-(i-1)*side or side
+        local role=tab.active and "control_bold" or "control"
+        P.center_text_box(bb,W.fit_text(tab.label,cw-u(8),role),cx,y,cw,h,role)
+        if tab.active then P.rect(bb,cx+u(4),y+h-u(4),cw-u(8),u(4),T.ink) end
+        P.hit(view,cx,y,cw,h,tab.on_tap,tab.id)
     end
-    local cap_h = caption and (Theme.line_h("support") + u(5)) or 0
-    if cap_h > 0 then
-        P.center_text_box(bb, caption, x, y+h-cap_h, w, cap_h, "support", { color=Theme.muted })
-    end
-    local path = kind == "chat" and "ktui/chat_preview" or "ktui/book_preview"
-    local ok, result = pcall(function()
-        return require(path).render(app, bb, x, y, w, h-cap_h, theme, renderer)
+    K.rule(bb,x,y+h-1,w)
+    return h
+end
+local function info(bb,x,y,w,h,text,role)
+    P.vcenter_text(bb,text,x,y,w,h,role or "support",{color=role and T.ink or T.muted})
+end
+local function render(app,bb,x,y,w,h,kind,look,renderer,section)
+    local module=kind=="book" and "ktui/book_preview" or "ktui/chat_preview"
+    local ok,rendered=pcall(function()
+        return require(module).render(app,bb,x,y,w,h,look,renderer or false,section)
     end)
-    if not ok or not result then
-        P.rect(bb, x, y, w, h-cap_h, Theme.panel)
-        P.center_text_box(bb, _("Preview unavailable"), x, y, w, h-cap_h, "support", { color=Theme.muted })
+    return ok and rendered
+end
+function A.preview(app,bb,x,y,w,h,kind,look,renderer,section)
+    local cap=T.line_h("support")+u(5)
+    local ph=h-cap
+    if ph<24 then return end
+    local cover_off=false
+    if section=="cover" and kind=="book" then
+        local BookTheme=require("kt/modes/book/theme")
+        local effective=renderer and renderer.look and BookTheme.overlay(look,renderer.look) or BookTheme.normalize(look)
+        cover_off=not effective.cover
     end
-    -- A frame is UI chrome, not part of the sample document.
-    P.stroke(bb, x, y, w, h-cap_h, math.max(1, u(1)), Theme.hairline)
+    if cover_off then
+        P.rect(bb,x,y,w,ph,T.panel)
+        P.center_text_box(bb,_("This theme has no cover."),x,y,w,ph,"support",{color=T.muted})
+    elseif not render(app,bb,x,y,w,ph,kind,look,renderer,section) then
+        P.rect(bb,x,y,w,ph,T.panel)
+        P.center_text_box(bb,_("Preview unavailable"),x,y,w,ph,"support",{color=T.muted})
+    end
+    P.stroke(bb,x,y,w,ph,math.max(1,u(1)),T.hairline)
+    P.center_text_box(bb,section=="cover" and _("Cover preview") or kind=="book" and _("Book content preview · reader controls omitted")
+        or _("Message content preview"),x,y+ph,w,cap,"support",{color=T.muted})
 end
 
-local function app_tab(view, bb, x, y, w)
-    local app = view.app
-    local s = app.state.settings
-    local row_h = Kit.row_h()
-    local cy = y
-    local function row(id, title, value, on_tap)
-        Kit.row(view, bb, { x = x, y = cy, w = w, title = title, value = value, chevron = true,
-            id = "appearance:" .. id, on_tap = on_tap })
-        cy = cy + row_h
-    end
-    row("theme", _("Theme"), s.theme == "inverted" and _("Inverted") or _("Light"), function()
-        app:choose_setting("theme", _("Theme"), {
-            { label = _("Light"), value = "light" },
-            { label = _("Inverted"), value = "inverted" },
-        })
-    end)
-
-    -- Font size: stepped in place so the effect is seen at once.
-    P.vcenter_text(bb, _("Font size"), x, cy, w, row_h, "control_bold")
-    local side = u(56)
-    local function step(id, glyph, bx, delta)
-        P.center_text_box(bb, glyph, bx, cy, side, row_h, "heading")
-        P.hit(view, bx, cy, side, row_h, function()
-            local size = (tonumber(s.base_font_size) or 18) + delta
-            size = math.max(Theme.MIN_BASE_FONT_SIZE, math.min(Theme.MAX_BASE_FONT_SIZE, size))
-            app:save_setting("base_font_size", size)
-            app:refresh(true)
-        end, "appearance:" .. id)
-    end
-    step("font_plus", "+", x + w - side, 1)
-    P.center_text_box(bb, tostring(s.base_font_size), x + w - side * 2, cy, side, row_h, "control")
-    step("font_minus", "−", x + w - side * 3, -1)
-    Kit.rule(bb, x, cy + row_h - math.max(1, u(1)), w)
-    cy = cy + row_h
-
-    local Pages = require("ktui/pages")
-    local choices = Pages.chat_mode_choices()
-    local mode_title = _("List")
-    for _i, mode in ipairs(choices) do
-        if mode.id == s.chat_mode then mode_title = mode.title end
-    end
-    row("chat_mode", _("Chat mode"), mode_title, function()
-        local actions = {}
-        for _i, mode in ipairs(choices) do
-            actions[#actions + 1] = { label = mode.title, icon = mode.icon,
-                checked = s.chat_mode == mode.id,
-                on_tap = function() app:set_chat_mode(mode.id) end }
-        end
-        require("ktui/sheets").show(app, { title = _("Chat mode"), actions = actions })
-    end)
-    row("dashboard", _("Dashboard"), nil, function() app:navigate("settings_dashboard") end)
+local function active(app,kind,list)
+    local base,scope,extension=Catalog.resolve(app,kind,list,"chat")
+    return extension or base,base,scope,extension
 end
-
-local function look_tab(view, bb, x, y, w, h, kind)
-    local app = view.app
-    local has_chat = app.state.current_chat_path ~= nil
-    local list = looks(kind)
-    local current, scope = active_id(app, kind)
-    app.state.appearance_draft = app.state.appearance_draft or {}
-    local draft = app.state.appearance_draft[kind]
-    if draft and not find_look(list, draft) then draft = nil end
-    -- No stored choice means the plain look of the mode.
-    local plain = kind == "book" and "builtin:default" or "builtin:script"
-    local picked = draft or ((current and current ~= "") and current or plain)
-
-    local entry = find_look(list, picked)
-    local theme
-    if entry and (draft or (current and current ~= "")) then
-        local module = kind == "book" and require("kt/modes/book/theme") or require("ktui/chat_theme")
-        theme = module.normalize(entry.theme)
+local function release_gallery(app)
+    local c=app._appearance_gallery_icons
+    if c then
+        for _,image in pairs(c.images) do if image then image:free() end end
+        app._appearance_gallery_icons=nil
+    end
+end
+local function open_hub(app,kind)
+    app:navigate("settings_appearance",{appearance_tab=kind})
+end
+function A.open_gallery(app,kind,scope)
+    release_gallery(app)
+    app:navigate("appearance_gallery",{appearance_tab=kind,appearance_filter="all",appearance_page=1,appearance_gallery_scope=scope or "auto"})
+end
+function A.open_details(app,kind,id,scope)
+    release_gallery(app)
+    app:navigate("appearance_details",{appearance_tab=kind,appearance_candidate=id,
+        appearance_target=scope~="global" and app:appearance_has_chat() and "chat" or "global"})
+end
+local function change_renderer(app,kind,value)
+    app:save_setting(Catalog.extension_key(kind),value)
+    if kind=="book" then app:refresh_book_theme() else app:refresh_bubble_theme() end
+    app:refresh(true)
+end
+local function confirm_off(app,kind,after)
+    require("ktui/sheets").confirm(app,{title=_("Turn off extension theme"),
+        text=_("Turn off this extension theme for all chats in this mode?"),
+        ok_label=_("Turn off"),on_ok=function() change_renderer(app,kind,"");if after then after() end end})
+end
+local function menu(app,kind)
+    local actions={}
+    if kind=="chat" then
+        actions[#actions+1]={label=_("Import theme"),icon="upload",on_tap=function()app:import_bubble_theme()end}
+        actions[#actions+1]={label=_("Import theme package…"),icon="upload",on_tap=function()app:import_theme_pack()end}
     else
-        -- No explicit stored choice: the Book's settings still define its
-        -- effective look; List falls back to the normalized script look.
-        theme = kind == "book" and app:book_theme() or app:chat_look()
+        actions[#actions+1]={label=_("Import theme"),icon="upload",on_tap=function()app:import_book_theme()end}
     end
-
-    local row_h, button_h = Kit.row_h(), Theme.btn_h()
-    local summary = app:appearance_summary(kind)
-    local rows = {
-        { id = "adjust", title = kind == "book" and _("Font, margins and cover")
-              or _("Width, font and colors"),
-          on_tap = function()
-              -- Edit the look that is picked, not the one still in effect:
-              -- a pending pick is applied first so the editor opens on it.
-              local pending = app.state.appearance_draft[kind]
-              if pending then
-                  app:appearance_apply(kind, pending, scope)
-                  app.state.appearance_draft[kind] = nil
-              end
-              app:appearance_open_editor(kind, scope)
-          end },
-        { id = "all_looks", title = _("All themes"), value = summary.name, on_tap = function()
-              app.state.appearance_scope = scope
-              require("ktui/pages").appearance_look_sheet(app, kind)
-          end },
-    }
-    if kind == "book" and has_chat then
-        rows[#rows + 1] = { id = "see_book", title = _("See in book"),
-            on_tap = function() app:open_book(app.state.current_chat_path) end }
-    end
-
-    local gap = u(10)
-    local rows_h = #rows * row_h
-    local fixed = rows_h + button_h * 2 + gap * 4
-    local preview_h = math.min(u(260), h - fixed)
-    local cy = y + gap
-    if preview_h >= u(90) then
-        preview(app, bb, x, cy, w, preview_h, kind, theme)
-        cy = cy + preview_h + gap
-    end
-
-    -- The looks at hand: the first ones, with the picked one always among them.
-    local shown = {}
-    for i = 1, math.min(SHOWN_LOOKS, #list) do shown[i] = list[i] end
-    if entry and not find_look(shown, picked) then shown[#shown] = entry end
-    local count = #shown + 1
-    local chip_w = math.floor((w - gap * (count - 1)) / count)
-    local cx = x
-    local function chip(label, selected, on_tap, id)
-        Kit.button(view, bb, { x = cx, y = cy, w = chip_w, h = button_h, label = label,
-            kind = selected and "primary" or "secondary", on_tap = on_tap, id = id })
-        cx = cx + chip_w + gap
-    end
-    for _i, look in ipairs(shown) do
-        chip(look.name or "?", look.id == picked, function()
-            app.state.appearance_draft[kind] = look.id
-            app:refresh(true)
-        end, "appearance_look:" .. look.id)
-    end
-    chip(_("+ Mine"), false, function() app:appearance_new(kind, scope) end, "appearance:new")
-    cy = cy + button_h + gap
-
-    for _i, item in ipairs(rows) do
-        Kit.row(view, bb, { x = x, y = cy, w = w, title = item.title, value = item.value,
-            chevron = true, id = "appearance:" .. item.id, on_tap = item.on_tap })
-        cy = cy + row_h
-    end
-
-    -- Apply: nothing to do until a look other than the one in effect is picked.
-    local by = y + h - button_h - gap
-    if not draft then
-        local note = not has_chat and _("No chat open")
-            or (scope == "chat" and _("defined in this chat") or _("follows the default"))
-        P.center_text_box(bb, note, x, by, w, button_h, "support")
-        return
-    end
-    local function apply(target)
-        app:appearance_apply(kind, draft, target)
-        app.state.appearance_draft[kind] = nil
-        app:refresh(true)
-    end
-    local half = math.floor((w - gap) / 2)
-    if has_chat then
-        Kit.button(view, bb, { x = x, y = by, w = half, h = button_h, label = _("Only this chat"),
-            kind = "secondary", on_tap = function() apply("chat") end, id = "appearance:apply_chat" })
-    end
-    Kit.button(view, bb, { x = has_chat and (x + half + gap) or x, y = by,
-        w = has_chat and half or w, h = button_h, label = _("Apply to all"), kind = "primary",
-        on_tap = function() apply("global") end, id = "appearance:apply_all" })
+    require("ktui/sheets").show(app,{title=_("Import theme"),actions=actions})
 end
 
-function Appearance.draw(view, bb, x, y, w, h)
-    local app = view.app
-    local tab = app.state.appearance_tab or "app"
-    local items = {}
-    for _i, item in ipairs({ { "app", _("App") }, { "chat", _("Chat") }, { "book", _("Book") } }) do
-        items[#items + 1] = { label = item[2], active = tab == item[1], id = "appearance_tab:" .. item[1],
-            on_tap = function()
-                app.state.appearance_tab = item[1]
+local function app_tab(view,bb,x,y,w,h)
+    local app,s=view.app,view.app.state.settings
+    local entries={}
+    local function add(id,title,value,fn)
+        entries[#entries+1]={draw=function(cy,rh)row(view,bb,x,cy,w,rh,title,value,id,fn)end}
+    end
+    add("theme",_("Theme"),s.theme=="inverted" and _("Inverted") or _("Light"),function()
+        app:choose_setting("theme",_("Theme"),{{label=_("Light"),value="light"},{label=_("Inverted"),value="inverted"}})
+    end)
+    entries[#entries+1]={draw=function(cy,rh)
+        local side=math.min(math.floor(w/6),u(56))
+        P.vcenter_text(bb,_("Font size"),x,cy,w-side*3,rh,"control_bold")
+        local function step(bx,d,label)
+            P.center_text_box(bb,label,bx,cy,side,rh,"heading")
+            P.hit(view,bx,cy,side,rh,function()
+                app:save_setting("base_font_size",math.max(T.MIN_BASE_FONT_SIZE,
+                    math.min(T.MAX_BASE_FONT_SIZE,(tonumber(s.base_font_size) or 18)+d)))
                 app:refresh(true)
-            end }
+            end,"appearance:font_"..(d==1 and "plus" or "minus"))
+        end
+        step(x+w-side*3,-1,"−")
+        P.center_text_box(bb,tostring(s.base_font_size),x+w-side*2,cy,side,rh,"control")
+        step(x+w-side,1,"+");K.rule(bb,x,cy+rh-1,w)
+    end}
+    local density={compact=_("Compact"),normal=_("Normal"),spacious=_("Spacious")}
+    add("density",_("Interface spacing"),density[s.density] or density.normal,function()
+        app:choose_setting("density",_("Interface spacing"),{{label=density.compact,value="compact"},
+            {label=density.normal,value="normal"},{label=density.spacious,value="spacious"}})
+    end)
+    local choices=require("ktui/pages").chat_mode_choices()
+    local title=_("List")
+    for _,mode in ipairs(choices) do if mode.id==s.chat_mode then title=mode.title end end
+    add("chat_mode",_("Chat mode"),title,function()
+        local actions={}
+        for _,mode in ipairs(choices) do actions[#actions+1]={label=mode.title,icon=mode.icon,
+            checked=mode.id==s.chat_mode,on_tap=function()app:set_chat_mode(mode.id)end} end
+        require("ktui/sheets").show(app,{title=_("Chat mode"),actions=actions})
+    end)
+    add("dashboard",_("Dashboard"),nil,function()app:navigate("settings_dashboard")end)
+    add("chat_themes",_("Chat themes"),nil,function()A.open_gallery(app,"chat")end)
+    add("book_themes",_("Book themes"),nil,function()A.open_gallery(app,"book")end)
+    local rh=K.row_h()
+    if #entries*rh<=h then
+        for i,e in ipairs(entries) do e.draw(y+(i-1)*rh,rh) end
+        return 0
     end
-    local tabs_h = Kit.tabs(view, bb, { x = x, y = y, w = w, items = items })
-    local bx, bw = x + Kit.pad(), w - Kit.pad() * 2
-    if tab == "app" then
-        app_tab(view, bb, bx, y + tabs_h, bw)
+    local slot=app:scroll_key()
+    return K.paged_list(view,bb,{x=x,y=y,w=w,h=h,items=entries,row_h=rh,
+        slot=slot,scroll=app.state.scroll[slot],app=app,draw=function(e,cy)e.draw(cy,rh)end})
+end
+
+local function hub(view,bb,x,y,w,h,kind)
+    local app=view.app
+    local list=Catalog.list(app,kind)
+    local current,base,scope,ext=active(app,kind,list)
+    local default=Catalog.resolve(app,kind,list,"global")
+    local has_chat=app:appearance_has_chat()
+    local rh,bh,gap=K.row_h(),T.btn_h(),u(8)
+    local title_h=T.line_h("heading")+u(5)
+    local small=T.line_h("support")+u(4)
+    local rows={}
+    if ext then
+        rows[#rows+1]={_("Turn off extension theme"),nil,"ext_off",function()confirm_off(app,kind)end}
     else
-        look_tab(view, bb, bx, y + tabs_h, bw, h - tabs_h, tab)
+        rows[#rows+1]={_("Default for chats"),default.name,"default",function()
+            A.open_gallery(app,kind,"global")
+        end}
+        if has_chat and scope=="chat" then
+            rows[#rows+1]={_("Use the default theme"),nil,"follow_default",function()app:appearance_follow_default(kind)end}
+        end
     end
+    if kind=="book" and has_chat then rows[#rows+1]={_("Open in Book mode"),nil,"see_book",function()
+        app:open_book(app.state.current_chat_path)
+    end} end
+    local cy=y+gap
+    K.caps(bb,_("Current theme"),x,cy,w)
+    cy=cy+T.line_h("label")+u(5)
+    info(bb,x,cy,w,title_h,current.name,"heading");cy=cy+title_h
+    local chat_title=app.state.current_group and app.state.current_group.name or app.state.current_character
+    local where=scope=="chat" and (chat_title and string.format(_("Only in %s"),chat_title) or _("Only this chat"))
+        or (has_chat and _("This chat uses the default theme.") or _("Default for chats"))
+    local sub=ext and _("Extension themes apply to all chats in this mode.") or (Catalog.source(current).." · "..where)
+    info(bb,x,cy,w,small,sub);cy=cy+small+gap
+    local rest=h-(cy-y)-bh-gap*3
+    rh=math.min(rh,math.max(u(32),math.floor(rest/math.max(1,#rows))))
+    local ph=math.min(u(260),rest-rh*#rows)
+    if ph>=u(76) then A.preview(app,bb,x,cy,w,ph,kind,base.theme,ext and ext.renderer);cy=cy+ph+gap end
+    if ext then
+        btn(view,bb,x,cy,w,bh,_("Change theme"),"change",function()A.open_gallery(app,kind)end,true)
+    else
+        pair(view,bb,x,cy,w,bh,{_("Change theme"),"change",function()A.open_gallery(app,kind)end,true},
+            {_("Customize"),"adjust",function()app:appearance_edit_candidate(kind,base,has_chat and "chat" or "global",has_chat or base.source~="user")end})
+    end
+    cy=cy+bh+gap
+    for _,r in ipairs(rows) do row(view,bb,x,cy,w,rh,r[1],r[2],r[3],r[4]);cy=cy+rh end
+    return 0
+end
+function A.draw(view,bb,x,y,w,h)
+    local app=view.app
+    local tab=app.state.appearance_tab or "app"
+    local items={}
+    for _,t in ipairs({{"app",_("App")},{"chat",_("List")},{"book",_("Book")}}) do
+        items[#items+1]={label=t[2],id="appearance_tab:"..t[1],active=tab==t[1],on_tap=function()
+            app.state.appearance_tab=t[1];app.state.scroll[app:scroll_key()]=0;app:refresh(true)
+        end}
+    end
+    local th=select_tabs(view,bb,x,y,w,items)
+    x,y,w,h=x+K.pad(),y+th,w-K.pad()*2,h-th
+    if tab=="app" then return app_tab(view,bb,x,y,w,h) end
+    return hub(view,bb,x,y,w,h,tab)
+end
+
+local function thumb(app,bb,x,y,w,h,kind,entry,base,cache)
+    local image=cache.images[entry.id]
+    if image==nil then
+        -- Draw a real two-turn sample at reading size, then reduce it. The
+        -- four bitmaps on the visible page are the only gallery images kept.
+        local full,small
+        local ok=pcall(function()
+            local sw=math.min(720,w*2)
+            local sh=math.min(480,math.max(u(200),math.floor(h*sw/w)))
+            full=require("ffi/blitbuffer").new(sw,sh,bb:getType())
+            if render(app,full,0,0,sw,sh,kind,entry.theme or base.theme,entry.renderer) then
+                -- Preserve the sample's proportions; crop vertically instead
+                -- of stretching text when a card is particularly short.
+                local fit_h=math.max(h,math.ceil(sh*w/sw))
+                small=full:scale(w,fit_h)
+            end
+        end)
+        if full then full:free() end
+        if not ok and small then small:free();small=nil end
+        image=small or false
+        cache.images[entry.id]=image
+    end
+    if image then bb:blitFrom(image,x,y,0,0,w,h)
+    else P.center_text_box(bb,_("Preview unavailable"),x,y,w,h,"support",{color=T.muted}) end
+end
+function A.gallery(view,bb,x,y,w,h)
+    local app=view.app
+    local s=app.state
+    local kind=s.appearance_tab=="book" and "book" or "chat"
+    local list=Catalog.list(app,kind)
+    local current,base=active(app,kind,list)
+    local filters={{"all",_("All")},{"user",_("My themes")}}
+    if s.settings.debug_mode and s.settings.experimental_lua_themes then
+        filters[#filters+1]={"extension",_("Extensions")}
+    elseif s.appearance_filter=="extension" then s.appearance_filter="all" end
+    local filter=s.appearance_filter or "all"
+    local tabs={}
+    for _,f in ipairs(filters) do
+        tabs[#tabs+1]={label=f[2],active=filter==f[1],id="appearance_filter:"..f[1],on_tap=function()
+            s.appearance_filter=f[1];s.appearance_page=1;app:refresh(true)
+        end}
+    end
+    local th=select_tabs(view,bb,x,y,w,tabs)
+    x,y,w,h=x+K.pad(),y+th,w-2*K.pad(),h-th
+    local gap=u(8)
+    local filtered={}
+    for _,e in ipairs(list) do
+        if filter=="all" or filter==e.source or (filter=="user" and e.source=="pack") then
+            filtered[#filtered+1]=e
+        end
+    end
+    local bh,ph=T.btn_h(),K.pager_h()
+    local sub=T.line_h("support")+u(3)
+    local nameh=T.line_h("control_bold")+u(6)
+    local gridh=h-bh-ph-gap*4
+    local cols=w>=u(340) and 2 or 1
+    local rows=gridh>=2*(sub+nameh+u(52))+gap and 2 or 1
+    local count=rows*cols
+    local pages=math.max(1,math.ceil(#filtered/count))
+    local page=math.max(1,math.min(s.appearance_page or 1,pages))
+    s.appearance_page=page
+    local cw=math.floor((w-(cols-1)*gap)/cols)
+    local ch=math.floor((gridh-(rows-1)*gap)/rows)
+    local ih=ch-sub-nameh-u(6)
+    local lookmod=kind=="chat" and require("ktui/chat_theme") or require("kt/modes/book/theme")
+    local sig={kind,filter,page,count,cw,ch,bb:getType(),T.state_version,I18n.get_lang() or "",
+        require("kt/platform/ext_api").theme_epoch,lookmod.sig(base.theme),base.theme.custom_css or ""}
+    for i=(page-1)*count+1,math.min(page*count,#filtered) do
+        local e=filtered[i];local look=e.renderer and e.renderer.look or e.theme
+        sig[#sig+1]=e.id;sig[#sig+1]=tostring(e.renderer)
+        if look then sig[#sig+1]=lookmod.sig(look);sig[#sig+1]=look.custom_css or "" end
+    end
+    local key=table.concat(sig,"\0")
+    if not app._appearance_gallery_icons or app._appearance_gallery_icons.key~=key then
+        release_gallery(app);app._appearance_gallery_icons={key=key,images={}}
+    end
+    for ix=1,count do
+        local e=filtered[(page-1)*count+ix]
+        if not e then break end
+        local cx=x+((ix-1)%cols)*(cw+gap)
+        local cy=y+gap+math.floor((ix-1)/cols)*(ch+gap)
+        local selected=e.id==current.id
+        local inset=u(4)
+        if ih>=24 then thumb(app,bb,cx+inset,cy+inset,cw-inset*2,ih,kind,e,base,app._appearance_gallery_icons) end
+        P.stroke(bb,cx,cy,cw,ch,selected and math.max(2,u(2)) or math.max(1,u(1)),selected and T.ink or T.hairline)
+        info(bb,cx+inset,cy+ch-sub-nameh,cw-inset*2,nameh,e.name,"control_bold")
+        info(bb,cx+inset,cy+ch-sub,cw-inset*2,sub,selected and _("Current theme") or Catalog.source(e))
+        P.hit(view,cx,cy,cw,ch,function()
+            A.open_details(app,kind,e.id,s.appearance_gallery_scope)
+        end,"appearance_look:"..e.id)
+    end
+    if #filtered==0 then P.center_text_box(bb,_("No themes here yet."),x,y,w,gridh,"support") end
+    K.pager(view,bb,{x=x,y=y+h-bh-ph-gap*2,w=w,page=page,pages=pages,label=("%d / %d"):format(page,pages),
+        on_page=function(n)s.appearance_page=n;app:refresh(true)end})
+    pair(view,bb,x,y+h-bh-gap,w,bh,{_("Import theme"),"import",function()
+        if kind=="book" then app:import_book_theme() else menu(app,kind) end
+    end},
+        {_("New theme"),"new",function()app:appearance_new(kind,app:appearance_has_chat() and "chat" or "global")end,true})
     return 0
 end
 
-function Appearance.clear(app)
-    for _, path in ipairs({"ktui/chat_preview", "ktui/book_preview"}) do
-        local module = package.loaded[path]
-        if type(module) == "table" and module.clear then module.clear(app) end
+local function theme_actions(app,kind,e)
+    local actions={}
+    if e.source=="user" then
+        actions[#actions+1]={label=_("Edit a copy"),icon="copy",on_tap=function()
+            app:appearance_edit_candidate(kind,e,"global",true)
+        end}
+        actions[#actions+1]={label=_("Rename"),icon="edit",on_tap=function()
+            require("ktui/modals").input(_("Theme name"),e.name,_("Theme name"),_("Save"),function(name)
+                if kind=="book" then app:rename_book_theme(e.id,name) else app:rename_bubble_theme(e.id,name) end
+            end)
+        end}
+        actions[#actions+1]={label=_("Delete"),icon="trash",danger=true,on_tap=function()
+            require("ktui/sheets").confirm(app,{title=_("Delete theme"),text=_("Delete this theme permanently?"),
+                ok_label=_("Delete"),danger=true,on_ok=function()
+                    if kind=="book" then app:delete_book_theme(e.id) else app:delete_bubble_theme(e.id) end
+                    A.open_gallery(app,kind)
+                end})
+        end}
     end
+    if e.source=="user" or e.source=="builtin" then
+        actions[#actions+1]={label=_("Export theme"),icon="upload",on_tap=function()
+            if kind=="book" then app:export_book_theme(e.id) else app:export_bubble_theme(e.id) end
+        end}
+    end
+    require("ktui/sheets").show(app,{title=e.name,actions=actions})
 end
 
-return Appearance
+local function apply_candidate(app,kind,e,scope,ext)
+    local function done()
+        if app:appearance_apply(kind,e.id,scope) then open_hub(app,kind) end
+    end
+    if e.renderer then
+        change_renderer(app,kind,e.extension_id);open_hub(app,kind)
+    elseif ext then
+        -- The overlay is global even if the new base is chat-specific.
+        -- Never remove another chat's extension look without asking first.
+        confirm_off(app,kind,done)
+    else done() end
+end
+
+function A.details(view,bb,x,y,w,h)
+    local app,s=view.app,view.app.state
+    local kind=s.appearance_tab=="book" and "book" or "chat"
+    local list=Catalog.list(app,kind)
+    local e=Catalog.find(list,s.appearance_candidate)
+    if not e then
+        P.center_text_box(bb,_("Theme is no longer available."),x,y,w,h,"support")
+        return 0
+    end
+    local has_chat=app:appearance_has_chat()
+    local scope=(has_chat and not e.renderer and s.appearance_target=="chat") and "chat" or "global"
+    local base,native_scope,ext=Catalog.resolve(app,kind,list,"chat")
+    local gap,bh=u(8),T.btn_h()
+    x,w=x+K.pad(),w-K.pad()*2
+    local cy=y+gap
+    local small,heading=T.line_h("support")+u(5),T.line_h("heading")+u(5)
+    local menu_w=0
+    if e.source=="user" or e.source=="builtin" then
+        local label=_("More options")
+        menu_w=math.min(math.floor(w/2),K.button_w(label))
+        heading=math.max(heading,bh)
+        btn(view,bb,x+w-menu_w,cy,menu_w,heading,label,"theme_options",function()theme_actions(app,kind,e)end)
+    end
+    info(bb,x,cy,w-menu_w-gap,heading,e.name,"heading")
+    cy=cy+heading
+    info(bb,x,cy,w,small,Catalog.source(e));cy=cy+small+gap
+    local controls=bh+gap+(has_chat and not e.renderer and (small+bh+gap) or 0)+small+gap
+    local edit=not e.renderer
+    if edit then controls=controls+bh+gap end
+    local ph=math.min(u(330),h-(cy-y)-controls-gap*2)
+    -- Leave enough room for both speakers at large interface fonts. Once
+    -- the scope choices explain themselves, give their two helper lines
+    -- back to the sample rather than clipping it to a single line.
+    local compact_scope=has_chat and not e.renderer and ph<small+u(100)
+    if compact_scope then ph=math.min(u(330),ph+small*2+gap) end
+    if ph>=u(72) then A.preview(app,bb,x,cy,w,ph,kind,e.theme or base.theme,e.renderer);cy=cy+ph+gap end
+    if has_chat and not e.renderer then
+        if not compact_scope then info(bb,x,cy,w,small,_("Where to use this theme"),"control_bold");cy=cy+small end
+        local cw=math.floor((w-gap)/2)-K.pad()
+        local chat,default=_("Only this chat"),_("Set as default")
+        if W.fit_text(chat,cw,"control")~=chat then chat=_("This chat") end
+        if W.fit_text(default,cw,"control")~=default then default=_("Default") end
+        pair(view,bb,x,cy,w,bh,{chat,"scope_chat",function()s.appearance_target="chat";app:refresh(true)end,scope=="chat"},
+            {default,"scope_global",function()s.appearance_target="global";app:refresh(true)end,scope=="global"})
+        cy=cy+bh+gap
+    end
+    if not compact_scope then
+        info(bb,x,cy,w,small,e.renderer and _("Extension themes apply to all chats in this mode.")
+            or (scope=="global" and _("Chats with their own theme will keep it.") or _("Other chats will not change.")))
+        cy=cy+small+gap
+    end
+    if edit then
+        btn(view,bb,x,cy,w,bh,scope=="global" and e.source=="user" and _("Edit theme") or _("Edit a copy"),"edit_candidate",function()
+            app:appearance_edit_candidate(kind,e,scope,scope=="chat" or e.source~="user")
+        end);cy=cy+bh+gap
+    end
+    btn(view,bb,x,math.max(cy,y+h-bh-gap),w,bh,_("Use this theme"),"apply",function()
+        apply_candidate(app,kind,e,scope,ext)
+    end,true)
+    return 0
+end
+function A.clear(app)
+    release_gallery(app)
+    for _,path in ipairs({"ktui/chat_preview","ktui/book_preview"}) do
+        local module=package.loaded[path]
+        if type(module)=="table" and module.clear then module.clear(app) end
+    end
+end
+return A

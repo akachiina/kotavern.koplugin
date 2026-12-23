@@ -2941,7 +2941,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             -- Reply controls under the last message while idle: alternatives and
             -- Continue (an unanswered user line only offers Continue).
             layout.swipes_h = 0
-            if (msg.role == "assistant" or msg.role == "user") and i == #(messages or {})
+            if not view.preview_mode and (msg.role == "assistant" or msg.role == "user") and i == #(messages or {})
                     and not is_generating and not is_streaming then
                 if msg.role == "assistant" then
                     layout.swipes_n = math.max(1, #(msg.swipes or { content_text }))

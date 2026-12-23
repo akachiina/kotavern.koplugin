@@ -1486,7 +1486,8 @@ function BookUI.book_appearance(app)
             callback = function()
                 -- The canvas pages live under the reader: close the book first.
                 app:close_book_reader()
-                app:navigate("settings_book")
+                app:navigate("settings_appearance", { appearance_tab = "book",
+                    in_chat_context = app.state.current_chat_path ~= nil })
             end,
         },
     })

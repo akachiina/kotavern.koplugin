@@ -1,10 +1,15 @@
 -- The List sample owns its renderer state, buffers and interactions.
 local function identity(x) return x end
 local count, freed, draws, cleanups = 0, 0, 0, 0
+local resized={}
 local bb = { COLOR_WHITE="#fff", COLOR_BLACK="#000", gray=tostring,
     colorFromString=identity, new=function()
         count=count+1
-        return {fill=function() end, free=function() freed=freed+1 end}
+        return {fill=function() end, free=function() freed=freed+1 end,
+            scale=function(_,w,h)
+                resized[#resized+1]={w=w,h=h}
+                return {free=function() freed=freed+1 end}
+            end}
     end }
 package.loaded["ffi/blitbuffer"]=bb
 package.loaded.device={screen={scaleBySize=function(_,n) return n end}}
@@ -55,4 +60,17 @@ assert(not ok and err=="theme_renderer_failed" and renderer.failures==0)
 assert(count==4 and freed==4 and cleanups==4); preserved()
 Preview.clear(); assert(freed==4)
 assert(not paint(1) and count==4)
+-- A compact landscape frame must fit both speakers without changing aspect
+-- ratio. Measure actual renderer output; only a cache miss repaints it.
+local sizes={}
+bubbles.draw=function(view, bitmap,x,y,w,h,scroll,messages)
+    assert(messages[1].content=="Sit by the fire." and messages[2].role=="user")
+    sizes[#sizes+1]={w=w,h=h}
+    return 255
+end
+assert(Preview.render(app,sink,0,0,480,100,look,false,"compact"))
+assert(#sizes==2 and sizes[2].h>=255 and math.abs(sizes[2].w/sizes[2].h-4.8)<0.05)
+assert(#resized==1 and resized[1].w==480 and resized[1].h==100)
+assert(Preview.render(app,sink,0,0,480,100,look,false,"compact") and #sizes==2)
+Preview.clear();preserved()
 print("List preview: isolation, cache, renderer override and failure cleanup passed")
