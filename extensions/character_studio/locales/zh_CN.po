@@ -1,0 +1,410 @@
+msgid "Character Studio"
+msgstr "角色工坊"
+
+msgid "A writing partner for your Character Cards"
+msgstr "通过对话创作、打磨角色卡。"
+
+msgid "An experimental writing partner for building, revising and playtesting Character Cards in native List Chat."
+msgstr "在原生列表聊天中创作、修改和试用角色卡。这是一项实验功能。"
+
+msgid "Create a character"
+msgstr "创建角色"
+
+msgid "Revise a character"
+msgstr "修改已有角色"
+
+msgid "Continue a project"
+msgstr "继续已有项目"
+
+msgid "Choose a character"
+msgstr "选择角色"
+
+msgid "No Character Cards in the Library yet."
+msgstr "资料库里还没有角色卡。"
+
+msgid "Edit with Character Studio"
+msgstr "在角色工坊中编辑"
+
+msgid "Project"
+msgstr "项目"
+
+msgid "Project name"
+msgstr "项目名称"
+
+msgid "Name this writing project"
+msgstr "给这个创作项目起个名字"
+
+msgid "How would you like to start?"
+msgstr "想从哪里开始？"
+
+msgid "Quick sketch"
+msgstr "快速起草"
+
+msgid "Guided conversation"
+msgstr "通过对话构思"
+
+msgid "Tell me your idea and we’ll sketch a first version."
+msgstr "说说你的想法吧，我们可以先勾勒一个雏形。"
+
+msgid "Who would you like to write, and what makes them interesting to you?"
+msgstr "你想写一个怎样的人物？这个人物最吸引你的地方是什么？"
+
+msgid "Project unavailable"
+msgstr "无法打开项目"
+
+msgid "Changes stay in your draft until you save to the Library."
+msgstr "保存到资料库之前，更改只保留在草稿中。"
+
+msgid "Concept"
+msgstr "核心构想"
+
+msgid "Character Card"
+msgstr "角色卡"
+
+msgid "Review proposals"
+msgstr "审阅建议"
+
+msgid "Check and save"
+msgstr "检查并保存"
+
+msgid "Private notes"
+msgstr "私人笔记"
+
+msgid "Never sent to the model"
+msgstr "仅自己可见，不会发给模型"
+
+msgid "Project settings"
+msgstr "项目设置"
+
+msgid "Not set"
+msgstr "未填写"
+
+msgid "One tag per line"
+msgstr "每行一个标签"
+
+msgid "Entry name"
+msgstr "条目名称"
+
+msgid "Trigger words"
+msgstr "触发词"
+
+msgid "Entry text"
+msgstr "条目正文"
+
+msgid "One trigger per line"
+msgstr "每行一个触发词"
+
+msgid "Build a separate Lorebook. Shared books are never changed automatically."
+msgstr "创建独立的世界书。共用的世界书不会被自动修改。"
+
+msgid "Add entry"
+msgstr "添加条目"
+
+msgid "No proposals yet. Ask the writing partner to suggest an edit."
+msgstr "还没有建议。可以在对话中请创作助手提个修改方案。"
+
+msgid "Undo last draft edit"
+msgstr "撤销上次草稿修改"
+
+msgid "Compare proposal"
+msgstr "对照修改建议"
+
+msgid "Proposal no longer pending"
+msgstr "这条建议已不再待审"
+
+msgid "Current draft"
+msgstr "当前草稿"
+
+msgid "Proposed edit"
+msgstr "建议的修改"
+
+msgid "Reject"
+msgstr "拒绝"
+
+msgid "Edit before accepting"
+msgstr "编辑后采纳"
+
+msgid "Apply to draft"
+msgstr "应用到草稿"
+
+msgid "No changes to save"
+msgstr "没有需要保存的更改"
+
+msgid "Saved to the Library"
+msgstr "已保存到资料库"
+
+msgid "Saved to the Library, but the project could not be updated."
+msgstr "已保存到资料库，但未能更新项目。"
+
+msgid "Playtest"
+msgstr "试聊"
+
+msgid "Character playtest"
+msgstr "角色试聊"
+
+msgid "Ready"
+msgstr "就绪"
+
+msgid "Test this character"
+msgstr "和这个角色试聊"
+
+msgid "Start a separate chat using the draft, without the authoring conversation."
+msgstr "用草稿中的角色单独开一场对话，不带入创作过程中的聊天记录。"
+
+msgid "Save Lorebook"
+msgstr "保存世界书"
+
+msgid "Save these entries as a separate Lorebook?"
+msgstr "将这些条目另存为一本世界书？"
+
+msgid "Save Character Card"
+msgstr "保存角色卡"
+
+msgid "Apply the reviewed draft to the existing card?"
+msgstr "将审阅过的草稿应用到原角色卡？"
+
+msgid "Create this character in your Library?"
+msgstr "在资料库中创建这个角色？"
+
+msgid "Prose"
+msgstr "散文式"
+
+msgid "Profile"
+msgstr "档案式"
+
+msgid "Mixed"
+msgstr "混合式"
+
+msgid "Automatic"
+msgstr "自动"
+
+msgid "Text proposals"
+msgstr "通过文本提议"
+
+msgid "Advice only"
+msgstr "仅提供意见"
+
+msgid "Use the default connection"
+msgstr "使用默认连接"
+
+msgid "These settings apply only to this project."
+msgstr "这些设置仅对此项目生效。"
+
+msgid "Defaults for new writing projects."
+msgstr "新建创作项目时使用的默认设置。"
+
+msgid "Writing connection"
+msgstr "创作时使用的连接"
+
+msgid "Playtest connection"
+msgstr "试聊时使用的连接"
+
+msgid "Card style"
+msgstr "角色卡写作风格"
+
+msgid "Edit proposals"
+msgstr "修改建议的方式"
+
+msgid "Writing language"
+msgstr "创作语言"
+
+msgid "Match the conversation"
+msgstr "跟随对话语言"
+
+msgid "Writing instructions"
+msgstr "创作要求"
+
+msgid "Reset writing instructions"
+msgstr "重置创作要求"
+
+msgid "Remove your custom writing instructions?"
+msgstr "删除自定义创作要求？"
+
+msgid "Character Studio settings"
+msgstr "角色工坊设置"
+
+msgid "Estimated text tokens"
+msgstr "文本预估词元数"
+
+msgid "No common placeholders found"
+msgstr "未发现常见占位符"
+
+msgid "Unresolved placeholder"
+msgstr "未替换的占位符"
+
+msgid "Ask for a critique"
+msgstr "请助手点评"
+
+msgid "Review this draft for voice, consistency and opportunities for play. Suggest edits without applying them."
+msgstr "请从角色口吻、设定是否自洽、能否展开有意思的互动这几个方面点评草稿。只提建议，不要直接修改。"
+
+msgid "Resume playtest"
+msgstr "继续试聊"
+
+msgid "Start a fresh playtest"
+msgstr "重新开始试聊"
+
+msgid "Replace the previous test conversation?"
+msgstr "替换之前的试聊记录？"
+
+msgid "Delete project"
+msgstr "删除项目"
+
+msgid "Delete this project and its test conversation? Published cards and Lorebooks will remain in your Library."
+msgstr "删除本项目及其试聊记录？已保存到资料库的角色卡和世界书会保留。"
+
+msgid "Save a copy"
+msgstr "另存副本"
+
+msgid "Could not complete this action"
+msgstr "未能完成此操作"
+
+msgid "Text is too long"
+msgstr "文本过长"
+
+msgid "Invalid field value"
+msgstr "字段值无效"
+
+msgid "The draft has changed"
+msgstr "草稿已有变化，请先查看当前版本。"
+
+msgid "The source reply changed"
+msgstr "这条建议所依据的回复已更改"
+
+msgid "Add at least one entry"
+msgstr "请至少添加一个条目"
+
+msgid "Give your character a name"
+msgstr "请为角色起一个名字"
+
+msgid "Proposal ready in Project"
+msgstr "在“项目”中可查看新建议"
+
+msgid "Review pending proposals first"
+msgstr "请先审阅待处理的建议"
+
+msgid "Personality"
+msgstr "性格"
+
+msgid "Scenario"
+msgstr "情景设定"
+
+msgid "First message"
+msgstr "首条消息"
+
+msgid "Dialogue examples"
+msgstr "对话示例"
+
+msgid "Alternate greetings"
+msgstr "备选开场白"
+
+msgid "Tags"
+msgstr "标签"
+
+msgid "Creator notes"
+msgstr "创作者备注"
+
+msgid "System instructions"
+msgstr "系统指令"
+
+msgid "Post-history instructions"
+msgstr "历史记录后置指令"
+
+msgid "No connection configured"
+msgstr "尚未配置连接"
+
+msgid "Create an offline draft? Add a connection in Settings before chatting."
+msgstr "要先离线创建草稿吗？开始聊天前，请先在设置中添加连接。"
+
+msgid "Previous"
+msgstr "上一页"
+
+msgid "That name is already in use."
+msgstr "此名称已被使用。"
+
+msgid "The Library item changed. Your draft was kept."
+msgstr "资料库中的项目已更改。你的草稿已保留。"
+
+msgid "The item no longer exists in the Library."
+msgstr "资料库中已没有这个项目。"
+
+msgid "Could not write the project data."
+msgstr "未能写入项目数据。"
+
+msgid "The selected connection is no longer available."
+msgstr "所选连接已不可用。"
+
+msgid "Finish or stop the current reply first."
+msgstr "请等待当前回复完成，或先停止生成。"
+
+msgid "Create a new JSON card with the draft fields? The original portrait and other metadata stay with the source card."
+msgstr "根据草稿字段创建新的 JSON 角色卡？原卡的立绘和其他元数据不会复制，仅保留在原卡中。"
+
+msgid "Reference material"
+msgstr "参考资料"
+
+msgid "Choose a Lorebook"
+msgstr "选择世界书"
+
+msgid "Choose an entry"
+msgstr "选择条目"
+
+msgid "No Lorebooks in the Library yet."
+msgstr "资料库里还没有世界书。"
+
+msgid "This Lorebook has no entries."
+msgstr "这本世界书没有条目。"
+
+msgid "Share an excerpt"
+msgstr "分享摘录"
+
+msgid "Only the excerpt you confirm is sent to the writing partner."
+msgstr "只有经你确认的摘录才会发给创作助手。"
+
+msgid "Remove reference"
+msgstr "移除参考资料"
+
+msgid "No reference selected"
+msgstr "未选择参考资料"
+
+msgid "Lorebook name"
+msgstr "世界书名称"
+
+msgid "Greeting"
+msgstr "开场白"
+
+msgid "Add greeting"
+msgstr "添加开场白"
+
+msgid "Remove greeting"
+msgstr "移除开场白"
+
+msgid "Edit greetings"
+msgstr "编辑开场白"
+
+msgid "Remove this greeting?"
+msgstr "移除这段开场白？"
+
+msgid "Keep changes"
+msgstr "保留更改"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Create"
+msgstr "创建"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "Next"
+msgstr "下一个"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Description"
+msgstr "描述"
+
+msgid "Lorebook"
+msgstr "世界书"

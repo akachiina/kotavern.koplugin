@@ -1,0 +1,410 @@
+msgid "Character Studio"
+msgstr "Figurenwerkstatt"
+
+msgid "A writing partner for your Character Cards"
+msgstr "Figurenkarten im Gespräch entwerfen und überarbeiten."
+
+msgid "An experimental writing partner for building, revising and playtesting Character Cards in native List Chat."
+msgstr "Experimentelle Schreibwerkstatt: Figurenkarten direkt im Listenchat entwerfen, überarbeiten und ausprobieren."
+
+msgid "Create a character"
+msgstr "Figur erstellen"
+
+msgid "Revise a character"
+msgstr "Figur überarbeiten"
+
+msgid "Continue a project"
+msgstr "Projekt fortsetzen"
+
+msgid "Choose a character"
+msgstr "Figur auswählen"
+
+msgid "No Character Cards in the Library yet."
+msgstr "In der Bibliothek liegen noch keine Figurenkarten."
+
+msgid "Edit with Character Studio"
+msgstr "In der Figurenwerkstatt bearbeiten"
+
+msgid "Project"
+msgstr "Projekt"
+
+msgid "Project name"
+msgstr "Projektname"
+
+msgid "Name this writing project"
+msgstr "Wie soll das Projekt heißen?"
+
+msgid "How would you like to start?"
+msgstr "Wie möchtest du anfangen?"
+
+msgid "Quick sketch"
+msgstr "Schnellentwurf"
+
+msgid "Guided conversation"
+msgstr "Schrittweise im Dialog"
+
+msgid "Tell me your idea and we’ll sketch a first version."
+msgstr "Erzähl mir deine Idee, dann machen wir einen ersten Entwurf daraus."
+
+msgid "Who would you like to write, and what makes them interesting to you?"
+msgstr "Was für eine Figur schwebt dir vor? Was findest du an ihr spannend?"
+
+msgid "Project unavailable"
+msgstr "Projekt nicht verfügbar"
+
+msgid "Changes stay in your draft until you save to the Library."
+msgstr "Änderungen bleiben im Entwurf, bis du sie in der Bibliothek speicherst."
+
+msgid "Concept"
+msgstr "Grundidee"
+
+msgid "Character Card"
+msgstr "Figurenkarte"
+
+msgid "Review proposals"
+msgstr "Vorschläge prüfen"
+
+msgid "Check and save"
+msgstr "Prüfen und speichern"
+
+msgid "Private notes"
+msgstr "Private Notizen"
+
+msgid "Never sent to the model"
+msgstr "Nur für dich. Wird nicht an das Modell gesendet."
+
+msgid "Project settings"
+msgstr "Projekteinstellungen"
+
+msgid "Not set"
+msgstr "Nicht angegeben"
+
+msgid "One tag per line"
+msgstr "Ein Schlagwort pro Zeile"
+
+msgid "Entry name"
+msgstr "Eintragsname"
+
+msgid "Trigger words"
+msgstr "Auslösende Wörter"
+
+msgid "Entry text"
+msgstr "Eintragstext"
+
+msgid "One trigger per line"
+msgstr "Ein Auslöser pro Zeile"
+
+msgid "Build a separate Lorebook. Shared books are never changed automatically."
+msgstr "Erstelle ein eigenes Lorebook. Gemeinsam genutzte Lorebooks werden nie automatisch geändert."
+
+msgid "Add entry"
+msgstr "Eintrag hinzufügen"
+
+msgid "No proposals yet. Ask the writing partner to suggest an edit."
+msgstr "Noch keine Vorschläge. Bitte im Chat um einen Änderungsvorschlag."
+
+msgid "Undo last draft edit"
+msgstr "Letzte Entwurfsänderung rückgängig machen"
+
+msgid "Compare proposal"
+msgstr "Vorschlag vergleichen"
+
+msgid "Proposal no longer pending"
+msgstr "Dieser Vorschlag steht nicht mehr aus"
+
+msgid "Current draft"
+msgstr "Aktueller Entwurf"
+
+msgid "Proposed edit"
+msgstr "Änderungsvorschlag"
+
+msgid "Reject"
+msgstr "Ablehnen"
+
+msgid "Edit before accepting"
+msgstr "Vor dem Annehmen bearbeiten"
+
+msgid "Apply to draft"
+msgstr "Auf Entwurf anwenden"
+
+msgid "No changes to save"
+msgstr "Keine Änderungen zu speichern"
+
+msgid "Saved to the Library"
+msgstr "In der Bibliothek gespeichert"
+
+msgid "Saved to the Library, but the project could not be updated."
+msgstr "In der Bibliothek gespeichert. Das Projekt konnte jedoch nicht aktualisiert werden."
+
+msgid "Playtest"
+msgstr "Testchat"
+
+msgid "Character playtest"
+msgstr "Figur ausprobieren"
+
+msgid "Ready"
+msgstr "Bereit"
+
+msgid "Test this character"
+msgstr "Figur ausprobieren"
+
+msgid "Start a separate chat using the draft, without the authoring conversation."
+msgstr "Starte einen eigenen Chat mit dem Entwurf, ohne den Verlauf der Schreibwerkstatt."
+
+msgid "Save Lorebook"
+msgstr "Lorebook speichern"
+
+msgid "Save these entries as a separate Lorebook?"
+msgstr "Diese Einträge als eigenes Lorebook speichern?"
+
+msgid "Save Character Card"
+msgstr "Figurenkarte speichern"
+
+msgid "Apply the reviewed draft to the existing card?"
+msgstr "Den geprüften Entwurf auf die vorhandene Karte anwenden?"
+
+msgid "Create this character in your Library?"
+msgstr "Diese Figur in der Bibliothek anlegen?"
+
+msgid "Prose"
+msgstr "Fließtext"
+
+msgid "Profile"
+msgstr "Steckbrief"
+
+msgid "Mixed"
+msgstr "Mischform"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Text proposals"
+msgstr "Vorschläge als Text"
+
+msgid "Advice only"
+msgstr "Nur beraten"
+
+msgid "Use the default connection"
+msgstr "Standardverbindung verwenden"
+
+msgid "These settings apply only to this project."
+msgstr "Diese Einstellungen gelten nur für dieses Projekt."
+
+msgid "Defaults for new writing projects."
+msgstr "Vorgaben für neue Schreibprojekte."
+
+msgid "Writing connection"
+msgstr "Verbindung zum Schreiben"
+
+msgid "Playtest connection"
+msgstr "Verbindung für Testchats"
+
+msgid "Card style"
+msgstr "Kartenstil"
+
+msgid "Edit proposals"
+msgstr "Form der Vorschläge"
+
+msgid "Writing language"
+msgstr "Schreibsprache"
+
+msgid "Match the conversation"
+msgstr "Sprache des Gesprächs übernehmen"
+
+msgid "Writing instructions"
+msgstr "Schreibvorgaben"
+
+msgid "Reset writing instructions"
+msgstr "Schreibvorgaben zurücksetzen"
+
+msgid "Remove your custom writing instructions?"
+msgstr "Eigene Schreibvorgaben entfernen?"
+
+msgid "Character Studio settings"
+msgstr "Figurenwerkstatt einrichten"
+
+msgid "Estimated text tokens"
+msgstr "Geschätzte Text-Tokens"
+
+msgid "No common placeholders found"
+msgstr "Keine gängigen Platzhalter gefunden"
+
+msgid "Unresolved placeholder"
+msgstr "Nicht ersetzter Platzhalter"
+
+msgid "Ask for a critique"
+msgstr "Um Rückmeldung bitten"
+
+msgid "Review this draft for voice, consistency and opportunities for play. Suggest edits without applying them."
+msgstr "Prüfe, ob die Figur eine eigene Stimme hat, in sich stimmig ist und Anknüpfungspunkte fürs Rollenspiel bietet. Schlage Änderungen vor, ohne sie anzuwenden."
+
+msgid "Resume playtest"
+msgstr "Testchat fortsetzen"
+
+msgid "Start a fresh playtest"
+msgstr "Neuen Testchat beginnen"
+
+msgid "Replace the previous test conversation?"
+msgstr "Den bisherigen Testchat ersetzen?"
+
+msgid "Delete project"
+msgstr "Projekt löschen"
+
+msgid "Delete this project and its test conversation? Published cards and Lorebooks will remain in your Library."
+msgstr "Dieses Projekt samt Testchat löschen? Bereits gespeicherte Karten und Lorebooks bleiben in der Bibliothek."
+
+msgid "Save a copy"
+msgstr "Kopie speichern"
+
+msgid "Could not complete this action"
+msgstr "Aktion konnte nicht abgeschlossen werden"
+
+msgid "Text is too long"
+msgstr "Der Text ist zu lang"
+
+msgid "Invalid field value"
+msgstr "Ungültiger Feldwert"
+
+msgid "The draft has changed"
+msgstr "Der Entwurf hat sich geändert. Prüfe den aktuellen Stand."
+
+msgid "The source reply changed"
+msgstr "Die Antwort, aus der der Vorschlag stammt, hat sich geändert"
+
+msgid "Add at least one entry"
+msgstr "Füge mindestens einen Eintrag hinzu"
+
+msgid "Give your character a name"
+msgstr "Gib der Figur einen Namen"
+
+msgid "Proposal ready in Project"
+msgstr "Neuer Vorschlag unter „Projekt“"
+
+msgid "Review pending proposals first"
+msgstr "Prüfe zuerst die ausstehenden Vorschläge"
+
+msgid "Personality"
+msgstr "Persönlichkeit"
+
+msgid "Scenario"
+msgstr "Szenario"
+
+msgid "First message"
+msgstr "Erste Nachricht"
+
+msgid "Dialogue examples"
+msgstr "Dialogbeispiele"
+
+msgid "Alternate greetings"
+msgstr "Alternative Begrüßungen"
+
+msgid "Tags"
+msgstr "Schlagwörter"
+
+msgid "Creator notes"
+msgstr "Anmerkungen zur Karte"
+
+msgid "System instructions"
+msgstr "Systemanweisungen"
+
+msgid "Post-history instructions"
+msgstr "Anweisungen nach dem Verlauf"
+
+msgid "No connection configured"
+msgstr "Keine Verbindung eingerichtet"
+
+msgid "Create an offline draft? Add a connection in Settings before chatting."
+msgstr "Einen Offline-Entwurf erstellen? Richte vor dem Chatten eine Verbindung in den Einstellungen ein."
+
+msgid "Previous"
+msgstr "Zurück"
+
+msgid "That name is already in use."
+msgstr "Dieser Name ist bereits vergeben."
+
+msgid "The Library item changed. Your draft was kept."
+msgstr "Der Eintrag in der Bibliothek wurde geändert. Dein Entwurf bleibt erhalten."
+
+msgid "The item no longer exists in the Library."
+msgstr "Der Eintrag ist nicht mehr in der Bibliothek."
+
+msgid "Could not write the project data."
+msgstr "Die Projektdaten konnten nicht gespeichert werden."
+
+msgid "The selected connection is no longer available."
+msgstr "Die gewählte Verbindung ist nicht mehr verfügbar."
+
+msgid "Finish or stop the current reply first."
+msgstr "Warte auf das Ende der Antwort oder stoppe die Generierung."
+
+msgid "Create a new JSON card with the draft fields? The original portrait and other metadata stay with the source card."
+msgstr "Eine neue JSON-Karte aus den Entwurfsfeldern erstellen? Porträt und weitere Metadaten bleiben auf der Originalkarte und werden nicht kopiert."
+
+msgid "Reference material"
+msgstr "Referenzmaterial"
+
+msgid "Choose a Lorebook"
+msgstr "Lorebook auswählen"
+
+msgid "Choose an entry"
+msgstr "Eintrag auswählen"
+
+msgid "No Lorebooks in the Library yet."
+msgstr "In der Bibliothek liegen noch keine Lorebooks."
+
+msgid "This Lorebook has no entries."
+msgstr "Dieses Lorebook enthält keine Einträge."
+
+msgid "Share an excerpt"
+msgstr "Textauszug teilen"
+
+msgid "Only the excerpt you confirm is sent to the writing partner."
+msgstr "Nur der von dir bestätigte Auszug wird an die Schreibhilfe gesendet."
+
+msgid "Remove reference"
+msgstr "Referenz entfernen"
+
+msgid "No reference selected"
+msgstr "Keine Referenz ausgewählt"
+
+msgid "Lorebook name"
+msgstr "Lorebook-Name"
+
+msgid "Greeting"
+msgstr "Begrüßung"
+
+msgid "Add greeting"
+msgstr "Begrüßung hinzufügen"
+
+msgid "Remove greeting"
+msgstr "Begrüßung entfernen"
+
+msgid "Edit greetings"
+msgstr "Begrüßungen bearbeiten"
+
+msgid "Remove this greeting?"
+msgstr "Diese Begrüßung entfernen?"
+
+msgid "Keep changes"
+msgstr "Änderungen übernehmen"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Create"
+msgstr "Erstellen"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Lorebook"
+msgstr "Lorebook"

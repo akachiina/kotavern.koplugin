@@ -1,0 +1,410 @@
+msgid "Character Studio"
+msgstr "캐릭터 공방"
+
+msgid "A writing partner for your Character Cards"
+msgstr "대화를 나누며 캐릭터 카드를 만들고 다듬어 보세요."
+
+msgid "An experimental writing partner for building, revising and playtesting Character Cards in native List Chat."
+msgstr "기본 목록형 채팅에서 캐릭터 카드를 만들고 다듬고 시험해 보는 실험 기능입니다."
+
+msgid "Create a character"
+msgstr "캐릭터 만들기"
+
+msgid "Revise a character"
+msgstr "기존 캐릭터 다듬기"
+
+msgid "Continue a project"
+msgstr "프로젝트 이어서 하기"
+
+msgid "Choose a character"
+msgstr "캐릭터 선택"
+
+msgid "No Character Cards in the Library yet."
+msgstr "보관함에 캐릭터 카드가 아직 없습니다."
+
+msgid "Edit with Character Studio"
+msgstr "캐릭터 공방에서 편집"
+
+msgid "Project"
+msgstr "프로젝트"
+
+msgid "Project name"
+msgstr "프로젝트 이름"
+
+msgid "Name this writing project"
+msgstr "이 프로젝트의 이름을 지어 주세요"
+
+msgid "How would you like to start?"
+msgstr "어떻게 시작할까요?"
+
+msgid "Quick sketch"
+msgstr "빠르게 초안 잡기"
+
+msgid "Guided conversation"
+msgstr "대화로 구체화하기"
+
+msgid "Tell me your idea and we’ll sketch a first version."
+msgstr "떠올린 아이디어를 들려주세요. 함께 초안을 잡아 봐요."
+
+msgid "Who would you like to write, and what makes them interesting to you?"
+msgstr "어떤 인물을 써 보고 싶으세요? 그 인물의 어떤 점에 끌리나요?"
+
+msgid "Project unavailable"
+msgstr "프로젝트를 열 수 없습니다"
+
+msgid "Changes stay in your draft until you save to the Library."
+msgstr "보관함에 저장하기 전까지는 초안만 바뀝니다."
+
+msgid "Concept"
+msgstr "기본 구상"
+
+msgid "Character Card"
+msgstr "캐릭터 카드"
+
+msgid "Review proposals"
+msgstr "제안 검토"
+
+msgid "Check and save"
+msgstr "확인 후 저장"
+
+msgid "Private notes"
+msgstr "비공개 메모"
+
+msgid "Never sent to the model"
+msgstr "모델에 보내지 않습니다"
+
+msgid "Project settings"
+msgstr "프로젝트 설정"
+
+msgid "Not set"
+msgstr "미입력"
+
+msgid "One tag per line"
+msgstr "한 줄에 태그 하나씩"
+
+msgid "Entry name"
+msgstr "항목 이름"
+
+msgid "Trigger words"
+msgstr "활성화 키워드"
+
+msgid "Entry text"
+msgstr "항목 내용"
+
+msgid "One trigger per line"
+msgstr "한 줄에 키워드 하나씩"
+
+msgid "Build a separate Lorebook. Shared books are never changed automatically."
+msgstr "별도 로어북을 만듭니다. 공유 로어북은 자동으로 바뀌지 않습니다."
+
+msgid "Add entry"
+msgstr "항목 추가"
+
+msgid "No proposals yet. Ask the writing partner to suggest an edit."
+msgstr "아직 제안이 없습니다. 채팅에서 수정안을 요청해 보세요."
+
+msgid "Undo last draft edit"
+msgstr "초안의 마지막 편집 취소"
+
+msgid "Compare proposal"
+msgstr "제안 비교"
+
+msgid "Proposal no longer pending"
+msgstr "이 제안은 더 이상 검토 대상이 아닙니다"
+
+msgid "Current draft"
+msgstr "현재 초안"
+
+msgid "Proposed edit"
+msgstr "수정 제안"
+
+msgid "Reject"
+msgstr "거절"
+
+msgid "Edit before accepting"
+msgstr "수정 후 수락"
+
+msgid "Apply to draft"
+msgstr "초안에 반영"
+
+msgid "No changes to save"
+msgstr "저장할 변경 사항이 없습니다"
+
+msgid "Saved to the Library"
+msgstr "보관함에 저장했습니다"
+
+msgid "Saved to the Library, but the project could not be updated."
+msgstr "보관함에는 저장했지만 프로젝트를 갱신하지 못했습니다."
+
+msgid "Playtest"
+msgstr "테스트 대화"
+
+msgid "Character playtest"
+msgstr "캐릭터 테스트"
+
+msgid "Ready"
+msgstr "준비됨"
+
+msgid "Test this character"
+msgstr "이 캐릭터로 테스트"
+
+msgid "Start a separate chat using the draft, without the authoring conversation."
+msgstr "초안의 캐릭터와 새 채팅에서 대화합니다. 제작 중 나눈 대화는 포함되지 않습니다."
+
+msgid "Save Lorebook"
+msgstr "로어북 저장"
+
+msgid "Save these entries as a separate Lorebook?"
+msgstr "이 항목들을 별도 로어북으로 저장할까요?"
+
+msgid "Save Character Card"
+msgstr "캐릭터 카드 저장"
+
+msgid "Apply the reviewed draft to the existing card?"
+msgstr "검토한 초안을 기존 카드에 반영할까요?"
+
+msgid "Create this character in your Library?"
+msgstr "보관함에 이 캐릭터를 만들까요?"
+
+msgid "Prose"
+msgstr "서술형"
+
+msgid "Profile"
+msgstr "프로필형"
+
+msgid "Mixed"
+msgstr "혼합형"
+
+msgid "Automatic"
+msgstr "자동"
+
+msgid "Text proposals"
+msgstr "텍스트로 제안"
+
+msgid "Advice only"
+msgstr "조언만 받기"
+
+msgid "Use the default connection"
+msgstr "기본 연결 사용"
+
+msgid "These settings apply only to this project."
+msgstr "이 프로젝트에만 적용되는 설정입니다."
+
+msgid "Defaults for new writing projects."
+msgstr "새 프로젝트에 사용할 기본 설정입니다."
+
+msgid "Writing connection"
+msgstr "창작용 연결"
+
+msgid "Playtest connection"
+msgstr "테스트용 연결"
+
+msgid "Card style"
+msgstr "카드 작성 형식"
+
+msgid "Edit proposals"
+msgstr "수정 제안 방식"
+
+msgid "Writing language"
+msgstr "작성 언어"
+
+msgid "Match the conversation"
+msgstr "대화 언어에 맞춤"
+
+msgid "Writing instructions"
+msgstr "작성 지침"
+
+msgid "Reset writing instructions"
+msgstr "작성 지침 초기화"
+
+msgid "Remove your custom writing instructions?"
+msgstr "직접 입력한 작성 지침을 지울까요?"
+
+msgid "Character Studio settings"
+msgstr "캐릭터 공방 설정"
+
+msgid "Estimated text tokens"
+msgstr "예상 텍스트 토큰 수"
+
+msgid "No common placeholders found"
+msgstr "일반적인 자리표시자가 없습니다"
+
+msgid "Unresolved placeholder"
+msgstr "치환되지 않은 자리표시자"
+
+msgid "Ask for a critique"
+msgstr "피드백 요청"
+
+msgid "Review this draft for voice, consistency and opportunities for play. Suggest edits without applying them."
+msgstr "초안에서 캐릭터의 말투와 설정이 일관적인지, 역할극으로 이어갈 만한 요소가 있는지 살펴봐 주세요. 수정은 적용하지 말고 제안만 해 주세요."
+
+msgid "Resume playtest"
+msgstr "테스트 대화 이어가기"
+
+msgid "Start a fresh playtest"
+msgstr "새 테스트 대화 시작"
+
+msgid "Replace the previous test conversation?"
+msgstr "이전 테스트 대화를 바꿀까요?"
+
+msgid "Delete project"
+msgstr "프로젝트 삭제"
+
+msgid "Delete this project and its test conversation? Published cards and Lorebooks will remain in your Library."
+msgstr "이 프로젝트와 테스트 대화를 삭제할까요? 보관함에 저장한 카드와 로어북은 그대로 남습니다."
+
+msgid "Save a copy"
+msgstr "사본 저장"
+
+msgid "Could not complete this action"
+msgstr "작업을 완료하지 못했습니다"
+
+msgid "Text is too long"
+msgstr "텍스트가 너무 깁니다"
+
+msgid "Invalid field value"
+msgstr "이 항목의 값이 올바르지 않습니다"
+
+msgid "The draft has changed"
+msgstr "초안이 바뀌었습니다. 현재 내용을 확인해 주세요."
+
+msgid "The source reply changed"
+msgstr "제안의 바탕이 된 응답이 바뀌었습니다"
+
+msgid "Add at least one entry"
+msgstr "항목을 하나 이상 추가해 주세요"
+
+msgid "Give your character a name"
+msgstr "캐릭터 이름을 입력해 주세요"
+
+msgid "Proposal ready in Project"
+msgstr "‘프로젝트’에 새 제안이 있습니다"
+
+msgid "Review pending proposals first"
+msgstr "먼저 대기 중인 제안을 검토해 주세요"
+
+msgid "Personality"
+msgstr "성격"
+
+msgid "Scenario"
+msgstr "시나리오"
+
+msgid "First message"
+msgstr "첫 메시지"
+
+msgid "Dialogue examples"
+msgstr "대화 예시"
+
+msgid "Alternate greetings"
+msgstr "대체 인사말"
+
+msgid "Tags"
+msgstr "태그"
+
+msgid "Creator notes"
+msgstr "제작자 메모"
+
+msgid "System instructions"
+msgstr "시스템 지침"
+
+msgid "Post-history instructions"
+msgstr "대화 기록 뒤에 붙일 지침"
+
+msgid "No connection configured"
+msgstr "설정된 연결이 없습니다"
+
+msgid "Create an offline draft? Add a connection in Settings before chatting."
+msgstr "오프라인 초안을 만들까요? 대화를 시작하려면 설정에서 연결을 추가하세요."
+
+msgid "Previous"
+msgstr "이전"
+
+msgid "That name is already in use."
+msgstr "이미 사용 중인 이름입니다."
+
+msgid "The Library item changed. Your draft was kept."
+msgstr "보관함의 항목이 바뀌었습니다. 초안은 그대로 남아 있습니다."
+
+msgid "The item no longer exists in the Library."
+msgstr "보관함에 더 이상 이 항목이 없습니다."
+
+msgid "Could not write the project data."
+msgstr "프로젝트 데이터를 저장하지 못했습니다."
+
+msgid "The selected connection is no longer available."
+msgstr "선택한 연결을 더 이상 사용할 수 없습니다."
+
+msgid "Finish or stop the current reply first."
+msgstr "현재 응답이 끝날 때까지 기다리거나 생성을 중지하세요."
+
+msgid "Create a new JSON card with the draft fields? The original portrait and other metadata stay with the source card."
+msgstr "초안의 항목으로 새 JSON 카드를 만들까요? 초상화와 다른 메타데이터는 원본 카드에만 남습니다."
+
+msgid "Reference material"
+msgstr "참고 자료"
+
+msgid "Choose a Lorebook"
+msgstr "로어북 선택"
+
+msgid "Choose an entry"
+msgstr "항목 선택"
+
+msgid "No Lorebooks in the Library yet."
+msgstr "보관함에 로어북이 아직 없습니다."
+
+msgid "This Lorebook has no entries."
+msgstr "이 로어북에는 항목이 없습니다."
+
+msgid "Share an excerpt"
+msgstr "발췌문 공유"
+
+msgid "Only the excerpt you confirm is sent to the writing partner."
+msgstr "직접 확인한 발췌문만 창작 도우미에게 보냅니다."
+
+msgid "Remove reference"
+msgstr "참고 자료 제외"
+
+msgid "No reference selected"
+msgstr "선택된 참고 자료 없음"
+
+msgid "Lorebook name"
+msgstr "로어북 이름"
+
+msgid "Greeting"
+msgstr "인사말"
+
+msgid "Add greeting"
+msgstr "인사말 추가"
+
+msgid "Remove greeting"
+msgstr "인사말 삭제"
+
+msgid "Edit greetings"
+msgstr "인사말 편집"
+
+msgid "Remove this greeting?"
+msgstr "이 인사말을 삭제할까요?"
+
+msgid "Keep changes"
+msgstr "변경 사항 유지"
+
+msgid "Save"
+msgstr "저장"
+
+msgid "Create"
+msgstr "만들기"
+
+msgid "Edit"
+msgstr "편집"
+
+msgid "Next"
+msgstr "다음"
+
+msgid "Name"
+msgstr "이름"
+
+msgid "Description"
+msgstr "설명"
+
+msgid "Lorebook"
+msgstr "로어북"

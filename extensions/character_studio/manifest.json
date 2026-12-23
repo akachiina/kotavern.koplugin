@@ -1,0 +1,14 @@
+{
+    "id": "character_studio",
+    "name": "Character Studio",
+    "version": "0.1.0",
+    "api": 3,
+    "entry": "init.lua",
+    "locales": "locales",
+    "default_enabled": false,
+    "author": "KOTavern",
+    "description": "An experimental writing partner for building, revising and playtesting Character Cards in native List Chat.",
+    "license": "MIT",
+    "repository": "https://github.com/akachiina/kotavern.koplugin",
+    "readme": "README.md"
+}

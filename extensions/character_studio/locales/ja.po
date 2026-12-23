@@ -1,0 +1,410 @@
+msgid "Character Studio"
+msgstr "キャラクター工房"
+
+msgid "A writing partner for your Character Cards"
+msgstr "対話しながらキャラクターカードを作成・推敲できます。"
+
+msgid "An experimental writing partner for building, revising and playtesting Character Cards in native List Chat."
+msgstr "リスト形式のチャットで、キャラクターカードの作成・推敲・テストができる実験的な拡張機能です。"
+
+msgid "Create a character"
+msgstr "キャラクターを作る"
+
+msgid "Revise a character"
+msgstr "既存のキャラクターを見直す"
+
+msgid "Continue a project"
+msgstr "プロジェクトを再開"
+
+msgid "Choose a character"
+msgstr "キャラクターを選択"
+
+msgid "No Character Cards in the Library yet."
+msgstr "ライブラリにはまだキャラクターカードがありません。"
+
+msgid "Edit with Character Studio"
+msgstr "キャラクター工房で編集"
+
+msgid "Project"
+msgstr "プロジェクト"
+
+msgid "Project name"
+msgstr "プロジェクト名"
+
+msgid "Name this writing project"
+msgstr "このプロジェクトに名前を付けてください"
+
+msgid "How would you like to start?"
+msgstr "どんな進め方にしますか？"
+
+msgid "Quick sketch"
+msgstr "まずはラフ案から"
+
+msgid "Guided conversation"
+msgstr "対話で掘り下げる"
+
+msgid "Tell me your idea and we’ll sketch a first version."
+msgstr "まずはアイデアを聞かせてください。一緒に最初の案を作りましょう。"
+
+msgid "Who would you like to write, and what makes them interesting to you?"
+msgstr "どんな人物を描きたいですか？ 特に魅力を感じるところを教えてください。"
+
+msgid "Project unavailable"
+msgstr "プロジェクトを開けません"
+
+msgid "Changes stay in your draft until you save to the Library."
+msgstr "ライブラリに保存するまで、変更は下書きだけに反映されます。"
+
+msgid "Concept"
+msgstr "着想"
+
+msgid "Character Card"
+msgstr "キャラクターカード"
+
+msgid "Review proposals"
+msgstr "提案を確認"
+
+msgid "Check and save"
+msgstr "確認して保存"
+
+msgid "Private notes"
+msgstr "非公開メモ"
+
+msgid "Never sent to the model"
+msgstr "このメモはモデルに送信されません"
+
+msgid "Project settings"
+msgstr "プロジェクト設定"
+
+msgid "Not set"
+msgstr "未設定"
+
+msgid "One tag per line"
+msgstr "タグは1行に1つ"
+
+msgid "Entry name"
+msgstr "項目名"
+
+msgid "Trigger words"
+msgstr "発動キーワード"
+
+msgid "Entry text"
+msgstr "項目の本文"
+
+msgid "One trigger per line"
+msgstr "キーワードは1行に1つ"
+
+msgid "Build a separate Lorebook. Shared books are never changed automatically."
+msgstr "個別のロアブックを作成します。共有のロアブックが自動で書き換わることはありません。"
+
+msgid "Add entry"
+msgstr "項目を追加"
+
+msgid "No proposals yet. Ask the writing partner to suggest an edit."
+msgstr "まだ提案はありません。チャットで修正案を頼んでみましょう。"
+
+msgid "Undo last draft edit"
+msgstr "下書きの直前の変更を取り消す"
+
+msgid "Compare proposal"
+msgstr "提案を比較"
+
+msgid "Proposal no longer pending"
+msgstr "この提案は確認済みか、取り下げられました"
+
+msgid "Current draft"
+msgstr "現在の下書き"
+
+msgid "Proposed edit"
+msgstr "変更案"
+
+msgid "Reject"
+msgstr "見送る"
+
+msgid "Edit before accepting"
+msgstr "編集してから採用"
+
+msgid "Apply to draft"
+msgstr "下書きに反映"
+
+msgid "No changes to save"
+msgstr "保存する変更はありません"
+
+msgid "Saved to the Library"
+msgstr "ライブラリに保存しました"
+
+msgid "Saved to the Library, but the project could not be updated."
+msgstr "ライブラリには保存しましたが、プロジェクトを更新できませんでした。"
+
+msgid "Playtest"
+msgstr "テストチャット"
+
+msgid "Character playtest"
+msgstr "キャラクターのテスト"
+
+msgid "Ready"
+msgstr "準備完了"
+
+msgid "Test this character"
+msgstr "このキャラクターを試す"
+
+msgid "Start a separate chat using the draft, without the authoring conversation."
+msgstr "下書きのキャラクターと別のチャットで話せます。制作中の会話は引き継ぎません。"
+
+msgid "Save Lorebook"
+msgstr "ロアブックを保存"
+
+msgid "Save these entries as a separate Lorebook?"
+msgstr "これらの項目を個別のロアブックとして保存しますか？"
+
+msgid "Save Character Card"
+msgstr "キャラクターカードを保存"
+
+msgid "Apply the reviewed draft to the existing card?"
+msgstr "確認した下書きを元のカードに反映しますか？"
+
+msgid "Create this character in your Library?"
+msgstr "このキャラクターをライブラリに登録しますか？"
+
+msgid "Prose"
+msgstr "文章形式"
+
+msgid "Profile"
+msgstr "プロフィール形式"
+
+msgid "Mixed"
+msgstr "両方を組み合わせる"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Text proposals"
+msgstr "テキストで提案"
+
+msgid "Advice only"
+msgstr "助言のみ"
+
+msgid "Use the default connection"
+msgstr "既定の接続を使う"
+
+msgid "These settings apply only to this project."
+msgstr "この設定は現在のプロジェクトだけに適用されます。"
+
+msgid "Defaults for new writing projects."
+msgstr "新しいプロジェクトの初期設定です。"
+
+msgid "Writing connection"
+msgstr "制作用の接続"
+
+msgid "Playtest connection"
+msgstr "テスト用の接続"
+
+msgid "Card style"
+msgstr "カードの書式"
+
+msgid "Edit proposals"
+msgstr "修正案の出し方"
+
+msgid "Writing language"
+msgstr "執筆言語"
+
+msgid "Match the conversation"
+msgstr "会話と同じ言語"
+
+msgid "Writing instructions"
+msgstr "執筆時の指示"
+
+msgid "Reset writing instructions"
+msgstr "執筆時の指示をリセット"
+
+msgid "Remove your custom writing instructions?"
+msgstr "独自に設定した執筆時の指示を削除しますか？"
+
+msgid "Character Studio settings"
+msgstr "キャラクター工房の設定"
+
+msgid "Estimated text tokens"
+msgstr "本文の推定トークン数"
+
+msgid "No common placeholders found"
+msgstr "一般的なプレースホルダーは見つかりませんでした"
+
+msgid "Unresolved placeholder"
+msgstr "未置換のプレースホルダー"
+
+msgid "Ask for a critique"
+msgstr "講評を頼む"
+
+msgid "Review this draft for voice, consistency and opportunities for play. Suggest edits without applying them."
+msgstr "この下書きについて、口調の個性、設定の一貫性、ロールプレイの広がりという観点から講評してください。変更は加えず、改善案だけを示してください。"
+
+msgid "Resume playtest"
+msgstr "テストチャットを再開"
+
+msgid "Start a fresh playtest"
+msgstr "新しくテストチャットを始める"
+
+msgid "Replace the previous test conversation?"
+msgstr "前のテストチャットを置き換えますか？"
+
+msgid "Delete project"
+msgstr "プロジェクトを削除"
+
+msgid "Delete this project and its test conversation? Published cards and Lorebooks will remain in your Library."
+msgstr "プロジェクトとテストチャットを削除しますか？ 保存済みのカードとロアブックはライブラリに残ります。"
+
+msgid "Save a copy"
+msgstr "コピーを保存"
+
+msgid "Could not complete this action"
+msgstr "操作を完了できませんでした"
+
+msgid "Text is too long"
+msgstr "テキストが長すぎます"
+
+msgid "Invalid field value"
+msgstr "入力値が正しくありません"
+
+msgid "The draft has changed"
+msgstr "下書きが変更されています。最新の内容を確認してください。"
+
+msgid "The source reply changed"
+msgstr "提案の元になった返信が変更されています"
+
+msgid "Add at least one entry"
+msgstr "項目を1つ以上追加してください"
+
+msgid "Give your character a name"
+msgstr "キャラクターに名前を付けてください"
+
+msgid "Proposal ready in Project"
+msgstr "「プロジェクト」に新しい提案があります"
+
+msgid "Review pending proposals first"
+msgstr "先に保留中の提案を確認してください"
+
+msgid "Personality"
+msgstr "性格"
+
+msgid "Scenario"
+msgstr "シナリオ"
+
+msgid "First message"
+msgstr "最初のメッセージ"
+
+msgid "Dialogue examples"
+msgstr "会話例"
+
+msgid "Alternate greetings"
+msgstr "別の挨拶"
+
+msgid "Tags"
+msgstr "タグ"
+
+msgid "Creator notes"
+msgstr "作者のメモ"
+
+msgid "System instructions"
+msgstr "システム指示"
+
+msgid "Post-history instructions"
+msgstr "履歴の後に置く指示"
+
+msgid "No connection configured"
+msgstr "接続が未設定です"
+
+msgid "Create an offline draft? Add a connection in Settings before chatting."
+msgstr "オフラインで下書きを作成しますか？ チャットを始めるには、設定から接続を追加してください。"
+
+msgid "Previous"
+msgstr "前へ"
+
+msgid "That name is already in use."
+msgstr "その名前はすでに使われています。"
+
+msgid "The Library item changed. Your draft was kept."
+msgstr "ライブラリの項目が変更されています。下書きはそのまま残っています。"
+
+msgid "The item no longer exists in the Library."
+msgstr "この項目はライブラリにありません。"
+
+msgid "Could not write the project data."
+msgstr "プロジェクトのデータを保存できませんでした。"
+
+msgid "The selected connection is no longer available."
+msgstr "選択した接続は現在利用できません。"
+
+msgid "Finish or stop the current reply first."
+msgstr "現在の返信が終わるまで待つか、生成を停止してください。"
+
+msgid "Create a new JSON card with the draft fields? The original portrait and other metadata stay with the source card."
+msgstr "下書きの項目から新しいJSONカードを作成しますか？ 肖像画像などのメタデータは元のカードに残り、新しいカードにはコピーされません。"
+
+msgid "Reference material"
+msgstr "参考資料"
+
+msgid "Choose a Lorebook"
+msgstr "ロアブックを選ぶ"
+
+msgid "Choose an entry"
+msgstr "項目を選ぶ"
+
+msgid "No Lorebooks in the Library yet."
+msgstr "ライブラリにはまだロアブックがありません。"
+
+msgid "This Lorebook has no entries."
+msgstr "このロアブックには項目がありません。"
+
+msgid "Share an excerpt"
+msgstr "抜粋を共有"
+
+msgid "Only the excerpt you confirm is sent to the writing partner."
+msgstr "執筆アシスタントに送られるのは、ここで確定した抜粋だけです。"
+
+msgid "Remove reference"
+msgstr "参考資料を外す"
+
+msgid "No reference selected"
+msgstr "参考資料は未選択です"
+
+msgid "Lorebook name"
+msgstr "ロアブック名"
+
+msgid "Greeting"
+msgstr "挨拶"
+
+msgid "Add greeting"
+msgstr "挨拶を追加"
+
+msgid "Remove greeting"
+msgstr "挨拶を削除"
+
+msgid "Edit greetings"
+msgstr "挨拶を編集"
+
+msgid "Remove this greeting?"
+msgstr "この挨拶を削除しますか？"
+
+msgid "Keep changes"
+msgstr "変更を反映"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Create"
+msgstr "作成"
+
+msgid "Edit"
+msgstr "編集"
+
+msgid "Next"
+msgstr "次へ"
+
+msgid "Name"
+msgstr "名前"
+
+msgid "Description"
+msgstr "説明"
+
+msgid "Lorebook"
+msgstr "ロアブック"
