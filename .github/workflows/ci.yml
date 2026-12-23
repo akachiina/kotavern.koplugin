@@ -63,3 +63,4 @@ jobs:
           luajit tests/test_book_preview_weight.lua
           luajit tests/test_chat_preview.lua
           luajit tests/test_appearance_drafts.lua
+          luajit tests/test_novel_layout.lua

@@ -3394,6 +3394,9 @@ msgstr "档案"
 msgid "Romance"
 msgstr "爱情小说"
 
+msgid "Ornamental novel"
+msgstr "装饰版小说"
+
 msgid "Theatre"
 msgstr "戏剧"
 
@@ -3402,6 +3405,9 @@ msgstr "日志"
 
 msgid "Screenplay"
 msgstr "剧本"
+
+msgid "Stage script"
+msgstr "舞台剧本"
 
 msgid "File"
 msgstr "档案"

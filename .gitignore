@@ -53,3 +53,5 @@ __pycache__/
 
 !/tests/test_book_menu_shortcuts.lua
 !/tests/test_context_tabs.lua
+
+!/tests/test_novel_layout.lua

@@ -3469,6 +3469,9 @@ msgstr "Dossiê"
 msgid "Romance"
 msgstr "Romance"
 
+msgid "Ornamental novel"
+msgstr "Romance ornamental"
+
 msgid "Theatre"
 msgstr "Teatro"
 
@@ -3477,6 +3480,9 @@ msgstr "Diário"
 
 msgid "Screenplay"
 msgstr "Roteiro"
+
+msgid "Stage script"
+msgstr "Roteiro teatral"
 
 msgid "File"
 msgstr "Ficha"

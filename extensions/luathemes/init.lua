@@ -87,7 +87,7 @@ return function(api)
     -- narrow column of dialogue, a line number in the margin. The grid cannot
     -- uppercase, so the name is a Lua concern on top of the same recorder.
     api.themes.register{
-        id = "roteiro", name = N_("Screenplay"), translate_name = true,
+        id = "roteiro", name = N_("Stage script"), translate_name = true,
         list = { look = { style = "flat", show_avatars = false, show_timestamps = false,
             colors = { surface = "#fbfaf6", text = "#111111", ai_panel = "#fbfaf6", user_panel = "#fbfaf6",
                 border = "#999999", italics = "#333333" } },
@@ -135,38 +135,36 @@ return function(api)
     -- Romance: the document itself. A cover and a separator written as HTML on
     -- top of a look of its own; the bar and the panel stay the host's.
     api.themes.register{
-        id = "romance", name = N_("Romance"), translate_name = true,
+        id = "romance", name = N_("Ornamental novel"), translate_name = true,
         book = {
             look = { cover_model = "page", cover_title = "character", cover_image = "character",
                 cover_ornament = "ornament", message_title = "speaker_time", separator = "none",
-                drop_cap = true, paragraph_spacing = "airy", user_style = "panel", page_break = false },
+                avatars = "none", drop_cap = true, paragraph_spacing = "airy", user_style = "panel", page_break = false },
             css = [[
-                .rom-cover { text-align: center; margin: 3em 1em 0; padding: 1.5em .5em; border: 3px double black; }
-                .rom-orn { font-size: 1.4em; margin: .5em 0; }
-                .rom-title { font-size: 1.8em; font-weight: bold; }
+                .cover { padding: 0; }
+                .rom-cover { text-align: center; margin: 1em 1em 0; padding: .5em; border: 3px double black; }
+                .rom-orn { font-size: 1.4em; margin: 0; }
+                .rom-title { font-size: 1.8em; font-weight: bold; margin: .15em 0; }
                 .rom-sub { font-style: italic; margin-top: .6em; }
                 .rom-sep { text-align: center; margin: 1.2em 0; page-break-after: avoid; }
-                .rom-chap { text-align: center; font-variant: small-caps; margin: 1.5em 0 .3em; page-break-after: avoid; }
             ]],
             cover = function(c)
                 local html = { '<div class="rom-cover"><p class="rom-title">', esc(c.title or ""), '</p><p class="rom-orn">&#10087;</p>' }
+                if c.image then html[#html + 1] = '<img class="cover-img" style="height:6em; max-height:112px; width:auto; max-width:60%; margin:0" src="' .. esc(c.image) .. '">' end
                 local who = {}
-                if c.character then who[#who + 1] = esc(c.character) end
+                if c.character and c.character ~= c.title then who[#who + 1] = esc(c.character) end
                 if c.persona then who[#who + 1] = esc(c.persona) end
                 if #who > 0 then html[#html + 1] = '<p class="rom-sub">' .. table.concat(who, " &amp; ") .. "</p>" end
                 html[#html + 1] = "</div>"
                 return table.concat(html)
             end,
-            -- A new chapter when the speaker changes, a quiet mark otherwise.
+            -- Keep ordinary turns continuous; mark only a long pause.
             separator = function(m)
                 local gap = (tonumber(m.date) or 0) - (tonumber(m.prev and m.prev.date) or 0)
                 if m.prev and gap > 3600 then
                     return '<p class="rom-sep">&#8258;</p>'
                 end
-                if m.prev and m.prev.role ~= m.role then
-                    return '<p class="rom-chap">' .. esc(m.speaker or "") .. "</p>"
-                end
-                return '<p class="rom-sep">&#8226; &#8226; &#8226;</p>'
+                return ""
             end,
         },
     }
@@ -217,7 +215,7 @@ return function(api)
                     if current ~= lang then
                         lang = current
                         bar.style.write.label = "(" .. _("Write") .. ")"
-                        bar.style.another.label = "(" .. _("Another") .. ")"
+                        bar.style.another.label = _("Another")
                         bar.style["continue"].label = "(" .. _("Continue") .. ")"
                         bar.style.menu.label = "(" .. _("Menu") .. ")"
                     end

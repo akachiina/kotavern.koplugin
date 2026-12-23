@@ -118,7 +118,7 @@ local function collect()
         -- A group's book carries the group's name; each line has its own.
         character_name = st.current_group and st.current_group.name or st.current_character
         if app and app._active_persona_name then
-            local ok, name = pcall(app._active_persona_name, app)
+            local ok, name = pcall(app._active_persona_name, app, true)
             if ok then persona_name = name end
         end
     end
@@ -569,7 +569,7 @@ function Session.open(app, chat_path)
 
     local persona_name
     if app and app._active_persona_name then
-        local ok_name, name = pcall(app._active_persona_name, app)
+        local ok_name, name = pcall(app._active_persona_name, app, true)
         if ok_name then persona_name = name end
     end
 

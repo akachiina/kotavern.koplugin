@@ -3394,6 +3394,9 @@ msgstr "ドシエ"
 msgid "Romance"
 msgstr "ロマンス"
 
+msgid "Ornamental novel"
+msgstr "装飾小説"
+
 msgid "Theatre"
 msgstr "演劇"
 
@@ -3402,6 +3405,9 @@ msgstr "日誌"
 
 msgid "Screenplay"
 msgstr "脚本"
+
+msgid "Stage script"
+msgstr "舞台台本"
 
 msgid "File"
 msgstr "ファイル"

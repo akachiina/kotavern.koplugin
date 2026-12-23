@@ -230,13 +230,13 @@ local function chat_html_allowlist(raw, stash_html)
     -- utility; plain text when the src is missing/invalid).
     line = line:gsub("<" .. ci_letters("img") .. "%f[^%w](.-)>", function(attrs)
         local src = valid_href(attr_quoted(attrs, "src"))
-        local alt = attr_quoted(attrs, "alt") or "image"
-        if alt == "" then alt = "image" end
-        local label = "[image: " .. chat_html_escape(alt) .. "]"
+        local alt = attr_quoted(attrs, "alt") or ""
+        if alt == "" then alt = _("Image") end
+        local label = _("[Image: %s]"):format(chat_html_escape(alt))
         if src then
             return stash_html('<a href="' .. src .. '">' .. label .. '</a>')
         end
-        return label
+        return stash_html(label)
     end)
     -- Paired tags, innermost-first to a fixpoint (nested different tags
     -- resolve inside-out; mismatched names never convert, so this ends).
@@ -357,8 +357,8 @@ local function chat_html_markdown(line, state, stash_html)
     -- ![alt](url) -> image link (keeps the tap-to-open-URL utility; the
     -- stray "!" prefix would otherwise survive as literal noise).
     line = line:gsub("!%[([^%]]*)%]%(([^)%s]+)%)", function(alt, url)
-        if alt == "" then alt = "image" end
-        local label = "[image: " .. alt .. "]"
+        if alt == "" then alt = _("Image") end
+        local label = _("[Image: %s]"):format(alt)
         if valid_href(url) then
             return stash_html('<a href="' .. url .. '">' .. label .. '</a>')
         end

@@ -373,7 +373,7 @@ function App:_active_persona()
     return nil
 end
 
-function App:_active_persona_name()
+function App:_active_persona_name(no_fallback)
     local p = self:_active_persona()
     if p then
         local name = p.name or p.display_name or ""
@@ -381,7 +381,7 @@ function App:_active_persona_name()
             return name
         end
     end
-    return "You"
+    if not no_fallback then return "You" end
 end
 
 function App:_active_persona_avatar()

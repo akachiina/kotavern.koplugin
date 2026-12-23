@@ -7,6 +7,7 @@
 --   url=..., alt=...}; images inline inside a paragraph stay placeholders.
 -- Md.inline(text) → PTF-encoded line (bold via TextBoxWidget's protocol)
 
+local _ = require("kt/core/i18n").t
 local Md = {}
 
 local function trim(value)
@@ -34,7 +35,7 @@ local function html_to_markdown(value)
         if src and src ~= "" then
             return "\n![" .. (alt or "") .. "](" .. src .. ")\n"
         end
-        return "[image: " .. (alt and alt ~= "" and alt or "image") .. "]"
+        return _("[Image: %s]"):format(alt and alt ~= "" and alt or _("Image"))
     end)
     -- Links keep only the label
     s = s:gsub("<a%s[^>]*>(.-)</a>", "%1")

@@ -3394,6 +3394,9 @@ msgstr "Dossier"
 msgid "Romance"
 msgstr "Roman"
 
+msgid "Ornamental novel"
+msgstr "Verzierter Roman"
+
 msgid "Theatre"
 msgstr "Theater"
 
@@ -3402,6 +3405,9 @@ msgstr "Tagebuch"
 
 msgid "Screenplay"
 msgstr "Drehbuch"
+
+msgid "Stage script"
+msgstr "Bühnenmanuskript"
 
 msgid "File"
 msgstr "Akte"
