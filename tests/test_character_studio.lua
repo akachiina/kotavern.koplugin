@@ -181,6 +181,72 @@ tap(page("card",{id=sid}),"Alternate greetings")
 local editor=page("greetings",{id=sid});tap(editor,"Greeting 2");tap(dialog,"Edit");dialog("Another place.\n\nIt is late.")
 tap(page("greetings",{id=sid}),"Keep changes")
 eq(draft().card.alternate_greetings,{"At the window.\n\nKnock, knock.","Another place.\n\nIt is late."})
+-- Templates are actual per-turn instructions, not a cosmetic display.
+local P=dofile(dir.."templates.lua")(api)
+local function author()return profiles.author.instructions({id=sid}) end
+local function edit_template(id,key,value)
+    tap(page("template",{id=id,key=key}),"Edit template")
+    if value~=nil then dialog(value) end
+end
+local function contains(str,s) return str:find(s,1,true)~=nil end
+local function reset_template(id,key)
+    if key then tap(page("template",{id=id,key=key}),"Reset template")
+    else tap(page("templates",{id=id}),"Reset all templates") end
+end
+draft().opts.instructions="PRESERVE_EXTRA_INSTRUCTIONS"
+local baseline=author()
+edit_template(nil,"author") -- cancel without accepting
+eq(author(),baseline)
+edit_template(nil,"author","Default coach for [[character]] in [[language]] using [[style]].")
+assert(contains(author(),"Default coach for Mira in the writer's language using profile."))
+edit_template(sid,"author","Project coach for [[character]].")
+assert(contains(author(),"Project coach for Mira.") and not contains(author(),"Default coach"))
+edit_template(nil,"author","Updated global coach")
+assert(contains(author(),"Project coach for Mira."))
+edit_template(sid,"author","[[unknown]]")
+assert(contains(author(),"Project coach for Mira."))
+assert(not P.valid(string.rep("x",4097)));assert(not P.valid("[[broken"))
+assert(not P.valid("  "));assert(not P.valid("x]]"));assert(not P.valid("abc"..string.char(0)))
+draft().card.name="100% [[language]]"
+assert(contains(author(),"Project coach for 100% [[language]]."))
+draft().card.name="Mira"
+local large=P.render("author",{opts={},card={name=string.rep("é",5000)}},{author=string.rep("[[character]]",300)})
+assert(#large<=8192 and large:sub(-3)=="…")
+edit_template(sid,"guided","Guided interview marker.")
+edit_template(sid,"quick","Quick sketch marker.")
+edit_template(sid,"profile","Compact profile marker.")
+edit_template(sid,"prose","Prose marker.")
+edit_template(sid,"mixed","Mixed marker.")
+assert(contains(author(),"Guided interview marker.") and contains(author(),"Compact profile marker."))
+draft().opts.workflow="quick";draft().opts.format="mixed"
+assert(contains(author(),"Quick sketch marker.") and contains(author(),"Mixed marker.") and not contains(author(),"Guided interview marker."))
+draft().opts.format="prose";assert(contains(author(),"Prose marker."))
+draft().opts.workflow="guided";draft().opts.format="profile"
+assert(contains(author(),"Only the writer can apply") and contains(author(),"PRESERVE_EXTRA_INSTRUCTIONS") and contains(author(),"Use the proposal tool"))
+send_code=true;assert(contains(author(),"fenced proposal JSON"));send_code=false
+local nsend=0
+api.chat.send=function(txt) nsend=nsend+1;send_code=txt;return true end
+local preview=page("prompt_preview",{id=sid})
+local shown={};for _,row in ipairs(preview) do shown[#shown+1]=row.title or "" end
+local visible=table.concat(shown,"\n")
+assert(contains(visible,"Project coach for Mira.") and contains(visible,"Only the writer can apply") and not contains(visible,draft().notes))
+assert(has(page("prompt_preview",{key="quick"}),"Example values are used outside a project.") and nsend==0)
+edit_template(sid,"critique","Please critique [[character]]'s voice.")
+tap(page("publish",{id=sid}),"Ask for a critique");eq(send_code,"Please critique Mira's voice.");eq(nsend,1)
+send_code=false
+edit_template(sid,"playtest","Play [[character]] as a stage narrator.")
+replace_playtest();confirmed();local testid=active
+assert(contains(profiles.playtest.instructions({id=testid}),"Play Mira as a stage narrator."))
+api.sessions.open(sid)
+edit_template(sid,"playtest","Changed after the snapshot")
+assert(not contains(profiles.playtest.instructions({id=testid}),"Changed after"))
+reset_template(sid,"author");assert(contains(author(),"Project coach for Mira."));confirmed()
+assert(contains(author(),"Updated global coach"))
+reset_template(sid);confirmed()
+assert(contains(author(),"Updated global coach") and not contains(author(),"Guided interview marker."))
+reset_template(nil);confirmed()
+eq(author(),baseline)
+assert(draft().opts.instructions=="PRESERVE_EXTRA_INSTRUCTIONS" and nsend==1)
 tap(page("preferences",{id=sid}),"Delete project");confirmed()
 assert(not data[sid] and #library==3)
 print("Character Studio: independent project, proposal and native-flow contracts passed")

@@ -408,3 +408,72 @@ msgstr "描述"
 
 msgid "Lorebook"
 msgstr "世界书"
+
+msgid "Prompt templates"
+msgstr "提示词模板"
+
+msgid "Writing partner"
+msgstr "创作助手"
+
+msgid "Playtest role"
+msgstr "试聊时的角色"
+
+msgid "Critique request"
+msgstr "点评请求"
+
+msgid "Built-in"
+msgstr "内置"
+
+msgid "Studio default"
+msgstr "工坊默认"
+
+msgid "Project override"
+msgstr "项目专用"
+
+msgid "These defaults apply to projects that have not customized a template."
+msgstr "项目未单独自定义的模板会使用这里的默认值。"
+
+msgid "Project templates take precedence over Studio defaults."
+msgstr "项目自定义的模板优先于工坊默认模板。"
+
+msgid "Proposal rules and project context are added separately."
+msgstr "修改建议的规则和项目上下文会另行添加。"
+
+msgid "Edit template"
+msgstr "编辑模板"
+
+msgid "Preview template"
+msgstr "预览模板"
+
+msgid "Preview writing prompt"
+msgstr "预览创作提示词"
+
+msgid "Reset template"
+msgstr "重置模板"
+
+msgid "Reset all templates"
+msgstr "重置所有模板"
+
+msgid "Use nonempty text and only these placeholders: [[character]], [[language]], [[style]]."
+msgstr "文本不能为空。仅可使用以下占位符：[[character]]、[[language]]、[[style]]。"
+
+msgid "Example values are used outside a project."
+msgstr "不在项目中时，预览使用示例数据。"
+
+msgid "Nothing was sent to the model."
+msgstr "未向模型发送任何内容。"
+
+msgid "Use the built-in template again?"
+msgstr "恢复使用内置模板？"
+
+msgid "Use the Studio default for this template again?"
+msgstr "让此模板重新使用工坊默认值？"
+
+msgid "Restore all built-in Studio templates?"
+msgstr "将工坊的所有模板恢复为内置版本？"
+
+msgid "Remove all project overrides and use the Studio defaults?"
+msgstr "移除此项目对所有模板的自定义，恢复使用工坊默认模板？"
+
+msgid "Studio system message only. Conversation history and provider settings are not shown."
+msgstr "此处仅显示工坊的系统消息，不显示对话历史或服务商设置。"

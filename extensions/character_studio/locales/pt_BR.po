@@ -408,3 +408,72 @@ msgstr "Descrição"
 
 msgid "Lorebook"
 msgstr "Lorebook"
+
+msgid "Prompt templates"
+msgstr "Modelos de prompt"
+
+msgid "Writing partner"
+msgstr "Assistente de escrita"
+
+msgid "Playtest role"
+msgstr "Papel no chat de teste"
+
+msgid "Critique request"
+msgstr "Pedido de avaliação"
+
+msgid "Built-in"
+msgstr "Original"
+
+msgid "Studio default"
+msgstr "Padrão do Estúdio"
+
+msgid "Project override"
+msgstr "Personalizado neste projeto"
+
+msgid "These defaults apply to projects that have not customized a template."
+msgstr "Estes são os modelos padrão. Cada projeto pode personalizar os seus."
+
+msgid "Project templates take precedence over Studio defaults."
+msgstr "Um modelo personalizado no projeto substitui o padrão do Estúdio."
+
+msgid "Proposal rules and project context are added separately."
+msgstr "As regras para sugestões e o contexto do projeto são acrescentados à parte."
+
+msgid "Edit template"
+msgstr "Editar modelo"
+
+msgid "Preview template"
+msgstr "Ver prévia do modelo"
+
+msgid "Preview writing prompt"
+msgstr "Ver prévia do prompt de escrita"
+
+msgid "Reset template"
+msgstr "Redefinir modelo"
+
+msgid "Reset all templates"
+msgstr "Redefinir todos os modelos"
+
+msgid "Use nonempty text and only these placeholders: [[character]], [[language]], [[style]]."
+msgstr "O texto não pode ficar vazio. Os únicos marcadores aceitos são [[character]], [[language]] e [[style]]."
+
+msgid "Example values are used outside a project."
+msgstr "Fora de um projeto, a prévia usa dados de exemplo."
+
+msgid "Nothing was sent to the model."
+msgstr "Nada foi enviado ao modelo."
+
+msgid "Use the built-in template again?"
+msgstr "Voltar ao modelo original do Estúdio?"
+
+msgid "Use the Studio default for this template again?"
+msgstr "Voltar a usar o padrão do Estúdio para este modelo?"
+
+msgid "Restore all built-in Studio templates?"
+msgstr "Restaurar todos os modelos originais do Estúdio?"
+
+msgid "Remove all project overrides and use the Studio defaults?"
+msgstr "Remover as personalizações de todos os modelos deste projeto e voltar aos padrões do Estúdio?"
+
+msgid "Studio system message only. Conversation history and provider settings are not shown."
+msgstr "Aqui aparece apenas a mensagem de sistema do Estúdio. A prévia não inclui o histórico da conversa nem os ajustes do provedor."

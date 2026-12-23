@@ -408,3 +408,72 @@ msgstr "説明"
 
 msgid "Lorebook"
 msgstr "ロアブック"
+
+msgid "Prompt templates"
+msgstr "プロンプトのテンプレート"
+
+msgid "Writing partner"
+msgstr "執筆パートナー"
+
+msgid "Playtest role"
+msgstr "テストチャットでの役割"
+
+msgid "Critique request"
+msgstr "講評を頼むときの指示"
+
+msgid "Built-in"
+msgstr "組み込み"
+
+msgid "Studio default"
+msgstr "工房の既定値"
+
+msgid "Project override"
+msgstr "このプロジェクト専用"
+
+msgid "These defaults apply to projects that have not customized a template."
+msgstr "各プロジェクトで変更していないテンプレートには、この設定が使われます。"
+
+msgid "Project templates take precedence over Studio defaults."
+msgstr "プロジェクトで変更したテンプレートは、工房の既定値より優先されます。"
+
+msgid "Proposal rules and project context are added separately."
+msgstr "提案に関するルールとプロジェクトの文脈は別途追加されます。"
+
+msgid "Edit template"
+msgstr "テンプレートを編集"
+
+msgid "Preview template"
+msgstr "テンプレートをプレビュー"
+
+msgid "Preview writing prompt"
+msgstr "執筆用プロンプトをプレビュー"
+
+msgid "Reset template"
+msgstr "テンプレートをリセット"
+
+msgid "Reset all templates"
+msgstr "すべてのテンプレートをリセット"
+
+msgid "Use nonempty text and only these placeholders: [[character]], [[language]], [[style]]."
+msgstr "テキストを入力してください。使用できるプレースホルダーは [[character]]、[[language]]、[[style]] のみです。"
+
+msgid "Example values are used outside a project."
+msgstr "プロジェクト外のプレビューにはサンプル値を使います。"
+
+msgid "Nothing was sent to the model."
+msgstr "モデルには何も送信していません。"
+
+msgid "Use the built-in template again?"
+msgstr "組み込みのテンプレートに戻しますか？"
+
+msgid "Use the Studio default for this template again?"
+msgstr "このテンプレートを工房の既定値に戻しますか？"
+
+msgid "Restore all built-in Studio templates?"
+msgstr "工房のすべてのテンプレートを初期状態に戻しますか？"
+
+msgid "Remove all project overrides and use the Studio defaults?"
+msgstr "このプロジェクトで変更したテンプレートをすべて工房の既定値に戻しますか？"
+
+msgid "Studio system message only. Conversation history and provider settings are not shown."
+msgstr "ここに表示されるのは工房のシステムメッセージのみです。会話履歴とプロバイダー設定は表示されません。"

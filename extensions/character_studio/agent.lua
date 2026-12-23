@@ -1,6 +1,6 @@
 -- Both transports propose the same bounded data. Neither can publish, edit
 -- preferences or supply a file path. Tools don't write while a reply streams.
-return function(api, M, get, put)
+return function(api, M, get, put, P)
     local S=api.sessions
     local function current(id)
         local session=S.current()
@@ -56,12 +56,12 @@ return function(api, M, get, put)
     local function instructions(ctx)
         local p=get(ctx.id or ctx.session_id)
         if not p then return "You are a collaborative character editor. Ask what character the writer wants to build." end
+        local g=P.globals()
         local out={
-            "You are the writer's character-development partner. Discuss the character, do not roleplay them. Ask one useful question at a time. Respect the writer's decisions and contradictions they intend. Talk naturally; do not dump a form.",
+            P.render("author",p,g),
             "Editing actions are suggestions. Only the writer can apply suggestions and save a character. Never claim you have saved it.",
-            p.opts.workflow=="quick" and "Start with a usable sketch from the premise, then invite targeted revisions." or
-                "Help the writer discover the character's voice, motivation and dramatic tension before proposing fields.",
-            "Card style: "..tostring(p.opts.format or "prose")..". Answer in "..tostring(p.opts.language~="" and p.opts.language or "the writer's language")..".",
+            P.render(p.opts.workflow=="quick" and "quick" or "guided",p,g),
+            P.render((p.opts.format=="profile" or p.opts.format=="mixed") and p.opts.format or "prose",p,g).." Answer in "..tostring(p.opts.language and p.opts.language~="" and p.opts.language or "the writer's language")..".",
         }
         if p.opts.instructions and p.opts.instructions~="" then out[#out+1]="Writer's directions: "..p.opts.instructions end
         if p.brief~="" then out[#out+1]="Project brief: "..p.brief end
@@ -88,7 +88,9 @@ For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The w
     S.register{id="author",title=api.t("Character Studio"),instructions=instructions}
     S.register{id="playtest",title=api.t("Character playtest"),instructions=function(ctx)
         local snap=S.get_data(ctx.id or ctx.session_id,"sample",{})
-        return "This is a test conversation with the following fictional character. Speak as that character, not as an editor. "..
+        -- A test conversation keeps its original role, even when Studio or its
+        -- source project changes. Legacy snapshots predate editable templates.
+        return (snap.role or "This is a test conversation with the following fictional character. Speak as that character, not as an editor.").." "..
             "Do not claim to save or change the character.\n"..fields(snap.card or {},16000)
     end}
     local running
@@ -151,7 +153,7 @@ For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The w
         if not prose then return text end
         return prose~="" and prose or api.t("Proposal ready in Project")
     end)
-    return {current=current,source_ok=function(id,d)
+    return {current=current,instructions=instructions,source_ok=function(id,d)
         local s=current(id)
         local m=s and d.source and api.chat.message(d.source.message)
         return m and (m.swipe_id or 1)==d.source.swipe and M.fingerprint(m.content or "")==d.source.fingerprint

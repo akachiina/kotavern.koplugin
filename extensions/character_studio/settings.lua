@@ -43,6 +43,7 @@ return function(api,h)
         out[#out+1]=h.row("Writing instructions",function()
             h.input("Writing instructions",opts.instructions,function(v) save("instructions",v) end,2000,true)
         end)
+        out[#out+1]=h.row("Prompt templates",function() h.go("templates",{id=id}) end)
         out[#out+1]=ui.button(t("Reset writing instructions"),function()
             ui.confirm{title=t("Reset writing instructions"),text=t("Remove your custom writing instructions?"),on_ok=function() save("instructions","") end}
         end)

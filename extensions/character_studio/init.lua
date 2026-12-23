@@ -27,7 +27,8 @@ return function(api)
         if not ok then fail(err) end
         return ok
     end
-    local agent=assert(api.load("agent"))(api,M,get,put)
+    local templates=assert(api.load("templates"))(api)
+    local agent=assert(api.load("agent"))(api,M,get,put,templates)
     local function op(ok,e) if not ok then fail(e) end return ok end
     local function mutate(id,fn)
         local p=get(id)
@@ -409,7 +410,7 @@ return function(api)
             local s,e=S.create{profile="playtest",title=t("Playtest")..": "..(p.card.name or p.title),
                 connection_id=conn,initial_message=p.card.first_mes}
             if not s then fail(e);return end
-            if not op(S.set_data(s.id,"sample",{card=M.clone(p.card),project=id})) then S.delete(s.id);return end
+            if not op(S.set_data(s.id,"sample",{card=M.clone(p.card),project=id,role=templates.render("playtest",p)})) then S.delete(s.id);return end
             local old=p.playtest_id
             p.playtest_id=s.id
             if not put(id,p) then S.delete(s.id);return end
@@ -446,7 +447,7 @@ return function(api)
             local sess=agent.current(id)
             if not sess then fail("Project unavailable");return end
             if api.chat.status().generating then fail("generating");return end
-            if op(S.open(id)) then op(api.chat.send(t("Review this draft for voice, consistency and opportunities for play. Suggest edits without applying them."))) end
+            if op(S.open(id)) then op(api.chat.send(templates.render("critique",p))) end
         end)
         out[#out+1]=row("Test this character",function() play(id) end,t("Start a separate chat using the draft, without the authoring conversation."))
         if p.lore_dirty then out[#out+1]=row("Save Lorebook",function()
@@ -461,5 +462,7 @@ return function(api)
         end)
         return out
     end)
-    assert(api.load("settings"))(api,{get=get,mutate=mutate,settings=settings,input=input,pick=pick,row=row,op=op})
+    assert(api.load("prompt_settings"))(api,templates,{get=get,mutate=mutate,row=row,go=go,op=op,
+        page=page_of,paginate=paginate,positions=positions,instructions=agent.instructions})
+    assert(api.load("settings"))(api,{get=get,mutate=mutate,settings=settings,input=input,pick=pick,row=row,op=op,go=go})
 end

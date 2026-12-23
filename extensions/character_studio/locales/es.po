@@ -408,3 +408,72 @@ msgstr "Descripción"
 
 msgid "Lorebook"
 msgstr "Lorebook"
+
+msgid "Prompt templates"
+msgstr "Plantillas de prompts"
+
+msgid "Writing partner"
+msgstr "Asistente de escritura"
+
+msgid "Playtest role"
+msgstr "Papel en el chat de prueba"
+
+msgid "Critique request"
+msgstr "Petición de valoración"
+
+msgid "Built-in"
+msgstr "De fábrica"
+
+msgid "Studio default"
+msgstr "Predeterminada del Taller"
+
+msgid "Project override"
+msgstr "Propia de este proyecto"
+
+msgid "These defaults apply to projects that have not customized a template."
+msgstr "Estas plantillas se usan por defecto. Cada proyecto puede personalizar las suyas."
+
+msgid "Project templates take precedence over Studio defaults."
+msgstr "Una plantilla personalizada en el proyecto tiene prioridad sobre la del Taller."
+
+msgid "Proposal rules and project context are added separately."
+msgstr "Las reglas para las sugerencias y el contexto del proyecto se añaden por separado."
+
+msgid "Edit template"
+msgstr "Editar plantilla"
+
+msgid "Preview template"
+msgstr "Vista previa de la plantilla"
+
+msgid "Preview writing prompt"
+msgstr "Vista previa del prompt de escritura"
+
+msgid "Reset template"
+msgstr "Restablecer plantilla"
+
+msgid "Reset all templates"
+msgstr "Restablecer todas las plantillas"
+
+msgid "Use nonempty text and only these placeholders: [[character]], [[language]], [[style]]."
+msgstr "El texto no puede estar vacío. Los únicos marcadores válidos son [[character]], [[language]] y [[style]]."
+
+msgid "Example values are used outside a project."
+msgstr "Fuera de un proyecto, la vista previa usa datos de ejemplo."
+
+msgid "Nothing was sent to the model."
+msgstr "No se ha enviado nada al modelo."
+
+msgid "Use the built-in template again?"
+msgstr "¿Volver a la plantilla de fábrica?"
+
+msgid "Use the Studio default for this template again?"
+msgstr "¿Volver a usar la plantilla predeterminada del Taller?"
+
+msgid "Restore all built-in Studio templates?"
+msgstr "¿Restaurar todas las plantillas de fábrica del Taller?"
+
+msgid "Remove all project overrides and use the Studio defaults?"
+msgstr "¿Quitar las personalizaciones de todas las plantillas de este proyecto y usar las predeterminadas del Taller?"
+
+msgid "Studio system message only. Conversation history and provider settings are not shown."
+msgstr "Aquí solo se muestra el mensaje de sistema del Taller, sin el historial de la conversación ni los ajustes del proveedor."

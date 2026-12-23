@@ -408,3 +408,72 @@ msgstr "Beschreibung"
 
 msgid "Lorebook"
 msgstr "Lorebook"
+
+msgid "Prompt templates"
+msgstr "Prompt-Vorlagen"
+
+msgid "Writing partner"
+msgstr "Schreibpartner"
+
+msgid "Playtest role"
+msgstr "Rolle im Testchat"
+
+msgid "Critique request"
+msgstr "Bitte um Rückmeldung"
+
+msgid "Built-in"
+msgstr "Mitgeliefert"
+
+msgid "Studio default"
+msgstr "Werkstatt-Vorgabe"
+
+msgid "Project override"
+msgstr "Projektspezifisch"
+
+msgid "These defaults apply to projects that have not customized a template."
+msgstr "Diese Vorlagen gelten, solange ein Projekt keine eigene Fassung verwendet."
+
+msgid "Project templates take precedence over Studio defaults."
+msgstr "Eigene Projektvorlagen haben Vorrang vor den Werkstatt-Vorgaben."
+
+msgid "Proposal rules and project context are added separately."
+msgstr "Die Regeln für Änderungsvorschläge und der Projektkontext werden gesondert ergänzt."
+
+msgid "Edit template"
+msgstr "Vorlage bearbeiten"
+
+msgid "Preview template"
+msgstr "Vorlagenvorschau"
+
+msgid "Preview writing prompt"
+msgstr "Schreibprompt ansehen"
+
+msgid "Reset template"
+msgstr "Vorlage zurücksetzen"
+
+msgid "Reset all templates"
+msgstr "Alle Vorlagen zurücksetzen"
+
+msgid "Use nonempty text and only these placeholders: [[character]], [[language]], [[style]]."
+msgstr "Der Text darf nicht leer sein. Erlaubte Platzhalter: [[character]], [[language]], [[style]]."
+
+msgid "Example values are used outside a project."
+msgstr "Außerhalb eines Projekts zeigt die Vorschau Beispieldaten."
+
+msgid "Nothing was sent to the model."
+msgstr "Es wurde nichts an das Modell gesendet."
+
+msgid "Use the built-in template again?"
+msgstr "Wieder die mitgelieferte Vorlage verwenden?"
+
+msgid "Use the Studio default for this template again?"
+msgstr "Für diese Vorlage wieder die Werkstatt-Vorgabe verwenden?"
+
+msgid "Restore all built-in Studio templates?"
+msgstr "Alle mitgelieferten Werkstatt-Vorlagen wiederherstellen?"
+
+msgid "Remove all project overrides and use the Studio defaults?"
+msgstr "Alle eigenen Vorlagenanpassungen dieses Projekts entfernen und die Werkstatt-Vorgaben verwenden?"
+
+msgid "Studio system message only. Conversation history and provider settings are not shown."
+msgstr "Angezeigt wird nur die Systemnachricht der Figurenwerkstatt, ohne Gesprächsverlauf oder Anbietereinstellungen."

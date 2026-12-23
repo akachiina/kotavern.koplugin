@@ -408,3 +408,72 @@ msgstr "Description"
 
 msgid "Lorebook"
 msgstr "Lorebook"
+
+msgid "Prompt templates"
+msgstr "Modèles de prompts"
+
+msgid "Writing partner"
+msgstr "Partenaire d’écriture"
+
+msgid "Playtest role"
+msgstr "Rôle dans le chat d’essai"
+
+msgid "Critique request"
+msgstr "Demande d’avis"
+
+msgid "Built-in"
+msgstr "D’origine"
+
+msgid "Studio default"
+msgstr "Par défaut dans l’Atelier"
+
+msgid "Project override"
+msgstr "Propre à ce projet"
+
+msgid "These defaults apply to projects that have not customized a template."
+msgstr "Ces modèles s’appliquent par défaut. Chaque projet peut les personnaliser."
+
+msgid "Project templates take precedence over Studio defaults."
+msgstr "Un modèle personnalisé pour ce projet remplace celui de l’Atelier."
+
+msgid "Proposal rules and project context are added separately."
+msgstr "Les règles de suggestion et le contexte du projet sont ajoutés séparément."
+
+msgid "Edit template"
+msgstr "Modifier le modèle"
+
+msgid "Preview template"
+msgstr "Aperçu du modèle"
+
+msgid "Preview writing prompt"
+msgstr "Aperçu du prompt de rédaction"
+
+msgid "Reset template"
+msgstr "Réinitialiser le modèle"
+
+msgid "Reset all templates"
+msgstr "Réinitialiser tous les modèles"
+
+msgid "Use nonempty text and only these placeholders: [[character]], [[language]], [[style]]."
+msgstr "Saisissez un texte non vide. Seuls ces marqueurs sont acceptés : [[character]], [[language]], [[style]]."
+
+msgid "Example values are used outside a project."
+msgstr "En dehors d’un projet, l’aperçu utilise des données d’exemple."
+
+msgid "Nothing was sent to the model."
+msgstr "Rien n’a été envoyé au modèle."
+
+msgid "Use the built-in template again?"
+msgstr "Revenir au modèle d’origine ?"
+
+msgid "Use the Studio default for this template again?"
+msgstr "Reprendre le modèle par défaut de l’Atelier ?"
+
+msgid "Restore all built-in Studio templates?"
+msgstr "Rétablir tous les modèles d’origine de l’Atelier ?"
+
+msgid "Remove all project overrides and use the Studio defaults?"
+msgstr "Supprimer toutes les personnalisations de ce projet et reprendre les modèles par défaut de l’Atelier ?"
+
+msgid "Studio system message only. Conversation history and provider settings are not shown."
+msgstr "Seul le message système de l’Atelier est affiché, sans l’historique de la discussion ni les réglages du fournisseur."

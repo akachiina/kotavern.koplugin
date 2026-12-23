@@ -408,3 +408,72 @@ msgstr "Descrizione"
 
 msgid "Lorebook"
 msgstr "Lorebook"
+
+msgid "Prompt templates"
+msgstr "Modelli di prompt"
+
+msgid "Writing partner"
+msgstr "Assistente di scrittura"
+
+msgid "Playtest role"
+msgstr "Ruolo nella chat di prova"
+
+msgid "Critique request"
+msgstr "Richiesta di un parere"
+
+msgid "Built-in"
+msgstr "Di serie"
+
+msgid "Studio default"
+msgstr "Predefinito del Laboratorio"
+
+msgid "Project override"
+msgstr "Specifico del progetto"
+
+msgid "These defaults apply to projects that have not customized a template."
+msgstr "Questi sono i modelli predefiniti. Ogni progetto può personalizzare i propri."
+
+msgid "Project templates take precedence over Studio defaults."
+msgstr "I modelli personalizzati per il progetto hanno la precedenza su quelli del Laboratorio."
+
+msgid "Proposal rules and project context are added separately."
+msgstr "Le regole per i suggerimenti e il contesto del progetto vengono aggiunti a parte."
+
+msgid "Edit template"
+msgstr "Modifica modello"
+
+msgid "Preview template"
+msgstr "Anteprima del modello"
+
+msgid "Preview writing prompt"
+msgstr "Anteprima del prompt di scrittura"
+
+msgid "Reset template"
+msgstr "Ripristina modello"
+
+msgid "Reset all templates"
+msgstr "Ripristina tutti i modelli"
+
+msgid "Use nonempty text and only these placeholders: [[character]], [[language]], [[style]]."
+msgstr "Il testo non può essere vuoto. Gli unici segnaposto ammessi sono [[character]], [[language]] e [[style]]."
+
+msgid "Example values are used outside a project."
+msgstr "Fuori da un progetto, l’anteprima usa dati di esempio."
+
+msgid "Nothing was sent to the model."
+msgstr "Non è stato inviato nulla al modello."
+
+msgid "Use the built-in template again?"
+msgstr "Tornare al modello originale?"
+
+msgid "Use the Studio default for this template again?"
+msgstr "Tornare al modello predefinito del Laboratorio?"
+
+msgid "Restore all built-in Studio templates?"
+msgstr "Ripristinare tutti i modelli originali del Laboratorio?"
+
+msgid "Remove all project overrides and use the Studio defaults?"
+msgstr "Rimuovere le personalizzazioni di tutti i modelli di questo progetto e usare quelli predefiniti del Laboratorio?"
+
+msgid "Studio system message only. Conversation history and provider settings are not shown."
+msgstr "Qui compare solo il messaggio di sistema del Laboratorio, senza la cronologia della chat né le impostazioni del fornitore."

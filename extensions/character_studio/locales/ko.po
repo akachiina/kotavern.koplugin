@@ -408,3 +408,72 @@ msgstr "설명"
 
 msgid "Lorebook"
 msgstr "로어북"
+
+msgid "Prompt templates"
+msgstr "프롬프트 템플릿"
+
+msgid "Writing partner"
+msgstr "창작 도우미"
+
+msgid "Playtest role"
+msgstr "테스트 대화에서의 역할"
+
+msgid "Critique request"
+msgstr "피드백 요청"
+
+msgid "Built-in"
+msgstr "기본 제공"
+
+msgid "Studio default"
+msgstr "공방 기본값"
+
+msgid "Project override"
+msgstr "이 프로젝트 전용"
+
+msgid "These defaults apply to projects that have not customized a template."
+msgstr "프로젝트에서 따로 바꾸지 않은 템플릿은 이 기본값을 사용합니다."
+
+msgid "Project templates take precedence over Studio defaults."
+msgstr "프로젝트에서 바꾼 템플릿은 공방 기본값보다 우선합니다."
+
+msgid "Proposal rules and project context are added separately."
+msgstr "수정 제안 규칙과 프로젝트 맥락은 별도로 추가됩니다."
+
+msgid "Edit template"
+msgstr "템플릿 편집"
+
+msgid "Preview template"
+msgstr "템플릿 미리보기"
+
+msgid "Preview writing prompt"
+msgstr "창작 프롬프트 미리보기"
+
+msgid "Reset template"
+msgstr "템플릿 초기화"
+
+msgid "Reset all templates"
+msgstr "모든 템플릿 초기화"
+
+msgid "Use nonempty text and only these placeholders: [[character]], [[language]], [[style]]."
+msgstr "텍스트를 입력해 주세요. 사용할 수 있는 자리표시자는 [[character]], [[language]], [[style]]뿐입니다."
+
+msgid "Example values are used outside a project."
+msgstr "프로젝트 밖에서는 예시 값으로 미리보기를 표시합니다."
+
+msgid "Nothing was sent to the model."
+msgstr "모델에는 아무것도 보내지 않았습니다."
+
+msgid "Use the built-in template again?"
+msgstr "기본 제공 템플릿으로 돌아갈까요?"
+
+msgid "Use the Studio default for this template again?"
+msgstr "이 템플릿에 공방 기본값을 다시 사용할까요?"
+
+msgid "Restore all built-in Studio templates?"
+msgstr "공방 템플릿을 모두 기본 제공 상태로 되돌릴까요?"
+
+msgid "Remove all project overrides and use the Studio defaults?"
+msgstr "이 프로젝트에서 바꾼 템플릿을 모두 공방 기본값으로 되돌릴까요?"
+
+msgid "Studio system message only. Conversation history and provider settings are not shown."
+msgstr "공방의 시스템 메시지만 표시합니다. 대화 기록과 제공자 설정은 표시하지 않습니다."
