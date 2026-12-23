@@ -42,7 +42,7 @@ ChatTheme.DEFAULTS = {
     format = "kotavern-chat-theme",
     version = 1,
     name = "",
-    style = "script",         -- script | bubbles | flat (ST chat_display)
+    style = "script",         -- script | balloons | bubbles | flat
     chat_width = 100,         -- 25..100 % of the content area (ST chat_width)
     bubble_radius = "normal", -- small | normal | large (KOTavern knob)
     density = "normal",       -- compact | normal | spacious (chrome spacing)
@@ -72,7 +72,7 @@ ChatTheme.DEFAULTS = {
     custom_css = "",          -- appended last to the chat stylesheet
 }
 
-local STYLES = { script = true, bubbles = true, flat = true }
+local STYLES = { script = true, balloons = true, bubbles = true, flat = true }
 local RADII = { small = true, normal = true, large = true }
 local DENSITIES = { compact = true, normal = true, spacious = true }
 local SHAPES = { round = true, rounded = true, square = true, rect = true }
@@ -247,7 +247,8 @@ end
 -- chrome on; a "book mode" without the chat affordances did not read well
 -- on e-ink per the author).
 local ST_DISPLAY = { [0] = "flat", [1] = "bubbles", [2] = "flat" }
-local KT_DISPLAY = { flat = 0, bubbles = 1 }
+-- ST has no alternating layout; export it as the nearest panel style.
+local KT_DISPLAY = { flat = 0, bubbles = 1, balloons = 1 }
 -- ST avatar_styles: 0 ROUND, 1 RECTANGULAR, 2 SQUARE, 3 ROUNDED.
 local ST_AVATAR = { [0] = "round", [1] = "rect", [2] = "square", [3] = "rounded" }
 local KT_AVATAR = { round = 0, rect = 1, square = 2, rounded = 3 }
@@ -283,7 +284,8 @@ function ChatTheme.from_st(st)
     end
     local raw = {
         name = name,
-        style = ST_DISPLAY[math.floor(tonumber(st.chat_display) or 0)] or "flat",
+        style = st.kotavern_style == "balloons" and "balloons"
+            or ST_DISPLAY[math.floor(tonumber(st.chat_display) or 0)] or "flat",
         -- e-ink legibility floor: ST defaults to 50vw chat windows, which
         -- reads as wasteful razor-thin bubbles on a reader (print report);
         -- imports land at >= 70 (the theme still carries the real value for
@@ -311,9 +313,8 @@ function ChatTheme.from_st(st)
     return ChatTheme.normalize(raw)
 end
 
--- Export to the ST theme shape: only the keys ST understands (ST applies
--- present keys and skips absent ones, so a minimal export is fully valid
--- there). waifuMode was retired with chat_height and is simply omitted.
+-- ST uses chat_display for the closest presentation. Preserve the native
+-- alternating style across KOTavern exports without changing regular ST imports.
 function ChatTheme.to_st(theme)
     local t = ChatTheme.normalize(theme)
     local function rgba(hex)
@@ -331,6 +332,7 @@ function ChatTheme.to_st(theme)
         user_mes_blur_tint_color = rgba(t.colors.user_panel),
         bot_mes_blur_tint_color = rgba(t.colors.ai_panel),
         chat_display = KT_DISPLAY[t.style] or 0,
+        kotavern_style = t.style == "balloons" and "balloons" or nil,
         avatar_style = KT_AVATAR[t.avatar_shape] or 0,
         chat_width = t.chat_width,
         font_scale = t.font_scale,
@@ -472,6 +474,12 @@ local BUILTIN_ST_JSON = {
 }
 
 local builtins_cache = nil
+-- Shared geometry for the native alternating look and its live preview.
+function ChatTheme.balloon_bounds(left, width, is_user)
+    local box_width = math.max(1, math.floor(width * 0.78))
+    return left + (is_user and (width - box_width) or 0), box_width
+end
+
 function ChatTheme.BUILTINS()
     if not builtins_cache then
         builtins_cache = { {
@@ -479,7 +487,7 @@ function ChatTheme.BUILTINS()
             theme = ChatTheme.normalize({}),
         }, {
             id = "builtin:balloons",
-            theme = ChatTheme.normalize({ style = "bubbles" }),
+            theme = ChatTheme.normalize({ style = "balloons", show_avatars = false }),
         } }
         local order = { "azure", "cappuccino", "celestial", "dark_lite", "dark_v" }
         for bi = 1, #order do
@@ -496,10 +504,15 @@ function ChatTheme.BUILTINS()
                 end
             end
         end
+        builtins_cache[#builtins_cache + 1] = {
+            id = "builtin:bubbles",
+            theme = ChatTheme.normalize({ style = "bubbles" }),
+        }
     end
-    -- Theme data is cached, but the two KOTavern labels follow the current language.
+    -- Theme data is cached; stock look labels follow the current language.
     builtins_cache[1].name = _("Script")
     builtins_cache[2].name = _("Balloons")
+    builtins_cache[#builtins_cache].name = _("Bubbles") .. " (ST)"
     return builtins_cache
 end
 

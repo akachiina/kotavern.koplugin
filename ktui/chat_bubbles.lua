@@ -1,6 +1,7 @@
 -- Chat message rendering for the canvas chat view.
 -- Styles (Settings → Appearance → Chat style), mirroring ST chat_styles:
---   "bubbles" (ST BUBBLES, now the default): avatar COLUMN on the left and
+--   "balloons": alternating native outlined boxes, user right / character left.
+--   "bubbles" (ST BUBBLES): avatar COLUMN on the left and
 --        every message inside a rounded panel (bot/user tints differ),
 --        ST round avatars, ⋯ message-actions kebab in the name row.
 --   "flat" (ST DEFAULT): same column layout, no panels; the user's message
@@ -64,7 +65,7 @@ local function effective_style(style)
     if style == "flat" or style == "none" then
         return (style == "none") and "flat" or style
     end
-    if style == "bubbles" or style == "script" then
+    if style == "balloons" or style == "bubbles" or style == "script" then
         return style
     end
     return "st" -- st / rounded / square / unknown
@@ -1039,7 +1040,7 @@ local function html_layout_for(app, view, content, width, revealed, det_revealed
     -- gray bubbles the print reports caught.
     local eff_style = effective_style(Theme.get_bubble_style())
     local panel_bg
-    if eff_style == "bubbles" or eff_style == "st" then
+    if eff_style == "bubbles" or eff_style == "balloons" or eff_style == "st" then
         panel_bg = (role == "user")
             and resolved.colors.user_panel
             or resolved.colors.ai_panel
@@ -2319,9 +2320,10 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local script = (style == "script")
     -- A script page has no portraits: the speaker label carries the turn.
     local show_avatars = avatar_preference and not script
-    local boxed = (style == "st")
+    local balloons = style == "balloons"
+    local boxed = style == "st" or balloons
     local panel_mode = (style == "bubbles")
-    local radius = boxed and Theme.scale(STYLE_RADIUS[Theme.get_bubble_style()] or 12) or 0
+    local radius = balloons and Theme.bubble_radius_px() or boxed and Theme.scale(STYLE_RADIUS[Theme.get_bubble_style()] or 12) or 0
     local dens = Theme.get_density()
 
     local pad = Theme.scale(10 * dens)
@@ -2416,8 +2418,9 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local inner_left = panel_mode and (panel_x + pn_pad) or panel_x
     local inner_right = panel_mode and (panel_right - pn_pad) or panel_right
     local area = math.max(8, inner_right - inner_left)
-    -- ST bubbles cap at 78% of the area; flat uses the full area.
-    local max_bubble_w = math.floor(area * 0.78)
+    -- Alternating boxes cap at 78%; ST panels and flat messages use the column.
+    local balloon_left, max_bubble_w = require("ktui/chat_theme").balloon_bounds(inner_left, area, false)
+    local balloon_right = inner_right - max_bubble_w
 
     -- Flat ST-DEFAULT geometry: the avatar is a COLUMN; all text (name row +
     -- content) starts right of it and uses the full remaining width.
@@ -2979,7 +2982,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 layout.bubble_w = bubble_w
                 layout.text_w = text_w
                 if boxed then
-                    layout.bx = is_user and (content_right - pad - bubble_w) or (x + pad)
+                    layout.bx = balloons and (is_user and balloon_right or balloon_left)
+                        or (is_user and (content_right - pad - bubble_w) or (x + pad))
                     layout.cx = layout.bx + pad
                 else
                     -- Flat: content column starts right of the avatar column.
@@ -3224,6 +3228,17 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     -- the initial fallback stays untappable). Emitted after the
                     -- hold zone + kebab so the disc wins taps.
                     local av_hit = nil
+                    local balloon_name_right, row_tokens, row_avatars = inner_right, show_tokens, show_avatars
+                    if balloons then
+                        balloon_name_right = inner_right - kebab_w - Theme.scale(8)
+                        if show_tokens and l.tokens and l.tokens > 0 then
+                            local tok = (l.tokens_real and "" or "~") .. l.tokens .. " " .. _("tok")
+                            local reserve = P.text_size(tok, nil, "tiny").w + Theme.scale(6)
+                            row_tokens = balloon_name_right - inner_left - reserve >= Theme.scale(40)
+                            if row_tokens then balloon_name_right = balloon_name_right - reserve end
+                        end
+                        row_avatars = show_avatars and balloon_name_right - inner_left >= avatar_w + Theme.scale(32)
+                    end
                     if script then
                         draw_script_head(view, bb, l, srow_y, {
                             y = y, h = h, name_row_h = name_row_h, panel_right = panel_right,
@@ -3304,15 +3319,16 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                             name_drawn = true
                         elseif l.is_user then
                             local boxed_str = sender_str .. (timestamp and ((sender_str ~= "" and "  " or "") .. timestamp) or "")
-                            local av_x = content_right - pad - avatar_w
-                            if show_avatars then
+                            local av_x = balloons and (balloon_name_right - (row_avatars and avatar_w or 0))
+                                or (content_right - pad - avatar_w)
+                            if row_avatars then
                                 draw_avatar(view, bb, av_x, srow_y + av_dy, avatar_size, user_image, user, Theme.chat_panel)
                                 if user_image and user_image ~= "" then
                                     av_hit = { x = av_x, y = srow_y + av_dy, img = user_image }
                                 end
                             end
                             local name_right = av_x - Theme.scale(4)
-                            local name_w = math.max(1, name_right - (x + pad))
+                            local name_w = math.max(1, name_right - (balloons and inner_left or (x + pad)))
                             local size = P.text_size(boxed_str, name_w, "tiny")
                             P.text(bb, boxed_str, name_right - math.min(size.w, name_w),
                                 srow_y + math.floor((name_row_h - name_h) / 2), math.min(size.w, name_w),
@@ -3320,8 +3336,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                             name_drawn = true
                         else
                             local boxed_str = sender_str .. (timestamp and ((sender_str ~= "" and "  " or "") .. timestamp) or "")
-                            local av_x = x + pad
-                            if show_avatars and not l.is_thinking then
+                            local av_x = balloons and inner_left or (x + pad)
+                            if row_avatars and not l.is_thinking then
                                 local who = char_image
                                 if l.speaker_name then who = l.speaker_image end
                                 draw_avatar(view, bb, av_x, srow_y + av_dy, avatar_size, who,
@@ -3330,8 +3346,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                                     av_hit = { x = av_x, y = srow_y + av_dy, img = who }
                                 end
                             end
-                            local name_x = show_avatars and (av_x + avatar_w + Theme.scale(4)) or av_x
-                            local name_w = math.max(1, content_right - pad - name_x)
+                            local name_x = row_avatars and (av_x + avatar_w + Theme.scale(4)) or av_x
+                            local name_w = math.max(1, (balloons and balloon_name_right or (content_right - pad)) - name_x)
                             if boxed_str ~= "" then
                                 P.text(bb, boxed_str, name_x,
                                     srow_y + math.floor((name_row_h - name_h) / 2), name_w,
@@ -3341,7 +3357,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                         end
                         -- Token estimate right of the name (legacy boxed only;
                         -- flat/bubbles draw it next to the kebab below).
-                        if not flat and show_tokens and name_drawn and l.tokens and l.tokens > 0 then
+                        if not flat and not balloons and show_tokens and name_drawn and l.tokens and l.tokens > 0 then
                             local tok = "~" .. tostring(l.tokens) .. " " .. _("tok")
                             local tw = P.text_size(tok, nil, "tiny").w
                             P.text(bb, tok, inner_right - tw,
@@ -3365,10 +3381,10 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     -- Name-row right side: token estimate + ⋯ kebab (ST message
                     -- actions). Registered AFTER the message hitbox so the kebab
                     -- wins its taps (reverse-order hitbox checking).
-                    if flat and name_drawn and not l.is_thinking then
+                    if (flat or balloons) and name_drawn and not l.is_thinking then
                         local row_y0 = srow_y + name_off
                         local kebab_x = inner_right - kebab_w
-                        if show_tokens and l.tokens and l.tokens > 0 then
+                        if row_tokens and l.tokens and l.tokens > 0 then
                             local tok = (l.tokens_real and tostring(l.tokens) or ("~" .. tostring(l.tokens))) .. " " .. _("tok")
                             local tw = P.text_size(tok, nil, "tiny").w
                             P.text(bb, tok, kebab_x - Theme.scale(8) - tw,
@@ -3487,6 +3503,12 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     local border_color = (l.is_streaming and Theme.chat_ink) or Theme.chat_muted
                     local border_size = (l.is_streaming or (l.is_user and outline_user)) and 2 or 1
 
+                    if balloons then
+                        bg = panel_color
+                        local custom = theme_live and theme_live.colors and theme_live.colors.border
+                        border_color = (custom and custom ~= "") and Theme.chat_border or Theme.chat_ink
+                        border_size = math.max(1, Theme.scale(2))
+                    end
                     local vis_top = math.max(bubble_y, y)
                     local vis_bottom = math.min(bubble_y + l.bubble_h, y + h)
 

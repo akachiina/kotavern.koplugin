@@ -142,7 +142,7 @@ end
 function Theme.set_bubble_style(value)
     if value == "st" or value == "flat"
         or value == "square" or value == "none" or value == "bubbles"
-        or value == "script" then
+        or value == "script" or value == "balloons" then
         bubble_style = value
     else
         bubble_style = "script"
@@ -161,8 +161,8 @@ local bubble_radius = "normal"
 function Theme.set_bubble_radius(value)
     if bubble_radius_map[value] then bubble_radius = value end
 end
-function Theme.bubble_radius_px()
-    return Theme.scale(bubble_radius_map[bubble_radius] or 10)
+function Theme.bubble_radius_px(choice)
+    return Theme.scale(bubble_radius_map[choice or bubble_radius] or 10)
 end
 
 -- Chat background tint (ST backgrounds/chat tint analog, e-ink safe:
@@ -177,11 +177,15 @@ function Theme.set_chat_bg(value)
 end
 
 
--- Recompute chat surface colors from theme + chat_bg setting.
-function Theme._apply_chat_colors()
+-- Resolve defaults for a look without changing the applied chat or custom colors.
+function Theme.chat_palette(style)
     local surfaces = chat_surfaces[current_theme] or chat_surfaces.light
     -- A script is printed on the paper itself; the other looks tint the room.
-    local s = surfaces[bubble_style == "script" and "none" or chat_bg] or surfaces.paper
+    return surfaces[style == "script" and "none" or chat_bg] or surfaces.paper
+end
+
+function Theme._apply_chat_colors()
+    local s = Theme.chat_palette(bubble_style)
     Theme.chat_bg = s.bg
     Theme.chat_panel = s.panel
     Theme.chat_panel_user = s.panel_user

@@ -85,7 +85,8 @@ local function preview(app, bb, x, y, w, h, kind, theme)
         return okc and c or fallback
     end
     local ink = tint(colors.text, Theme.ink)
-    local surface = tint(colors.surface, Theme.panel)
+    local palette = kind == "chat" and Theme.chat_palette(theme.style)
+    local surface = tint(colors.surface, palette and palette.bg or Theme.panel)
     P.border(bb, x, y, w, h, math.max(1, u(1)), Theme.ink, nil, surface)
     local pad = u(16)
     local inner_x, inner_w = x + pad, w - pad * 2
@@ -138,15 +139,35 @@ local function preview(app, bb, x, y, w, h, kind, theme)
         Kit.caps(bb, label, sx, cy, sw, ink)
         cy = cy + Theme.line_h("label") + u(4)
     end
-    if theme.style == "bubbles" then
-        local width = math.floor(inner_w * 0.78)
-        for _i, bubble in ipairs({ { reply, inner_x, "ai" }, { mine, inner_x + inner_w - width, "mine" } }) do
+    if theme.style == "balloons" or theme.style == "bubbles" then
+        local alternating = theme.style == "balloons"
+        local col_w = math.floor(inner_w * (theme.chat_width or 100) / 100)
+        local left = inner_x + math.floor((inner_w - col_w) / 2)
+        local persona = app._active_persona and app:_active_persona()
+        local rows = { { reply, name }, { mine, persona and persona.name or _("You") } }
+        for index, row in ipairs(rows) do
+            local user = index == 2
+            local bx, width = left, col_w
+            if alternating then bx, width = require("ktui/chat_theme").balloon_bounds(left, col_w, user) end
             local height = line * 2 + u(16)
             if not fits(height) then break end
-            local panel = bubble[3] == "mine" and colors.user_panel or colors.ai_panel
-            P.border(bb, bubble[2], cy, width, height, math.max(1, u(2)),
-                tint(colors.border, Theme.ink), u(14), tint(panel, surface))
-            wrapped(bb, bubble[1], bubble[2] + u(10), cy + u(8), width - u(20), "serif", ink, 2)
+            local panel = user and colors.user_panel or colors.ai_panel
+            P.border(bb, bx, cy, width, height, math.max(1, u(alternating and 2 or 1)),
+                tint(colors.border, alternating and ink or Theme.muted), Theme.bubble_radius_px(theme.bubble_radius),
+                tint(panel, user and palette.panel_user or palette.panel))
+            local tx = bx + u(10)
+            local ty = cy + u(8)
+            if not alternating then
+                if theme.show_avatars then
+                    local size = math.min(line + u(6), math.floor(width * 0.16))
+                    require("ktui/widgets").avatar(bb, tx, ty, size, nil, row[2],
+                        tint(panel, user and palette.panel_user or palette.panel), theme.avatar_shape)
+                    tx = tx + size + u(8)
+                end
+                P.text(bb, row[2], tx, ty, bx + width - tx - u(8), "tiny", { bold = true, color = ink })
+                ty = ty + Theme.line_h("tiny")
+            end
+            wrapped(bb, row[1], tx, ty, math.max(1, bx + width - tx - u(8)), "body", ink, alternating and 2 or 1)
             cy = cy + height + u(10)
         end
         return

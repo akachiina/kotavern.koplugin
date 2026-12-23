@@ -43,3 +43,4 @@ __pycache__/
 !/tests/test_world_info_context.lua
 !/tests/test_impersonation.lua
 !/tests/test_impersonate_theme.lua
+!/tests/test_balloon_look.lua

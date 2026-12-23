@@ -5731,7 +5731,7 @@ end
 -- theme in play" (everything renders from the plain settings).
 function App:active_bubble_theme_id()
     local meta_id = self.state.current_chat_bubble_theme_id
-    if meta_id ~= nil then return (meta_id ~= "" and meta_id) or nil end
+    if meta_id and meta_id ~= "" then return meta_id end
     local g = self.state.settings.bubble_theme_id
     return (type(g) == "string" and g ~= "") and g or nil
 end

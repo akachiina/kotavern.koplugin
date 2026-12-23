@@ -1,0 +1,21 @@
+-- The native alternating style is not SillyTavern's full-width panel layout.
+package.loaded["kt/core/i18n"] = { t = function(s) return s end }
+local Theme = require("ktui/chat_theme")
+local look = Theme.normalize({ name = "Native", style = "balloons" })
+assert(look.style == "balloons")
+local x0, w = Theme.balloon_bounds(60, 480, false)
+local x1, w1 = Theme.balloon_bounds(60, 480, true)
+assert(x0 == 60 and w == 374 and x1 > x0 and x1 + w1 == 540 and w == w1)
+local exported = Theme.to_st(look)
+assert(exported.chat_display == 1 and exported.kotavern_style == "balloons")
+assert(Theme.from_st(exported).style == "balloons")
+exported.kotavern_style = "unrecognized"
+assert(Theme.from_st(exported).style == "bubbles")
+assert(Theme.from_st({ name = "External", chat_display = 1 }).style == "bubbles")
+assert(Theme.to_st({ style = "bubbles" }).kotavern_style == nil)
+assert(Theme.normalize({ style = "bubbles" }).style == "bubbles")
+local builtins = Theme.BUILTINS()
+assert(builtins[1].id == "builtin:script" and builtins[2].id == "builtin:balloons")
+assert(builtins[2].theme.style == "balloons" and not builtins[2].theme.show_avatars)
+assert(builtins[#builtins].id == "builtin:bubbles" and builtins[#builtins].theme.style == "bubbles")
+print("Alternating and ST bubble styles: passed")

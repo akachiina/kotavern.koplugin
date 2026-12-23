@@ -26,6 +26,18 @@ local _ = require("kt/core/i18n").t
 
 local Pages = {}
 
+local function chat_style_labels()
+    return { script = _("Script"), balloons = _("Balloons"), bubbles = _("Bubbles") .. " (ST)", flat = _("Flat") }
+end
+
+local function chat_style_choices(labels)
+    local options = {}
+    for _, id in ipairs({ "script", "balloons", "bubbles", "flat" }) do
+        options[#options + 1] = { label = labels[id], value = id }
+    end
+    return options
+end
+
 -- === Error page ===
 -- ZenPM-style: message at the top, two solid ink pills pinned to the bottom
 -- (Retry / Quit). No dead ends: the user can always leave the plugin.
@@ -452,7 +464,7 @@ function Pages.appearance_look_sheet(app, kind, opts)
     end
     if scope == "chat" and not has_chat then scope = "global" end
 
-    local style_labels = { script = _("Script"), bubbles = _("Bubbles"), flat = _("Flat") }
+    local style_labels = chat_style_labels()
     local preset_labels = {
         default = _("Default"), novel = _("Novel"),
         compact = _("Compact"), minimal = _("Minimal"),
@@ -607,7 +619,7 @@ function Pages.appearance_chat_edit(view, bb, x, y, w, h, scroll)
         ["85"] = _("Compact"), ["100"] = _("Normal"),
         ["115"] = _("Airy"), ["130"] = _("Relaxed"),
     }
-    local style_labels = { script = _("Script"), bubbles = _("Bubbles"), flat = _("Flat") }
+    local style_labels = chat_style_labels()
 
     local function pick(text, current, options, key, display)
         return {
@@ -678,11 +690,7 @@ function Pages.appearance_chat_edit(view, bb, x, y, w, h, scroll)
             end,
         },
         { section = true, text = _("Essential") },
-        pick(_("Chat style"), theme.style, {
-            { label = _("Script"), value = "script" },
-            { label = _("Bubbles"), value = "bubbles" },
-            { label = _("Flat"), value = "flat" },
-        }, "style", style_labels[theme.style] or theme.style),
+        pick(_("Chat style"), theme.style, chat_style_choices(style_labels), "style", style_labels[theme.style] or theme.style),
         pick(_("Chat width"), theme.chat_width, {
             { label = _("Full"), value = 100 },
             { label = _("Wide"), value = 85 },
@@ -1750,9 +1758,7 @@ function Pages.settings_bubble_themes(view, bb, x, y, w, h, scroll)
         rawset(view, "_themes_norm_memo", memo)
     end
 
-    local style_labels = {
-        script = _("Script"), bubbles = _("Bubbles"), flat = _("Flat"),
-    }
+    local style_labels = chat_style_labels()
     local shape_labels = {
         round = _("Round"), rounded = _("Rounded"),
         square = _("Square"), rect = _("Rectangular"),
@@ -1907,9 +1913,7 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
     end
 
     local look = app:chat_look()
-    local style_labels = {
-        script = _("Script"), bubbles = _("Bubbles"), flat = _("Flat"),
-    }
+    local style_labels = chat_style_labels()
     local width_labels = {
         ["100"] = _("Full"), ["85"] = _("Wide"),
         ["70"] = _("Medium"), ["50"] = _("Narrow"),
@@ -2021,10 +2025,7 @@ function Pages.theme_edit(view, bb, x, y, w, h, scroll)
             end,
         },
         { section = true, text = _("Chat") },
-        pick_row(_("Chat style"), style_labels[look.style] or look.style, {
-            { label = _("Bubbles"), value = "bubbles" },
-            { label = _("Flat"), value = "flat" },
-        }, function(v)
+        pick_row(_("Chat style"), style_labels[look.style] or look.style, chat_style_choices(style_labels), function(v)
             app:edit_chat_theme_key("style", v)
             app:refresh(true)
         end),
