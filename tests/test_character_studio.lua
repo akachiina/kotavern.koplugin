@@ -257,6 +257,23 @@ assert(contains(author(),"Updated global coach") and not contains(author(),"Guid
 reset_template(nil);confirmed()
 eq(author(),baseline)
 assert(draft().opts.instructions=="PRESERVE_EXTRA_INSTRUCTIONS" and nsend==1)
+-- The preset selection is scoped and only augments creative instructions.
+-- Old drafts remain Balanced even if the global default changes.
+tap(page("preferences",{}),"Writing preset");tap(dialog,"Creative freedom")
+eq(stores.preset,"creative");eq(author(),baseline)
+tap(page("preferences",{id=sid}),"Writing preset");tap(dialog,"Literary")
+assert(contains(author(),"Develop layered motivations") and contains(author(),"Only the writer can apply"))
+assert(contains(author(),"PRESERVE_EXTRA_INSTRUCTIONS"))
+tap(page("preferences",{id=sid}),"Writing preset");tap(dialog,"Concise")
+assert(contains(author(),"compact, high-information fields") and not contains(author(),"Develop layered motivations"))
+tap(page("preferences",{id=sid}),"Writing preset");tap(dialog,"Creative freedom")
+assert(contains(author(),"unconventional fictional characters") and contains(author(),"Only the writer can apply"))
+tap(page("preferences",{id=sid}),"Writing preset");tap(dialog,"Balanced")
+eq(author(),baseline)
+draft().opts.preset="invalid_from_old_data";eq(author(),baseline)
+draft().opts.preset=nil
+tap(page("preferences",{}),"Writing preset");tap(dialog,"Balanced")
+eq(stores.preset,"balanced")
 -- Draw the home without walking every private transcript.
 local listing=api.sessions.list;api.sessions.list=function()error("home enumerated every project")end
 assert(has(page("studio"),"Mira") and has(page("studio"),"Recent projects"))
@@ -315,3 +332,61 @@ assert(library[4].data.entries["1"].content=="A lamp burns." and library[3].revi
 tap(page("preferences",{id=sid}),"Delete project");confirmed()
 assert(not data[sid] and #library==4)
 print("Character Studio: independent project, proposal and native-flow contracts passed")
+
+-- A player Persona is a native Library item, never a character in disguise.
+-- Older hosts can still use card projects without displaying an unusable route.
+assert(not has(page("studio"),"Personas"))
+api.has=function(name) return name=="library.personas" end
+tap(page("preferences",{}),"Writing preset");tap(dialog,"Faithful adaptation")
+tap(page("studio"),"Personas");tap(dialog,"Create a Persona");dialog("Harbor writer");tap(dialog,"Quick sketch")
+local pid=active
+local function persona() return data[pid].data.project end
+local function view(screen,extra) return page(screen,extra or {id=pid}) end
+assert(persona().kind=="persona" and data[pid].profile=="author" and persona().opts.preset=="adaptation")
+assert(has(view("project"),"Persona") and not has(view("project"),"Test this character") and not has(view("project"),"Lorebook"))
+assert(has(view("persona"),"Description") and not has(view("persona"),"First message"))
+assert(not has(view("preferences"),"Playtest connection"))
+assert(not M.edit(persona(),"scenario","out of scope"))
+assert(not M.proposal(persona(),{kind="lore",title="pier",keys={"x"},content="x"}))
+for _,args in ipairs({{kind="card",field="name"},{kind="persona",field="first_mes"}}) do
+    args.value="discard";assert(not M.proposal(persona(),args))
+end
+send_code=false
+local pe={path="persona_session",generation_id=65,session_id=pid}
+local pinstructions=profiles.author.instructions({id=pid,trigger="send"})
+assert(pinstructions:find("name, description",1,true) and not pinstructions:find("Editable card fields",1,true))
+assert(pinstructions:find("When adapting a supplied character or setting",1,true))
+events["generation.started"](pe)
+assert(tools.propose.run({kind="persona",field="description",value="I chart the harbor."},pe):find("staged"))
+messages.player={id="player",role="assistant",content="A suggestion for your Persona."}
+events["generation.finished"]({path=pe.path,generation_id=65,status="done",message_id="player"})
+assert(#persona().pending==1 and not persona().card.description)
+tap(view("proposal",{id=pid,proposal=persona().pending[1].id}),"Apply to draft")
+local n=#library;assert(persona().card.description=="I chart the harbor.")
+tap(view("publish"),"Save Persona");assert(#library==n);confirmed()
+local record=library[#library];assert(#library==n+1 and record.id:find("^personas") and record.data.description=="I chart the harbor.")
+assert(not record.data.first_mes and not record.data.active)
+tap(page("studio"),"Personas");tap(dialog,"Revise a Persona");tap(page(opened.id),record.name)
+dialog("Revision project");tap(dialog,"Guided conversation");pid=active
+assert(persona().target.id==record.id and persona().card.name==record.data.name)
+tap(view("persona"),"Description");dialog("A lamplighter.")
+tap(view("publish"),"Save Persona");confirmed();assert(record.data.description=="A lamplighter." and #library==n+1)
+record.revision="external";record.data.description="External edit"
+tap(view("persona"),"Description");dialog("Draft to keep")
+tap(view("publish"),"Save Persona");confirmed()
+assert(record.data.description=="External edit" and persona().card.description=="Draft to keep")
+tap(view("publish"),"Save a copy");confirmed();assert(#library==n+2 and library[#library].data.description=="Draft to keep")
+-- Providers without tools still see a persona-shaped example, not a card.
+send_code=true;pinstructions=profiles.author.instructions({id=pid,trigger="send"})
+assert(pinstructions:find('{"kind":"persona","field":"description"',1,true) and not pinstructions:find('"first_mes"',1,true))
+local original_decode=api.json.decode
+api.json.decode=function(raw)
+    if raw=='{"persona":1}' then return {kind="persona",field="description",value="I repair binding thread."} end
+    return original_decode(raw)
+end
+events["generation.started"](pe)
+messages.player.content="A new idea.\n```proposal\n{\"persona\":1}\n```"
+events["generation.finished"]({path=pe.path,generation_id=pe.generation_id,status="done",message_id="player"})
+assert(#persona().pending==1 and persona().pending[1].kind=="persona")
+assert(persona().card.description=="Draft to keep")
+print("Character Studio: Persona creation, proposal review, sparse revisions and conflict recovery passed")

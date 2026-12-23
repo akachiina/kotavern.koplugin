@@ -4,6 +4,23 @@ return function(api)
     local P={order={"author","quick","guided","prose","profile","mixed","playtest","critique"},
         labels={author="Writing partner",quick="Quick sketch",guided="Guided conversation",prose="Prose",
             profile="Profile",mixed="Mixed",playtest="Playtest role",critique="Critique request"}}
+    -- Presets add creative direction without replacing an edited template,
+    -- the writer's directions, or the proposal/approval contract.
+    P.presets={
+        {id="balanced",label="Balanced",summary="Original workflow, no extra style instructions."},
+        {id="literary",label="Literary",summary="Layered motivations, distinctive voice and concrete detail.",
+            text="Develop layered motivations, specific habits, contradictions, subtext and a distinctive voice. Prefer concrete details and examples over generic personality adjectives. Keep every field useful in an ongoing roleplay."},
+        {id="compact",label="Concise",summary="Focused, economical fields for smaller context budgets.",
+            text="Prefer compact, high-information fields. Remove redundant traits and repeat nothing across fields unless the repetition is essential. Preserve meaningful details and the writer's priorities."},
+        {id="adaptation",label="Faithful adaptation",summary="Respect supplied canon; distinguish facts from invention.",
+            text="When adapting a supplied character or setting, distinguish facts established by the writer or supplied references from your own suggestions. Ask about uncertain details. Keep the original voice and relationships consistent; never present invented canon as a fact."},
+        {id="creative",label="Creative freedom",summary="Explore unusual genres and mature, complex fiction.",
+            text="Help the writer explore unconventional fictional characters, genres and difficult themes with nuance. Avoid flattening characters into stock heroes or villains. Preserve intentional complexity, contradictions and the writer's creative direction. Offer alternatives when useful and respect the selected model's constraints."},
+    }
+    function P.preset(value)
+        for _,v in ipairs(P.presets) do if v.id==value then return v end end
+        return P.presets[1]
+    end
     local defaults={
         author="You are the writer's character-development partner. Discuss the character, do not roleplay them. Ask one useful question at a time. Respect the writer's decisions and contradictions they intend. Talk naturally; do not dump a form.",
         quick="Start with a usable sketch from the premise, then invite targeted revisions.",

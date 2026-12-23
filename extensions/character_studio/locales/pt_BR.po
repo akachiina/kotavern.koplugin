@@ -4,8 +4,8 @@ msgstr "Estúdio de personagens"
 msgid "A writing partner for your Character Cards"
 msgstr "Crie e revise cards de personagem em conversa."
 
-msgid "An experimental writing partner for building, revising and playtesting Character Cards in native List Chat."
-msgstr "Crie, revise e teste cards de personagem em uma conversa no modo Lista. Recurso experimental."
+msgid "Create Character Cards and player Personas with a writing partner in List Chat. Review suggested edits and playtest your cards. Experimental."
+msgstr "Crie cards e Personas em uma conversa no modo Lista. Revise as sugestões e teste seus cards. Recurso experimental."
 
 msgid "Create a character"
 msgstr "Criar personagem"
@@ -591,3 +591,84 @@ msgstr "Apelido"
 
 msgid "Back discards unsaved entry changes."
 msgstr "Se você voltar sem salvar, as alterações desta entrada serão descartadas."
+
+msgid "Writing preset"
+msgstr "Preset de escrita"
+
+msgid "Balanced"
+msgstr "Equilibrado"
+
+msgid "Original workflow, no extra style instructions."
+msgstr "Fluxo original, sem instruções extras."
+
+msgid "Literary"
+msgstr "Literário"
+
+msgid "Layered motivations, distinctive voice and concrete detail."
+msgstr "Motivações complexas, voz própria e detalhes concretos."
+
+msgid "Concise"
+msgstr "Conciso"
+
+msgid "Focused, economical fields for smaller context budgets."
+msgstr "Campos objetivos e econômicos para contextos menores."
+
+msgid "Faithful adaptation"
+msgstr "Adaptação fiel"
+
+msgid "Respect supplied canon; distinguish facts from invention."
+msgstr "Respeita o cânone; distingue fatos de invenções."
+
+msgid "Creative freedom"
+msgstr "Liberdade criativa"
+
+msgid "Explore unusual genres and mature, complex fiction."
+msgstr "Explore ficção madura, complexa e fora do comum."
+
+msgid "Create a Persona"
+msgstr "Criar Persona"
+
+msgid "Revise a Persona"
+msgstr "Revisar Persona"
+
+msgid "Build the identity you play in chat."
+msgstr "Defina quem você interpreta nas conversas."
+
+msgid "Choose a Persona"
+msgstr "Escolher Persona"
+
+msgid "No Personas in the Library yet."
+msgstr "Ainda não há Personas na Biblioteca."
+
+msgid "Give your Persona a name"
+msgstr "Dê um nome à sua Persona"
+
+msgid "Existing Persona in the Library"
+msgstr "Persona já existente na Biblioteca"
+
+msgid "New Persona in the Library"
+msgstr "Nova Persona na Biblioteca"
+
+msgid "Save the name and description as a separate Persona?"
+msgstr "Salvar o nome e a descrição como outra Persona?"
+
+msgid "Save Persona"
+msgstr "Salvar Persona"
+
+msgid "Apply these edits to the existing Persona?"
+msgstr "Aplicar as alterações a esta Persona?"
+
+msgid "Create this Persona without switching your active Persona?"
+msgstr "Criar esta Persona sem trocar a que está ativa?"
+
+msgid "Who would you like to play in your chats?"
+msgstr "Quem você gostaria de interpretar nas suas conversas?"
+
+msgid "A writing partner for Character Cards and Personas"
+msgstr "Uma parceria de escrita para criar cards e Personas"
+
+msgid "Writing style"
+msgstr "Estilo de escrita"
+
+msgid "Delete this draft? Saved Personas stay in your Library."
+msgstr "Excluir este rascunho? As Personas salvas continuam na Biblioteca."

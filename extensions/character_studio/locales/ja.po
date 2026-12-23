@@ -4,8 +4,8 @@ msgstr "キャラクター工房"
 msgid "A writing partner for your Character Cards"
 msgstr "対話しながらキャラクターカードを作成・推敲できます。"
 
-msgid "An experimental writing partner for building, revising and playtesting Character Cards in native List Chat."
-msgstr "リスト形式のチャットで、キャラクターカードの作成・推敲・テストができる実験的な拡張機能です。"
+msgid "Create Character Cards and player Personas with a writing partner in List Chat. Review suggested edits and playtest your cards. Experimental."
+msgstr "リスト形式のチャットでキャラクターカードやペルソナを作成できます。提案された変更を確認したり、カードを試したりできる実験的な機能です。"
 
 msgid "Create a character"
 msgstr "キャラクターを作る"
@@ -591,3 +591,84 @@ msgstr "ニックネーム"
 
 msgid "Back discards unsaved entry changes."
 msgstr "保存せずに戻ると、この項目の変更は破棄されます。"
+
+msgid "Writing preset"
+msgstr "執筆プリセット"
+
+msgid "Balanced"
+msgstr "バランス"
+
+msgid "Original workflow, no extra style instructions."
+msgstr "追加の文体指示なしで従来の進行方法を使用します。"
+
+msgid "Literary"
+msgstr "文学的"
+
+msgid "Layered motivations, distinctive voice and concrete detail."
+msgstr "多面的な動機、個性のある語り口、具体的な描写を重視します。"
+
+msgid "Concise"
+msgstr "簡潔"
+
+msgid "Focused, economical fields for smaller context budgets."
+msgstr "短いコンテキストでも使いやすい、要点を絞った項目にします。"
+
+msgid "Faithful adaptation"
+msgstr "原作重視"
+
+msgid "Respect supplied canon; distinguish facts from invention."
+msgstr "原作設定を尊重し、事実と創作を区別します。"
+
+msgid "Creative freedom"
+msgstr "創作の自由"
+
+msgid "Explore unusual genres and mature, complex fiction."
+msgstr "多様で複雑な大人向けフィクションを探ります。"
+
+msgid "Create a Persona"
+msgstr "ペルソナを作成"
+
+msgid "Revise a Persona"
+msgstr "ペルソナを推敲"
+
+msgid "Build the identity you play in chat."
+msgstr "チャットで自分が演じる人物を設定します。"
+
+msgid "Choose a Persona"
+msgstr "ペルソナを選択"
+
+msgid "No Personas in the Library yet."
+msgstr "ライブラリにはまだペルソナがありません。"
+
+msgid "Give your Persona a name"
+msgstr "ペルソナに名前を付けてください"
+
+msgid "Existing Persona in the Library"
+msgstr "ライブラリにあるペルソナ"
+
+msgid "New Persona in the Library"
+msgstr "ライブラリに新規作成するペルソナ"
+
+msgid "Save the name and description as a separate Persona?"
+msgstr "名前と説明を別のペルソナとして保存しますか？"
+
+msgid "Save Persona"
+msgstr "ペルソナを保存"
+
+msgid "Apply these edits to the existing Persona?"
+msgstr "このペルソナに変更を反映しますか？"
+
+msgid "Create this Persona without switching your active Persona?"
+msgstr "使用中のペルソナを切り替えずに、新しいペルソナを作成しますか？"
+
+msgid "Who would you like to play in your chats?"
+msgstr "チャットではどんな人物を演じたいですか？"
+
+msgid "A writing partner for Character Cards and Personas"
+msgstr "キャラクターカードやペルソナの作成をお手伝いします"
+
+msgid "Writing style"
+msgstr "文体"
+
+msgid "Delete this draft? Saved Personas stay in your Library."
+msgstr "この下書きを削除しますか？ 保存済みのペルソナはライブラリに残ります。"

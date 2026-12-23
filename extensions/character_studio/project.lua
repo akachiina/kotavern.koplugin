@@ -7,6 +7,10 @@ M.fields = {
     {"alternate_greetings", "Alternate greetings"}, {"tags", "Tags"}, {"creator_notes", "Creator notes"},
     {"system_prompt", "System instructions"}, {"post_history_instructions", "Post-history instructions"},
 }
+local persona_fields={M.fields[1],M.fields[2]}
+function M.kind(p) return p.kind=="persona" and "persona" or "card" end
+function M.fields_for(p) return M.kind(p)=="persona" and persona_fields or M.fields end
+local function accepts(p,k) return M.kind(p)~="persona" or k=="name" or k=="description" end
 local allowed, arrays = {}, {alternate_greetings=true, tags=true}
 for _, f in ipairs(M.fields) do allowed[f[1]]=f[2] end
 M.labels=allowed
@@ -60,14 +64,14 @@ function M.from_editor(k,text)
     for s in text:gmatch("[^\r\n]+") do if trim(s)~="" then a[#a+1]=trim(s) end end
     return card_value(k,a)
 end
-function M.new(title,opts,src)
+function M.new(title,opts,src,kind)
     local data,card={},src and src.data or {}
-    for _,f in ipairs(M.fields) do
+    for _,f in ipairs(M.fields_for({kind=kind})) do
         local k=f[1]
         if card[k]~=nil then data[k]=clone(card[k]) end
     end
     if not src then data.name=title end
-    return {version=1, title=title, brief="", notes="", opts=clone(opts or {}),card=data,
+    return {version=1, kind=kind, title=title, brief="", notes="", opts=clone(opts or {}),card=data,
         target=src and {id=src.id,revision=src.revision} or nil,
         changed={}, lore={}, lore_dirty=false, pending={}, history={}, seq=0 }
 end
@@ -76,6 +80,7 @@ local function remember(p,h)
     if #p.history>12 then table.remove(p.history,1) end
 end
 function M.edit(p,k,v)
+    if not accepts(p,k) then return false end
     local checked=card_value(k,v)
     if checked==nil then return false end
     if same(checked,p.card[k]) then return true end
@@ -100,12 +105,13 @@ local function lore_value(p,x)
 end
 function M.proposal(p,args)
     if type(args)~="table" then return nil end
-    if args.kind=="card" then
+    if args.kind==M.kind(p) then
         local key=args.field
+        if not accepts(p,key) then return nil end
         local value=card_value(key,args.value)
         if value==nil or same(value,p.card[key]) then return nil end
-        return {kind="card",field=key,value=value,base=clone(p.card[key])}
-    elseif args.kind=="lore" then
+        return {kind=args.kind,field=key,value=value,base=clone(p.card[key])}
+    elseif args.kind=="lore" and M.kind(p)=="card" then
         local v=lore_value(p,args)
         if not v then return nil end
         return {kind="lore",value=v,base=v.uid and clone(p.lore[tostring(v.uid)]) or nil}
@@ -122,9 +128,10 @@ function M.find(p,id)
     for i,d in ipairs(p.pending) do if d.id==id then return d,i end end
 end
 function M.apply(p,d)
-    if d.kind=="card" then
+    if d.kind==M.kind(p) then
         return same(d.base,p.card[d.field]) and M.edit(p,d.field,d.value)
     end
+    if d.kind~="lore" or M.kind(p)=="persona" then return false end
     local v=d.value
     local uid=v.uid or next_lore_id(p)
     local key=tostring(uid)

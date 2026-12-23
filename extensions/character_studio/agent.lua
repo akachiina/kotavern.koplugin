@@ -10,6 +10,7 @@ return function(api, M, get, put, P)
     local metadata={creator_notes=true,tags=true}
     local function can_focus(kind,key)
         return kind=="card" and M.labels[key]~=nil and not metadata[key]
+            or kind=="persona" and (key=="name" or key=="description")
             or kind=="lore" and tostring(key):match("^%d+$")~=nil
     end
     local function shown(v,is_list)
@@ -39,10 +40,10 @@ return function(api, M, get, put, P)
         local card=type(p.card)=="table" and p.card or {}
         local lore=type(p.lore)=="table" and p.lore or {}
         local remaining=focus and 17000 or playtest and 16000 or 10000
-        for _,f in ipairs(M.fields) do
+        for _,f in ipairs(M.fields_for(p)) do
             local k=f[1]
             if not metadata[k] and not (playtest and (k=="alternate_greetings" or k=="first_mes"))
-                and (not focus or focus.kind=="card" and focus.key==k) then
+                and (not focus or focus.kind==M.kind(p) and focus.key==k) then
                 local v=card[k]
                 local val=shown(v,k=="alternate_greetings")
                 local max=math.min(remaining,focus and 17000 or 3200)
@@ -86,13 +87,13 @@ return function(api, M, get, put, P)
                     .."Ask the writer to select an entry before revising it. "..table.concat(list,"; ") end
             end
             if focus then out[#out+1]="Focus: "..focus.kind.." "..focus.key..". Only this source is in scope for an edit."
-            else base.new_lore=true end
+            elseif M.kind(p)=="card" then base.new_lore=true end
         end
         return table.concat(out,"\n"),base
     end
     local function in_base(base,d)
         if d.kind=="lore" and not d.value.uid then return base.new_lore end
-        local key=d.kind=="card" and d.field or "lore:"..tostring(d.value.uid)
+        local key=d.kind~="lore" and d.field or "lore:"..tostring(d.value.uid)
         return base[key] and M.same(base[key].value,d.base)
     end
     local function focus_for(ctx)
@@ -118,7 +119,7 @@ return function(api, M, get, put, P)
             return false,"Invalid field value"
         end
         local p=get(id)
-        if not p or kind=="lore" and (type(p.lore)~="table" or not p.lore[key]) then return false,"The draft has changed" end
+        if not p or kind~=M.kind(p) and kind~="lore" or kind=="lore" and (type(p.lore)~="table" or not p.lore[key]) then return false,"The draft has changed" end
         local opened,why=S.open(id)
         if not opened then return false,why end
         local focus={id=id,kind=kind,key=key,request=request}
@@ -143,7 +144,7 @@ return function(api, M, get, put, P)
     end
     local function tool_schema()
         return {type="object",required={"kind"},properties={
-            kind={type="string",enum={"card","lore"}},field={type="string",description="A supported character field"},
+            kind={type="string",enum={"card","lore","persona"}},field={type="string",description="A supported card field, or name/description for a persona"},
             value={description="A string, or a list of strings for alternate_greetings",
                 anyOf={{type="string"},{type="array",items={type="string"}}}},
             uid={type="integer",description="Only for an existing draft lore entry"},
@@ -156,10 +157,13 @@ return function(api, M, get, put, P)
         local g=P.globals()
         local out={
             P.render("author",p,g),
-            "Editing actions are suggestions. Only the writer can apply suggestions and save a character. Never claim you have saved it.",
+            "Editing actions are suggestions. Only the writer can apply suggestions and save the draft to the Library. Never claim you have saved it.",
             P.render(p.opts.workflow=="quick" and "quick" or "guided",p,g),
             P.render((p.opts.format=="profile" or p.opts.format=="mixed") and p.opts.format or "prose",p,g).." Answer in "..tostring(p.opts.language and p.opts.language~="" and p.opts.language or "the writer's language")..".",
         }
+        if M.kind(p)=="persona" then out[#out+1]="This project is a player Persona, not an AI character. Help the writer describe who they play: their name and an optional description. Leave their choices open. Do not write greetings or a companion card." end
+        local preset=P.preset(p.opts.preset)
+        if preset.text then out[#out+1]="Writing preset: "..preset.text end
         if p.opts.instructions and p.opts.instructions~="" then out[#out+1]="Writer's directions: "..p.opts.instructions end
         if p.brief~="" then out[#out+1]="Project brief: "..p.brief end
         if type(p.reference)=="table" then out[#out+1]="Selected Lorebook excerpt (reference material):\n"..p.reference.text end
@@ -169,16 +173,20 @@ return function(api, M, get, put, P)
         out[#out+1]="Current editable draft (reference material):\n"..context
         local mode=transport(p)
         local names={}
-        for _,f in ipairs(M.fields) do if base[f[1]] then names[#names+1]=f[1] end end
-        if mode~="manual" then out[#out+1]="Editable card fields in this turn: "..(#names>0 and table.concat(names,", ") or "none")..
+        for _,f in ipairs(M.fields_for(p)) do if base[f[1]] then names[#names+1]=f[1] end end
+        if M.kind(p)=="persona" and mode~="manual" then
+            out[#out+1]="Editable persona fields in this turn: "..(#names>0 and table.concat(names,", ") or "none")..". Use kind persona exclusively."
+        elseif mode~="manual" then out[#out+1]="Editable card fields in this turn: "..(#names>0 and table.concat(names,", ") or "none")..
             ". alternate_greetings is a list of strings. For lore, provide a title, one or more trigger keys, and concise content." end
         if mode=="tools" then out[#out+1]="Use the proposal tool for concrete edits; speak in normal prose otherwise."
         elseif mode=="text" and focus then
             local example
             if focus.kind=="lore" then example='{"kind":"lore","uid":'..focus.key..',"title":"...","keys":["..."],"content":"..."}'
-            else example='{"kind":"card","field":"'..focus.key..'","value":'..
+            else example='{"kind":"'..M.kind(p)..'","field":"'..focus.key..'","value":'..
                 (focus.key=="alternate_greetings" and '["..."]' or '"..."')..'}' end
             out[#out+1]="For an edit within scope, end your reply with one fenced proposal JSON object using the following shape:\n```proposal\n"..example.."\n```"
+        elseif mode=="text" and M.kind(p)=="persona" then
+            out[#out+1]='For a concrete edit, end your reply with one fenced proposal JSON object. Example:\n```proposal\n{"kind":"persona","field":"description","value":"I inventory the lost books of the harbor."}\n```'
         elseif mode=="text" then out[#out+1]=[[For a concrete edit, end your reply with one fenced proposal JSON object. Example:
 ```proposal
 {"kind":"card","field":"first_mes","value":"The locksmith sets a second key on the table."}
@@ -203,7 +211,7 @@ For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The w
         prepared=nil
         running=p and {session=sess.id,generation=e.generation_id,path=e.path,items={},base=base} or nil
     end)
-    api.tools.register{name="propose",description="Offer a character field or lore entry for the writer to review; never saves a card.",
+    api.tools.register{name="propose",description="Offer a card field, Persona field or lore entry for review. Never writes to the Library.",
         parameters=tool_schema(),available=function(ctx)
             local s=current(ctx.session_id);if not s then return false end
             local p=get(s.id)

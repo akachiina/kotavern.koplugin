@@ -1,5 +1,5 @@
 return function(api,h)
-    local t,ui=api.t,api.ui
+    local t,ui,P=api.t,api.ui,h.templates
     local choices={
         format={{"prose","Prose"},{"profile","Profile"},{"mixed","Mixed"}},
         method={{"auto","Automatic"},{"text","Text proposals"},{"manual","Advice only"}},
@@ -35,12 +35,18 @@ return function(api,h)
         local out={ui.text(t(id and "These settings apply only to this project." or "Defaults for new writing projects.")),
             ui.row{title=t("Models and language")}}
         if not id then out[#out+1]=conn("connection","Writing connection") end
-        out[#out+1]=conn("test_connection","Playtest connection")
+        if not (p and p.kind=="persona") then out[#out+1]=conn("test_connection","Playtest connection") end
         out[#out+1]=h.row("Writing language",function()
             h.input("Writing language",opts.language,function(v) save("language",v) end,80)
         end,nil,opts.language~="" and opts.language or t("Match the conversation"))
         out[#out+1]=ui.row{title=t("Writing workflow")}
-        out[#out+1]=select("format","Card style")
+        local active_preset=P.preset(opts.preset)
+        out[#out+1]=h.row("Writing preset",function()
+            local items={}
+            for _,v in ipairs(P.presets) do items[#items+1]={value=v.id,label=t(v.label),sublabel=t(v.summary)} end
+            h.pick("Writing preset",items,active_preset.id,function(v) save("preset",v) end)
+        end,nil,t(active_preset.label))
+        out[#out+1]=select("format",p and p.kind=="persona" and "Writing style" or "Card style")
         out[#out+1]=select("method","Edit proposals")
         out[#out+1]=h.row("Writing instructions",function()
             h.input("Writing instructions",opts.instructions,function(v) save("instructions",v) end,2000,true)
@@ -50,7 +56,7 @@ return function(api,h)
             ui.confirm{title=t("Reset writing instructions"),text=t("Remove your custom writing instructions?"),on_ok=function() save("instructions","") end}
         end) end
         if id then out[#out+1]=h.row("Delete project",function()
-            ui.confirm{title=t("Delete project"),text=t("Delete this project and its test conversation? Published cards and Lorebooks will remain in your Library."),
+            ui.confirm{title=t("Delete project"),text=t(p.kind=="persona" and "Delete this draft? Saved Personas stay in your Library." or "Delete this project and its test conversation? Published cards and Lorebooks will remain in your Library."),
                 danger=true,on_ok=function()
                     if api.chat.status().generating then
                         ui.toast(t("Finish or stop the current reply first."));return

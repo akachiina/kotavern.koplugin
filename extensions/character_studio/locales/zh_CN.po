@@ -4,8 +4,8 @@ msgstr "角色工坊"
 msgid "A writing partner for your Character Cards"
 msgstr "通过对话创作、打磨角色卡。"
 
-msgid "An experimental writing partner for building, revising and playtesting Character Cards in native List Chat."
-msgstr "在原生列表聊天中创作、修改和试用角色卡。这是一项实验功能。"
+msgid "Create Character Cards and player Personas with a writing partner in List Chat. Review suggested edits and playtest your cards. Experimental."
+msgstr "在列表聊天中编写角色卡和用户人设，审阅修改建议并测试角色卡。这是一项实验功能。"
 
 msgid "Create a character"
 msgstr "创建角色"
@@ -591,3 +591,84 @@ msgstr "昵称"
 
 msgid "Back discards unsaved entry changes."
 msgstr "未保存就返回，会丢弃对此条目的修改。"
+
+msgid "Writing preset"
+msgstr "创作预设"
+
+msgid "Balanced"
+msgstr "均衡"
+
+msgid "Original workflow, no extra style instructions."
+msgstr "沿用原有流程，不添加额外指示。"
+
+msgid "Literary"
+msgstr "文学化"
+
+msgid "Layered motivations, distinctive voice and concrete detail."
+msgstr "注重多层次的动机、独特的表达方式和具体细节。"
+
+msgid "Concise"
+msgstr "简洁"
+
+msgid "Focused, economical fields for smaller context budgets."
+msgstr "精炼有效的字段，适合较小的上下文预算。"
+
+msgid "Faithful adaptation"
+msgstr "忠实改编"
+
+msgid "Respect supplied canon; distinguish facts from invention."
+msgstr "尊重原作设定，区分事实与创作。"
+
+msgid "Creative freedom"
+msgstr "创作自由"
+
+msgid "Explore unusual genres and mature, complex fiction."
+msgstr "探索成熟、复杂、不拘一格的虚构作品。"
+
+msgid "Create a Persona"
+msgstr "创建用户人设"
+
+msgid "Revise a Persona"
+msgstr "修改用户人设"
+
+msgid "Build the identity you play in chat."
+msgstr "设定你在聊天中扮演的身份。"
+
+msgid "Choose a Persona"
+msgstr "选择用户人设"
+
+msgid "No Personas in the Library yet."
+msgstr "资料库中还没有用户人设。"
+
+msgid "Give your Persona a name"
+msgstr "请为你的用户人设命名"
+
+msgid "Existing Persona in the Library"
+msgstr "资料库中已有的用户人设"
+
+msgid "New Persona in the Library"
+msgstr "资料库中的新用户人设"
+
+msgid "Save the name and description as a separate Persona?"
+msgstr "将名字和描述另存为新的用户人设？"
+
+msgid "Save Persona"
+msgstr "保存用户人设"
+
+msgid "Apply these edits to the existing Persona?"
+msgstr "将这些修改应用到现有用户人设？"
+
+msgid "Create this Persona without switching your active Persona?"
+msgstr "创建这个用户人设，并保留当前使用的角色？"
+
+msgid "Who would you like to play in your chats?"
+msgstr "你想在聊天中扮演什么样的人物？"
+
+msgid "A writing partner for Character Cards and Personas"
+msgstr "协助你编写角色卡和用户人设"
+
+msgid "Writing style"
+msgstr "写作风格"
+
+msgid "Delete this draft? Saved Personas stay in your Library."
+msgstr "删除这份草稿？已保存的用户人设会保留在资料库中。"

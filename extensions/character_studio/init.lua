@@ -49,6 +49,7 @@ return function(api)
     local function settings()
         return {
             format=api.store.get("format","prose"), method=api.store.get("method","auto"),
+            preset=api.store.get("preset","balanced"),
             language=api.store.get("language",""), instructions=api.store.get("instructions",""),
             connection=api.store.get("connection",""), test_connection=api.store.get("test_connection",""),
         }
@@ -70,7 +71,7 @@ return function(api)
         local actions={}
         for _,it in ipairs(items) do
             local v=it
-            actions[#actions+1]={label=v.label,checked=v.value==value,on_tap=function() on_pick(v.value) end}
+            actions[#actions+1]={label=v.label,sublabel=v.sublabel,checked=v.value==value,on_tap=function() on_pick(v.value) end}
         end
         ui.sheet{title=t(label),actions=actions}
     end
@@ -96,13 +97,13 @@ return function(api)
             positions[key]=v;ui.repaint()
         end}
     end
-    local function begin(title,workflow,src)
+    local function begin(title,workflow,src,kind)
         local opts=settings();opts.workflow=workflow
         local function create(connection)
             opts.connection=connection or ""
-            local p=M.new(title,opts,src)
+            local p=M.new(title,opts,src,kind)
             local s,err=S.create{profile="author",title=title,connection_id=connection,
-                initial_message=t(workflow=="quick" and "Tell me your idea and we’ll sketch a first version." or
+                initial_message=t(kind=="persona" and "Who would you like to play in your chats?" or workflow=="quick" and "Tell me your idea and we’ll sketch a first version." or
                     "Who would you like to write, and what makes them interesting to you?")}
             if not s then fail(err);return end
             if not put(s.id,p) then S.delete(s.id);return end
@@ -121,11 +122,11 @@ return function(api)
         local active=api.connections.current()
         pick("Writing connection",items,active and active.id,create)
     end
-    local function start(src)
+    local function start(src,kind)
         local function with_title(title)
             if not title:find("%S") then return end
             pick("How would you like to start?",{{label=t("Quick sketch"),value="quick"},{label=t("Guided conversation"),value="guided"}},nil,
-                function(v) begin(title,v,src) end)
+                function(v) begin(title,v,src,kind) end)
         end
         input("Project name",src and src.name or "",with_title,120,false,"Name this writing project")
     end
@@ -155,6 +156,7 @@ return function(api)
         p=p or get(s.id)
         local status=t("Draft")
         if p and p.published and not next(p.changed) then status=t("Published") end
+        if p and M.kind(p)=="persona" then status=t("Persona").." · "..status end
         if p and type(p.updated_at)=="number" then status=status.." · "..os.date("%Y-%m-%d",p.updated_at) end
         return ui.row{title=s.title,subtitle=status,
             value=p and #p.pending>0 and (t("Pending proposals")..": "..#p.pending) or nil,on_tap=function()
@@ -163,9 +165,17 @@ return function(api)
     end
     api.screens.register{id="studio",title="Character Studio",translate_title=true,where={"library"},build=function()
         local ids=api.store.get("recent_projects",{})
-        local out={ui.text(t("A writing partner for your Character Cards")),
+        local out={ui.text(t(api.has and api.has("library.personas") and "A writing partner for Character Cards and Personas" or "A writing partner for your Character Cards")),
             row("Create a character",function() start() end),
             row("Revise a character",function() positions.cards=1;go("pick_card") end)}
+        if api.has and api.has("library.personas") then
+            out[#out+1]=row("Personas",function()
+                ui.sheet{title=t("Personas"),actions={
+                    {label=t("Create a Persona"),on_tap=function() start(nil,"persona") end},
+                    {label=t("Revise a Persona"),on_tap=function() positions.personas=1;go("pick_persona") end},
+                }}
+            end,t("Build the identity you play in chat."))
+        end
         local visible=0
         for _,id in ipairs(type(ids)=="table" and ids or {}) do
             local p=get(id)
@@ -182,17 +192,23 @@ return function(api)
         local out={};local n,pages=page_of(projects(),positions.projects,function(s) return project_row(s) end,out)
         paginate(out,"projects",n,pages);return ui.page(out)
     end}
-    api.screens.register{id="pick_card",title="Choose a character",translate_title=true,where={},build=function()
-        local cards=L.list("characters") or {}
-        local out={}
-        if #cards==0 then out[1]=ui.text(t("No Character Cards in the Library yet.")) end
-        local n,pages=page_of(cards,positions.cards,function(c)
-            return ui.row{title=c.name,on_tap=function()
-                local src,e=L.read("characters",c.id);if src then start(src) else fail(e) end
-            end}
-        end,out)
-        paginate(out,"cards",n,pages);return ui.page(out)
-    end}
+    local function picker(screen,title,kind,key,empty)
+        api.screens.register{id=screen,title=title,translate_title=true,where={},build=function()
+            local records,err=L.list(kind)
+            local out={}
+            if not records then fail(err);return ui.page(out) end
+            if #records==0 then out[1]=ui.text(t(empty)) end
+            local n,pages=page_of(records,positions[key],function(c)
+                return ui.row{title=c.name,on_tap=function()
+                    local src,e=L.read(kind,c.id)
+                    if src then start(src,kind=="personas" and "persona" or nil) else fail(e) end
+                end}
+            end,out)
+            paginate(out,key,n,pages);return ui.page(out)
+        end}
+    end
+    picker("pick_card","Choose a character","characters","cards","No Character Cards in the Library yet.")
+    picker("pick_persona","Choose a Persona","personas","personas","No Personas in the Library yet.")
     api.actions.add{id="revise_card",where="character",label="Edit with Character Studio",translate_label=true,
         icon="edit",run=function(ctx) local src,e=L.read("characters",ctx.card_id);if src then start(src) else fail(e) end end}
     local function project_open()
@@ -227,16 +243,20 @@ return function(api)
             input(title,p[field],function(v) mutate(id,function(fresh) fresh[field]=v end) end,4000,true)
         end
         local filled=0
-        for _,f in ipairs(M.fields) do if M.display(p.card[f[1]])~="" then filled=filled+1 end end
-        return {ui.row{title=p.title,subtitle=t("Draft").." · "..t("Pending proposals")..": "..#p.pending},
+        for _,f in ipairs(M.fields_for(p)) do if M.display(p.card[f[1]])~="" then filled=filled+1 end end
+        local persona=M.kind(p)=="persona"
+        local out={ui.row{title=p.title,subtitle=t("Draft").." · "..t("Pending proposals")..": "..#p.pending},
             row("Review proposals",function() open_project_child(id,"review") end,nil,tostring(#p.pending)),
             row("Concept",function() note("brief","Concept") end,nil,p.brief=="" and t("Not set") or t("Defined")),
-            row("Character Card",function() open_project_child(id,"card") end,nil,t("Fields")..": "..filled),
-            row("Lorebook",function() open_project_child(id,"lore") end,nil,t("Entries")..": "..count(p.lore)),
-            row("Test this character",function() play(id) end),
-            row("Private notes",function() note("notes","Private notes") end,t("Never sent to the model")),
-            row("Project settings",function() go("preferences",{id=id}) end),
-            ui.primary(t("Check and save"),function() open_project_child(id,"publish") end)}
+            row(persona and "Persona" or "Character Card",function() open_project_child(id,persona and "persona" or "card") end,nil,t("Fields")..": "..filled)}
+        if not persona then
+            out[#out+1]=row("Lorebook",function() open_project_child(id,"lore") end,nil,t("Entries")..": "..count(p.lore))
+            out[#out+1]=row("Test this character",function() play(id) end)
+        end
+        out[#out+1]=row("Private notes",function() note("notes","Private notes") end,t("Never sent to the model"))
+        out[#out+1]=row("Project settings",function() go("preferences",{id=id}) end)
+        out[#out+1]=ui.primary(t("Check and save"),function() open_project_child(id,"publish") end)
+        return out
     end)
     -- Greetings may contain blank lines themselves. Edit each item as an
     -- independent multiline value; never split a card's prose on whitespace.
@@ -305,10 +325,12 @@ return function(api)
         {"Dialogue and greetings","first_mes","mes_example","alternate_greetings"},
         {"Author notes and instructions","creator_notes","tags","system_prompt","post_history_instructions"},
     }
-    project_screen("card","Character Card",function(id,p)
-        local key=id.."card";local n=math.min(positions[key] or 1,#field_groups)
-        local group=field_groups[n]
-        local out={ui.row{title=t(group[1])}}
+    local function fields_page(id,p)
+        local persona=M.kind(p)=="persona"
+        local groups=persona and {{"Persona","name","description"}} or field_groups
+        local key=id.."card";local n=math.min(positions[key] or 1,#groups)
+        local group=groups[n]
+        local out=persona and {ui.text(t("Build the identity you play in chat."))} or {ui.row{title=t(group[1])}}
         for i=2,#group do
             local k=group[i];local v=short(p.card[k],100)
             out[#out+1]=row(M.labels[k],function() edit_field(id,p,k) end,
@@ -317,14 +339,16 @@ return function(api)
         local actions={}
         for i=2,#group do
             local k=group[i]
-            if agent.can_focus and agent.can_focus("card",k) then actions[#actions+1]={label=t(M.labels[k]),
-                on_tap=function() writing_help(id,"card",k,M.labels[k]) end} end
+            if agent.can_focus and agent.can_focus(M.kind(p),k) then actions[#actions+1]={label=t(M.labels[k]),
+                on_tap=function() writing_help(id,M.kind(p),k,M.labels[k]) end} end
         end
         if #actions>0 then out[#out+1]=row("Writing help",function() ui.sheet{title=t("Writing help"),actions=actions} end) end
-        paginate(out,key,n,#field_groups)
-        if field_groups[n+1] then out[#out+1]=ui.text(t("Next")..": "..t(field_groups[n+1][1])) end
+        paginate(out,key,n,#groups)
+        if groups[n+1] then out[#out+1]=ui.text(t("Next")..": "..t(groups[n+1][1])) end
         return out
-    end)
+    end
+    project_screen("card","Character Card",fields_page)
+    project_screen("persona","Persona",fields_page)
     local function lore_title(e) return tostring(e.comment or e.title or "") end
     local function lore_view(e)
         return lore_title(e).."\n"..table.concat(e.key or e.keys or {},", ").."\n\n"..(e.content or "")
@@ -436,7 +460,7 @@ return function(api)
         if #p.pending>0 then out[#out+1]=ui.text(t("Pending proposals")..": "..#p.pending) end
         local n,pages=page_of(p.pending,positions[id.."review"],function(d)
             local label=d.kind=="lore" and lore_title(d.value) or t(M.labels[d.field])
-            return ui.row{title=label,subtitle=t(d.kind=="lore" and "Lorebook" or "Character Card").." · "..short(d.kind=="lore" and d.value.content or d.value,76),
+            return ui.row{title=label,subtitle=t(d.kind=="lore" and "Lorebook" or d.kind=="persona" and "Persona" or "Character Card").." · "..short(d.kind=="lore" and d.value.content or d.value,76),
                 value=t("Waiting for review"),
                 on_tap=function() go("proposal",{id=id,proposal=d.id}) end}
         end,out)
@@ -504,7 +528,7 @@ return function(api)
         local before,after=passages(old~="" and old or t("Not set")),passages(new~="" and new or t("Not set"))
         local key=id..":compare:"..d.id;local pages=math.max(#before,#after)
         local n=math.min(positions[key] or 1,pages)
-        local out={ui.row{title=d.kind=="card" and t(M.labels[d.field]) or lore_title(d.value)}}
+        local out={ui.row{title=d.kind~="lore" and t(M.labels[d.field]) or lore_title(d.value)}}
         if before[n] then out[#out+1]=ui.row{title=t("Current text")};out[#out+1]=ui.text(before[n]) end
         if after[n] then out[#out+1]=ui.row{title=t("Proposed edit")};out[#out+1]=ui.text(after[n]) end
         paginate(out,key,n,pages)
@@ -530,7 +554,9 @@ return function(api)
     local function publish(id,lore,as_copy,book_name)
         local p=get(id);if not p then return end
         local target=lore and p.lore_target or (not lore and p.target or nil)
-        local kind=lore and "lorebooks" or "characters"
+        local persona=M.kind(p)=="persona"
+        if lore and persona then return end
+        local kind=lore and "lorebooks" or persona and "personas" or "characters"
         local data
         if as_copy then target=nil end
         if lore then
@@ -543,7 +569,7 @@ return function(api)
             end
             data={entries=M.clone(p.lore)}
             if not target then data.name=book_name end
-        elseif not (p.card.name or ""):find("%S") then fail("Give your character a name");return
+        elseif not (p.card.name or ""):find("%S") then fail(persona and "Give your Persona a name" or "Give your character a name");return
         elseif target and not as_copy then
             data={};for k in pairs(p.changed) do data[k]=M.clone(p.card[k]) end
             if not next(data) then ui.toast(t("No changes to save"));return end
@@ -596,14 +622,16 @@ return function(api)
         else create() end
     end
     project_screen("publish","Check and save",function(id,p)
-        local out={ui.row{title=t("Character Card")}}
-        for _,item in ipairs({{"name","Name"},{"description","Description"},{"first_mes","First message"}}) do
+        local persona=M.kind(p)=="persona"
+        local out={ui.row{title=t(persona and "Persona" or "Character Card")}}
+        local checks=persona and M.fields_for(p) or {{"name","Name"},{"description","Description"},{"first_mes","First message"}}
+        for _,item in ipairs(checks) do
             local v=p.card[item[1]]
             local requirement=t(item[1]=="name" and "Required" or "Optional")
             out[#out+1]=row(item[2],function() edit_field(id,p,item[1]) end,nil,requirement.." · "..t(v and v~="" and "Ready" or "Not set"))
         end
         local length,unfinished=0,nil
-        for _,f in ipairs(M.fields) do
+        for _,f in ipairs(M.fields_for(p)) do
             local content=M.display(p.card[f[1]])
             local _,letters=content:gsub("[^\128-\191]","")
             length=length+letters
@@ -613,8 +641,8 @@ return function(api)
             (unfinished and t("Unresolved placeholder")..": "..t(unfinished) or t("No common placeholders found")))
         if #p.pending>0 then out[#out+1]=row("Pending proposals",function() open_project_child(id,"review") end,nil,tostring(#p.pending)) end
         out[#out+1]=ui.row{title=t("Destination")}
-        out[#out+1]=ui.row{title=t(p.target and "Existing card in the Library" or "New card in the Library"),
-            value=p.target and (p.card.name or "") or "JSON"}
+        out[#out+1]=ui.row{title=t(persona and (p.target and "Existing Persona in the Library" or "New Persona in the Library") or (p.target and "Existing card in the Library" or "New card in the Library")),
+            value=p.target and (p.card.name or "") or (not persona and "JSON" or nil)}
         out[#out+1]=row("Ask for a critique",function()
             local sess=agent.current(id)
             if not sess then fail("Project unavailable");return end
@@ -629,15 +657,17 @@ return function(api)
                 on_ok=function() publish(id,true,true) end}
         end) end
         if p.target then out[#out+1]=row("Save a copy",function()
-            ui.confirm{title=t("Save a copy"),text=t("Create a new JSON card with the draft fields? The original portrait and other metadata stay with the source card."),on_ok=function() publish(id,false,true) end}
+            ui.confirm{title=t("Save a copy"),text=t(persona and "Save the name and description as a separate Persona?" or "Create a new JSON card with the draft fields? The original portrait and other metadata stay with the source card."),on_ok=function() publish(id,false,true) end}
         end) end
-        out[#out+1]=ui.primary(t("Save Character Card"),function()
-            ui.confirm{title=t("Save Character Card"),text=t(p.target and "Apply the reviewed draft to the existing card?" or
-                "Create this character in your Library?"),on_ok=function() publish(id,false) end}
+        local save_label=persona and "Save Persona" or "Save Character Card"
+        local confirm_text=persona and (p.target and "Apply these edits to the existing Persona?" or "Create this Persona without switching your active Persona?")
+            or (p.target and "Apply the reviewed draft to the existing card?" or "Create this character in your Library?")
+        out[#out+1]=ui.primary(t(save_label),function()
+            ui.confirm{title=t(save_label),text=t(confirm_text),on_ok=function() publish(id,false) end}
         end)
         return out
     end)
     assert(api.load("prompt_settings"))(api,templates,{get=get,mutate=mutate,row=row,go=go,op=op,
         page=page_of,paginate=paginate,positions=positions,instructions=agent.instructions})
-    assert(api.load("settings"))(api,{get=get,mutate=mutate,settings=settings,input=input,pick=pick,row=row,op=op,go=go})
+    assert(api.load("settings"))(api,{get=get,mutate=mutate,settings=settings,input=input,pick=pick,row=row,op=op,go=go,templates=templates})
 end
