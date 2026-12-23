@@ -44,3 +44,5 @@ __pycache__/
 !/tests/test_impersonation.lua
 !/tests/test_impersonate_theme.lua
 !/tests/test_balloon_look.lua
+!/tests/test_book_preview_weight.lua
+!/tests/test_chat_preview.lua

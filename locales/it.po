@@ -3989,3 +3989,22 @@ msgstr "Più alternative possono richiedere più richieste."
 
 msgid "Send or remove the attachment in the composer first."
 msgstr "Invia o rimuovi prima l’allegato dal campo di scrittura."
+
+msgid "Preview unavailable"
+msgstr "Anteprima non disponibile"
+
+msgid "Book content preview · reader controls omitted"
+msgstr "Anteprima del libro · senza comandi di lettura"
+
+
+msgid "Experimental Book preview · reader controls omitted"
+msgstr "Tema sperimentale · senza comandi di lettura"
+
+msgid "Sit by the fire."
+msgstr "Siediti accanto al fuoco."
+
+msgid "Experimental theme · message preview"
+msgstr "Tema sperimentale · anteprima messaggi"
+
+msgid "Message content preview"
+msgstr "Anteprima dei messaggi"

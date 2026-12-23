@@ -3989,3 +3989,22 @@ msgstr "候補を増やすとリクエスト回数が増える場合がありま
 
 msgid "Send or remove the attachment in the composer first."
 msgstr "先に入力欄の添付ファイルを送信または削除してください。"
+
+msgid "Preview unavailable"
+msgstr "プレビューできません"
+
+msgid "Book content preview · reader controls omitted"
+msgstr "本文プレビュー・操作部は省略"
+
+
+msgid "Experimental Book preview · reader controls omitted"
+msgstr "実験的テーマ・操作部は省略"
+
+msgid "Sit by the fire."
+msgstr "火のそばに座って。"
+
+msgid "Experimental theme · message preview"
+msgstr "実験的テーマ・メッセージプレビュー"
+
+msgid "Message content preview"
+msgstr "メッセージプレビュー"

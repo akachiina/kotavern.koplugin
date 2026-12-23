@@ -390,6 +390,16 @@ function BookTheme.margin_pair(margin)
     return nil
 end
 
+-- Convert between CSS weights and KOReader's offset from regular. Older Book
+-- sidecars used CSS units; recognize only those known out-of-range values.
+function BookTheme.reader_weight(css_weight, native_offset)
+    if css_weight and css_weight > 0 then return (css_weight - 400) / 100 end
+    if native_offset == 400 or native_offset == 600 or native_offset == 700 then
+        return (native_offset - 400) / 100
+    end
+    return native_offset
+end
+
 -- Write the reader's per-document settings for the generated book. Only the
 -- generated path is touched: the user's global settings and their real
 -- books stay untouched. The keys are the ones KOReader's Configurable reads
@@ -415,7 +425,9 @@ function BookTheme.apply_reader_settings(book_path, theme)
     set("font_face", t.font_face ~= "" and t.font_face or nil)
     set("copt_font_size", t.font_size > 0 and t.font_size or nil)
     set("copt_line_spacing", t.line_spacing > 0 and t.line_spacing or nil)
-    set("copt_font_base_weight", t.font_weight > 0 and t.font_weight or nil)
+    -- ReaderFont expects a delta from regular (0 = 400, 2 = 600, 3 = 700),
+    -- not a CSS weight. Reopening also fixes sidecars written in CSS units.
+    set("copt_font_base_weight", BookTheme.reader_weight(t.font_weight))
     set("copt_h_page_margins", BookTheme.margin_pair(t.margin))
     -- The bar adds its reserve only to the live document. The reader owns
     -- the saved vertical margins, including synchronized top/bottom values.

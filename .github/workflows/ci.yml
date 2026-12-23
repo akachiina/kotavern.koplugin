@@ -54,3 +54,5 @@ jobs:
           luajit tests/test_impersonation.lua
           luajit tests/test_impersonate_theme.lua
           luajit tests/test_balloon_look.lua
+          luajit tests/test_book_preview_weight.lua
+          luajit tests/test_chat_preview.lua

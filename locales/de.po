@@ -3989,3 +3989,22 @@ msgstr "Mehr Vorschläge können zusätzliche Anfragen erfordern."
 
 msgid "Send or remove the attachment in the composer first."
 msgstr "Sende oder entferne zuerst den Anhang im Eingabefeld."
+
+msgid "Preview unavailable"
+msgstr "Vorschau nicht verfügbar"
+
+msgid "Book content preview · reader controls omitted"
+msgstr "Buchinhalt · ohne Lesesteuerung"
+
+
+msgid "Experimental Book preview · reader controls omitted"
+msgstr "Experimentelle Buchvorschau · ohne Lesesteuerung"
+
+msgid "Sit by the fire."
+msgstr "Setz dich ans Feuer."
+
+msgid "Experimental theme · message preview"
+msgstr "Experimentelles Design · Nachrichtenvorschau"
+
+msgid "Message content preview"
+msgstr "Nachrichtenvorschau"

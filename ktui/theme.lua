@@ -393,6 +393,32 @@ function Theme.chat_face()
     return face
 end
 
+-- Apply the same List look to a live chat or an isolated sample.
+function Theme.apply_chat_look(look)
+    Theme.set_bubble_style(look.style)
+    Theme.set_bubble_radius(look.bubble_radius)
+    Theme.set_chat_color_overrides(look.colors)
+    Theme.set_chat_font(look.font_file, look.font_size)
+end
+
+function Theme.with_chat_look(look, draw)
+    local style, radius, colors = bubble_style, bubble_radius, chat_color_overrides
+    local path, size, faces = chat_font_path, chat_font_size, chat_face_cache
+    local version = Theme.state_version
+    local bg, panel, user = Theme.chat_bg, Theme.chat_panel, Theme.chat_panel_user
+    local ink, muted, border, chrome = Theme.chat_ink, Theme.chat_muted, Theme.chat_border, Theme.chat_chrome
+    local ok, err = pcall(function()
+        Theme.apply_chat_look(look)
+        draw()
+    end)
+    bubble_style, bubble_radius, chat_color_overrides = style, radius, colors
+    chat_font_path, chat_font_size, chat_face_cache = path, size, faces
+    Theme.chat_bg, Theme.chat_panel, Theme.chat_panel_user = bg, panel, user
+    Theme.chat_ink, Theme.chat_muted, Theme.chat_border, Theme.chat_chrome = ink, muted, border, chrome
+    Theme.state_version = version
+    return ok, err
+end
+
 -- Type roles (docs/design-system.md). Serif for titles, names and speech, sans
 -- for controls. Each entry: font, offset from the base size, smallest size.
 local TYPE = {

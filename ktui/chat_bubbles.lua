@@ -1166,9 +1166,15 @@ local function html_layout_for(app, view, content, width, revealed, det_revealed
     base_px = math.max(8, math.floor(base_px + 0.5))
     -- Heights are remembered (memory + file): a chat that was measured once
     -- opens without a MuPDF document per message.
-    local measured = require("ktui/height_cache").fetch(body, css, base_px, width, function()
+    local function measure()
         return require("ktui/kthtml").measure_body(body, css, base_px, width, nil)
-    end)
+    end
+    local measured
+    if view and view.preview_mode then
+        measured = measure() -- a synthetic sample never populates the disk cache
+    else
+        measured = require("ktui/height_cache").fetch(body, css, base_px, width, measure)
+    end
     if not measured then
         require("logger").warn("chat html measure failed (too tall): ", content:sub(1, 40))
         return nil
@@ -2443,8 +2449,12 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     -- per message key and re-measured only when their validity signature
     -- changes; y positions are recomputed every paint from cached heights.
     local layout_cache = rawget(view, "_chat_layout_cache")
-    local lua_theme = settings.experimental_lua_themes
-        and require("kt/platform/ext_api").theme(settings, "list") or nil
+    local lua_theme
+    if view.preview_mode then
+        lua_theme = view.preview_renderer
+    elseif settings.experimental_lua_themes then
+        lua_theme = require("kt/platform/ext_api").theme(settings, "list")
+    end
     -- A theme that only places page regions (shell) leaves messages native.
     if lua_theme and not lua_theme.fn then lua_theme = nil end
     -- Chat-level inputs shared by every entry: style, metrics, settings and
@@ -2688,7 +2698,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local function measure_msg(msg, i)
         -- A reply still streaming changes with every chunk: its heights are
         -- not worth remembering.
-        require("ktui/height_cache").volatile = msg.is_streaming == true
+        if not view.preview_mode then require("ktui/height_cache").volatile = msg.is_streaming == true end
         local is_user = (msg.role == "user")
         local is_system = (msg.role == "system") or (msg.hidden == true)
         local is_streaming = msg.is_streaming
@@ -3011,7 +3021,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         -- msg_key (plain identity) remains the UI-state identity only.
         layout._paint_id = view._chat_paint_id
         layout_cache[slot] = layout
-        require("ktui/height_cache").volatile = false
+        if not view.preview_mode then require("ktui/height_cache").volatile = false end
         return layout
     end
 
@@ -3601,7 +3611,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     -- blits.
     view._chat_band = { x = x, y = y, w = w, h = h }
     view._chat_layouts = layouts
-    ChatBubbles.schedule_prefetch(view)
+    if not view.preview_mode then ChatBubbles.schedule_prefetch(view) end
 
     return total_h
 end

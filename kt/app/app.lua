@@ -991,7 +991,13 @@ local function close_step(name, action)
     return ok
 end
 
+local function clear_appearance_previews(app)
+    local appearance = package.loaded["ktui/screens/appearance"]
+    if type(appearance) == "table" and appearance.clear then appearance.clear(app) end
+end
+
 function App:close()
+    close_step("appearance previews", function() clear_appearance_previews(self) end)
     while self.state.extension_session do ExtSessions.leave(self, true) end
     require("kt/platform/diag").mark("app:close")
     require("kt/platform/diag").finish()
@@ -1217,6 +1223,7 @@ function App:_diag_begin()
 end
 
 function App:navigate(page, extra)
+    if self.state.page == "settings_appearance" and page ~= "settings_appearance" then clear_appearance_previews(self) end
     if self.state.page == "chat" and page ~= "chat" then self:_close_impersonation() end
     local session = self.state.extension_session
     local own_screen = page == "extension_screen" and extra and type(extra.extension_screen) == "string" and
@@ -1274,6 +1281,7 @@ function App:go_back(force)
     self._extension_screen_stack=nil
     require("ktui/gifanim").stop_all(self)
     local prev = table.remove(self.state.history or {}) or "dashboard"
+    if self.state.page == "settings_appearance" and prev ~= "settings_appearance" then clear_appearance_previews(self) end
     if self.state.page == "chat" and prev ~= "chat" then self:_close_impersonation() end
     Modes.navigating(self, prev, self.state.extension_screen)
     self.state.page = prev
@@ -5744,19 +5752,7 @@ end
 -- chat-look settings retired in the audit R2). Density is global: the
 -- overlay never touches it.
 function App:apply_bubble_theme(theme)
-    local Theme = require("ktui/theme")
-    Theme.set_bubble_style(theme.style)
-    Theme.set_bubble_radius(theme.bubble_radius)
-    Theme.set_chat_color_overrides({
-        surface = theme.colors.surface,
-        ai_panel = theme.colors.ai_panel,
-        user_panel = theme.colors.user_panel,
-        text = theme.colors.text,
-        border = theme.colors.border,
-    })
-    -- Canvas chat font: theme keys own it (empty file = system face,
-    -- size 0 = follow the base font size).
-    Theme.set_chat_font(theme.font_file, theme.font_size)
+    require("ktui/theme").apply_chat_look(theme)
     self.state.chat_theme_applied = ChatTheme.normalize(theme)
 end
 

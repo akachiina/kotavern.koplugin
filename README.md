@@ -26,6 +26,7 @@ Chat with characters on your e-ink reader. KOTavern reads the same character car
 **Two ways to read**
 - **Book mode** (default): the chat is a book in KOReader's own reader. Page turns, fonts, margins and highlights work as in any book.
 - **List mode**: a classic chat view with its own looks.
+- Appearance previews use the same List message renderer and Book document engine with sample messages, without applying the selected look. They show the content rather than the full chat shell or reader controls.
 - Highlight a passage in any book and send it to your last chat.
 
 **Made for e-ink**

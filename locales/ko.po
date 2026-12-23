@@ -3989,3 +3989,22 @@ msgstr "대안이 많을수록 추가 요청이 필요할 수 있습니다."
 
 msgid "Send or remove the attachment in the composer first."
 msgstr "먼저 메시지 입력란의 첨부 파일을 보내거나 제거하세요."
+
+msgid "Preview unavailable"
+msgstr "미리 보기 사용 불가"
+
+msgid "Book content preview · reader controls omitted"
+msgstr "책 내용 미리 보기 · 읽기 조작부 제외"
+
+
+msgid "Experimental Book preview · reader controls omitted"
+msgstr "실험적 테마 · 읽기 조작부 제외"
+
+msgid "Sit by the fire."
+msgstr "불가에 앉아요."
+
+msgid "Experimental theme · message preview"
+msgstr "실험적 테마 · 메시지 미리 보기"
+
+msgid "Message content preview"
+msgstr "메시지 미리 보기"

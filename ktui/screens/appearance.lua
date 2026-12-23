@@ -40,147 +40,42 @@ end
 -- The id in effect here: the chat's own look, else the default one.
 local function active_id(app, kind)
     local s = app.state
-    local own = kind == "book" and s.current_chat_book_theme_id or s.current_chat_bubble_theme_id
+    local own, global
+    if kind == "book" then
+        own, global = s.current_chat_book_theme_id, s.settings.book_theme_id
+    else
+        own, global = s.current_chat_bubble_theme_id, s.settings.bubble_theme_id
+    end
     if s.current_chat_path and type(own) == "string" and own ~= "" then return own, "chat" end
-    local global = kind == "book" and s.settings.book_theme_id or s.settings.bubble_theme_id
     return global, "global"
 end
 
--- Transparent word-wrapped text (a TextBoxWidget with a colored bgcolor
--- flattens to gray, so the colored panels of a look get plain lines).
-local function wrapped(bb, value, x, y, w, role, color, max_lines)
-    local lines, current = {}, ""
-    for word in tostring(value):gmatch("%S+") do
-        local try = current == "" and word or (current .. " " .. word)
-        if current ~= "" and P.text_size(try, w * 2, role).w > w then
-            lines[#lines + 1] = current
-            current = word
-        else
-            current = try
-        end
-    end
-    if current ~= "" then lines[#lines + 1] = current end
-    local line_h = Theme.line_h(role)
-    local shown = math.min(#lines, max_lines or #lines)
-    for i = 1, shown do
-        P.text(bb, lines[i], x, y + (i - 1) * line_h, w, role, { color = color })
-    end
-    return shown * line_h
-end
-
--- A small page drawn with the look's choices: layout of the speakers for the
--- chat, structure and margins for the book.
+-- Render the selected look on an isolated sample, through the same rendering
+-- engines as the live List and Book. Never paint a guessed representation.
 local function preview(app, bb, x, y, w, h, kind, theme)
-    -- The look's own colors (chat themes only): surface, text and the panels.
-    local colors = (kind == "chat" and theme.colors) or {}
-    local function tint(hex, fallback)
-        if type(hex) ~= "string" or hex == "" then return fallback end
-        -- Translucent panels (rgba) are flattened over the surface first.
-        local ChatTheme = require("ktui/chat_theme")
-        local parsed = ChatTheme.parse_color(hex)
-        if parsed and parsed.a and parsed.a < 1 then
-            hex = ChatTheme.composite(parsed, colors.surface ~= "" and colors.surface or "#ffffff")
-        end
-        local okc, c = pcall(require("ffi/blitbuffer").colorFromString, hex)
-        return okc and c or fallback
-    end
-    local ink = tint(colors.text, Theme.ink)
-    local palette = kind == "chat" and Theme.chat_palette(theme.style)
-    local surface = tint(colors.surface, palette and palette.bg or Theme.panel)
-    P.border(bb, x, y, w, h, math.max(1, u(1)), Theme.ink, nil, surface)
-    local pad = u(16)
-    local inner_x, inner_w = x + pad, w - pad * 2
-    local line = Theme.line_h("serif")
-    local cy = y + pad
-    local bottom = y + h - pad
-    local function fits(height) return cy + height <= bottom end
-    local function text(value, tx, tw, role, opts)
-        local height = line * 2
-        if not fits(line) then return end
-        opts = opts or {}
-        if kind == "chat" then
-            cy = cy + wrapped(bb, value, tx, cy, tw, role, ink, 2)
-            return
-        end
-        opts.color = opts.color or ink
-        local size = P.paragraph(bb, value, tx, cy, tw, math.min(height, bottom - cy), role, opts)
-        cy = cy + size.h
-    end
-    local name = app.state.current_character or "Seraphina"
-    local reply = _("The rain has not let up all evening. Sit by the fire.")
-    local mine = _("Is there anything warm?")
-
+    local mode = kind == "chat" and "list" or "book"
+    local renderer = require("kt/platform/ext_api").theme(app.state.settings, mode)
+    local caption
     if kind == "book" then
-        local margin = ({ narrow = 0, normal = u(16), wide = u(40) })[theme.margin] or u(16)
-        inner_x, inner_w = inner_x + margin, inner_w - margin * 2
-        if theme.message_title ~= "none" and fits(Theme.line_h("heading")) then
-            P.center_text(bb, name, inner_x, cy, inner_w, "heading")
-            cy = cy + Theme.line_h("heading") + u(6)
-        end
-        text(reply, inner_x, inner_w, "serif", { align = theme.justify and "justify" or "left" })
-        if theme.separator == "ornament" and fits(line) then
-            P.center_text(bb, "❧", inner_x, cy, inner_w, "serif")
-            cy = cy + line
-        elseif theme.separator == "line" then
-            Kit.rule(bb, inner_x, cy + u(6), inner_w)
-            cy = cy + u(14)
-        else
-            cy = cy + u(10)
-        end
-        if theme.user_style ~= "hidden" then
-            local indent = theme.user_style == "plain" and 0 or u(24)
-            text(mine, inner_x + indent, inner_w - indent, theme.user_style == "quote" and "quote" or "serif")
-        end
-        return
+        caption = renderer and _("Experimental Book preview · reader controls omitted")
+            or _("Book content preview · reader controls omitted")
+    else
+        caption = renderer and _("Experimental theme · message preview") or _("Message content preview")
     end
-
-    local function speaker(label, sx, sw)
-        if not fits(Theme.line_h("label")) then return end
-        Kit.caps(bb, label, sx, cy, sw, ink)
-        cy = cy + Theme.line_h("label") + u(4)
+    local cap_h = caption and (Theme.line_h("support") + u(5)) or 0
+    if cap_h > 0 then
+        P.center_text_box(bb, caption, x, y+h-cap_h, w, cap_h, "support", { color=Theme.muted })
     end
-    if theme.style == "balloons" or theme.style == "bubbles" then
-        local alternating = theme.style == "balloons"
-        local col_w = math.floor(inner_w * (theme.chat_width or 100) / 100)
-        local left = inner_x + math.floor((inner_w - col_w) / 2)
-        local persona = app._active_persona and app:_active_persona()
-        local rows = { { reply, name }, { mine, persona and persona.name or _("You") } }
-        for index, row in ipairs(rows) do
-            local user = index == 2
-            local bx, width = left, col_w
-            if alternating then bx, width = require("ktui/chat_theme").balloon_bounds(left, col_w, user) end
-            local height = line * 2 + u(16)
-            if not fits(height) then break end
-            local panel = user and colors.user_panel or colors.ai_panel
-            P.border(bb, bx, cy, width, height, math.max(1, u(alternating and 2 or 1)),
-                tint(colors.border, alternating and ink or Theme.muted), Theme.bubble_radius_px(theme.bubble_radius),
-                tint(panel, user and palette.panel_user or palette.panel))
-            local tx = bx + u(10)
-            local ty = cy + u(8)
-            if not alternating then
-                if theme.show_avatars then
-                    local size = math.min(line + u(6), math.floor(width * 0.16))
-                    require("ktui/widgets").avatar(bb, tx, ty, size, nil, row[2],
-                        tint(panel, user and palette.panel_user or palette.panel), theme.avatar_shape)
-                    tx = tx + size + u(8)
-                end
-                P.text(bb, row[2], tx, ty, bx + width - tx - u(8), "tiny", { bold = true, color = ink })
-                ty = ty + Theme.line_h("tiny")
-            end
-            wrapped(bb, row[1], tx, ty, math.max(1, bx + width - tx - u(8)), "body", ink, alternating and 2 or 1)
-            cy = cy + height + u(10)
-        end
-        return
+    local path = kind == "chat" and "ktui/chat_preview" or "ktui/book_preview"
+    local ok, result = pcall(function()
+        return require(path).render(app, bb, x, y, w, h-cap_h, theme, renderer)
+    end)
+    if not ok or not result then
+        P.rect(bb, x, y, w, h-cap_h, Theme.panel)
+        P.center_text_box(bb, _("Preview unavailable"), x, y, w, h-cap_h, "support", { color=Theme.muted })
     end
-    speaker(name, inner_x, inner_w)
-    text(reply, inner_x, inner_w, "serif")
-    cy = cy + u(10)
-    local indent = theme.style == "script" and u(43) or 0
-    local top = cy
-    local persona = app._active_persona and app:_active_persona()
-    speaker(persona and persona.name or _("You"), inner_x + indent, inner_w - indent)
-    text(mine, inner_x + indent, inner_w - indent, "serif")
-    if indent > 0 and cy > top then P.rect(bb, inner_x + indent - u(14), top, u(4), cy - top, Theme.ink) end
+    -- A frame is UI chrome, not part of the sample document.
+    P.stroke(bb, x, y, w, h-cap_h, math.max(1, u(1)), Theme.hairline)
 end
 
 local function app_tab(view, bb, x, y, w)
@@ -250,10 +145,12 @@ local function look_tab(view, bb, x, y, w, h, kind)
 
     local entry = find_look(list, picked)
     local theme
-    if entry then
+    if entry and (draft or (current and current ~= "")) then
         local module = kind == "book" and require("kt/modes/book/theme") or require("ktui/chat_theme")
         theme = module.normalize(entry.theme)
     else
+        -- No explicit stored choice: the Book's settings still define its
+        -- effective look; List falls back to the normalized script look.
         theme = kind == "book" and app:book_theme() or app:chat_look()
     end
 
@@ -361,6 +258,13 @@ function Appearance.draw(view, bb, x, y, w, h)
         look_tab(view, bb, bx, y + tabs_h, bw, h - tabs_h, tab)
     end
     return 0
+end
+
+function Appearance.clear(app)
+    for _, path in ipairs({"ktui/chat_preview", "ktui/book_preview"}) do
+        local module = package.loaded[path]
+        if type(module) == "table" and module.clear then module.clear(app) end
+    end
 end
 
 return Appearance

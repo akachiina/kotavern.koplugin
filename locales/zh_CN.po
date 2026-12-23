@@ -3989,3 +3989,22 @@ msgstr "更多备选可能需要更多请求。"
 
 msgid "Send or remove the attachment in the composer first."
 msgstr "请先发送或移除输入框中的附件。"
+
+msgid "Preview unavailable"
+msgstr "无法预览"
+
+msgid "Book content preview · reader controls omitted"
+msgstr "书籍内容预览 · 不含阅读控件"
+
+
+msgid "Experimental Book preview · reader controls omitted"
+msgstr "实验主题预览 · 不含阅读控件"
+
+msgid "Sit by the fire."
+msgstr "坐到火炉旁吧。"
+
+msgid "Experimental theme · message preview"
+msgstr "实验主题 · 消息预览"
+
+msgid "Message content preview"
+msgstr "消息内容预览"
