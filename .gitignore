@@ -14,6 +14,7 @@
 !/tests/test_extension_tasks.lua
 !/tests/test_extension_modes.lua
 !/tests/test_extension_data.lua
+!/tests/test_extension_library.lua
 !/tests/test_storage_integrity.lua
 !/tests/test_visual_novel_stage.lua
 !/tests/test_visual_novel_cast.lua

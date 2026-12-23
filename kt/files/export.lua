@@ -162,7 +162,7 @@ local function build_card(char)
     local original = type(doc) == "table"
     if not original then doc = { spec = "chara_card_v3", spec_version = "3.0", data = card_data(char) } end
     local fields = type(doc.data) == "table" and doc.data or doc
-    for _, key in ipairs({ "name", "description", "personality", "scenario", "first_mes", "mes_example",
+    for _, key in ipairs({ "name", "nickname", "description", "personality", "scenario", "first_mes", "mes_example",
         "creator_notes", "system_prompt", "post_history_instructions", "creator", "character_version" }) do
         if type(char[key]) == "string" and (not original or fields[key] ~= nil or char[key] ~= "") then
             fields[key] = char[key]
@@ -182,8 +182,7 @@ local function build_card(char)
     return doc
 end
 
-local function card_chunks(char)
-    local doc = build_card(char)
+local function card_chunks(doc)
     local encoded = b64enc(JSON.encode(doc))
     if doc.spec ~= "chara_card_v3" then return png_chunk("tEXt", "chara" .. "\0" .. encoded) end
     -- Older readers only know the V2 chara chunk. The advisory and the
@@ -217,7 +216,7 @@ function Export.character_to_png(char, filepath, source_path)
     local ihdr_data = uint32be_str(1) .. uint32be_str(1) .. string.char(8, 6, 0, 0, 0)
     local png = PNG_SIG
         .. png_chunk("IHDR", ihdr_data)
-        .. card_chunks(char)
+        .. card_chunks(build_card(char))
         .. png_chunk("IDAT", ZLIB_1x1)
         .. png_chunk("IEND", "")
 
@@ -237,9 +236,15 @@ end
 -- and only swaps the card tEXt chunk. For .json files the file is rewritten
 -- as a ccv3 card.
 function Export.rewrite_png_card(filepath, char)
+    return Export.write_card_document(filepath, build_card(char))
+end
+
+-- Write an already validated ST envelope without normalizing unknown fields.
+-- Both the native editor and sparse library updates use the same PNG writer.
+function Export.write_card_document(filepath, doc)
     local ext = (filepath:lower():match("%.([^%.]+)$") or "")
     if ext == "json" then
-        return Export.character_to_json(char, filepath)
+        return Util.write_file(filepath, JSON.encode(doc))
     end
 
     local f = io.open(filepath, "rb")
@@ -250,11 +255,11 @@ function Export.rewrite_png_card(filepath, char)
         return false, "Not a valid PNG file"
     end
 
-    local chunks = card_chunks(char)
+    local chunks = card_chunks(doc)
 
     -- Walk chunks, replace any card tEXt, inject ours before the first IDAT.
     local pos = 9
-    local out = PNG_SIG
+    local out = { PNG_SIG }
     local injected = false
     while pos <= #content do
         if pos + 11 > #content then return false, "Incomplete PNG chunk" end
@@ -273,11 +278,11 @@ function Export.rewrite_png_card(filepath, char)
                 chunk = nil
             end
         elseif ctype == "IDAT" and not injected then
-            out = out .. chunks
+            out[#out + 1] = chunks
             injected = true
         end
         if chunk then
-            out = out .. chunk
+            out[#out + 1] = chunk
         end
         pos = pos + 12 + len
     end
@@ -285,7 +290,7 @@ function Export.rewrite_png_card(filepath, char)
         return false, "No image data (IDAT) found in PNG"
     end
 
-    if not Util.write_file(filepath, out) then return false, "Cannot write " .. filepath end
+    if not Util.write_file(filepath, table.concat(out)) then return false, "Cannot write " .. filepath end
     return true, filepath
 end
 

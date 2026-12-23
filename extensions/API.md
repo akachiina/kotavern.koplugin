@@ -214,6 +214,47 @@ replacement for the namespaced storage APIs.
   A draft is not a sent message. `api.chat.refresh()` updates presentation;
   the open Book follows its normal debounced reload.
 
+## Editing the Library
+
+When `api.has("library")` is true, an extension can edit the same local Character
+Cards and Lorebooks as the native editor. Show the proposed changes and obtain
+the user's approval before writing. These calls do not open an editor.
+
+- `api.library.list(kind)` returns lightweight `{id,name}` rows. Kinds are
+  `"characters"` and `"lorebooks"`. IDs are opaque within their kind, not paths.
+  Character list labels may use the filename until the card metadata is loaded.
+- `read(kind,id)` returns a detached `{id,name,revision,data}` or `nil, reason`.
+  Character data contains ST fields, not the format envelope; Lorebook data
+  includes its name and an `entries` object keyed by UID. JSON null fields
+  are omitted from the Lua view, not stripped from the stored original.
+- `create(kind,data)` requires a nonblank name and returns the new snapshot.
+  New cards use V3 JSON. A second card with the same name gets a fresh ID;
+  an occupied Lorebook name returns `already_exists`.
+- `update(kind,id,patch,expected_revision)` requires the revision read **before**
+  review. On success it returns the new snapshot. On `nil, "conflict"`, keep the
+  user's draft and compare it with the latest version. The revision covers card
+  metadata, not image pixels; changing text in a PNG preserves its latest image.
+  This is an optimistic local check, not a cross-process file lock.
+
+Patch only the fields the user approved. Strings (including empty strings)
+replace text; lists such as tags or alternate greetings replace the whole
+list. Nested objects in `extensions` and `character_book` merge. Providing a
+new embedded `entries` array explicitly replaces it. For standalone ST
+Lorebooks, supply an object mapping string UIDs to sparse entry patches;
+other entries and unspecified keys survive. There is no delete/rename operation
+for files here, and one call changes just one record. Original imported CHARX
+archives are preserved rather than rebuilt.
+
+```lua
+local card, err = api.library.read("characters", selected_id)
+if not card then return api.ui.toast(err) end
+api.ui.confirm{ title = "Apply the new greeting?", text = proposed_greeting, on_ok = function()
+    local saved, reason = api.library.update("characters", card.id,
+        { first_mes = proposed_greeting }, card.revision)
+    if not saved then api.ui.toast(reason) end
+end }
+```
+
 ## Hooks, events and background work
 
 `api.hooks.add(name, fn, {priority = 100})` gets `fn(ctx,value)`.
