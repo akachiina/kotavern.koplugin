@@ -757,11 +757,12 @@ function Models.post_process_messages(messages, mode)
     local out = {}
     for _, m in ipairs(messages or {}) do
         local role, text = m.role or "user", m.content or ""
+        if type(text) ~= "string" then text = "" end
         if role ~= "system" and m.name and m.name ~= "" then
             local prefix = m.name .. ": "
             if text:sub(1, #prefix) ~= prefix then text = prefix .. text end
         end
-        if single then role = "user" end
+        if single or (strict and role == "system" and #out > 0 and out[#out].role ~= "system") then role = "user" end
         local last = out[#out]
         if last and last.role == role then
             if last.images or m.images then
@@ -780,11 +781,6 @@ function Models.post_process_messages(messages, mode)
         end
     end
     if #out == 0 then out[1] = { role = "user", content = "[Start a new chat]" } end
-    if strict then
-        for i = 2, #out do
-            if out[i].role == "system" then out[i].role = "user" end
-        end
-    end
     if mode == "strict" then
         local at = out[1].role == "system" and 2 or 1
         if not out[at] or out[at].role ~= "user" then
