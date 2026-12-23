@@ -114,7 +114,7 @@ local function detect_lang()
         return host.current_lang
     end
     local env = os.getenv("LANGUAGE") or os.getenv("LC_ALL") or os.getenv("LC_MESSAGES") or os.getenv("LANG") or ""
-    return env:match("^([a-zA-Z_]+)") or "en"
+    return env ~= "" and env or "en"
 end
 
 local function load_for_lang(lang)
@@ -153,14 +153,24 @@ function I18n.set_language(lang)
     initialized = true
 end
 
+local function normalize_lang(lang)
+    -- System providers and imported settings can use POSIX locale suffixes
+    -- or BCP 47 separators; keep the host's locale untouched.
+    lang = tostring(lang or "en"):match("^([^:.@]+)") or "en"
+    local normalized = lang:gsub("-", "_")
+    local lower = normalized:lower()
+    if lower == "c" or lower == "posix" then return "en" end
+    if lower == "pt_br" then return "pt_BR" end
+    if lower == "zh_cn" or lower == "zh_hans" or lower == "zh_hans_cn" then return "zh_CN" end
+    return normalized
+end
+
 function I18n.get_lang()
     if not initialized then
         -- The reader's selection menu can ask before the app has opened.
         I18n.set_language(require("kt/files/storage").load_settings().plugin_lang)
     end
-    local lang = preference or detect_lang()
-    -- KOReader represents its default English locale as "C".
-    return (lang == "C" or lang == "POSIX") and "en" or lang
+    return normalize_lang(preference or detect_lang())
 end
 
 local function catalogue()

@@ -223,6 +223,17 @@ eq(api.language(), "en", "KOReader's unsaved default language also uses the Engl
 eq(api.t("Presets"), "Extension presets", "the C host locale selects the extension's en.po")
 eq(host.current_lang, "C", "mapping KOReader's locale does not change it")
 host.current_lang = "pt_BR"
+host_lang = "pt-BR"
+eq(api.language(), "pt_BR", "BCP 47 variant follows the Brazilian catalogue")
+eq(api.t("Presets"), "Presets da extensão")
+host_lang = "pt_BR.UTF-8"
+eq(api.language(), "pt_BR", "POSIX encoding suffix is stripped")
+I18n.set_language("zh-Hans-CN")
+eq(api.language(), "zh_CN", "Simplified Chinese script alias")
+I18n.set_language("en_US.UTF-8")
+eq(api.language(), "en_US")
+I18n.set_language("C.UTF-8")
+eq(api.language(), "en")
 host_lang = "pt_BR"
 I18n.set_language("fixture")
 eq(I18n.t("Open"), "Abrir")
