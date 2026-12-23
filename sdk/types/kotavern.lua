@@ -32,6 +32,9 @@
 ---@field generation_id? integer
 ---@field generation_kind? string
 ---@field group? string
+---@field owner? string
+---@field session_id? string
+---@field profile? string
 
 ---@class KOTavernCommand
 ---@field id string
@@ -293,6 +296,42 @@
 ---@field surface fun(kind:string,spec:table):KOTavernThemeDraw
 ---@field invalidate fun()
 
+---@class KOTavernSession
+---@field id string
+---@field session_id string
+---@field owner string
+---@field profile string
+---@field title string
+---@field connection_id? string
+
+---@class KOTavernSessions
+---@field register fun(spec:{id:string,title:string,instructions:string|fun(ctx:KOTavernSession):string,shared_with?:string[]}):string?,string?
+---@field create fun(spec:{profile:string,title:string,connection_id?:string,initial_message?:string}):KOTavernSession?,string?
+---@field list fun(profile?:string):KOTavernSession[],string?
+---@field open fun(id:string):boolean,string?
+---@field close fun():boolean,string?
+---@field current fun():KOTavernSession?
+---@field delete fun(id:string):boolean,string?
+---@field get_data fun(id:string,key:string,default?:any):any,string?
+---@field set_data fun(id:string,key:string,value:any):boolean,string?
+
+---@class KOTavernLibraryRecord
+---@field id string
+---@field name string
+---@field revision string
+---@field data table
+
+---@class KOTavernLibrary
+---@field list fun(kind:"characters"|"lorebooks"):{id:string,name:string}[]?,string?
+---@field read fun(kind:"characters"|"lorebooks",id:string):KOTavernLibraryRecord?,string?
+---@field create fun(kind:"characters"|"lorebooks",data:table):KOTavernLibraryRecord?,string?
+---@field update fun(kind:"characters"|"lorebooks",id:string,patch:table,expected_revision:string):KOTavernLibraryRecord?,string?
+
+---@class KOTavernJSON
+---@field decode fun(text:string):table?,string?
+---@field encode fun(value:table):string?,string?
+---@field null any
+
 ---@class KOTavernAPI
 ---@field id string
 ---@field version integer
@@ -307,6 +346,9 @@
 ---@field migrate fun(fn:fun(previous_version:integer)):boolean,string?
 ---@field store KOTavernStore
 ---@field chat KOTavernChat
+---@field sessions KOTavernSessions
+---@field library KOTavernLibrary
+---@field json KOTavernJSON
 ---@field ui KOTavernUI
 ---@field resources KOTavernResources
 ---@field connections KOTavernConnections

@@ -20,6 +20,10 @@ Copy the folder or ZIP it, install from a folder/ZIP, and explicitly enable
 it. These examples are **not** loaded by default or installed as bundled
 extensions. Do not copy the private implementation files of KOTavern.
 
+See the API reference for extension-owned conversations, contextual menus, and
+revision-checked Library editing. The bundled experimental Character Studio
+is a real consumer of those contracts.
+
 Feature-detect additive capabilities with api.has or api.features() and
 provide a useful fallback when an older v3 host lacks one. The v3 contract
 is experimental; compatible additive improvements do not create a new API

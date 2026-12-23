@@ -255,6 +255,67 @@ api.ui.confirm{ title = "Apply the new greeting?", text = proposed_greeting, on_
 end }
 ```
 
+## Extension-owned conversations (experimental)
+
+A presentation mode changes **how an existing conversation is shown**.
+A session is different: it is an independent conversation owned by an
+extension. The host opens the real List UI and retains responsibility for
+the composer, history, generation, cancellation and persistence. It does
+not create a character or change the user's default conversation mode.
+
+Feature-detect with `api.has("sessions")`.
+
+```lua
+api.sessions.register{
+    id = "writing", title = "Writing assistant",
+    instructions = function(ctx)
+        return "Help the user revise their draft. Ask concise questions."
+    end,
+}
+
+local session, err = api.sessions.create{
+    profile = "writing", title = "My draft",
+    connection_id = selected_connection_id,
+    initial_message = "What are we writing today?",
+}
+if session then api.sessions.open(session.id) end
+```
+
+A profile has a local ID, title, and a string or synchronous instructions
+callback. Do not do I/O, write data, or initiate generation in that
+callback. The host resolves the session on each request. Choose a
+connection from `api.connections.list()`; the host handles credentials.
+
+- `sessions.create(spec)` creates a saved session without opening it.
+- `sessions.list(profile?)` returns the caller's sessions.
+- `sessions.open(id)` opens one session in the native List view.
+- `sessions.current()` returns the active session belonging to the caller,
+  or nil.
+- `sessions.close()` returns to the opening route without deleting anything.
+- `sessions.delete(id)` deletes a caller-owned session.
+- `sessions.get_data(id,key,default?)` and `set_data(id,key,value)` store
+  JSON-compatible extension data with that session and its history.
+
+A profile can explicitly list other extension IDs in `shared_with` for
+hook/event/tool participation. Default participation is the owning extension
+only; this is composition policy, not a Lua sandbox.
+
+Use the returned IDs, not paths or file names. Sessions carry owner,
+profile and session identity in their context. They are not shown in the
+normal character chat index and do not automatically inherit roleplay
+instructions, Persona, Lorebooks or unrelated extensions' tools. Existing
+List presentation and generation commands apply where appropriate.
+
+## Structured JSON
+
+`api.json.decode(text)` parses a JSON object or array and returns its
+value or nil and a reason. `api.json.encode(table)` returns JSON text
+or nil and a reason. These helpers use the host parser, handle Unicode
+and bound input/output (256 KiB) and nesting (48 levels). `api.json.null`
+represents a JSON null inside parsed values; it is not ordinary
+extension-store data. Validate the application schema after parsing:
+successful parsing is not approval to modify anything.
+
 ## Hooks, events and background work
 
 `api.hooks.add(name, fn, {priority = 100})` gets `fn(ctx,value)`.
