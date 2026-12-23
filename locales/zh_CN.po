@@ -4152,3 +4152,18 @@ msgstr "角色与用户人设"
 
 msgid "Both portraits"
 msgstr "两张头像"
+
+msgid "Edit suggestion"
+msgstr "编辑建议"
+
+msgid "Not sent. Reopen to resume."
+msgstr "尚未发送。重新打开即可继续。"
+
+msgid "Delete this quick reply?"
+msgstr "删除这条快捷回复？"
+
+msgid "Discard"
+msgstr "丢弃"
+
+msgid "Discard all suggestions for this Persona?"
+msgstr "丢弃此用户角色的所有建议？"

@@ -4152,3 +4152,18 @@ msgstr "Charakter und Persona"
 
 msgid "Both portraits"
 msgstr "Beide Porträts"
+
+msgid "Edit suggestion"
+msgstr "Vorschlag bearbeiten"
+
+msgid "Not sent. Reopen to resume."
+msgstr "Nicht gesendet. Später öffnen."
+
+msgid "Delete this quick reply?"
+msgstr "Diese Schnellantwort löschen?"
+
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgid "Discard all suggestions for this Persona?"
+msgstr "Alle Vorschläge für diese Persona verwerfen?"

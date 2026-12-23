@@ -357,6 +357,8 @@ function Modals.number(o)
     local step = tonumber(o.step) or 1
     if step <= 0 then step = 1 end
     local widget = SpinWidget:new{
+        modal = o.modal,
+        close_callback = o.on_close,
         title_text = tostring(o.title or ""),
         info_text = o.info,
         value = tonumber(o.value) or tonumber(o.min) or 0,

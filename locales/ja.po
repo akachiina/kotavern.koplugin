@@ -4152,3 +4152,18 @@ msgstr "キャラクターとペルソナ"
 
 msgid "Both portraits"
 msgstr "両方のプロフィール画像"
+
+msgid "Edit suggestion"
+msgstr "候補を編集"
+
+msgid "Not sent. Reopen to resume."
+msgstr "未送信です。再度開くと続行できます。"
+
+msgid "Delete this quick reply?"
+msgstr "この定型返信を削除しますか？"
+
+msgid "Discard"
+msgstr "破棄"
+
+msgid "Discard all suggestions for this Persona?"
+msgstr "このペルソナの候補をすべて破棄しますか？"

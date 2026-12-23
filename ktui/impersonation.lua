@@ -33,18 +33,18 @@ function Editor:current()
     return self.app._impersonation_ui==self and self.fx.valid()
 end
 
-function Editor:redraw()
+function Editor:redraw(reset_scroll)
     -- Partial stages show the live chat underneath. Dirty the underlying reader
     -- too: redimming an old framebuffer would darken it on every repaint.
     self.covers_fullscreen=self.stage=="review"
     self.alpha=not self.covers_fullscreen and .18 or nil
-    self.msg_scroll=0
+    if reset_scroll then self.msg_scroll=0 end
     U:setDirty(self,"ui")
 end
 
 function Editor:set_stage(stage)
     self.stage=stage
-    self:redraw()
+    self:redraw(true)
 end
 
 function Editor:edit(field)
@@ -60,14 +60,15 @@ function Editor:edit(field)
         end
         self.child=nil
         U:close(dialog)
-        if self:current() then self:redraw() end
+        if self:current() then self:redraw(save and not is_note) end
     end
     dialog=InputDialog:new{
-        title=_(is_note and "Guidance (optional)" or "Message"),
+        modal=true, -- stay above the modal review, below the native keyboard
+        title=_(is_note and "Guidance (optional)" or "Edit suggestion"),
         input=is_note and card.guidance or card.replies[at],allow_newline=true,
         text_height=math.max(u(100),math.min(u(210),math.floor(Screen:getHeight()*.23))),
         buttons={{{text=_("Cancel"),callback=function() finish(false) end},
-                  {text=_("Save"),is_enter_default=true,callback=function() finish(true) end}}},
+                  {text=_("Done"),callback=function() finish(true) end}}},
         close_callback=function() if self.child==dialog then self.child=nil end end,
     }
     self.child=dialog
@@ -78,6 +79,7 @@ end
 function Editor:choose_count()
     if not self:current() then return end
     self.child=require("ktui/modals").number{
+        modal=true,on_close=function() self.child=nil end,
         title=_("Initial alternatives"),min=1,max=5,value=self.draft.count,
         callback=function(v) self.child=nil;if self:current() then self.draft.count=count(v);self:redraw() end end,
     }
@@ -124,6 +126,24 @@ function Editor:cancel()
     else M.close(self.app) end
 end
 
+function Editor:discard()
+    if self.stage~="review" or not self:current() or self.child then return end
+    local dialog
+    dialog=require("ui/widget/confirmbox"):new{
+        modal=true,text=_("Discard all suggestions for this Persona?"),
+        ok_text=_("Discard"),cancel_text=_("Cancel"),
+        cancel_callback=function() self.child=nil end,
+        ok_callback=function()
+            self.child=nil
+            if not self:current() then return end
+            self.draft.replies={};self.draft.index=0
+            self:set_stage("setup")
+        end,
+    }
+    self.child=dialog
+    U:show(dialog)
+end
+
 function Editor:send()
     if not self:current() or self.stage~="review" then return end
     local value=self.draft.replies[self.draft.index]
@@ -138,7 +158,7 @@ function Editor:getSize()
     self.dimen.w,self.dimen.h=Screen:getWidth(),Screen:getHeight()
     return self.dimen
 end
-function Editor:onScreenResize() self:getSize();self:redraw() end
+function Editor:onScreenResize() self:getSize();self:redraw(true) end
 function Editor:onSetRotationMode() U:nextTick(function() if self:current() then self:onScreenResize() end end) end
 function Editor:onPersonaBack() self:cancel();return true end
 function Editor:onTapPersona(_,g)
@@ -182,12 +202,12 @@ function Editor:paintTo(bb,x,y)
         Kit.button(self,bb,{x=bx,y=by,w=bw,h=hh,kind=primary and "primary" or "secondary",label=label,
             enabled=enabled~=false,on_tap=cb,id="personify:"..id})
     end
+    local discard_w=review and math.min(math.floor(inner*.42),u(180)) or 0
+    P.vcenter_text(bb,Widgets.fit_text(_("Impersonate"),inner-pad-discard_w,"title"),
+        xx,cy,inner-pad-discard_w,title_h,"title")
     if review then
-        Icons.center(bb,"back",xx,cy,u(30),title_h,u(18))
-        hit("back",x,cy,pad+u(36),title_h,function() self:cancel() end)
+        button("discard",_("Discard"),xx+inner-discard_w,cy+math.floor((title_h-bh)/2),discard_w,bh,function() self:discard() end)
     end
-    local title_x=review and xx+u(40) or xx
-    P.vcenter_text(bb,_("Impersonate"),title_x,cy,w-(title_x-x)-pad*2,title_h,"title")
     if stage=="setup" then
         Icons.center(bb,"times",x+w-pad-u(40),cy,u(40),title_h,u(12))
         hit("close",x+w-pad-u(48),cy,u(52),title_h,function() self:cancel() end)
@@ -205,7 +225,7 @@ function Editor:paintTo(bb,x,y)
     local room=inner-size-gap
     local name_y=cy+math.floor((avatar_h-Theme.line_h(role)-Theme.line_h("support"))/2)
     P.text(bb,Widgets.fit_text(label,room,role),xx+size+gap,name_y,room,role)
-    local caption=stage=="busy" and _("The message has not been sent.") or (review and _("Draft · not sent") or _("Active Persona"))
+    local caption=stage=="busy" and _("The message has not been sent.") or (review and _("Not sent. Reopen to resume.") or _("Active Persona"))
     P.text(bb,Widgets.fit_text(caption,room,"support"),xx+size+gap,name_y+Theme.line_h(role),room,"support",{color=Theme.muted})
     cy=cy+avatar_h
     local function footer(left,right,act,enabled)
@@ -214,7 +234,7 @@ function Editor:paintTo(bb,x,y)
         button("submit",right,xx+lw+gap,foot,inner-lw-gap,bh,act,true,enabled)
     end
     if stage=="busy" then
-        button("cancel",_("Cancel"),xx,foot,inner,bh,function() self:cancel() end);return
+        button("cancel",_("Stop"),xx,foot,inner,bh,function() self:cancel() end);return
     end
     Kit.rule(bb,xx,cy,inner)
     if stage=="setup" and not compact then
@@ -224,15 +244,13 @@ function Editor:paintTo(bb,x,y)
         local gh=math.max(row,foot-row-cy-gap*3)
         P.border(bb,xx,cy,inner,gh,1,Theme.ink,0,Theme.bg)
         P.paragraph(bb,d.guidance~="" and d.guidance or _("Tap to add guidance"),xx+gap,cy+gap,
-            inner-gap*2,gh-gap*2,"default")
+            inner-gap*2,gh-gap*2,"default",{bgcolor=Theme.bg})
         hit("guidance",xx,cy,inner,gh,function()self:edit("guidance")end)
         cy=cy+gh+gap
-    else
-        local gh=compact and row or row+u(10)
-        Kit.row(self,bb,{x=xx,y=cy,w=inner,h=gh,title=_(review and "Guidance" or "Guidance (optional)"),
-            subtitle=d.guidance~="" and d.guidance or _("Tap to add guidance"),
-            value=review and _("Edit") or nil,chevron=true,id="personify:guidance",on_tap=function() self:edit("guidance") end})
-        cy=cy+gh
+    elseif stage=="setup" then
+        Kit.row(self,bb,{x=xx,y=cy,w=inner,h=row,title=_("Guidance (optional)"),
+            value=d.guidance,chevron=true,id="personify:guidance",on_tap=function() self:edit("guidance") end})
+        cy=cy+row
     end
     if stage=="setup" then
         Kit.row(self,bb,{x=xx,y=cy,w=inner,h=row,title=_("Initial alternatives"),value=tostring(d.count),
@@ -243,28 +261,28 @@ function Editor:paintTo(bb,x,y)
     local nav_h=math.min(row,bh)
     local arrow=math.min(math.floor(inner*.12),u(76))
     local cwidth=math.min(math.floor(inner*.20),u(108))
-    local function move(step) d.index=d.index+step;self:redraw() end
+    local function move(step) d.index=d.index+step;self:redraw(true) end
     button("prev","‹",xx,cy,arrow,nav_h,function()move(-1)end,false,d.index>1)
     P.center_text_box(bb,d.index.." / "..#d.replies,xx+arrow,cy,cwidth,nav_h,"control_bold")
     button("next","›",xx+arrow+cwidth,cy,arrow,nav_h,function()move(1)end,false,d.index<#d.replies)
     local other_w=math.min(math.floor(inner*.35),u(220))
     button("another",_("Another"),xx+inner-other_w,cy,other_w,nav_h,function()self:generate(1)end)
     cy=cy+nav_h+gap
-    local line=Theme.line_h("support")
-    if not compact then
-        P.text(bb,_("Message"),xx,cy,inner,"control_bold");cy=cy+Theme.line_h("control_bold")+gap
-    end
-    local help=compact and 0 or line+gap
-    local box_h=math.max(1,foot-cy-help-gap*2)
+    Kit.row(self,bb,{x=xx,y=cy,w=inner,h=bh,title=_("Edit suggestion"),chevron=true,separator=false,
+        id="personify:edit",on_tap=function() self:edit("message") end})
+    cy=cy+bh
+    local note_y=foot-gap-bh
+    local box_h=math.max(1,note_y-gap-cy)
     P.border(bb,xx,cy,inner,box_h,1,Theme.ink,nil,Theme.bg)
     local msg=d.replies[d.index] or ""
     if box_h>=Theme.line_h("default")+gap then
-        self.msg_max=P.scrollable_paragraph(bb,msg,xx+gap,cy+math.floor(gap/2),inner-2*gap,box_h-gap,"default",self.msg_scroll)
+        self.msg_max=P.scrollable_paragraph(bb,msg,xx+gap,cy+math.floor(gap/2),inner-2*gap,box_h-gap,"default",self.msg_scroll,{bgcolor=Theme.bg})
     end
     self.message_box={x=xx,y=cy,w=inner,h=box_h}
     hit("message",xx,cy,inner,box_h,function()self:edit("message")end)
-    if help>0 then P.text(bb,_("Tap the text to edit."),xx,cy+box_h+u(5),inner,"support",{color=Theme.muted}) end
-    footer(_("Back"),_("Send"),function()self:send()end,msg:find("%S")~=nil)
+    Kit.row(self,bb,{x=xx,y=note_y,w=inner,h=bh,title=_("Guidance (optional)"),value=d.guidance,
+        chevron=true,id="personify:guidance",on_tap=function() self:edit("guidance") end})
+    footer(_("Close"),_("Send"),function()self:send()end,msg:find("%S")~=nil)
 end
 
 function M.close(app)
@@ -283,7 +301,8 @@ function M.show(app,fx)
     local drafts=app._impersonation_drafts
     local defaults=app.state.settings or {}
     local d=drafts[fx.path]
-    if not d or d.name~=fx.name or d.persona_id~=fx.persona_id then
+    local fresh=not d or d.name~=fx.name or d.persona_id~=fx.persona_id
+    if fresh then
         d={name=fx.name,persona_id=fx.persona_id,guidance="",count=count(defaults.impersonation_initial_alternatives),replies={},index=0}
         drafts[fx.path]=d
     end
@@ -291,7 +310,7 @@ function M.show(app,fx)
     local ui=Editor:new{app=app,fx=fx,draft=d,stage=review and "review" or "setup",covers_fullscreen=review,alpha=not review and .18 or nil}
     app._impersonation_ui=ui
     U:show(ui)
-    if not review and defaults.impersonation_ask_guidance==false then ui:generate(d.count) end
+    if fresh and defaults.impersonation_ask_guidance==false then ui:generate(d.count) end
     return ui
 end
 return M
