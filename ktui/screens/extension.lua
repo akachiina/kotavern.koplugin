@@ -174,7 +174,7 @@ end
 function DRAW.toggle(view, bb, item, x, y, w, h)
     local on = read(item.get) == true
     Kit.row(view, bb, { x = x, y = y, w = w, h = h, title = item.title,
-        value = on and ("● " .. _("yes")) or ("○ " .. _("no")), id = "ext:" .. tostring(item.title),
+        toggle = on, id = "ext:" .. tostring(item.title),
         on_tap = function()
             item.set(not on)
             view.app:refresh(true)

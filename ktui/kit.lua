@@ -139,7 +139,7 @@ end
 -- A line of a list. With `subtitle` the title is a serif name; without it the
 -- row is a setting: bold label left, `value` right.
 -- o = { x, y, w, h, title, subtitle, value, chevron, leading(bb,x,y,size),
---       trailing = { text, on_tap }, on_tap, on_hold, enabled, separator, id }
+--       trailing = { text, on_tap }, toggle (optional boolean), on_tap, on_hold, enabled, separator, id }
 function Kit.row(view, bb, o)
     local h = o.h or Kit.row_h(o.subtitle ~= nil)
     local enabled = o.enabled ~= false
@@ -157,6 +157,12 @@ function Kit.row(view, bb, o)
         trailing_x = right - size
         P.center_text_box(bb, o.trailing.text, trailing_x, o.y, size, h, "name", { color = ink })
         right = trailing_x
+    end
+    if o.toggle ~= nil then
+        local switch_w, switch_h = u(52), u(26)
+        P.zen_toggle(bb, right - switch_w, o.y + math.floor((h - switch_h) / 2),
+            switch_w, switch_h, o.toggle == true)
+        right = right - switch_w - u(12)
     end
     if o.chevron then
         local size = P.text_size("›", nil, "name").w

@@ -85,7 +85,7 @@ A page is returned by api.ui.page{ … }:
 | ui.tabs{items={{label,value},…},active,on_select=function(value)…end} | Single choice in a header; active may be function. |
 | ui.choices{items={{label,value},…},get,set=function(value)…end} | A horizontal choice group; get is current value or function. |
 | ui.row{title,subtitle?,value?,on_tap?} | Native menu row. value may be function. |
-| ui.toggle_row(title,{get=function()…end,set=function(v)…end}) | Toggle using true/false. api.store.ref(key,default) provides compatible get/set pair. |
+| ui.toggle_row(title,{get=function()…end,set=function(v)…end}) | Native on/off switch using true/false. api.store.ref(key,default) provides compatible get/set pair. |
 | ui.button(label,on_tap) | Secondary action. |
 | ui.primary(label,on_tap) | Primary action fixed below the scroll content. Only use one per page. |
 | ui.canvas{paint,swipe?,back?} | Custom painter, below native components. Use at most one, without long scrolling content. |
