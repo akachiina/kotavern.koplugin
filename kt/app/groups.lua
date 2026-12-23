@@ -71,9 +71,9 @@ function Groups.load(app, metadata, messages)
 end
 
 -- Before another take on `msg`, speak as its author.
-function Groups.speak_as(app, msg)
+function Groups.speak_as(app, msg, keep_queue)
     if not app.state.current_group then return end
-    app.state.group_queue = nil
+    if not keep_queue then app.state.group_queue = nil end
     if msg and msg.speaker_id then Groups.speak(app, msg.speaker_id) end
 end
 
@@ -116,9 +116,10 @@ function Groups.finished(app, status)
         app.state.group_queue = nil
         return
     end
-    -- Next tick: Auto-Continue may still extend this reply.
+    local queue, path = app.state.group_queue, app.state.current_chat_path
     UIManager:nextTick(function()
-        if not app.state.is_generating then Groups.next(app) end
+        if app._opened and app.state.group_queue == queue and app.state.current_chat_path == path
+            and not app.state.is_generating then Groups.next(app) end
     end)
 end
 

@@ -991,6 +991,7 @@ function App:close()
     require("kt/platform/diag").mark("app:close")
     require("kt/platform/diag").finish()
     -- Invalidate pending work before returning to the host UI.
+    self.state.group_queue = nil
     close_step("generation", function() self:_cancel_generation() end)
     self:_clear_context_inspection()
     close_step("mode", function() Modes.leave(self, "app") end)
@@ -3262,7 +3263,7 @@ function App:continue_message(msg_index, auto_continue_n)
     if type(nudge) ~= "string" or nudge == "" then
         nudge = DEFAULT_CONTINUE_NUDGE
     end
-    Groups.speak_as(self, msg)
+    Groups.speak_as(self, msg, auto_continue_n ~= nil)
     local adapter = require("kt/providers/registry").for_connection(self.state.current_connection)
     local native_prefill = adapter.continuation_prefill == true
     if native_prefill then nudge = nil end
@@ -3314,10 +3315,18 @@ function App:_maybe_auto_continue(target, opts, chat_path)
     if not next_opts then return false end
     local self_ref = self
     Notify.toast(_("Auto-continue") .. " (" .. next_opts.auto_continue_n .. "/" .. MAX_AUTO_CONTINUES .. ")", "notice")
+    local messages, serial = self.state.messages, self._generation_serial
+    local swipe, text = target.swipe_id, target.content
     UIManager:scheduleIn(0.3, function()
         -- Closed in the meantime: a reply must not start on a dead app.
         if not self_ref._opened or self_ref.state.is_generating
-            or self_ref.state.current_chat_path ~= (chat_path or self_ref.state.current_chat_path) then
+            or self_ref.state.messages ~= messages or self_ref._generation_serial ~= serial
+            or (chat_path and self_ref.state.current_chat_path ~= chat_path) then
+            return
+        end
+        if messages[#messages] ~= target or target.swipe_id ~= swipe or target.content ~= text
+            or self_ref.state.settings.auto_continue ~= true then
+            Groups.finished(self_ref, "done")
             return
         end
         self_ref:continue_message(next_opts.msg_index, next_opts.auto_continue_n)
@@ -6873,7 +6882,7 @@ function App:_generation_finished(job, result)
     Events.emit("generation.finished", { path = path, kind = job.kind, status = status,
         generation_id=job.id, message_id=message and message.id,
         swipe_id=message and message.swipe_id, speaker_id=job.speaker_id or require("kt/platform/ext_context").speaker_id(self) })
-    if job.kind ~= "impersonate" then Groups.finished(self, status) end
+    if job.kind ~= "impersonate" and status ~= "done" then Groups.finished(self, status) end
     -- A chat is being left: no screen work for it.
     if status == "cancelled" then return end
 
@@ -6904,11 +6913,14 @@ function App:_generation_finished(job, result)
         end
         -- finish_reason "length": max_tokens was hit. Auto-Continue chains up
         -- to the target length, otherwise tell the user.
+        local continuing = false
         if result.finish == "length" and self.state.current_chat_path == path then
-            if not self:_maybe_auto_continue(result.message, job.opts, path) then
+            continuing = self:_maybe_auto_continue(result.message, job.opts, path)
+            if not continuing then
                 Notify.toast(_("Response was cut by the token limit - use Continue to finish it."), "problem")
             end
         end
+        if not continuing then Groups.finished(self, status) end
     else
         self.state.scroll[self:scroll_key()] = 999999
     end
