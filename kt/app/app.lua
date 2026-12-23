@@ -3653,7 +3653,7 @@ local function regex_display(self, msg, text)
             if messages[i] == msg then depth = #messages - i break end
         end
     end
-    local user = self.state.current_persona and self.state.current_persona.name or ""
+    local user = self:_active_persona_name()
     local card = self.state.current_character_data
     local char = card and card.nickname ~= "" and card.nickname or self.state.current_character or ""
     local signature = RE.signature(scripts) .. "\4" .. user .. "\4" .. char
@@ -6446,6 +6446,7 @@ function App:_build_api_messages(history, instruction, continuation_prefill)
         history = #history, preset = preset and preset.name,
         character = character.name }
     local context = self:_gen_context(trace)
+    context.model = preset and preset.model_id or conn and (conn.model_id or conn.model)
     context.variables = self:_load_variables()
     local persona = self:_place_persona(context, self:_active_persona())
     local cast

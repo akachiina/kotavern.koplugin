@@ -59,7 +59,7 @@ function PromptBuilder.build(spec)
         messages[#messages + 1] = { role = "system", content = Models.expand_macros(spec.instruction, {
             char = name,
             user = context.user_name or "You",
-            model = context.preset and context.preset.model_id or spec.model or "",
+            model = context.model or context.preset and context.preset.model_id or spec.model or "",
             pick_seed = context.pick_seed,
             group = context.group,
             vars = context.variables,

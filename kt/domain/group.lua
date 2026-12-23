@@ -64,10 +64,8 @@ local function natural(group, members, history, rand)
         end
     end
     for _i, member in ipairs(mentioned(members, last and last.content)) do add(member) end
-    if #picked == 0 then
-        for _i, member in ipairs(members) do
-            if rand() < (tonumber(member.talkativeness) or 0.5) then add(member) end
-        end
+    for _i, member in ipairs(members) do
+        if rand() < (tonumber(member.talkativeness) or 0.5) then add(member) end
     end
     if #picked == 0 then
         local others = {}
@@ -100,7 +98,15 @@ function Group.next_speakers(group, cast, history, rand)
         for _i, member in ipairs(members) do
             if not spoke[member.id] then waiting[#waiting + 1] = member end
         end
-        return { any(#waiting > 0 and waiting or members, rand).id }
+        if #waiting == 0 then
+            local last = history[#history]
+            for _, member in ipairs(members) do
+                if #members == 1 or not last or member.id ~= last.speaker_id then
+                    waiting[#waiting + 1] = member
+                end
+            end
+        end
+        return { any(waiting, rand).id }
     end
     return natural(group, members, history, rand)
 end

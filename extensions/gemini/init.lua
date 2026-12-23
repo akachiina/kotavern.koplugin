@@ -34,16 +34,19 @@ return function(api)
                         last = { role = role, parts = {} }
                         out[#out + 1] = last
                     end
-                    if text ~= "" then
-                        local previous = last.parts[#last.parts]
-                        if previous and previous.text then
-                            previous.text = previous.text .. "\n\n" .. text
-                        else
-                            last.parts[#last.parts + 1] = { text = text }
+                    for _, segment in ipairs(message.media_turns or { message }) do
+                        local text = segment.content or ""
+                        if text ~= "" then
+                            local previous = last.parts[#last.parts]
+                            if previous and previous.text then
+                                previous.text = previous.text .. "\n\n" .. text
+                            else
+                                last.parts[#last.parts + 1] = { text = text }
+                            end
                         end
-                    end
-                    for _j, image in ipairs(images) do
-                        last.parts[#last.parts + 1] = { inlineData = { mimeType = image.mime, data = image.data } }
+                        for _j, image in ipairs(segment.images or {}) do
+                            last.parts[#last.parts + 1] = { inlineData = { mimeType = image.mime, data = image.data } }
+                        end
                     end
                 end
             end

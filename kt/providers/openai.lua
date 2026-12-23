@@ -94,10 +94,15 @@ local function wire_messages(messages)
         elseif message.role == "tool" then
             out[i] = { role = "tool", tool_call_id = message.tool_call_id, content = message.content }
         elseif message.images then
-            local parts = { { type = "text", text = message.content } }
-            for _i, image in ipairs(message.images) do
-                parts[#parts + 1] = { type = "image_url",
-                    image_url = { url = "data:" .. image.mime .. ";base64," .. image.data } }
+            local parts = {}
+            for _, turn in ipairs(message.media_turns or { message }) do
+                if turn.content and turn.content ~= "" then
+                    parts[#parts + 1] = { type = "text", text = turn.content }
+                end
+                for _, image in ipairs(turn.images or {}) do
+                    parts[#parts + 1] = { type = "image_url",
+                        image_url = { url = "data:" .. image.mime .. ";base64," .. image.data } }
+                end
             end
             out[i] = { role = message.role, content = parts, name = message.name }
         end

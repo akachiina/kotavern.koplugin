@@ -58,17 +58,20 @@ return function(api)
                         out[#out + 1] = last
                     end
                     local blocks = last.content
-                    if text ~= "" then
-                        local previous = blocks[#blocks]
-                        if previous and previous.type == "text" then
-                            previous.text = previous.text .. "\n\n" .. text
-                        else
-                            blocks[#blocks + 1] = { type = "text", text = text }
+                    for _, segment in ipairs(message.media_turns or { message }) do
+                        local text = segment.content or ""
+                        if text ~= "" then
+                            local previous = blocks[#blocks]
+                            if previous and previous.type == "text" then
+                                previous.text = previous.text .. "\n\n" .. text
+                            else
+                                blocks[#blocks + 1] = { type = "text", text = text }
+                            end
                         end
-                    end
-                    for _j, image in ipairs(images) do
-                        blocks[#blocks + 1] = { type = "image",
-                            source = { type = "base64", media_type = image.mime, data = image.data } }
+                        for _j, image in ipairs(segment.images or {}) do
+                            blocks[#blocks + 1] = { type = "image",
+                                source = { type = "base64", media_type = image.mime, data = image.data } }
+                        end
                     end
                 end
             end

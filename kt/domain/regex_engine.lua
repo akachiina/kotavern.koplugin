@@ -100,7 +100,7 @@ local function apply_st(text, script, msg)
     end
     local re = compile(source)
     if not re then return text end
-    local replacement = tostring(script.replaceString or ""):gsub("{{match}}", "$0")
+    local replacement = tostring(script.replaceString or ""):gsub("{{[mM][aA][tT][cC][hH]}}", "$0")
     local with_macros = msg.macros and replacement:find("{{", 1, true)
     local out = re:gsub(text, function(whole, captures)
         local result = replacement:gsub("%$(%d%d?)", function(digits)

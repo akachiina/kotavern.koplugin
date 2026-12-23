@@ -394,7 +394,7 @@ local function macro_context(character, persona_desc, ctx)
         description = type(character) == "table" and character.description or "",
         personality = type(character) == "table" and character.personality or "",
         scenario = type(character) == "table" and character.scenario or "",
-        model = (ctx.preset and ctx.preset.model_id) or "",
+        model = ctx.model or (ctx.preset and ctx.preset.model_id) or "",
         pick_seed = tostring(ctx.pick_seed or ""),
         -- {{summary}}: legacy slot for the memory summary. Extensions use
         -- api.prompt.add_macro("summary", ...), which lands in mctx.macros.
@@ -747,82 +747,51 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
     return Models.enforce_context_budget(messages, ctx)
 end
 
--- === Prompt Post-Processing (SillyTavern "Custom OAI-compatible" parity) ===
--- Shape the message array for endpoints that restrict incoming prompts.
--- Modes (connection.post_processing; nil/"none" skips the call):
---   merge        consecutive same-role messages merged (blank-line separated)
---   semi_strict  merge + only the first system message survives, pinned top
---   strict       semi_strict + first non-system message must be user
---                ("[Start a new chat]" placeholder inserted otherwise)
---   single_user  everything merged into ONE user message
--- Returns a NEW table; the input is never mutated.
+-- Shape a copy of the prompt for endpoints with restricted roles. Merging
+-- removes message names, so preserve them in the text. When a merged turn
+-- contains attachments, keep its individual text/image boundaries as well.
 function Models.post_process_messages(messages, mode)
-    messages = messages or {}
-    -- Pictures follow their text when messages are joined.
-    local function pictures(into, from)
-        if not from.images then return into end
-        into = into or {}
-        for _i, image in ipairs(from.images) do into[#into + 1] = image end
-        return into
-    end
-    if mode == "single_user" then
-        local parts, images = {}, nil
-        for _, m in ipairs(messages) do
-            images = pictures(images, m)
-            if type(m.content) == "string" and m.content ~= "" then
-                table.insert(parts, m.content)
-            end
+    local single = mode == "single_user"
+    local strict = mode == "semi_strict" or mode == "strict"
+    if not single and not strict and mode ~= "merge" then return messages end
+    local out = {}
+    for _, m in ipairs(messages or {}) do
+        local role, text = m.role or "user", m.content or ""
+        if role ~= "system" and m.name and m.name ~= "" then
+            local prefix = m.name .. ": "
+            if text:sub(1, #prefix) ~= prefix then text = prefix .. text end
         end
-        return { { role = "user", content = table.concat(parts, "\n\n"), images = images } }
-    end
-    if mode ~= "merge" and mode ~= "semi_strict" and mode ~= "strict" then
-        return messages
-    end
-
-    -- Pass 1: merge consecutive same-role messages.
-    local merged = {}
-    for _, m in ipairs(messages) do
-        local role = m.role or "user"
-        local last = merged[#merged]
-        if last and last.role == role and type(last.content) == "string"
-            and type(m.content) == "string" and last.content ~= "" then
-            last.content = last.content .. "\n\n" .. m.content
-            last.images = pictures(last.images, m)
+        if single then role = "user" end
+        local last = out[#out]
+        if last and last.role == role then
+            if last.images or m.images then
+                last.media_turns = last.media_turns or { { content = last.content, images = last.images } }
+                last.media_turns[#last.media_turns + 1] = { content = text, images = m.images }
+            end
+            if m.images then
+                local images = {}
+                for _, img in ipairs(last.images or {}) do images[#images + 1] = img end
+                for _, img in ipairs(m.images) do images[#images + 1] = img end
+                last.images = images
+            end
+            if text ~= "" then last.content = last.content == "" and text or last.content .. "\n\n" .. text end
         else
-            table.insert(merged, { role = role, content = m.content, images = pictures(nil, m) })
+            out[#out + 1] = { role = role, content = text, images = m.images }
         end
     end
-
-    if mode == "semi_strict" or mode == "strict" then
-        -- Pass 2: at most one system message (the first), pinned to the top.
-        local sys, rest = nil, {}
-        for _, m in ipairs(merged) do
-            if m.role == "system" then
-                if sys == nil then sys = m end
-            else
-                table.insert(rest, m)
-            end
+    if #out == 0 then out[1] = { role = "user", content = "[Start a new chat]" } end
+    if strict then
+        for i = 2, #out do
+            if out[i].role == "system" then out[i].role = "user" end
         end
-        merged = {}
-        if sys then table.insert(merged, sys) end
-        for _, m in ipairs(rest) do table.insert(merged, m) end
     end
-
     if mode == "strict" then
-        -- Pass 3: the first non-system message must be a user message.
-        local first_idx
-        for i, m in ipairs(merged) do
-            if m.role ~= "system" then first_idx = i break end
-        end
-        if first_idx and merged[first_idx].role ~= "user" then
-            table.insert(merged, first_idx,
-                { role = "user", content = "[Start a new chat]" })
-        elseif not first_idx then
-            table.insert(merged, { role = "user", content = "[Start a new chat]" })
+        local at = out[1].role == "system" and 2 or 1
+        if not out[at] or out[at].role ~= "user" then
+            table.insert(out, at, { role = "user", content = "[Start a new chat]" })
         end
     end
-
-    return merged
+    return out
 end
 
 -- Normalize a message for the swipes data model (SillyTavern-compatible).
