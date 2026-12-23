@@ -88,4 +88,9 @@ assert(mapped["Hello"].name=="example_user" and mapped.Hi.name=="example_assista
 assert(mapped["C castle"] and mapped["world-note"])
 assert(Group.card({generation_mode=1,generation_mode_join_prefix="{{char}} <FIELDNAME>: ",
     generation_mode_join_suffix=";"},{id="a"},{{id="a",name="Ada",description="tea"}}).description=="Ada Description: tea;")
+assert(Models.expand_macros([[{{RANDOM::arrive\, today}}]])=="arrive, today")
+assert(Models.expand_macros("{{pick::12:30}}")=="12:30")
+local options = "{{PICK::first, second}} {{PICK::first, second}}"
+local picks = Models.expand_macros(options, {pick_seed="stable"})
+assert(picks:match("^%a+ %a+$") and picks==Models.expand_macros(options,{pick_seed="stable"}))
 print("Prompt parity checks passed.")

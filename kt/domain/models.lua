@@ -146,26 +146,44 @@ function Models.expand_macros(text, mctx)
         :gsub("{{%s*noop%s*}}", "")
 
     local function split_list(argstr)
-        local out = {}
-        for raw_part in tostring(argstr or ""):gmatch("[^:]+") do
-            local part = raw_part:match("^%s*(.-)%s*$")
-            if part ~= "" then table.insert(out, part) end
+        local out, args = {}, tostring(argstr or "")
+        if args:find("::", 1, true) then
+            local start = 1
+            while true do
+                local at = args:find("::", start, true)
+                out[#out+1] = args:sub(start, at and at-1 or -1)
+                if not at then break end
+                start = at + 2
+            end
+        else
+            local part, i = {}, 1
+            while i <= #args do
+                local c = args:sub(i,i)
+                if c == "\\" and args:sub(i+1,i+1) == "," then
+                    part[#part+1] = ","; i = i + 1
+                elseif c == "," then
+                    out[#out+1] = table.concat(part):match("^%s*(.-)%s*$"); part = {}
+                else part[#part+1] = c end
+                i = i + 1
+            end
+            out[#out+1] = table.concat(part):match("^%s*(.-)%s*$")
         end
         return out
     end
 
     -- {{random: a::b::c}} - re-rolled every expansion
-    text = text:gsub("{{%s*random%s*:%s*([^}]*)}}", function(args)
+    text = text:gsub("{{%s*[Rr][Aa][Nn][Dd][Oo][Mm]%s*::?%s*([^}]*)}}", function(args)
         local list = split_list(args)
         if #list == 0 then return "" end
         return list[math.random(1, #list)]
     end)
 
     -- {{pick: a::b}} - deterministic per pick_seed + args
-    text = text:gsub("{{%s*pick%s*:%s*([^}]*)}}", function(args)
+    local seed_text = text
+    text = text:gsub("(){{%s*[Pp][Ii][Cc][Kk]%s*::?%s*([^}]*)}}", function(offset, args)
         local list = split_list(args)
         if #list == 0 then return "" end
-        local seed = tostring(mctx.pick_seed or "") .. "|" .. args
+        local seed = tostring(mctx.pick_seed or "") .. "|" .. seed_text .. "|" .. offset
         local h = 5381
         for i = 1, #seed do
             h = (h * 33 + seed:byte(i)) % 2147483647
