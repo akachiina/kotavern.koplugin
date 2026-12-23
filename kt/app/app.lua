@@ -2554,22 +2554,15 @@ function App:import_chat(file_path)
         return
     end
     local meta = header.chat_metadata
-    local chat_name = "Imported"
+    local chat_name = file_path:match("([^/]+)%.[^.]+$") or "Imported"
     if type(meta.chat_name) == "string" and meta.chat_name ~= "" then
         chat_name = meta.chat_name
     end
 
-    local function do_import(target_char)
+    local function do_import(target_char, card_path)
         local dir = Storage.chat_dir(target_char)
-        local base = Util.safe_filename(chat_name) .. " imported"
-        local dest = dir .. "/" .. base .. ".jsonl"
-        local n = 2
-        while lfs.attributes(dest) do
-            dest = dir .. "/" .. base .. " (" .. tostring(n) .. ").jsonl"
-            n = n + 1
-        end
-        local Export = require("kt/files/export")
-        local copy_ok, copy_res = Export.copy_file(file_path, dest)
+        local dest = Storage.unique_path(dir, Util.safe_filename(chat_name), "jsonl")
+        local copy_ok, copy_res = Storage.import_chat(file_path, dest, target_char, card_path, chat_name)
         if not copy_ok then
             UIManager:show(InfoMessage:new{ text = _("Import failed: ") .. tostring(copy_res) })
             return
@@ -2579,20 +2572,19 @@ function App:import_chat(file_path)
         Notify.toast(_("Chat imported!") .. "\n" .. dest, "done")
     end
 
-    -- Our own exports carry character_name in chat_metadata → import directly
-    if type(meta.character_name) == "string" and meta.character_name ~= "" then
-        do_import(meta.character_name)
-        return
-    end
-
-    -- SillyTavern native chats: let the user pick the target character
+    -- Auto-bind a local export only when its card can still be identified.
+    -- A source path from another device is never used as a live card path.
     local Sheets = require("ktui/sheets")
     local actions = {}
     for _, cpath in ipairs(Storage.list_character_files()) do
-        local cname = Storage.character_name_from_path(cpath)
+        local cname = self:card_meta(cpath).card_name or Storage.character_name_from_path(cpath)
+        if meta.character_path == cpath then
+            do_import(cname, cpath)
+            return
+        end
         table.insert(actions, {
             label = cname, icon = "user",
-            on_tap = function() do_import(cname) end,
+            on_tap = function() do_import(cname, cpath) end,
         })
     end
     table.insert(actions, {
@@ -9165,7 +9157,9 @@ function App:export_backup()
         local files = Backup.collect_files(root)
         local entries = {}
         for _, rel in ipairs(files) do
-            if rel:sub(-1) == "/" then
+            if rel == Backup.MANIFEST_NAME then
+                -- A previous restore left its manifest in this data folder.
+            elseif rel:sub(-1) == "/" then
                 entries[#entries + 1] = { name = rel }
             else
                 entries[#entries + 1] = { name = rel, path = root .. "/" .. rel }
@@ -9173,7 +9167,7 @@ function App:export_backup()
         end
         local file_count = 0
         for _, rel in ipairs(files) do
-            if rel:sub(-1) ~= "/" then file_count = file_count + 1 end
+            if rel ~= Backup.MANIFEST_NAME and rel:sub(-1) ~= "/" then file_count = file_count + 1 end
         end
         entries[#entries + 1] = { name = Backup.MANIFEST_NAME, data = Backup.manifest(file_count) }
         local zip = dir .. "/kotavern-backup-" .. os.date("%Y-%m-%d-%H%M") .. ".zip"

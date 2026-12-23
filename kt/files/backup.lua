@@ -235,7 +235,7 @@ function Backup.restore_zip(zip_path, stage_dir)
     if not archive:open(zip_path) then
         return false, archive.err or "Could not open backup archive."
     end
-    local entries = 0
+    local entries, files, manifests = 0, 0, 0
     for entry in archive:iterate() do
         if Update.unsafe_entry(entry.path)
             or (entry.mode ~= "file" and entry.mode ~= "directory") then
@@ -249,11 +249,21 @@ function Backup.restore_zip(zip_path, stage_dir)
             archive:close()
             return false, err
         end
+        if entry.mode == "file" then
+            if entry.path == Backup.MANIFEST_NAME then manifests = manifests + 1 else files = files + 1 end
+        end
         entries = entries + 1
     end
     local err = archive.err
     archive:close()
     if err or entries == 0 then return false, err or "Backup archive is empty." end
+    local manifest = Backup.read_manifest(stage_dir)
+    -- Older re-exported restores can contain an extra manifest entry:
+    -- the old collector counted it among the files as well.
+    if not manifest or manifests < 1 or type(manifest.files) ~= "number"
+        or manifest.files ~= files + manifests - 1 then
+        return false, "Backup file count does not match its manifest."
+    end
     return true
 end
 

@@ -63,6 +63,18 @@ local function ensure_dir(path)
     return path
 end
 
+-- Public records expose live paths, even for older backups from another
+-- device. Only rebase a known, managed direct child, never arbitrary paths.
+local function managed_path(path, folder)
+    if type(path) ~= "string" then return path end
+    local tail = path:match("/kotavern/" .. folder .. "/([^/]+)$")
+        or path:match("^" .. folder .. "/([^/]+)$")
+    if tail and tail ~= "." and tail ~= ".." then
+        return data_dir() .. "/" .. folder .. "/" .. tail
+    end
+    return path
+end
+
 -- Public root of the plugin's data folder (<data>/kotavern). Extensions and
 -- their install staging live under it.
 function Storage.kotavern_root()
@@ -210,6 +222,17 @@ end
 -- JSONL helpers
 local read_jsonl_header  -- forward declaration (defined below)
 
+local function chat_row(data, first)
+    if type(data) ~= "table" then return false end
+    if first then
+        -- Early local files stored metadata directly, without the ST wrapper.
+        return type(data.chat_metadata) == "table" or
+            (not data.chat_metadata and not data.role and not data.is_user and not data.mes
+                and (data.chat_id ~= nil or data.created_at ~= nil or data.character_name ~= nil))
+    end
+    return type(data.mes) == "string" or type(data.content) == "string"
+end
+
 local function read_jsonl(path)
     local f = io.open(path, "r")
     if not f then
@@ -220,10 +243,11 @@ local function read_jsonl(path)
     for line in f:lines() do
         if line ~= "" then
             local ok, data = pcall(Util.decode_json, line)
-            if ok then
+            if ok and chat_row(data, #lines == 0) then
                 table.insert(lines, Util.clean_json(data))
             else
                 broken = true
+                break
             end
         end
     end
@@ -234,6 +258,7 @@ local function read_jsonl(path)
             keep_corrupt(path, raw:read("*a"))
             raw:close()
         end
+        return {} -- Never promote a surviving line to header, or rewrite a partial chat.
     end
     return lines
 end
@@ -370,7 +395,7 @@ end
 
 -- Move the whole data tree to a new root (<root>/kotavern) with a pure-Lua
 -- recursive copy (no shell dependency on device), then point the core
--- setting at it. Verifies file counts match. src_override exists only for
+-- setting at it. Stages and checks every copy before the final rename. src_override exists only for
 -- the headless harness (production always migrates the live data dir).
 -- Returns ok, err.
 function Storage.migrate_data_root(new_root, src_override)
@@ -388,97 +413,62 @@ function Storage.migrate_data_root(new_root, src_override)
         or (src .. "/"):sub(1, #dst + 1) == dst .. "/" then
         return false, "invalid"
     end
-    local function copy_file(source, destination)
-        local input = io.open(source, "rb")
-        if not input then return false end
-        local output = io.open(destination, "wb")
-        if not output then
-            input:close()
-            return false
+    -- Never overlay a different installation, even if a later file fails.
+    local function empty_or_absent(dir)
+        local mode = lfs.attributes(dir, "mode")
+        if not mode then return true end
+        if mode ~= "directory" then return false end
+        for name in lfs.dir(dir) do
+            if name ~= "." and name ~= ".." then return false end
         end
-        while true do
-            local chunk = input:read(64 * 1024)
-            if not chunk then break end
-            output:write(chunk)
-        end
-        input:close()
-        output:close()
         return true
     end
-    -- mkdir -p (ensure_dir makes a single level only).
+    if not empty_or_absent(dst) then return false, "occupied" end
     local function ensure_tree(path)
-        local parts = {}
-        for part in tostring(path):gmatch("[^/]+") do
-            parts[#parts + 1] = part
-        end
         local cur = path:sub(1, 1) == "/" and "/" or ""
-        for _, part in ipairs(parts) do
-            cur = cur == "/" and (cur .. part) or (cur ~= "" and cur .. "/" .. part or part)
-            if lfs.attributes(cur, "mode") ~= "directory" then
-                local ok = lfs.mkdir(cur)
-                if not ok then
+        for part in path:gmatch("[^/]+") do
+            cur = cur == "/" and cur .. part or (cur ~= "" and cur .. "/" .. part or part)
+            if not ensure_dir(cur) then return false end
+        end
+        return true
+    end
+    if not ensure_tree(new_root) then return false, "copy" end
+    local stage = new_root .. "/.kotavern-move-" .. Util.uuid()
+    if not lfs.mkdir(stage) then return false, "copy" end
+    local function copy_file(from, to)
+        local f = io.open(from, "rb")
+        if not f then return false end
+        local out = io.open(to, "wb")
+        if not out then f:close(); return false end
+        local ok = true
+        while true do
+            local chunk, err = f:read(65536)
+            if not chunk then ok = not err; break end
+            if not out:write(chunk) then ok = false; break end
+        end
+        f:close()
+        return out:close() and ok
+    end
+    local function copy_tree(from, to)
+        for name in lfs.dir(from) do
+            if name ~= "." and name ~= ".." and not name:match("%.tmp$") then
+                local source, target = from .. "/" .. name, to .. "/" .. name
+                local mode = lfs.symlinkattributes(source, "mode")
+                if mode == "directory" then
+                    if not lfs.mkdir(target) or not copy_tree(source, target) then return false end
+                elseif mode ~= "file" or not copy_file(source, target) then
                     return false
                 end
             end
         end
         return true
     end
-    local count = 0
-    local function copy_tree(from, to)
-        if not ensure_tree(to) then
-            return false
-        end
-        local ok, diter, dstate, dctl = pcall(lfs.dir, from)
-        if not ok or type(diter) ~= "function" then
-            return false
-        end
-        for name in diter, dstate, dctl do
-            if name ~= "." and name ~= ".." then
-                local s, d = from .. "/" .. name, to .. "/" .. name
-                local mode = lfs.attributes(s, "mode")
-                if mode == "directory" then
-                    if not copy_tree(s, d) then
-                        return false
-                    end
-                elseif mode == "file" and not name:match("%.tmp$") then
-                    if not copy_file(s, d) then
-                        return false
-                    end
-                    count = count + 1
-                end
-            end
-        end
-        return true
-    end
-    if lfs.attributes(src, "mode") == "directory" then
-        if not copy_tree(src, dst) then
-            return false, "copy"
-        end
-    else
-        if not ensure_tree(dst) then
-            return false, "copy"
-        end
-    end
-    -- Verify: same file count on both sides.
-    local verify, vcount = 0, 0
-    local function count_files(dir)
-        local ok, diter, dstate, dctl = pcall(lfs.dir, dir)
-        if not ok or type(diter) ~= "function" then return end
-        for name in diter, dstate, dctl do
-            if name ~= "." and name ~= ".." then
-                local full = dir .. "/" .. name
-                local mode = lfs.attributes(full, "mode")
-                if mode == "directory" then
-                    count_files(full)
-                elseif mode == "file" and not name:match("%.tmp$") then
-                    vcount = vcount + 1
-                end
-            end
-        end
-    end
-    count_files(dst)
-    verify = vcount
-    if verify ~= count then
+    local ok, copied = pcall(function()
+        return not lfs.attributes(src, "mode") or copy_tree(src, stage)
+    end)
+    -- POSIX rename may replace an empty directory but not a populated one.
+    if not ok or not copied or not empty_or_absent(dst) or not os.rename(stage, dst) then
+        require("ffi/util").purgeDir(stage)
         return false, "copy"
     end
     if G_reader_settings and G_reader_settings.saveSetting then
@@ -719,6 +709,14 @@ function Storage.list_personas()
         if type(data.list) ~= "table" then
             data.list = {}
         end
+        for _, person in ipairs(data.list) do
+            if type(person) == "table" then
+                person.avatar = managed_path(person.avatar, "personas")
+                for i, path in ipairs(type(person.characters) == "table" and person.characters or {}) do
+                    person.characters[i] = managed_path(path, "characters")
+                end
+            end
+        end
         return data
     end)
 end
@@ -883,6 +881,7 @@ function Storage.list_favorites()
         if type(data) ~= "table" then
             return {}
         end
+        for i, card in ipairs(data) do data[i] = managed_path(card, "characters") end
         return data
     end)
 end
@@ -934,7 +933,13 @@ end
 -- === Settings ===
 function Storage.load_settings()
     local path = data_dir() .. "/settings.json"
-    return read_json_file(path) or {}
+    local settings = read_json_file(path) or {}
+    if type(settings.tag_map) == "table" then
+        local tags = {}
+        for card, value in pairs(settings.tag_map) do tags[managed_path(card, "characters")] = value end
+        settings.tag_map = tags
+    end
+    return settings
 end
 
 function Storage.save_settings(settings)
@@ -988,8 +993,12 @@ read_jsonl_header = function(path)
         return nil
     end
     local ok, data = pcall(Util.decode_json, line)
-    if ok then
-        return Util.clean_json(data)
+    if ok and type(data) == "table" then
+        data = Util.clean_json(data)
+        if type(data.chat_metadata) == "table" then
+            data.chat_metadata.character_path = managed_path(data.chat_metadata.character_path, "characters")
+        end
+        return data
     end
     return nil
 end
@@ -1011,6 +1020,7 @@ function Storage.load_chat(path)
     -- Convert ST-schema messages to the internal model (auto-detects legacy too)
     local Models = require("kt/domain/models")
     local meta = Models.from_st_header(header)
+    meta.character_path = managed_path(meta.character_path, "characters")
     for i, msg in ipairs(messages) do
         msg = Models.normalize_message(msg)
         -- Files without ids: derive one from the position, so two reads of the
@@ -1024,6 +1034,35 @@ function Storage.load_chat(path)
         header = { chat_metadata = meta },
         messages = messages,
     }
+end
+
+-- Bind the chosen local card in the imported copy only. Keep original ST
+-- message lines intact: swipes, dates and other clients' metadata are opaque.
+function Storage.import_chat(source, dest, name, card_path, title)
+    local f = io.open(source, "rb")
+    if not f then return false, "Cannot open chat" end
+    local first = f:read("*l")
+    local ok, header = pcall(Util.decode_json, first or "")
+    if not ok or type(header) ~= "table" or type(header.chat_metadata) ~= "table" then
+        f:close()
+        return false, "Invalid chat header"
+    end
+    local meta = header.chat_metadata
+    meta.character_name, meta.character_path, meta.chat_name = name, card_path, title
+    local body = f:read("*a")
+    f:close()
+    if not body then return false, "Cannot read chat" end
+    local n = 1
+    for line in body:gmatch("[^\r\n]+") do
+        n = n + 1
+        local parsed, row = pcall(Util.decode_json, line)
+        if not parsed or not chat_row(row, false) then
+            return false, "Invalid chat message at line " .. n
+        end
+    end
+    local encoded, head = pcall(require("json").encode, header)
+    if not encoded then return false, head end
+    return write_file(dest, head .. "\n" .. body)
 end
 
 -- Replace a single message in the chat file (used for edit / swipe / regen).
@@ -1154,8 +1193,10 @@ function Storage.list_chats(character_name)
             local attr = lfs.attributes(path)
             local chat = chat_from_header(path)
             if chat then
-                chat.modified = attr and attr.modification or 0
-                table.insert(chats, chat)
+                if not chat.character_name or chat.character_name == character_name then
+                    chat.modified = attr and attr.modification or 0
+                    table.insert(chats, chat)
+                end
             else
                 local name = f:match("^(.*)%.jsonl$")
                 table.insert(chats, {
