@@ -97,5 +97,17 @@ assert(agent.request_focus(current,"lore",7,"Try one variation") and has(calls[#
 messages[#messages+1]={role="assistant",id="t2",content="Suggested.\n```proposal\n{}\n```"}
 events["generation.finished"]({generation_id=generation,path="synthetic",status="done",message_id="t2"})
 assert(saved==1 and p.pending[#p.pending].value.uid==7)
-assert(sends==4)
+-- Even a valid imported document can contain malformed optional fields.
+-- Neither authoring nor testing may crash or authorize a blind replacement.
+p.card.alternate_greetings={"Valid greeting",{unexpected=true}}
+p.card.personality={wrong="shape"}
+p.lore.bad={comment={}}
+p.lore["0"].key={nested={}}
+s=turn("normal")
+assert(has(s,"Incomplete or omitted card fields") and not has(propose(card("personality","replacement")),"staged"))
+assert(not has(propose(card("alternate_greetings",{"replacement"})),"staged"))
+assert(profiles.playtest.instructions({id="test"}))
+assert(agent.request_focus(current,"lore",0,"Review malformed entry"))
+assert(has(calls[#calls],"unavailable or malformed") and not has(propose(lore(0)),"staged"))
+assert(sends==5)
 print("Character Studio: focused native requests, privacy, bounded sources, retry and grounded proposals passed")

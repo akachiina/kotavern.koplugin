@@ -12,10 +12,18 @@ return function(api, M, get, put, P)
         return kind=="card" and M.labels[key]~=nil and not metadata[key]
             or kind=="lore" and tostring(key):match("^%d+$")~=nil
     end
-    local function shown(v)
-        if type(v)~="table" then return M.display(v) end
-        local list={}
-        for i,item in ipairs(v) do list[i]=i..". "..item end
+    local function shown(v,is_list)
+        if v==nil then return "" end
+        if not is_list then return type(v)=="string" and v or nil end
+        if type(v)~="table" then return nil end
+        local list,count={},0
+        for i,item in pairs(v) do
+            if type(i)~="number" or i<1 or i~=math.floor(i) or type(item)~="string" then return nil end
+            list[i]=i..". "..item
+            count=count+1
+        end
+        if count~=#list then return nil end
+        for i=1,count do if not list[i] then return nil end end
         return table.concat(list,"\n")
     end
     local function clip(s,n)
@@ -28,15 +36,19 @@ return function(api, M, get, put, P)
     -- complete bases the model received. A preview/partial field is read-only.
     local function draft_context(p,focus,playtest)
         local out,missing,base={},{},{}
+        local card=type(p.card)=="table" and p.card or {}
+        local lore=type(p.lore)=="table" and p.lore or {}
         local remaining=focus and 17000 or playtest and 16000 or 10000
         for _,f in ipairs(M.fields) do
             local k=f[1]
             if not metadata[k] and not (playtest and (k=="alternate_greetings" or k=="first_mes"))
                 and (not focus or focus.kind=="card" and focus.key==k) then
-                local v=p.card[k]
-                local val=shown(v)
+                local v=card[k]
+                local val=shown(v,k=="alternate_greetings")
                 local max=math.min(remaining,focus and 17000 or 3200)
-                if val=="" then
+                if val==nil then
+                    missing[#missing+1]=k
+                elseif val=="" then
                     base[k]={value=M.clone(v)}
                 elseif max<=0 then
                     missing[#missing+1]=k
@@ -51,22 +63,24 @@ return function(api, M, get, put, P)
         if #missing>0 then out[#out+1]="Incomplete or omitted card fields (do not replace): "..table.concat(missing,", ") end
         if not playtest then
             if focus and focus.kind=="lore" then
-                local e=p.lore[focus.key]
-                if e then
-                    local view="["..focus.key.."] "..e.comment.."\nTrigger words: "..shown(e.key).."\nEntry: "..e.content
+                local e=lore[focus.key]
+                local keys=type(e)=="table" and shown(e.key,true)
+                if keys and type(e.comment)=="string" and type(e.content)=="string" then
+                    local view="["..focus.key.."] "..e.comment.."\nTrigger words: "..keys.."\nEntry: "..e.content
                     local excerpt,full=clip(view,17000)
                     out[#out+1]=excerpt
                     if full then base["lore:"..focus.key]={value=M.clone(e)}
                     else out[#out+1]="This entry is incomplete; do not replace it." end
-                end
+                else out[#out+1]="This entry is unavailable or malformed; do not replace it." end
             elseif not focus then
                 local ids={}
-                for uid in pairs(p.lore) do ids[#ids+1]=uid end
+                for uid in pairs(lore) do if type(uid)=="string" and uid:match("^%d+$") then ids[#ids+1]=uid end end
                 table.sort(ids,function(a,b) return tonumber(a)<tonumber(b) end)
                 local list={}
                 for i=1,math.min(6,#ids) do
                     local uid=ids[i]
-                    list[i]="["..uid.."] "..clip(p.lore[uid].comment or "",160)
+                    local e=lore[uid]
+                    list[i]="["..uid.."] "..clip(type(e)=="table" and type(e.comment)=="string" and e.comment or "(untitled)",160)
                 end
                 if #ids>0 then out[#out+1]="Lorebook index: "..#list.."/"..#ids.." titles; entry keys and contents omitted. "
                     .."Ask the writer to select an entry before revising it. "..table.concat(list,"; ") end
@@ -104,7 +118,7 @@ return function(api, M, get, put, P)
             return false,"Invalid field value"
         end
         local p=get(id)
-        if not p or kind=="lore" and not p.lore[key] then return false,"The draft has changed" end
+        if not p or kind=="lore" and (type(p.lore)~="table" or not p.lore[key]) then return false,"The draft has changed" end
         local opened,why=S.open(id)
         if not opened then return false,why end
         local focus={id=id,kind=kind,key=key,request=request}
