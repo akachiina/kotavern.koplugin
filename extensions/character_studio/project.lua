@@ -153,11 +153,30 @@ function M.fingerprint(s)
     for i=1,#s do h=(h*31+s:byte(i))%2147483647 end
     return tostring(#s)..":"..tostring(h)
 end
+-- A tagged proposal is explicit even if the model adds prose after the
+-- closing fence. Also accept a single final JSON fence of the same schema
+-- (many tool-capable models produce it instead of calling a tool).
+-- Never infer an edit from ordinary prose or accept ambiguous multiple blocks.
 function M.parse(text,decode)
     if type(text)~="string" or #text>32768 or not decode then return nil end
-    local j=text:match("```proposal%s*\n(.-)\n```%s*$")
-    if not j or #j>20000 then return nil end
+    local function block(tag,at)
+        local first,last,body=text:find("```"..tag.."[ \t]*\r?\n(.-)\r?\n```",at)
+        if not first then return nil end
+        local before=text:sub(first-1,first-1)
+        local after=text:sub(last+1):match("^([^\r\n]*)")
+        if first>1 and before~="\n" or after and after:find("%S") then return nil end
+        return first,last,body
+    end
+    local first,last,j=block("proposal",1)
+    if first then
+        if text:find("```proposal",last+1,true) then return nil end
+    else
+        if text:find("```proposal",1,true) then return nil end
+        first,last,j=block("json",1)
+        if not first or text:sub(last+1):find("%S") then return nil end
+    end
+    if #j>20000 then return nil end
     local ok,v=pcall(decode,j)
-    if ok and type(v)=="table" then return v end
+    if ok and type(v)=="table" then return v,first,last end
 end
 return M

@@ -675,3 +675,6 @@ msgstr "この下書きを削除しますか？ 保存済みのペルソナは�
 
 msgid "Creation mode"
 msgstr "作成モード"
+
+msgid "Could not stage this proposal. Try again or use Writing help."
+msgstr "提案を準備できませんでした。もう一度試すか、執筆支援を利用してください。"

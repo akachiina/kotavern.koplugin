@@ -675,3 +675,6 @@ msgstr "Eliminare questa bozza? Le Personas salvate resteranno nella raccolta."
 
 msgid "Creation mode"
 msgstr "Modalità di creazione"
+
+msgid "Could not stage this proposal. Try again or use Writing help."
+msgstr "Impossibile preparare la proposta. Riprova o usa l’aiuto alla scrittura."

@@ -111,3 +111,73 @@ assert(agent.request_focus(current,"lore",0,"Review malformed entry"))
 assert(has(calls[#calls],"unavailable or malformed") and not has(propose(lore(0)),"staged"))
 assert(sends==5)
 print("Character Studio: focused native requests, privacy, bounded sources, retry and grounded proposals passed")
+
+-- Persona drafts may have a long but valid description. A model connected
+-- through an adapter advertising tools can return a structured block instead
+-- of a native tool call. This must reach review, not silently turn into prose.
+messages,marks={},{}
+p=M.new("Iara",{workflow="guided",method="auto"},nil,"persona")
+p.card.description=string.rep("a",16370).."END_OF_PERSONA"
+local original=p.card.description
+has_tools=true
+local proposal={kind="persona",field="description",value="I keep a record of the harbor."}
+api.json.decode=function(raw)
+    if raw=='{"persona":1}' then return proposal end
+    return nil
+end
+local function finish(id,content,status)
+    messages[#messages+1]={role="assistant",id=id,content=content}
+    events["generation.finished"]{path="synthetic",generation_id=generation,status=status or "done",message_id=id}
+end
+s=turn("normal")
+assert(has(s,"END_OF_PERSONA") and has(s,"Editable persona fields in this turn: name, description"))
+assert(has(s,"Use the proposal tool") and has(s,"fenced proposal JSON") and has(s,"Never tell the writer to copy"))
+assert(tools.propose.available({session_id=current}))
+assert(has(propose(proposal),"staged"))
+finish("persona_tool","I prepared the suggestion.")
+assert(#p.pending==1 and p.card.description==original)
+p.pending={}
+s=turn("normal")
+local reply='A suggested revision.\n```proposal\n{"persona":1}\n```\nReview it before saving.'
+finish("persona_fallback",reply)
+assert(#p.pending==1 and p.card.description==original)
+assert(hooks.display({role="assistant",message_id="persona_fallback",swipe_id=1},reply)=="A suggested revision.\nReview it before saving.")
+assert(hooks.display({role="assistant",message_id="persona_fallback",swipe_id=2},reply)==reply)
+-- A native proposal plus its identical fallback is still only one queued item.
+p.pending={}
+s=turn("normal")
+assert(has(propose(proposal),"staged"))
+finish("persona_duplicate",reply)
+assert(#p.pending==1 and p.card.description==original)
+-- Changing settings after the request starts must not discard its explicit
+-- proposal, and selecting Advice only before the request suppresses all of it.
+p.pending={}
+s=turn("normal");p.opts.method="manual"
+finish("persona_auto_before_change",'```json\n{"persona":1}\n```')
+assert(#p.pending==1 and p.card.description==original)
+p.pending={}
+s=turn("normal")
+assert(has(s,"Proposals are disabled") and not tools.propose.available({session_id=current}))
+finish("persona_manual",reply)
+assert(#p.pending==0)
+p.opts.method="auto"
+s=turn("normal");finish("persona_cancelled",reply,"stopped")
+assert(#p.pending==0)
+s=turn("normal");finish("persona_prose","Here is something you can paste.")
+assert(#p.pending==0)
+s=turn("normal");finish("persona_malformed",'Possible edit:\n```proposal\n{invalid}\n```')
+assert(#p.pending==0)
+s=turn("normal");finish("persona_multiple",reply..'\n```proposal\n{"persona":1}\n```')
+assert(#p.pending==0)
+-- A Continue must not interpret the already displayed block a second time.
+s=turn("normal")
+generation=generation+1
+events["generation.started"]{generation_id=generation,path="synthetic",session_id=current,kind="continue",message_id="persona_fallback"}
+for _,m in ipairs(messages) do if m.id=="persona_fallback" then m.content=m.content.."\nA concluding sentence." end end
+events["generation.finished"]{path="synthetic",generation_id=generation,status="done",message_id="persona_fallback"}
+assert(#p.pending==0)
+-- A provider with tools disabled follows the same validated fallback.
+has_tools=false
+s=turn("normal");finish("persona_text",reply)
+assert(#p.pending==1 and p.card.description==original)
+print("Character Studio: complete Persona sources, automatic tool/text fallback, safe review and mode snapshot passed")

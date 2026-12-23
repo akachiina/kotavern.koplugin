@@ -675,3 +675,6 @@ msgstr "¿Eliminar este borrador? Las Personas guardadas seguirán en la bibliot
 
 msgid "Creation mode"
 msgstr "Modo de creación"
+
+msgid "Could not stage this proposal. Try again or use Writing help."
+msgstr "No se pudo preparar la propuesta. Inténtalo de nuevo o usa la ayuda de escritura."

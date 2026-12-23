@@ -675,3 +675,6 @@ msgstr "删除这份草稿？已保存的用户人设会保留在资料库中。
 
 msgid "Creation mode"
 msgstr "创作模式"
+
+msgid "Could not stage this proposal. Try again or use Writing help."
+msgstr "无法准备此修改建议。请重试或使用创作帮助。"

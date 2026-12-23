@@ -675,3 +675,6 @@ msgstr "Excluir este rascunho? As Personas salvas continuam na Biblioteca."
 
 msgid "Creation mode"
 msgstr "Modo de criação"
+
+msgid "Could not stage this proposal. Try again or use Writing help."
+msgstr "Não foi possível preparar a sugestão. Tente novamente ou use Ajuda com a escrita."

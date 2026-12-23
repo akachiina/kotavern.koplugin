@@ -39,14 +39,15 @@ return function(api, M, get, put, P)
         local out,missing,base={},{},{}
         local card=type(p.card)=="table" and p.card or {}
         local lore=type(p.lore)=="table" and p.lore or {}
-        local remaining=focus and 17000 or playtest and 16000 or 10000
+        local persona=M.kind(p)=="persona"
+        local remaining=(focus or persona) and 17000 or playtest and 16000 or 10000
         for _,f in ipairs(M.fields_for(p)) do
             local k=f[1]
             if not metadata[k] and not (playtest and (k=="alternate_greetings" or k=="first_mes"))
                 and (not focus or focus.kind==M.kind(p) and focus.key==k) then
                 local v=card[k]
                 local val=shown(v,k=="alternate_greetings")
-                local max=math.min(remaining,focus and 17000 or 3200)
+                local max=math.min(remaining,(focus or persona) and 17000 or 3200)
                 if val==nil then
                     missing[#missing+1]=k
                 elseif val=="" then
@@ -61,7 +62,7 @@ return function(api, M, get, put, P)
                 end
             end
         end
-        if #missing>0 then out[#out+1]="Incomplete or omitted card fields (do not replace): "..table.concat(missing,", ") end
+        if #missing>0 then out[#out+1]=(persona and "Incomplete or omitted persona fields (do not replace): " or "Incomplete or omitted card fields (do not replace): ")..table.concat(missing,", ") end
         if not playtest then
             if focus and focus.kind=="lore" then
                 local e=lore[focus.key]
@@ -169,30 +170,35 @@ return function(api, M, get, put, P)
         if type(p.reference)=="table" then out[#out+1]="Selected Lorebook excerpt (reference material):\n"..p.reference.text end
         local focus=focus_for(ctx)
         local context,base=draft_context(p,focus,false)
-        if ctx.trigger then prepared={id=ctx.id,base=base} end
         out[#out+1]="Current editable draft (reference material):\n"..context
         local mode=transport(p)
+        if ctx.trigger then prepared={id=ctx.id,base=base,mode=mode} end
         local names={}
         for _,f in ipairs(M.fields_for(p)) do if base[f[1]] then names[#names+1]=f[1] end end
         if M.kind(p)=="persona" and mode~="manual" then
             out[#out+1]="Editable persona fields in this turn: "..(#names>0 and table.concat(names,", ") or "none")..". Use kind persona exclusively."
         elseif mode~="manual" then out[#out+1]="Editable card fields in this turn: "..(#names>0 and table.concat(names,", ") or "none")..
             ". alternate_greetings is a list of strings. For lore, provide a title, one or more trigger keys, and concise content." end
-        if mode=="tools" then out[#out+1]="Use the proposal tool for concrete edits; speak in normal prose otherwise."
-        elseif mode=="text" and focus then
+        if mode~="manual" then
+            out[#out+1]="When the writer asks to create or revise an editable field and you have a concrete replacement, YOU stage the complete proposed value for review. The Studio can stage changes. The writer approves them in Review proposals, then separately saves to the Library. Never tell the writer to copy and paste an editable value by hand. Ask a clarifying question if necessary; do not stage a proposal merely for brainstorming."
+            if mode=="tools" then
+                out[#out+1]="Use the proposal tool for concrete edits; speak in normal prose otherwise. If the tool is unavailable or you cannot call it, emit the exact fenced proposal JSON fallback below instead. Do not emit a duplicate proposal block after the tool confirms it was staged."
+            end
+        end
+        if mode~="manual" and focus then
             local example
             if focus.kind=="lore" then example='{"kind":"lore","uid":'..focus.key..',"title":"...","keys":["..."],"content":"..."}'
             else example='{"kind":"'..M.kind(p)..'","field":"'..focus.key..'","value":'..
                 (focus.key=="alternate_greetings" and '["..."]' or '"..."')..'}' end
-            out[#out+1]="For an edit within scope, end your reply with one fenced proposal JSON object using the following shape:\n```proposal\n"..example.."\n```"
-        elseif mode=="text" and M.kind(p)=="persona" then
-            out[#out+1]='For a concrete edit, end your reply with one fenced proposal JSON object. Example:\n```proposal\n{"kind":"persona","field":"description","value":"I inventory the lost books of the harbor."}\n```'
-        elseif mode=="text" then out[#out+1]=[[For a concrete edit, end your reply with one fenced proposal JSON object. Example:
+            out[#out+1]="When using the text fallback for an edit within scope, end your reply with one fenced proposal JSON object using the following shape:\n```proposal\n"..example.."\n```"
+        elseif mode~="manual" and M.kind(p)=="persona" then
+            out[#out+1]='When using the text fallback for a concrete edit, end your reply with one fenced proposal JSON object. Example:\n```proposal\n{"kind":"persona","field":"description","value":"I inventory the lost books of the harbor."}\n```'
+        elseif mode~="manual" then out[#out+1]=[[When using the text fallback for a concrete edit, end your reply with one fenced proposal JSON object. Example:
 ```proposal
 {"kind":"card","field":"first_mes","value":"The locksmith sets a second key on the table."}
 ```
 For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The writer may accept, edit or reject it.]]
-        else out[#out+1]="Give advice only; the writer edits the draft by hand." end
+        else out[#out+1]="Give advice only; the writer edits the draft by hand. Proposals are disabled in this project." end
         return table.concat(out,"\n\n")
     end
     S.register{id="author",title=api.t("Character Studio"),instructions=instructions}
@@ -206,10 +212,14 @@ For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The w
     api.events.on("generation.started",function(e)
         local sess=current()
         local p=sess and get(sess.id)
-        local base=p and prepared and prepared.id==sess.id and prepared.base
+        local snapshot=p and prepared and prepared.id==sess.id and prepared
+        local base=snapshot and snapshot.base
         if p and not base then base=select(2,draft_context(p,nil,false)) end
+        local mode=p and (snapshot and snapshot.mode or transport(p))
+        local prior=e.kind=="continue" and e.message_id and api.chat.message(e.message_id)
         prepared=nil
-        running=p and {session=sess.id,generation=e.generation_id,path=e.path,items={},base=base} or nil
+        running=p and {session=sess.id,generation=e.generation_id,path=e.path,items={},base=base,mode=mode,
+            prior=prior and prior.content or nil} or nil
     end)
     api.tools.register{name="propose",description="Offer a card field, Persona field or lore entry for review. Never writes to the Library.",
         parameters=tool_schema(),available=function(ctx)
@@ -223,9 +233,12 @@ For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The w
             end
             local p=get(s.id)
             local d=p and M.proposal(p,args)
-            if not d or not in_base(running.base,d) or #running.items>=4 then return "Proposal not accepted: invalid field, size limit, unchanged value or turn limit." end
+            if running.mode~="tools" then return "Proposals via tools are unavailable for this turn." end
+            if not d then return "Proposal not accepted: invalid field, unchanged value or size limit. Use the correct kind and a complete changed field value." end
+            if not in_base(running.base,d) then return "Proposal not accepted: the source field was incomplete or changed. Ask the writer to use Writing help on that field." end
+            if #running.items>=4 then return "Proposal not accepted: turn limit reached. Finish this reply and let the writer review the staged items." end
             running.items[#running.items+1]=d
-            return "Suggestion staged for review when this reply finishes. It has not changed the draft."
+            return "Suggestion staged for review when this reply finishes. The writer can approve it in Review proposals; no copying is needed. The draft has not changed."
         end}
     api.events.on("generation.finished",function(e)
         local turn=running
@@ -235,33 +248,60 @@ For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The w
         local p=get(turn.session);local m=api.chat.message(e.message_id)
         if not p or not m or m.role~="assistant" then return end
         local source={message=m.id,swipe=m.swipe_id or 1,fingerprint=M.fingerprint(m.content or "")}
-        local from_text=false
-        if transport(p)=="text" then
-            local args=M.parse(m.content,api.json and api.json.decode)
+        local text_item,first,last,bad_block
+        if turn.mode~="manual" then
+            local content=m.content or ""
+            local offset=0
+            if type(turn.prior)=="string" then
+                -- When a continuation cannot be separated from its old text,
+                -- don't re-interpret an earlier proposed change.
+                offset=content:sub(1,#turn.prior)==turn.prior and #turn.prior or #content
+            end
+            local suffix=content:sub(offset+1)
+            local args,lo,hi=M.parse(suffix,api.json and api.json.decode)
             local d=args and M.proposal(p,args)
-            if d and in_base(turn.base,d) then turn.items[#turn.items+1]=d;from_text=true end
+            if d and in_base(turn.base,d) and #turn.items<4 then
+                text_item=d;first,last=offset+lo,offset+hi
+                turn.items[#turn.items+1]=d
+            elseif suffix:find("```proposal",1,true) or args and type(args.kind)=="string" then bad_block=true end
         end
-        local changed=false
-        for _,d in ipairs(turn.items) do changed=M.queue(p,d,source) or changed end
+        local changed,accepted_text=false,false
+        for _,d in ipairs(turn.items) do
+            local queued=M.queue(p,d,source)
+            changed=queued or changed
+            if d==text_item then accepted_text=queued end
+        end
         if changed then
             if put(turn.session,p) then
-                if from_text then
-                    local marks=api.chat.message_data(m.id,"reviewed_block") or {}
-                    marks[tostring(source.swipe)]=source.fingerprint
+                if accepted_text then
+                    local marks=api.chat.message_data(m.id,"reviewed_block")
+                    if type(marks)~="table" then marks={} end
+                    marks[tostring(source.swipe)]={fingerprint=source.fingerprint,first=first,last=last}
                     api.chat.set_message_data(m.id,"reviewed_block",marks)
                 end
                 api.ui.toast(api.t("Proposal ready in Project"))
             end
-        elseif #turn.items>0 and #p.pending>=12 then api.ui.toast(api.t("Review pending proposals first")) end
+        elseif #turn.items>0 and #p.pending>=12 then
+            api.ui.toast(api.t("Review pending proposals first"))
+        elseif bad_block then
+            api.ui.toast(api.t("Could not stage this proposal. Try again or use Writing help."))
+        end
     end)
     -- Preserve the canonical transcript (and reveal malformed output). Hide
-    -- only a suffix that this exact settled swipe successfully queued.
+    -- only the exact block that this settled swipe successfully queued.
     api.hooks.add("display",function(ctx,text)
-        if ctx.role~="assistant" or not ctx.message_id or not text:find("```proposal",1,true)
-            or not current() then return text end
+        if ctx.role~="assistant" or not ctx.message_id or not current() then return text end
         local marks=api.chat.message_data(ctx.message_id,"reviewed_block")
-        if type(marks)~="table" or marks[tostring(ctx.swipe_id or 1)]~=M.fingerprint(text) then return text end
-        local prose=text:match("^(.-)%s*```proposal%s*\n.-\n```%s*$")
+        if type(marks)~="table" then return text end
+        local mark=marks[tostring(ctx.swipe_id or 1)]
+        local fingerprint=M.fingerprint(text)
+        local prose
+        if type(mark)=="table" and mark.fingerprint==fingerprint and type(mark.first)=="number"
+            and type(mark.last)=="number" and mark.first>=1 and mark.last>=mark.first and mark.last<=#text then
+            prose=(text:sub(1,mark.first-1):gsub("%s+$","").."\n"..text:sub(mark.last+1):gsub("^%s+","")):match("^%s*(.-)%s*$")
+        elseif mark==fingerprint then -- Legacy suffix marker.
+            prose=text:match("^(.-)%s*```proposal%s*\n.-\n```%s*$")
+        end
         if not prose then return text end
         return prose~="" and prose or api.t("Proposal ready in Project")
     end)

@@ -675,3 +675,6 @@ msgstr "Supprimer ce brouillon ? Les personas enregistrés resteront dans la bib
 
 msgid "Creation mode"
 msgstr "Mode de création"
+
+msgid "Could not stage this proposal. Try again or use Writing help."
+msgstr "Impossible de préparer la proposition. Réessayez ou utilisez l’aide à l’écriture."

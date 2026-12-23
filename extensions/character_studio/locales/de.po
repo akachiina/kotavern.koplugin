@@ -675,3 +675,6 @@ msgstr "Diesen Entwurf löschen? Gespeicherte Personas bleiben in der Bibliothek
 
 msgid "Creation mode"
 msgstr "Erstellungsmodus"
+
+msgid "Could not stage this proposal. Try again or use Writing help."
+msgstr "Der Vorschlag konnte nicht zur Prüfung vorbereitet werden. Versuche es erneut oder nutze die Schreibhilfe."
