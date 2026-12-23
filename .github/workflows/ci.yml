@@ -53,6 +53,7 @@ jobs:
       - name: Persona drafts and theme action regressions
         run: |
           luajit tests/test_impersonation.lua
+          luajit tests/test_editor_actions.lua
           luajit tests/test_impersonate_theme.lua
           luajit tests/test_balloon_look.lua
           luajit tests/test_book_preview_weight.lua

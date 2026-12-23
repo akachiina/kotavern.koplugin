@@ -3457,7 +3457,7 @@ function App:edit_message(msg_index)
         end
         self_ref:_book_mutated({ kind = "mutation", anchor = "#m" .. msg_index })
         self_ref:refresh(true)
-    end)
+    end, nil, "auto")
 end
 
 -- Edit a user message, drop everything after it, and send it again.
@@ -3488,7 +3488,7 @@ function App:edit_and_resend(msg_index)
         end
         local api_messages = self_ref:_build_api_messages(msgs)
         self_ref:_do_generate(api_messages)
-    end)
+    end, nil, "auto")
 end
 
 function App:delete_message(msg_index, from_here)
@@ -5122,12 +5122,22 @@ function App:manage_quick_replies()
                 Sheets.show(self_ref, { title = qr.label, actions = {
                     { label = _("Edit"), icon = "edit", on_tap = function() add_or_edit(qr) end },
                     { label = _("Delete"), icon = "trash", danger = true, on_tap = function()
-                        local list = {}
-                        for _, q in ipairs(self_ref.state.settings.quick_replies or {}) do
-                            if q ~= qr then table.insert(list, q) end
-                        end
-                        save(list)
-                        self_ref:refresh(true)
+                        local truncate = require("ktui/widgets").truncate
+                        local label = truncate((tostring(qr.label or "?"):gsub("%s+", " ")), 48)
+                        local excerpt = truncate((tostring(qr.text or ""):gsub("%s+", " ")), 72)
+                        Sheets.confirm(self_ref, {
+                            title = _("Delete this quick reply?"),
+                            text = label .. (excerpt ~= "" and ("\n" .. excerpt) or ""),
+                            ok_label = _("Delete"), danger = true,
+                            on_ok = function()
+                                local list = {}
+                                for _, q in ipairs(self_ref.state.settings.quick_replies or {}) do
+                                    if q ~= qr then table.insert(list, q) end
+                                end
+                                save(list)
+                                self_ref:refresh(true)
+                            end,
+                        })
                     end },
                 } })
             end,
@@ -5147,12 +5157,10 @@ function App:new_regex_script()
         placement = "display",
         disabled = false,
     }
-    table.insert(self.state.settings.regex_scripts, script)
-    Storage.save_settings(self.state.settings)
-    self:edit_regex_script(script)
+    self:edit_regex_script(script, true)
 end
 
-function App:edit_regex_script(script)
+function App:edit_regex_script(script, is_new)
     local Modals = require("ktui/modals")
     local self_ref = self
     local st = require("kt/domain/regex_engine").is_st(script)
@@ -5170,6 +5178,7 @@ function App:edit_regex_script(script)
             else
                 script.find, script.replace = fields[2] or "", fields[3] or ""
             end
+            if is_new then table.insert(self_ref.state.settings.regex_scripts, script) end
             Storage.save_settings(self_ref.state.settings)
             self_ref:refresh(true)
         end
@@ -9506,10 +9515,23 @@ function App:import_backup()
             Notify.toast(_("Invalid backup file."), "problem")
             return
         end
+        -- Keep the selected archive identifiable at the destructive step.
+        -- Bound the display only (not the path used to restore); keep the
+        -- suffix too, since backups with similar names may differ by date.
+        local name = (path:match("[^/]+$") or path):gsub("%c", " ")
+        if #name > 70 then
+            local tail = name:sub(-25):gsub("^[\128-\191]+", "")
+            name = require("ktui/widgets").truncate(name, 45) .. tail
+        end
+        local details = name
+        if type(manifest.date) == "string"
+            and manifest.date:match("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%dZ$") then
+            details = details .. "\n" .. manifest.date:gsub("T", " "):gsub("Z$", " UTC")
+        end
         Sheets.confirm(self_ref, {
             title = _("Import backup"),
-            text = _("Replace all current data with this backup?"),
-            ok_label = _("Import backup"),
+            text = details .. "\n\n" .. _("Replace all current data with this backup?"),
+            ok_label = _("Restore"),
             danger = true,
             on_ok = function()
                 local backup_dir = parent .. "/kotavern.backup"
