@@ -322,10 +322,10 @@
 ---@field data table
 
 ---@class KOTavernLibrary
----@field list fun(kind:"characters"|"lorebooks"):{id:string,name:string}[]?,string?
----@field read fun(kind:"characters"|"lorebooks",id:string):KOTavernLibraryRecord?,string?
----@field create fun(kind:"characters"|"lorebooks",data:table):KOTavernLibraryRecord?,string?
----@field update fun(kind:"characters"|"lorebooks",id:string,patch:table,expected_revision:string):KOTavernLibraryRecord?,string?
+---@field list fun(kind:"characters"|"lorebooks"|"personas"):{id:string,name:string}[]?,string?
+---@field read fun(kind:"characters"|"lorebooks"|"personas",id:string):KOTavernLibraryRecord?,string?
+---@field create fun(kind:"characters"|"lorebooks"|"personas",data:table):KOTavernLibraryRecord?,string?
+---@field update fun(kind:"characters"|"lorebooks"|"personas",id:string,patch:table,expected_revision:string):KOTavernLibraryRecord?,string?
 
 ---@class KOTavernJSON
 ---@field decode fun(text:string):table?,string?

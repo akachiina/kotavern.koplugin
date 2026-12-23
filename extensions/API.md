@@ -217,11 +217,12 @@ replacement for the namespaced storage APIs.
 ## Editing the Library
 
 When `api.has("library")` is true, an extension can edit the same local Character
-Cards and Lorebooks as the native editor. Show the proposed changes and obtain
+Cards and Lorebooks as the native editor. Hosts with `api.has("library.personas")`
+also support Personas. Show the proposed changes and obtain
 the user's approval before writing. These calls do not open an editor.
 
 - `api.library.list(kind)` returns lightweight `{id,name}` rows. Kinds are
-  `"characters"` and `"lorebooks"`. IDs are opaque within their kind, not paths.
+  `"characters"`, `"lorebooks"` and (when available) `"personas"`. IDs are opaque within their kind, not paths.
   Character list labels may use the filename until the card metadata is loaded.
 - `read(kind,id)` returns a detached `{id,name,revision,data}` or `nil, reason`.
   Character data contains ST fields, not the format envelope; Lorebook data
@@ -235,6 +236,14 @@ the user's approval before writing. These calls do not open an editor.
   user's draft and compare it with the latest version. The revision covers card
   metadata, not image pixels; changing text in a PNG preserves its latest image.
   This is an optimistic local check, not a cross-process file lock.
+
+For `"personas"`, the writable data is `{name, description}`. The name is
+required on creation; the description defaults to an empty string. Creating a
+Persona always assigns a new ID, even when the name matches another Persona.
+It does not change the active Persona or any conversation. Updates may change
+either text field and check the revision of that text. Images, character and
+Lorebook associations, placement and other native settings are left untouched;
+they are not part of the extension's record.
 
 Patch only the fields the user approved. Strings (including empty strings)
 replace text; lists such as tags or alternate greetings replace the whole

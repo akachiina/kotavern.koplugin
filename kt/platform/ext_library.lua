@@ -177,9 +177,71 @@ local function apply(kind, fields, patch, current_name)
     return true
 end
 
+-- Personas are records in one native catalog (not individual card files).
+-- Expose only authorable text; never expose paths or rewrite preferences.
+local function personas()
+    local storage = require("kt/files/storage")
+    storage.ensure_data_dirs()
+    local catalog, err = storage.personas_for_edit()
+    if not catalog then return nil, err end
+    local by_id = {}
+    local null = require("json").util.null
+    for _, row in ipairs(catalog.list) do
+        if type(row) ~= "table" or type(row.id) ~= "string" or row.id == "" or by_id[row.id]
+            or type(row.name) ~= "string"
+            or (row.description ~= nil and row.description ~= null and type(row.description) ~= "string") then
+            return nil, "invalid_document"
+        end
+        by_id[row.id] = row
+    end
+    return catalog, by_id
+end
+
+local function persona_record(row)
+    local data = { name=row.name, description=type(row.description) == "string" and row.description or "" }
+    -- Only modifications to the editable text should invalidate a review.
+    -- Length-prefix the name so even embedded separators are unambiguous.
+    local rev = require("ffi/sha2").sha256(#data.name .. ":" .. data.name .. data.description)
+    return { id=row.id, name=row.name, revision=rev, data=data }
+end
+
+local function write_persona(id, patch, revision)
+    if type(patch) ~= "table" or array(patch) then return nil, "invalid_patch" end
+    if (not id or patch.name ~= nil) and (type(patch.name) ~= "string" or not patch.name:match("%S")) then
+        return nil, "invalid_name"
+    end
+    for key, value in pairs(patch) do
+        if type(key) ~= "string" or type(value) ~= "string" then return nil, "invalid_patch" end
+        if key ~= "name" and key ~= "description" then return nil, "unsupported_field:" .. key end
+    end
+    local catalog, by_id = personas()
+    if not catalog then return nil, by_id end
+    local row
+    if id then
+        row = by_id[id]
+        if not row then return nil, "not_found" end
+        if persona_record(row).revision ~= revision then return nil, "conflict" end
+    else
+        local uuid = require("kt/core/util").uuid
+        repeat id = "persona_" .. uuid() until not by_id[id]
+        row = { id=id, description="" }
+        catalog.list[#catalog.list + 1] = row
+    end
+    for key, value in pairs(patch) do row[key] = value end
+    if not require("kt/files/storage").save_personas(catalog, true) then return nil, "write_failed" end
+    return persona_record(row)
+end
+
 function Library.create(app)
     local api = {}
     function api.list(kind)
+        if kind == "personas" then
+            local catalog, err = personas()
+            if not catalog then return nil, err end
+            local out = {}
+            for i, row in ipairs(catalog.list) do out[i] = {id=row.id, name=row.name} end
+            return out
+        end
         if not kind_ok(kind) then return nil, "unknown_kind" end
         local storage = require("kt/files/storage")
         storage.ensure_data_dirs()
@@ -204,6 +266,12 @@ function Library.create(app)
         return out
     end
     function api.read(kind, id)
+        if kind == "personas" then
+            local catalog, by_id = personas()
+            if not catalog then return nil, by_id end
+            if not by_id[id] then return nil, "not_found" end
+            return persona_record(by_id[id])
+        end
         if not kind_ok(kind) then return nil, "unknown_kind" end
         local path = resolve(kind, id)
         if not path then return nil, "not_found" end
@@ -231,6 +299,7 @@ function Library.create(app)
         return api.read(kind,id)
     end
     function api.create(kind, data)
+        if kind == "personas" then return write_persona(nil, data) end
         if not kind_ok(kind) then return nil, "unknown_kind" end
         if type(data) ~= "table" or type(data.name) ~= "string" or not data.name:match("%S") then return nil, "invalid_name" end
         local storage = require("kt/files/storage")
@@ -259,6 +328,11 @@ function Library.create(app)
         return save(kind, path:match("([^/]+)$"), path, doc)
     end
     function api.update(kind, id, patch, expected_revision)
+        if kind == "personas" then
+            if type(expected_revision) ~= "string" then return nil, "revision_required" end
+            if type(id) ~= "string" or id == "" then return nil, "not_found" end
+            return write_persona(id, patch, expected_revision)
+        end
         if not kind_ok(kind) then return nil, "unknown_kind" end
         if type(expected_revision) ~= "string" then return nil, "revision_required" end
         local path = resolve(kind, id)

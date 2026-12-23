@@ -787,8 +787,27 @@ function Storage.list_personas()
     end)
 end
 
-function Storage.save_personas(data)
-    return write_json_file(data_dir() .. "/personas.json", data)
+-- The native list is a cached, forgiving view. A revision-checked library
+-- edit must instead work on a fresh, lossless copy and refuse an invalid file.
+function Storage.personas_for_edit()
+    local path = data_dir() .. "/personas.json"
+    local mode, _, errno = lfs.symlinkattributes(path, "mode")
+    if not mode and errno == 2 then return { list = require("json").util.InitArray({}) } end
+    if mode ~= "file" then return nil, "read_failed" end
+    local data = read_json_file(path, true)
+    if type(data) ~= "table" or type(data.list) ~= "table" then return nil, "invalid_document" end
+    -- Some native installs encode an empty list as {} instead of [].
+    if next(data.list) and not require("json").util.IsArray(data.list) then return nil, "invalid_document" end
+    return data
+end
+
+function Storage.save_personas(data, keep_null)
+    local path = data_dir() .. "/personas.json"
+    if keep_null then
+        local mode = lfs.symlinkattributes(path .. ".tmp", "mode")
+        if mode and mode ~= "file" then return false end
+    end
+    return write_json_file(path, data, keep_null)
 end
 
 function Storage.upsert_persona(persona)

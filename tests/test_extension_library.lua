@@ -102,4 +102,46 @@ assert(raw.entries["7"].disable==false and raw.entries["9"].uid==9 and json.util
 local ws=assert(api.read("lorebooks",w.id))
 error_is("invalid_entry",api.update("lorebooks",w.id,{entries={["7"]={uid=999}}},ws.revision))
 error_is("rename_not_supported",api.update("lorebooks",w.id,{name="Other"},ws.revision))
-print("extension library: list, opaque IDs, ST V1/V2/V3 and PNG, sparse revisions, refusal paths, native cache and lorebooks OK")
+-- The Persona API and native Persona editor use the same collection. Create
+-- does not change the active ID; a sparse update must preserve unrelated
+-- catalog records, native-only settings and even unknown JSON nulls.
+assert(#assert(api.list("personas"))==0)
+local a=assert(api.create("personas",{name="夕",description="First person."}))
+local b=assert(api.create("personas",{name="夕"}))
+assert(a.id~=b.id and b.data.description=="" and #api.list("personas")==2)
+assert(S.get_persona(a.id).description=="First person." and S.get_active_persona()==nil)
+error_is("revision_required",api.update("personas",a.id,{name="Renamed"}))
+error_is("not_found",api.update("personas",nil,{name="No new record"},a.revision))
+assert(#api.list("personas")==2)
+error_is("unsupported_field:avatar",api.update("personas",a.id,{avatar="x"},a.revision))
+local pp=S.kotavern_root().."/personas.json"
+local cats=U.decode_json(contents(pp))
+cats.active=b.id
+cats.unknown=json.util.null
+cats.list[1].avatar="/old/location.png"
+cats.list[1].lorebook="Tides"; cats.list[1].characters={"Original.png"}; cats.list[1].position="depth"
+cats.list[1].custom={future=json.util.null}
+assert(U.write_file(pp,json.encode(cats)))
+local detached=assert(api.read("personas",a.id))
+assert(not detached.data.avatar and not detached.data.characters and not detached.data.custom)
+detached.data.description="Not saved"
+local res=assert(api.update("personas",a.id,{name="New name"},a.revision))
+assert(res.revision~=a.revision and res.data.description=="First person.")
+assert(S.get_active_persona()==b.id and S.get_persona(a.id).name=="New name")
+local rawcats=U.decode_json(contents(pp))
+assert(rawcats.unknown==json.util.null and rawcats.list[1].custom.future==json.util.null)
+assert(rawcats.list[1].characters[1]=="Original.png" and rawcats.list[1].avatar=="/old/location.png"
+    and rawcats.list[1].lorebook=="Tides" and rawcats.list[1].position=="depth")
+assert(rawcats.list[2].id==b.id and rawcats.list[2].name=="夕")
+local good=contents(pp)
+error_is("conflict",api.update("personas",a.id,{description="Ignore old revision"},a.revision))
+error_is("invalid_name",api.create("personas",{name=" "}))
+assert(contents(pp)==good)
+assert(fs.link(v1path,pp..".tmp",true))
+error_is("write_failed",api.update("personas",a.id,{description="Must not persist"},res.revision))
+assert(S.get_persona(a.id).description=="First person." and contents(pp)==good)
+assert(os.remove(pp..".tmp"))
+assert(U.write_file(pp,'{"list":"bad"}'))
+error_is("invalid_document",api.create("personas",{name="Cannot clobber broken catalog"}))
+assert(contents(pp)=='{"list":"bad"}')
+print("extension library: list, opaque IDs, ST V1/V2/V3 and PNG, sparse revisions, refusal paths, native cache, lorebooks and Personas OK")
