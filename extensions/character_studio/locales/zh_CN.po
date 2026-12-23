@@ -477,3 +477,117 @@ msgstr "移除此项目对所有模板的自定义，恢复使用工坊默认模
 
 msgid "Studio system message only. Conversation history and provider settings are not shown."
 msgstr "此处仅显示工坊的系统消息，不显示对话历史或服务商设置。"
+
+msgid "Recent projects"
+msgstr "最近的项目"
+
+msgid "All projects"
+msgstr "所有项目"
+
+msgid "Draft"
+msgstr "草稿"
+
+msgid "Published"
+msgstr "已存入资料库"
+
+msgid "Pending proposals"
+msgstr "待审建议"
+
+msgid "Fields"
+msgstr "字段"
+
+msgid "Entries"
+msgstr "条目"
+
+msgid "Defined"
+msgstr "已填写"
+
+msgid "Identity and context"
+msgstr "身份与背景"
+
+msgid "Dialogue and greetings"
+msgstr "对话与开场白"
+
+msgid "Author notes and instructions"
+msgstr "创作者备注与指令"
+
+msgid "Selected reference"
+msgstr "所选参考资料"
+
+msgid "Edit entry"
+msgstr "编辑条目"
+
+msgid "Save entry"
+msgstr "保存条目"
+
+msgid "Required"
+msgstr "必填"
+
+msgid "Optional"
+msgstr "选填"
+
+msgid "Destination"
+msgstr "保存位置"
+
+msgid "New card in the Library"
+msgstr "资料库中的新角色卡"
+
+msgid "Existing card in the Library"
+msgstr "资料库中已有的角色卡"
+
+msgid "Save Lorebook as…"
+msgstr "世界书另存为…"
+
+msgid "Save these entries in a new Lorebook? The original will not be changed."
+msgstr "将这些条目存入新的世界书？原世界书不会被修改。"
+
+msgid "Last draft edit"
+msgstr "上次草稿修改"
+
+msgid "Models and language"
+msgstr "模型与语言"
+
+msgid "Writing workflow"
+msgstr "创作流程"
+
+msgid "Authoring"
+msgstr "创作"
+
+msgid "Testing and review"
+msgstr "试聊与审阅"
+
+msgid "UTF-8 bytes"
+msgstr "UTF-8 字节数"
+
+msgid "Current text"
+msgstr "当前文本"
+
+msgid "Waiting for review"
+msgstr "等待审阅"
+
+msgid "Writing help"
+msgstr "创作辅助"
+
+msgid "Ask for a revision"
+msgstr "请助手润色"
+
+msgid "Ask for a variation"
+msgstr "请助手另写一版"
+
+msgid "Suggest a revision for the selected field or entry."
+msgstr "请为选中的字段或条目提出润色建议。"
+
+msgid "Suggest a different version of the selected field or entry."
+msgstr "请为选中的字段或条目再拟一个不同的版本。"
+
+msgid "The selected draft text will be sent to the writing connection."
+msgstr "选中的草稿内容会通过创作连接发送。"
+
+msgid "Save entry changes before asking for writing help."
+msgstr "请先保存对条目的修改，再请求创作辅助。"
+
+msgid "Nickname"
+msgstr "昵称"
+
+msgid "Back discards unsaved entry changes."
+msgstr "未保存就返回，会丢弃对此条目的修改。"

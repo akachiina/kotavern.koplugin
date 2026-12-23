@@ -22,9 +22,18 @@ return function(api)
         elseif type(reason)=="string" and reason:find(" ") and #reason<120 then ui.toast(t(reason))
         else ui.toast(t("Could not complete this action")) end
     end
+    local function recent(id)
+        local prior=api.store.get("recent_projects",{})
+        if type(prior)~="table" then prior={} end
+        if prior[1]==id then return end
+        local ids={id}
+        for _,v in ipairs(prior) do if v~=id and #ids<10 then ids[#ids+1]=v end end
+        api.store.set("recent_projects",ids)
+    end
     local function put(id,p)
+        p.updated_at=os.time()
         local ok,err=S.set_data(id,"project",p)
-        if not ok then fail(err) end
+        if ok then recent(id) else fail(err) end
         return ok
     end
     local templates=assert(api.load("templates"))(api)
@@ -45,10 +54,17 @@ return function(api)
         }
     end
     local function input(label,value,callback,limit,multiline,hint)
-        ui.input(t(label),value or "",t(hint or label),t("Save"),function(v)
-            if #v>(limit or 8192) or v:find("%z") then fail("Text is too long");return end
-            callback(v)
-        end,multiline==true)
+        local max=limit or 8192
+        local function open(str)
+            ui.input(t(label),str,t(hint or label),t("Save"),function(v)
+                if #v>max or v:find("%z") then
+                    ui.toast(t("Text is too long").." · "..#v.." / "..max.." "..t("UTF-8 bytes"))
+                    open(v);return
+                end
+                callback(v)
+            end,multiline==true)
+        end
+        open(value or "")
     end
     local function pick(label,items,value,on_pick)
         local actions={}
@@ -73,9 +89,12 @@ return function(api)
         if pages<2 then return end
         local items={}
         if n>1 then items[#items+1]={label=t("Previous"),value=n-1} end
-        items[#items+1]={label=n.." / "..pages,value=n}
+        out[#out+1]=ui.text(n.." / "..pages)
         if n<pages then items[#items+1]={label=t("Next"),value=n+1} end
-        out[#out+1]=ui.choices{items=items,get=n,set=function(v) positions[key]=v;ui.repaint() end}
+        out[#out+1]=ui.choices{items=items,set=function(v)
+            if type(v)~="number" or v<1 or v>pages then return end
+            positions[key]=v;ui.repaint()
+        end}
     end
     local function begin(title,workflow,src)
         local opts=settings();opts.workflow=workflow
@@ -110,19 +129,58 @@ return function(api)
         end
         input("Project name",src and src.name or "",with_title,120,false,"Name this writing project")
     end
+    local function short(value,max)
+        local text=M.display(value):gsub("%s+"," ")
+        if #text<=max then return text end
+        local n=max+1
+        while n>1 and text:byte(n)>=128 and text:byte(n)<192 do n=n-1 end
+        return text:sub(1,n-1).."…"
+    end
+    local function count(values)
+        local n=0;for _ in pairs(values) do n=n+1 end;return n
+    end
+    local function projects()
+        local all=S.list("author") or {};local lookup,sorted={},{}
+        for _,s in ipairs(all) do lookup[s.id]=s end
+        local recent_ids=api.store.get("recent_projects",{})
+        if type(recent_ids)=="table" then
+            for _,id in ipairs(recent_ids) do
+                if lookup[id] then sorted[#sorted+1]=lookup[id];lookup[id]=nil end
+            end
+        end
+        for _,s in ipairs(all) do if lookup[s.id] then sorted[#sorted+1]=s end end
+        return sorted
+    end
+    local function project_row(s,p)
+        p=p or get(s.id)
+        local status=t("Draft")
+        if p and p.published and not next(p.changed) then status=t("Published") end
+        if p and type(p.updated_at)=="number" then status=status.." · "..os.date("%Y-%m-%d",p.updated_at) end
+        return ui.row{title=s.title,subtitle=status,
+            value=p and #p.pending>0 and (t("Pending proposals")..": "..#p.pending) or nil,on_tap=function()
+                if op(S.open(s.id)) then recent(s.id) end
+            end}
+    end
     api.screens.register{id="studio",title="Character Studio",translate_title=true,where={"library"},build=function()
-        local projects=S.list("author") or {}
+        local ids=api.store.get("recent_projects",{})
         local out={ui.text(t("A writing partner for your Character Cards")),
             row("Create a character",function() start() end),
             row("Revise a character",function() positions.cards=1;go("pick_card") end)}
-        if #projects>0 then
-            out[#out+1]=ui.text(t("Continue a project"))
-            local n,pages=page_of(projects,positions.projects,function(s)
-                return ui.row{title=s.title,on_tap=function() op(S.open(s.id)) end}
-            end,out)
-            paginate(out,"projects",n,pages)
+        local visible=0
+        for _,id in ipairs(type(ids)=="table" and ids or {}) do
+            local p=get(id)
+            if p then
+                if visible==0 then out[#out+1]=ui.row{title=t("Recent projects")} end
+                out[#out+1]=project_row({id=id,title=p.title},p);visible=visible+1
+                if visible==2 then break end
+            end
         end
+        out[#out+1]=row("All projects",function() positions.projects=1;go("projects") end)
         return ui.page(out)
+    end}
+    api.screens.register{id="projects",title="All projects",translate_title=true,where={},build=function()
+        local out={};local n,pages=page_of(projects(),positions.projects,function(s) return project_row(s) end,out)
+        paginate(out,"projects",n,pages);return ui.page(out)
     end}
     api.screens.register{id="pick_card",title="Choose a character",translate_title=true,where={},build=function()
         local cards=L.list("characters") or {}
@@ -143,8 +201,13 @@ return function(api)
     end
     local project_action=api.actions.add{id="project",where="menu_item",label="Project",translate_label=true,
         icon="edit",run=project_open}
+    local review_action=api.actions.add{id="review",where="menu_item",label="Review proposals",translate_label=true,
+        icon="edit",run=function() local s=agent.current();if s then go("review",{id=s.id}) end end}
     api.menus.register{id="project",where="chat_menu",scope="owned",profile="author",build=function(_,menu)
-        table.insert(menu.sections,1,{id="character_studio.work",label=t("Character Studio"),items={{id=project_action}}})
+        local s=agent.current();local p=s and get(s.id)
+        local items={{id=project_action}}
+        if p and #p.pending>0 then items[#items+1]={id=review_action,value=tostring(#p.pending)} end
+        table.insert(menu.sections,1,{id="character_studio.work",label=t("Character Studio"),items=items})
         return menu
     end}
     local function open_project_child(id,key)
@@ -158,18 +221,22 @@ return function(api)
             return ui.page(build(id,p,ctx.params or {}))
         end}
     end
+    local play
     project_screen("project","Project",function(id,p)
         local function note(field,title)
             input(title,p[field],function(v) mutate(id,function(fresh) fresh[field]=v end) end,4000,true)
         end
-        return {ui.text(p.title.."\n"..t("Changes stay in your draft until you save to the Library.")),
-            row("Concept",function() note("brief","Concept") end,nil,p.brief=="" and t("Not set") or nil),
-            row("Character Card",function() open_project_child(id,"card") end),
-            row("Lorebook",function() open_project_child(id,"lore") end),
+        local filled=0
+        for _,f in ipairs(M.fields) do if M.display(p.card[f[1]])~="" then filled=filled+1 end end
+        return {ui.row{title=p.title,subtitle=t("Draft").." · "..t("Pending proposals")..": "..#p.pending},
             row("Review proposals",function() open_project_child(id,"review") end,nil,tostring(#p.pending)),
-            row("Check and save",function() open_project_child(id,"publish") end),
+            row("Concept",function() note("brief","Concept") end,nil,p.brief=="" and t("Not set") or t("Defined")),
+            row("Character Card",function() open_project_child(id,"card") end,nil,t("Fields")..": "..filled),
+            row("Lorebook",function() open_project_child(id,"lore") end,nil,t("Entries")..": "..count(p.lore)),
+            row("Test this character",function() play(id) end),
             row("Private notes",function() note("notes","Private notes") end,t("Never sent to the model")),
-            row("Project settings",function() go("preferences",{id=id}) end)}
+            row("Project settings",function() go("preferences",{id=id}) end),
+            ui.primary(t("Check and save"),function() open_project_child(id,"publish") end)}
     end)
     -- Greetings may contain blank lines themselves. Edit each item as an
     -- independent multiline value; never split a card's prose on whitespace.
@@ -222,50 +289,104 @@ return function(api)
             save(M.from_editor(k,v))
         end,16384,true,k=="tags" and "One tag per line" or M.labels[k])
     end
+    local function writing_help(id,kind,key,label)
+        local function ask(req,request)
+            local v=t(request)
+            ui.confirm{title=t(req),text=t("The selected draft text will be sent to the writing connection.").."\n\n"..t(label),
+                ok_label=t(req),on_ok=function() op(agent.request_focus(id,kind,key,v)) end}
+        end
+        ui.sheet{title=t(label),actions={
+            {label=t("Ask for a revision"),on_tap=function() ask("Ask for a revision","Suggest a revision for the selected field or entry.") end},
+            {label=t("Ask for a variation"),on_tap=function() ask("Ask for a variation","Suggest a different version of the selected field or entry.") end},
+        }}
+    end
+    local field_groups={
+        {"Identity and context","name","description","personality","scenario","nickname"},
+        {"Dialogue and greetings","first_mes","mes_example","alternate_greetings"},
+        {"Author notes and instructions","creator_notes","tags","system_prompt","post_history_instructions"},
+    }
     project_screen("card","Character Card",function(id,p)
-        local out={}
-        local n,pages=page_of(M.fields,positions[id.."card"],function(f)
-            local v=M.display(p.card[f[1]])
-            return row(f[2],function() edit_field(id,p,f[1]) end,nil,v=="" and t("Not set") or t("Edit"))
-        end,out)
-        paginate(out,id.."card",n,pages)
+        local key=id.."card";local n=math.min(positions[key] or 1,#field_groups)
+        local group=field_groups[n]
+        local out={ui.row{title=t(group[1])}}
+        for i=2,#group do
+            local k=group[i];local v=short(p.card[k],100)
+            out[#out+1]=row(M.labels[k],function() edit_field(id,p,k) end,
+                k~="name" and v~="" and v or nil,v=="" and t("Not set") or (k=="name" and v or nil))
+        end
+        local actions={}
+        for i=2,#group do
+            local k=group[i]
+            if agent.can_focus and agent.can_focus("card",k) then actions[#actions+1]={label=t(M.labels[k]),
+                on_tap=function() writing_help(id,"card",k,M.labels[k]) end} end
+        end
+        if #actions>0 then out[#out+1]=row("Writing help",function() ui.sheet{title=t("Writing help"),actions=actions} end) end
+        paginate(out,key,n,#field_groups)
+        if field_groups[n+1] then out[#out+1]=ui.text(t("Next")..": "..t(field_groups[n+1][1])) end
         return out
     end)
     local function lore_title(e) return tostring(e.comment or e.title or "") end
     local function lore_view(e)
         return lore_title(e).."\n"..table.concat(e.key or e.keys or {},", ").."\n\n"..(e.content or "")
     end
-    local function add_lore(id,p,e)
-        local base=e and M.clone(e)
-        input("Entry name",e and lore_title(e),function(name)
-            input("Trigger words",e and table.concat(e.key or {},"\n"),function(words)
-                local keys={}
-                for k in words:gmatch("[^\r\n]+") do keys[#keys+1]=k end
-                input("Entry text",e and e.content,function(body)
-                    mutate(id,function(fresh)
-                        if base and not M.same(base,fresh.lore[tostring(base.uid)]) then fail("The draft has changed");return false end
-                        local d=M.proposal(fresh,{kind="lore",uid=e and e.uid,title=name,keys=keys,content=body})
-                        if not d or not M.apply(fresh,d) then fail("Invalid field value");return false end
-                    end)
-                end,8192,true)
-            end,1024,true,"One trigger per line")
-        end,160)
+    local entry_form
+    local function add_lore(id,e,submit)
+        entry_form={id=id,base=e and M.clone(e),submit=submit,name=e and lore_title(e) or "",
+            keys=e and table.concat(e.key or e.keys or {},"\n") or "",body=e and e.content or ""}
+        go("entry",{id=id})
     end
+    project_screen("entry","Edit entry",function(id)
+        local form=entry_form
+        if not form or form.id~=id then return {ui.text(t("Project unavailable"))} end
+        local out={ui.text(t("Back discards unsaved entry changes."))}
+        local function field(k,label,limit,multiline,hint)
+            out[#out+1]=row(label,function()
+                input(label,form[k],function(v) form[k]=v;ui.repaint() end,limit,multiline,hint)
+            end,form[k]~="" and short(form[k],96) or nil,form[k]=="" and t("Not set") or nil)
+        end
+        field("name","Entry name",160);field("keys","Trigger words",1024,true,"One trigger per line")
+        field("body","Entry text",8192,true)
+        if form.base and not form.submit and agent.can_focus and agent.can_focus("lore",tostring(form.base.uid)) then
+            out[#out+1]=row("Writing help",function()
+                if form.name~=lore_title(form.base) or form.body~=form.base.content or form.keys~=table.concat(form.base.key or {},"\n") then
+                    ui.toast(t("Save entry changes before asking for writing help."));return
+                end
+                writing_help(id,"lore",tostring(form.base.uid),lore_title(form.base))
+            end)
+        end
+        out[#out+1]=ui.primary(t("Save entry"),function()
+            local keys={};for word in form.keys:gmatch("[^\r\n]+") do keys[#keys+1]=word end
+            local args={kind="lore",uid=form.base and form.base.uid,title=form.name,keys=keys,content=form.body}
+            if form.submit then
+                local fresh=get(id);local revised=fresh and M.proposal(fresh,args)
+                if not revised then fail("Invalid field value");return end
+                if form.submit(revised.value) then entry_form=nil end
+                return
+            end
+            if mutate(id,function(fresh)
+                if form.base and not M.same(form.base,fresh.lore[tostring(form.base.uid)]) then fail("The draft has changed");return false end
+                local d=M.proposal(fresh,args)
+                if not d or not M.apply(fresh,d) then fail("Invalid field value");return false end
+            end) then entry_form=nil;ui.back() end
+        end)
+        return out
+    end)
     project_screen("lore","Lorebook",function(id,p)
-        local entries={}
-        for _,e in pairs(p.lore) do entries[#entries+1]=e end
+        local entries={};for _,e in pairs(p.lore) do entries[#entries+1]=e end
         table.sort(entries,function(a,b) return a.uid<b.uid end)
-        local out={ui.text(t("Build a separate Lorebook. Shared books are never changed automatically."))}
-        out[#out+1]=row("Reference material",function() go("ref_world",{id=id}) end,
-            p.reference and p.reference.label or t("No reference selected"))
-        if p.reference then out[#out+1]=ui.button(t("Remove reference"),function()
-            mutate(id,function(fresh) fresh.reference=nil end)
-        end) end
+        local out={ui.text(t("Build a separate Lorebook. Shared books are never changed automatically.")),
+            ui.row{title=t("Entries").." · "..#entries}}
         local n,pages=page_of(entries,positions[id.."lore"],function(e)
-            return ui.row{title=lore_title(e),subtitle=table.concat(e.key or {},", "),on_tap=function() add_lore(id,p,e) end}
+            return ui.row{title=lore_title(e),subtitle=table.concat(e.key or {},", "),on_tap=function() add_lore(id,e) end}
         end,out)
         paginate(out,id.."lore",n,pages)
-        out[#out+1]=ui.primary(t("Add entry"),function() add_lore(id,p) end)
+        out[#out+1]=ui.row{title=t("Reference material")}
+        out[#out+1]=row("Selected reference",function() go("ref_world",{id=id}) end,
+            p.reference and p.reference.label or t("No reference selected"))
+        if p.reference then out[#out+1]=row("Remove reference",function()
+            mutate(id,function(fresh) fresh.reference=nil end)
+        end) end
+        out[#out+1]=ui.primary(t("Add entry"),function() add_lore(id) end)
         return out
     end)
     -- Keep a single, explicitly shared excerpt; never send an entire Library
@@ -312,17 +433,38 @@ return function(api)
     project_screen("review","Review proposals",function(id,p)
         local out={}
         if #p.pending==0 then out[1]=ui.text(t("No proposals yet. Ask the writing partner to suggest an edit.")) end
+        if #p.pending>0 then out[#out+1]=ui.text(t("Pending proposals")..": "..#p.pending) end
         local n,pages=page_of(p.pending,positions[id.."review"],function(d)
             local label=d.kind=="lore" and lore_title(d.value) or t(M.labels[d.field])
-            return ui.row{title=label,subtitle=t(d.kind=="lore" and "Lorebook" or "Character Card"),
+            return ui.row{title=label,subtitle=t(d.kind=="lore" and "Lorebook" or "Character Card").." · "..short(d.kind=="lore" and d.value.content or d.value,76),
+                value=t("Waiting for review"),
                 on_tap=function() go("proposal",{id=id,proposal=d.id}) end}
         end,out)
         paginate(out,id.."review",n,pages)
-        if #p.history>0 then out[#out+1]=ui.button(t("Undo last draft edit"),function()
+        if #p.history>0 then
+            local last=p.history[#p.history]
+            out[#out+1]=ui.row{title=t("Last draft edit"),subtitle=last.k and t(M.labels[last.k]) or t("Lorebook")}
+            out[#out+1]=ui.button(t("Undo last draft edit"),function()
             mutate(id,function(fresh) return M.undo(fresh) end)
         end) end
         return out
     end)
+    -- KOReader scrolls extension pages by component. Keep both columns of a
+    -- comparison readable even on a short display or with very long values.
+    local function passages(text)
+        local result,first,n,lines={},1,0,0
+        for i=1,#text do
+            local b=text:byte(i)
+            if b<128 or b>=192 then
+                if n>=112 or i-first>=280 or lines>=5 then
+                    result[#result+1]=text:sub(first,i-1);first,n,lines=i,0,0
+                end
+                n=n+1;if b==10 then lines=lines+1 end
+            end
+        end
+        if first<=#text then result[#result+1]=text:sub(first) end
+        return result
+    end
     project_screen("proposal","Compare proposal",function(id,p,params)
         local d=M.find(p,params.proposal)
         if not d then return {ui.text(t("Proposal no longer pending"))} end
@@ -334,7 +476,7 @@ return function(api)
         if not M.same(live,d.base) then reason="The draft has changed"
         elseif not agent.source_ok(id,d) then reason="The source reply changed" end
         local new=d.kind=="lore" and lore_view(d.value) or M.display(d.value)
-        local function resolve(accept,edited)
+        local function resolve(accept,edited,nested)
             local okay=mutate(id,function(fresh)
                 local item,i=M.find(fresh,params.proposal)
                 if not item then return false end
@@ -345,24 +487,32 @@ return function(api)
                 end
                 table.remove(fresh.pending,i)
             end)
-            if okay then ui.back() end
+            if okay then ui.back();if nested then ui.back() end end
+            return okay
         end
-        local out={ui.text(d.kind=="card" and t(M.labels[d.field]) or lore_title(d.value)),ui.text(t("Current draft").."\n"..(old~="" and old or t("Not set"))),
-            ui.text(t("Proposed edit").."\n"..new),ui.button(t("Reject"),function() resolve(false) end)}
-        if reason then out[#out+1]=ui.text(t(reason));return out end
-        if d.kind=="card" then
-            out[#out+1]=ui.button(t("Edit before accepting"),function()
-                if d.field=="alternate_greetings" then
-                    edit_greetings(id,d.value,function(items) resolve(true,items) end)
-                    return
-                end
-                input(M.labels[d.field],new,function(v)
-                    local checked=M.from_editor(d.field,v)
-                    if checked==nil then fail("Invalid field value");return end
-                    resolve(true,checked)
-                end,16384,true)
-            end)
+        local before,after=passages(old~="" and old or t("Not set")),passages(new~="" and new or t("Not set"))
+        local key=id..":compare:"..d.id;local pages=math.max(#before,#after)
+        local n=math.min(positions[key] or 1,pages)
+        local out={ui.row{title=d.kind=="card" and t(M.labels[d.field]) or lore_title(d.value)}}
+        if before[n] then out[#out+1]=ui.row{title=t("Current text")};out[#out+1]=ui.text(before[n]) end
+        if after[n] then out[#out+1]=ui.row{title=t("Proposed edit")};out[#out+1]=ui.text(after[n]) end
+        paginate(out,key,n,pages)
+        if reason then
+            out[#out+1]=ui.text(t(reason));out[#out+1]=ui.button(t("Reject"),function() resolve(false) end)
+            return out
         end
+        out[#out+1]=ui.choices{items={{label=t("Reject"),value="reject"},{label=t("Edit before accepting"),value="edit"}},set=function(v)
+            if v=="reject" then resolve(false);return end
+            if d.kind=="lore" then add_lore(id,d.value,function(value) return resolve(true,value,true) end);return end
+            if d.field=="alternate_greetings" then
+                edit_greetings(id,d.value,function(items) resolve(true,items) end);return
+            end
+            input(M.labels[d.field],new,function(v)
+                local checked=M.from_editor(d.field,v)
+                if checked==nil then fail("Invalid field value");return end
+                resolve(true,checked)
+            end,16384,true)
+        end}
         out[#out+1]=ui.primary(t("Apply to draft"),function() resolve(true) end)
         return out
     end)
@@ -371,11 +521,12 @@ return function(api)
         local target=lore and p.lore_target or (not lore and p.target or nil)
         local kind=lore and "lorebooks" or "characters"
         local data
+        if as_copy then target=nil end
         if lore then
             if not next(p.lore) then fail("Add at least one entry");return end
             if not target and not book_name then
-                input("Lorebook name",p.title,function(v)
-                    if v:find("%S") then publish(id,true,false,v) end
+                input("Lorebook name",as_copy and "" or p.title,function(v)
+                    if v:find("%S") then publish(id,true,as_copy,v) end
                 end,120)
                 return
             end
@@ -387,18 +538,23 @@ return function(api)
             if not next(data) then ui.toast(t("No changes to save"));return end
         else data=M.clone(p.card) end
         local result,err
-        if as_copy then result,err=L.create(kind,M.clone(p.card))
-        elseif target then result,err=L.update(kind,target.id,data,target.revision)
+        if target then result,err=L.update(kind,target.id,data,target.revision)
         else result,err=L.create(kind,data) end
-        if not result then fail(err);return end
+        if not result then
+            if lore and target and (err=="conflict" or err=="not_found") then
+                ui.confirm{title=t("Save Lorebook as…"),text=t("Save these entries in a new Lorebook? The original will not be changed."),
+                    ok_label=t("Save Lorebook as…"),on_ok=function() publish(id,true,true) end}
+            else fail(err) end
+            return
+        end
         local ref={id=result.id,revision=result.revision}
-        if lore then p.lore_target=ref;p.lore_dirty=false else p.target=ref;p.changed={} end
+        if lore then p.lore_target=ref;p.lore_dirty=false else p.target=ref;p.changed={};p.published=true end
         -- Undo is local to a draft revision. Never pretend to undo a library save.
         p.history={}
         if put(id,p) then ui.toast(t("Saved to the Library"));ui.repaint()
         else ui.toast(t("Saved to the Library, but the project could not be updated.")) end
     end
-    local function play(id)
+    play=function(id)
         local p=get(id);if not p then return end
         local function create()
             if api.chat.status().generating then fail("generating");return end
@@ -429,10 +585,11 @@ return function(api)
         else create() end
     end
     project_screen("publish","Check and save",function(id,p)
-        local out={}
+        local out={ui.row{title=t("Character Card")}}
         for _,item in ipairs({{"name","Name"},{"description","Description"},{"first_mes","First message"}}) do
             local v=p.card[item[1]]
-            out[#out+1]=row(item[2],function() edit_field(id,p,item[1]) end,nil,v and v~="" and t("Ready") or t("Not set"))
+            local requirement=t(item[1]=="name" and "Required" or "Optional")
+            out[#out+1]=row(item[2],function() edit_field(id,p,item[1]) end,nil,requirement.." · "..t(v and v~="" and "Ready" or "Not set"))
         end
         local length,unfinished=0,nil
         for _,f in ipairs(M.fields) do
@@ -443,15 +600,22 @@ return function(api)
         end
         out[#out+1]=ui.text(t("Estimated text tokens")..": ~"..math.ceil(length/4).." · "..
             (unfinished and t("Unresolved placeholder")..": "..t(unfinished) or t("No common placeholders found")))
+        if #p.pending>0 then out[#out+1]=row("Pending proposals",function() open_project_child(id,"review") end,nil,tostring(#p.pending)) end
+        out[#out+1]=ui.row{title=t("Destination")}
+        out[#out+1]=ui.row{title=t(p.target and "Existing card in the Library" or "New card in the Library"),
+            value=p.target and (p.card.name or "") or "JSON"}
         out[#out+1]=row("Ask for a critique",function()
             local sess=agent.current(id)
             if not sess then fail("Project unavailable");return end
             if api.chat.status().generating then fail("generating");return end
             if op(S.open(id)) then op(api.chat.send(templates.render("critique",p))) end
         end)
-        out[#out+1]=row("Test this character",function() play(id) end,t("Start a separate chat using the draft, without the authoring conversation."))
         if p.lore_dirty then out[#out+1]=row("Save Lorebook",function()
             ui.confirm{title=t("Save Lorebook"),text=t("Save these entries as a separate Lorebook?"),on_ok=function() publish(id,true) end}
+        end) end
+        if p.lore_target and next(p.lore) then out[#out+1]=row("Save Lorebook as…",function()
+            ui.confirm{title=t("Save Lorebook as…"),text=t("Save these entries in a new Lorebook? The original will not be changed."),
+                on_ok=function() publish(id,true,true) end}
         end) end
         if p.target then out[#out+1]=row("Save a copy",function()
             ui.confirm{title=t("Save a copy"),text=t("Create a new JSON card with the draft fields? The original portrait and other metadata stay with the source card."),on_ok=function() publish(id,false,true) end}

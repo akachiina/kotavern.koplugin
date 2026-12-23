@@ -40,29 +40,44 @@ return function(api,P,h)
         local out={ui.text(t(p and "Project templates take precedence over Studio defaults." or
             "These defaults apply to projects that have not customized a template."))}
         local index="templates:"..(q.id or "")
-        local n,pages=h.page(P.order,h.positions[index],function(key)
+        local n=math.min(2,h.positions[index] or 1)
+        local owns=p and p.opts.prompt_templates or (not p and g or {})
+        for i=(n-1)*5+1,math.min(n*5,#P.order) do
+            local key=P.order[i]
+            if i==1 or i==4 or i==6 or i==7 then
+                out[#out+1]=ui.row{title=t(i==1 and "Authoring" or (i==7 and "Testing and review" or "Card style"))}
+            end
             local _,source=P.template(key,p,g)
-            return h.row(P.labels[key],function() h.go("template",{id=q.id,key=key}) end,nil,t(source))
-        end,out)
-        h.paginate(out,index,n,pages)
+            out[#out+1]=h.row(P.labels[key],function() h.go("template",{id=q.id,key=key}) end,nil,t(source))
+        end
+        h.paginate(out,index,n,2)
         if p then out[#out+1]=h.row("Preview writing prompt",function() h.go("prompt_preview",{id=q.id}) end) end
-        out[#out+1]=h.row("Reset all templates",function() reset(q.id) end)
+        if type(owns)=="table" and next(owns) then out[#out+1]=h.row("Reset all templates",function() reset(q.id) end) end
         return out
     end)
     register("template","Prompt templates",function(q,p)
         if not q.key then return {} end
         local text,source=P.template(q.key,p)
         local function edit(value)
-            ui.input(t(P.labels[q.key]),value,t(warning),t("Save"),function(v)
+            local hint=t(warning).." · "..#value.." / 4096 "..t("UTF-8 bytes")
+            ui.input(t(P.labels[q.key]),value,hint,t("Save"),function(v)
                 if P.valid(v) then write(q.id,q.key,v)
-                else ui.toast(t(warning));edit(v) end
+                else
+                    local reason=#v>4096 and t("Text is too long").." ("..#v.." / 4096 "..t("UTF-8 bytes")..")" or t(warning)
+                    ui.toast(reason);edit(v)
+                end
             end,true)
         end
-        return {ui.text(t(P.labels[q.key]).." · "..t(source)),
-            ui.text(t("Proposal rules and project context are added separately.")),
-            h.row("Edit template",function() edit(text) end),
-            h.row("Preview template",function() h.go("prompt_preview",{id=q.id,key=q.key}) end),
-            h.row("Reset template",function() reset(q.id,q.key) end)}
+        local n=math.min(300,#text)
+        while n<#text and n>0 and text:byte(n+1)>=128 and text:byte(n+1)<192 do n=n-1 end
+        local out={ui.row{title=t(P.labels[q.key]),subtitle=t(source).." · "..#text.." / 4096 "..t("UTF-8 bytes")},ui.text(text:sub(1,n)..(n<#text and "…" or "")),
+            ui.text(t("Proposal rules and project context are added separately.").."\n[[character]], [[language]], [[style]]"),
+            h.row("Preview template",function() h.go("prompt_preview",{id=q.id,key=q.key}) end)}
+        if (q.id and source=="Project override") or (not q.id and source=="Studio default") then
+            out[#out+1]=h.row("Reset template",function() reset(q.id,q.key) end)
+        end
+        out[#out+1]=ui.primary(t("Edit template"),function() edit(text) end)
+        return out
     end)
     register("prompt_preview","Prompt templates",function(q,p)
         local body

@@ -477,3 +477,117 @@ msgstr "Alle eigenen Vorlagenanpassungen dieses Projekts entfernen und die Werks
 
 msgid "Studio system message only. Conversation history and provider settings are not shown."
 msgstr "Angezeigt wird nur die Systemnachricht der Figurenwerkstatt, ohne Gesprächsverlauf oder Anbietereinstellungen."
+
+msgid "Recent projects"
+msgstr "Zuletzt verwendete Projekte"
+
+msgid "All projects"
+msgstr "Alle Projekte"
+
+msgid "Draft"
+msgstr "Entwurf"
+
+msgid "Published"
+msgstr "In der Bibliothek"
+
+msgid "Pending proposals"
+msgstr "Offene Vorschläge"
+
+msgid "Fields"
+msgstr "Felder"
+
+msgid "Entries"
+msgstr "Einträge"
+
+msgid "Defined"
+msgstr "Festgelegt"
+
+msgid "Identity and context"
+msgstr "Identität und Hintergrund"
+
+msgid "Dialogue and greetings"
+msgstr "Dialoge und Begrüßungen"
+
+msgid "Author notes and instructions"
+msgstr "Anmerkungen und Vorgaben"
+
+msgid "Selected reference"
+msgstr "Ausgewählte Referenz"
+
+msgid "Edit entry"
+msgstr "Eintrag bearbeiten"
+
+msgid "Save entry"
+msgstr "Eintrag speichern"
+
+msgid "Required"
+msgstr "Erforderlich"
+
+msgid "Optional"
+msgstr "Optional"
+
+msgid "Destination"
+msgstr "Speicherziel"
+
+msgid "New card in the Library"
+msgstr "Neue Karte in der Bibliothek"
+
+msgid "Existing card in the Library"
+msgstr "Vorhandene Karte in der Bibliothek"
+
+msgid "Save Lorebook as…"
+msgstr "Lorebook speichern unter…"
+
+msgid "Save these entries in a new Lorebook? The original will not be changed."
+msgstr "Diese Einträge in einem neuen Lorebook speichern? Das Original bleibt unverändert."
+
+msgid "Last draft edit"
+msgstr "Letzte Entwurfsänderung"
+
+msgid "Models and language"
+msgstr "Modelle und Sprache"
+
+msgid "Writing workflow"
+msgstr "Schreibablauf"
+
+msgid "Authoring"
+msgstr "Figurenentwurf"
+
+msgid "Testing and review"
+msgstr "Test und Überarbeitung"
+
+msgid "UTF-8 bytes"
+msgstr "UTF-8-Bytes"
+
+msgid "Current text"
+msgstr "Aktueller Text"
+
+msgid "Waiting for review"
+msgstr "Noch zu prüfen"
+
+msgid "Writing help"
+msgstr "Schreibhilfe"
+
+msgid "Ask for a revision"
+msgstr "Überarbeitung anfragen"
+
+msgid "Ask for a variation"
+msgstr "Andere Fassung anfragen"
+
+msgid "Suggest a revision for the selected field or entry."
+msgstr "Schlage eine Überarbeitung des ausgewählten Felds oder Eintrags vor."
+
+msgid "Suggest a different version of the selected field or entry."
+msgstr "Schlage eine andere Fassung für das ausgewählte Feld oder den Eintrag vor."
+
+msgid "The selected draft text will be sent to the writing connection."
+msgstr "Der ausgewählte Entwurfstext wird über die Verbindung zum Schreiben gesendet."
+
+msgid "Save entry changes before asking for writing help."
+msgstr "Speichere die Änderungen am Eintrag, bevor du die Schreibhilfe nutzt."
+
+msgid "Nickname"
+msgstr "Spitzname"
+
+msgid "Back discards unsaved entry changes."
+msgstr "Beim Zurückgehen werden ungespeicherte Änderungen an diesem Eintrag verworfen."

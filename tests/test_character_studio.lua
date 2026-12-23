@@ -64,6 +64,7 @@ api.library={
             for k,v in pairs(patch) do r.data[k]=cp(v) end
             r.revision=tostring(tonumber(expected)+1);return cp(r)
         end end
+        return nil,"not_found"
     end,
     list=function(kind)local out={};for _,r in ipairs(library) do if r.id:sub(1,#kind)==kind then out[#out+1]=cp(r) end end;return out end,read=function(_,id)for _,r in ipairs(library) do if r.id==id then return cp(r) end end end,
 }
@@ -105,7 +106,7 @@ assert(#draft().pending==1 and #library==0)
 local function proposal() return page("proposal",{id=sid,proposal=1}) end
 messages.m.swipe_id=1;assert(not has(proposal(),"Apply to draft") and has(proposal(),"The source reply changed") and has(proposal(),"Reject"))
 messages.m.swipe_id=2;draft().card.first_mes="Independent edit"
-assert(has(proposal(),"Current draft\nIndependent edit") and not has(proposal(),"Apply to draft") and has(proposal(),"The draft has changed"))
+assert(has(proposal(),"Current text") and has(proposal(),"Independent edit") and not has(proposal(),"Apply to draft") and has(proposal(),"The draft has changed"))
 draft().card.first_mes=nil
 messages.m.swipe_id=2;tap(proposal(),"Apply to draft");assert(#draft().pending==0)
 eq(draft().card.first_mes,"Who's there?");assert(#library==0)
@@ -128,7 +129,7 @@ actions.project.run({});eq(opened,{id="project",params={id=sid}})
 local menu=menus.project.build({},{quick={},sections={}});assert(menu.sections[1].items[1].id=="character_studio.project")
 draft().notes="PRIVATE";draft().brief="An archivist solving a mystery."
 assert(not profiles.author.instructions({id=sid}):find("PRIVATE",1,true))
-tap(page("publish",{id=sid}),"Test this character");assert(active~=sid)
+tap(page("project",{id=sid}),"Test this character");assert(active~=sid)
 assert(not tools.propose.available({session_id=active}))
 assert(not profiles.playtest.instructions({id=active}):find("PRIVATE",1,true))
 assert(not profiles.playtest.instructions({id=active}):find(draft().brief,1,true))
@@ -136,7 +137,7 @@ assert(data[active].initial_message=="Who's there?")
 api.sessions.open(sid)
 local previous=draft().playtest_id
 local function replace_playtest()
-    tap(page("publish",{id=sid}),"Test this character")
+    tap(page("project",{id=sid}),"Test this character")
     tap(dialog,"Start a fresh playtest")
 end
 replace_playtest();draft().notes="edited while the confirmation was open"
@@ -162,9 +163,15 @@ events["generation.finished"]({path="path",generation_id=42,status="done",messag
 assert(#draft().pending==1)
 local proposal_id=draft().pending[1].id
 api.sessions.open(sid)
-tap(page("proposal",{id=sid,proposal=proposal_id}),"Apply to draft")
+for _,r in ipairs(page("proposal",{id=sid,proposal=proposal_id})) do if r.items then
+    for _,it in ipairs(r.items) do if it.value=="edit" then r.set(it.value) end end
+end end
+tap(page("entry",{id=sid}),"Entry text");dialog("The castle has eight doors.")
+assert(not next(draft().lore))
+tap(page("entry",{id=sid}),"Save entry")
+assert(#draft().pending==0)
 tap(page("publish",{id=sid}),"Save Lorebook");confirmed();dialog("Aster lore")
-assert(draft().lore_target and library[3].data.entries["0"].content=="The castle has seven doors.")
+assert(draft().lore_target and library[3].data.entries["0"].content=="The castle has eight doors.")
 tap(page("ref_world",{id=sid}),library[3].name)
 assert(opened.id=="ref_entry");tap(page(opened.id,opened.params),"Castle")
 assert(not draft().reference)
@@ -176,7 +183,10 @@ tap(page("lore",{id=sid}),"Remove reference")
 assert(not draft().reference)
 -- Edit one multigraph greeting without splitting other greetings on blank lines.
 draft().card.alternate_greetings={"At the window.\n\nKnock, knock.","Elsewhere."}
-local pages=page("card",{id=sid});pages[#pages].set(2)
+local pages=page("card",{id=sid});assert(has(pages,"Nickname") and not has(pages,"Tags"))
+tap(pages,"Nickname");dialog("Beacon")
+eq(draft().card.nickname,"Beacon")
+for _,it in ipairs(pages) do if it.set then it.set(2) end end
 tap(page("card",{id=sid}),"Alternate greetings")
 local editor=page("greetings",{id=sid});tap(editor,"Greeting 2");tap(dialog,"Edit");dialog("Another place.\n\nIt is late.")
 tap(page("greetings",{id=sid}),"Keep changes")
@@ -247,6 +257,61 @@ assert(contains(author(),"Updated global coach") and not contains(author(),"Guid
 reset_template(nil);confirmed()
 eq(author(),baseline)
 assert(draft().opts.instructions=="PRESERVE_EXTRA_INSTRUCTIONS" and nsend==1)
+-- Draw the home without walking every private transcript.
+local listing=api.sessions.list;api.sessions.list=function()error("home enumerated every project")end
+assert(has(page("studio"),"Mira") and has(page("studio"),"Recent projects"))
+api.sessions.list=listing
+tap(page("studio"),"All projects");assert(has(page(opened.id),"Mira"))
+assert(not has(page("preferences",{}),"Reset writing instructions"))
+assert(not has(page("template",{id=sid,key="author"}),"Reset template"))
+assert(not has(page("templates",{id=sid}),"Reset all templates"))
+assert(has(page("project",{id=sid}),"Test this character"))
+local model=menus.project.build({},{quick={},sections={}})
+assert(#model.sections[1].items==1)
+local oldtext=string.rep("古い文。\n",105).."MIDDLE_OLD"..string.rep("ancien ",70)
+local newtext=string.rep("Novo trecho. ",110).."MIDDLE_NEW"..string.rep("後半",150)
+draft().card.scenario=oldtext
+local temp=M.proposal(draft(),{kind="card",field="scenario",value=newtext})
+M.queue(draft(),temp,{message="m"})
+model=menus.project.build({},{quick={},sections={}})
+assert(model.sections[1].items[2].id=="character_studio.review" and model.sections[1].items[2].value=="1")
+actions.review.run();eq(opened,{id="review",params={id=sid}})
+assert(has(page("publish",{id=sid}),"Pending proposals"))
+local saved,proposed={},{}
+for pg=1,500 do
+    local r=page("proposal",{id=sid,proposal=draft().pending[1].id});local next_page
+    for i,it in ipairs(r) do
+        if it.title=="Current text" then saved[#saved+1]=r[i+1].title end
+        if it.title=="Proposed edit" then proposed[#proposed+1]=r[i+1].title end
+        if it.items then
+            for _,opt in ipairs(it.items) do if opt.label=="Next" then next_page=function() it.set(opt.value) end end end
+        end
+    end
+    if not next_page then break end;next_page()
+end
+eq(table.concat(saved),oldtext);eq(table.concat(proposed),newtext)
+draft().pending={}
+local fields=page("publish",{id=sid});for _,f in ipairs(fields) do
+    if f.title=="Name" then assert(f.value:find("Required",1,true)) end
+    if f.title=="First message" then assert(f.value:find("Optional",1,true)) end
+end
+-- Entry fields are independent, and leaving without Save entry never commits a partial draft.
+local function editentry(k,v) tap(page("entry",{id=sid}),k);dialog(v) end
+tap(page("lore",{id=sid}),"Add entry");editentry("Entry name","Unsaved");assert(not draft().lore["1"])
+tap(page("lore",{id=sid}),"Add entry");editentry("Entry name","Guard tower");editentry("Entry text","The staircase is dark.")
+tap(page("entry",{id=sid}),"Save entry");assert(not draft().lore["1"])
+editentry("Trigger words","tower");tap(page("entry",{id=sid}),"Save entry")
+assert(draft().lore["1"].comment=="Guard tower")
+local original=draft().lore_target.id
+library[3].revision="someone_edited"
+tap(page("publish",{id=sid}),"Save Lorebook");confirmed();assert(draft().lore_target.id==original)
+confirmed();dialog("Recovered copy")
+assert(#library==4 and draft().lore_target.id~=original and library[3].revision=="someone_edited")
+assert(library[4].data.entries["1"].content=="The staircase is dark." and not library[3].data.entries["1"])
+table.remove(library,4) -- The destination was removed by another editor.
+tap(page("lore",{id=sid}),"Guard tower");editentry("Entry text","A lamp burns.");tap(page("entry",{id=sid}),"Save entry")
+tap(page("publish",{id=sid}),"Save Lorebook");confirmed();confirmed();dialog("Replacement book")
+assert(library[4].data.entries["1"].content=="A lamp burns." and library[3].revision=="someone_edited")
 tap(page("preferences",{id=sid}),"Delete project");confirmed()
-assert(not data[sid] and #library==3)
+assert(not data[sid] and #library==4)
 print("Character Studio: independent project, proposal and native-flow contracts passed")

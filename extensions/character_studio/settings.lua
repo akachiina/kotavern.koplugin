@@ -32,21 +32,23 @@ return function(api,h)
             end
             return h.row(label,function() h.pick(label,items,current,function(v) save(k,v) end) end,nil,active)
         end
-        local out={ui.text(t(id and "These settings apply only to this project." or "Defaults for new writing projects."))}
+        local out={ui.text(t(id and "These settings apply only to this project." or "Defaults for new writing projects.")),
+            ui.row{title=t("Models and language")}}
         if not id then out[#out+1]=conn("connection","Writing connection") end
         out[#out+1]=conn("test_connection","Playtest connection")
-        out[#out+1]=select("format","Card style")
-        out[#out+1]=select("method","Edit proposals")
         out[#out+1]=h.row("Writing language",function()
             h.input("Writing language",opts.language,function(v) save("language",v) end,80)
         end,nil,opts.language~="" and opts.language or t("Match the conversation"))
+        out[#out+1]=ui.row{title=t("Writing workflow")}
+        out[#out+1]=select("format","Card style")
+        out[#out+1]=select("method","Edit proposals")
         out[#out+1]=h.row("Writing instructions",function()
             h.input("Writing instructions",opts.instructions,function(v) save("instructions",v) end,2000,true)
         end)
-        out[#out+1]=h.row("Prompt templates",function() h.go("templates",{id=id}) end)
-        out[#out+1]=ui.button(t("Reset writing instructions"),function()
+        out[#out+1]=h.row("Prompt templates",function() h.go("templates",{id=id}) end,nil,"8")
+        if opts.instructions and opts.instructions~="" then out[#out+1]=h.row("Reset writing instructions",function()
             ui.confirm{title=t("Reset writing instructions"),text=t("Remove your custom writing instructions?"),on_ok=function() save("instructions","") end}
-        end)
+        end) end
         if id then out[#out+1]=h.row("Delete project",function()
             ui.confirm{title=t("Delete project"),text=t("Delete this project and its test conversation? Published cards and Lorebooks will remain in your Library."),
                 danger=true,on_ok=function()

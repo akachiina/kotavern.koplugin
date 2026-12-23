@@ -477,3 +477,117 @@ msgstr "このプロジェクトで変更したテンプレートをすべて工
 
 msgid "Studio system message only. Conversation history and provider settings are not shown."
 msgstr "ここに表示されるのは工房のシステムメッセージのみです。会話履歴とプロバイダー設定は表示されません。"
+
+msgid "Recent projects"
+msgstr "最近のプロジェクト"
+
+msgid "All projects"
+msgstr "すべてのプロジェクト"
+
+msgid "Draft"
+msgstr "下書き"
+
+msgid "Published"
+msgstr "ライブラリに保存済み"
+
+msgid "Pending proposals"
+msgstr "未確認の提案"
+
+msgid "Fields"
+msgstr "項目"
+
+msgid "Entries"
+msgstr "項目"
+
+msgid "Defined"
+msgstr "設定済み"
+
+msgid "Identity and context"
+msgstr "人物像と背景"
+
+msgid "Dialogue and greetings"
+msgstr "会話と挨拶"
+
+msgid "Author notes and instructions"
+msgstr "作者のメモと指示"
+
+msgid "Selected reference"
+msgstr "選択中の参考資料"
+
+msgid "Edit entry"
+msgstr "項目を編集"
+
+msgid "Save entry"
+msgstr "項目を保存"
+
+msgid "Required"
+msgstr "必須"
+
+msgid "Optional"
+msgstr "任意"
+
+msgid "Destination"
+msgstr "保存先"
+
+msgid "New card in the Library"
+msgstr "ライブラリに新しいカードを作成"
+
+msgid "Existing card in the Library"
+msgstr "ライブラリの既存カード"
+
+msgid "Save Lorebook as…"
+msgstr "ロアブックに名前を付けて保存…"
+
+msgid "Save these entries in a new Lorebook? The original will not be changed."
+msgstr "これらの項目を新しいロアブックに保存しますか？ 元のロアブックは変更されません。"
+
+msgid "Last draft edit"
+msgstr "下書きの直前の編集"
+
+msgid "Models and language"
+msgstr "モデルと言語"
+
+msgid "Writing workflow"
+msgstr "執筆の進め方"
+
+msgid "Authoring"
+msgstr "執筆"
+
+msgid "Testing and review"
+msgstr "テストと推敲"
+
+msgid "UTF-8 bytes"
+msgstr "UTF-8のバイト数"
+
+msgid "Current text"
+msgstr "現在の本文"
+
+msgid "Waiting for review"
+msgstr "確認待ち"
+
+msgid "Writing help"
+msgstr "執筆のサポート"
+
+msgid "Ask for a revision"
+msgstr "推敲を頼む"
+
+msgid "Ask for a variation"
+msgstr "別案を頼む"
+
+msgid "Suggest a revision for the selected field or entry."
+msgstr "選んだ欄や項目の文章を推敲して、修正案を出してください。"
+
+msgid "Suggest a different version of the selected field or entry."
+msgstr "選んだ欄や項目について、今の文章とは違う案を出してください。"
+
+msgid "The selected draft text will be sent to the writing connection."
+msgstr "下書きで選択した文章が、制作用の接続を通じて送信されます。"
+
+msgid "Save entry changes before asking for writing help."
+msgstr "執筆のサポートを頼む前に、項目の変更を保存してください。"
+
+msgid "Nickname"
+msgstr "ニックネーム"
+
+msgid "Back discards unsaved entry changes."
+msgstr "保存せずに戻ると、この項目の変更は破棄されます。"

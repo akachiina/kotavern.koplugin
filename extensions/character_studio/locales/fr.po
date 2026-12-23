@@ -477,3 +477,117 @@ msgstr "Supprimer toutes les personnalisations de ce projet et reprendre les mod
 
 msgid "Studio system message only. Conversation history and provider settings are not shown."
 msgstr "Seul le message système de l’Atelier est affiché, sans l’historique de la discussion ni les réglages du fournisseur."
+
+msgid "Recent projects"
+msgstr "Projets récents"
+
+msgid "All projects"
+msgstr "Tous les projets"
+
+msgid "Draft"
+msgstr "Brouillon"
+
+msgid "Published"
+msgstr "Enregistré dans la Bibliothèque"
+
+msgid "Pending proposals"
+msgstr "Suggestions en attente"
+
+msgid "Fields"
+msgstr "Champs"
+
+msgid "Entries"
+msgstr "Entrées"
+
+msgid "Defined"
+msgstr "Définie"
+
+msgid "Identity and context"
+msgstr "Identité et contexte"
+
+msgid "Dialogue and greetings"
+msgstr "Dialogues et salutations"
+
+msgid "Author notes and instructions"
+msgstr "Notes de création et consignes"
+
+msgid "Selected reference"
+msgstr "Référence sélectionnée"
+
+msgid "Edit entry"
+msgstr "Modifier l’entrée"
+
+msgid "Save entry"
+msgstr "Enregistrer l’entrée"
+
+msgid "Required"
+msgstr "Obligatoire"
+
+msgid "Optional"
+msgstr "Facultatif"
+
+msgid "Destination"
+msgstr "Destination"
+
+msgid "New card in the Library"
+msgstr "Nouvelle fiche dans la Bibliothèque"
+
+msgid "Existing card in the Library"
+msgstr "Fiche existante dans la Bibliothèque"
+
+msgid "Save Lorebook as…"
+msgstr "Enregistrer le Lorebook sous…"
+
+msgid "Save these entries in a new Lorebook? The original will not be changed."
+msgstr "Enregistrer ces entrées dans un nouveau Lorebook ? L’original ne sera pas modifié."
+
+msgid "Last draft edit"
+msgstr "Dernière modification du brouillon"
+
+msgid "Models and language"
+msgstr "Modèles et langue"
+
+msgid "Writing workflow"
+msgstr "Méthode de rédaction"
+
+msgid "Authoring"
+msgstr "Création"
+
+msgid "Testing and review"
+msgstr "Essais et révision"
+
+msgid "UTF-8 bytes"
+msgstr "Octets en UTF-8"
+
+msgid "Current text"
+msgstr "Texte actuel"
+
+msgid "Waiting for review"
+msgstr "À examiner"
+
+msgid "Writing help"
+msgstr "Aide à la rédaction"
+
+msgid "Ask for a revision"
+msgstr "Demander une révision"
+
+msgid "Ask for a variation"
+msgstr "Demander une autre version"
+
+msgid "Suggest a revision for the selected field or entry."
+msgstr "Propose une révision du champ ou de l’entrée sélectionnée."
+
+msgid "Suggest a different version of the selected field or entry."
+msgstr "Propose une autre version du champ ou de l’entrée sélectionnée."
+
+msgid "The selected draft text will be sent to the writing connection."
+msgstr "Le passage sélectionné dans le brouillon sera envoyé via la connexion de rédaction."
+
+msgid "Save entry changes before asking for writing help."
+msgstr "Enregistrez les modifications de l’entrée avant de demander de l’aide à la rédaction."
+
+msgid "Nickname"
+msgstr "Surnom"
+
+msgid "Back discards unsaved entry changes."
+msgstr "Si vous revenez en arrière sans enregistrer, les modifications de cette entrée seront perdues."

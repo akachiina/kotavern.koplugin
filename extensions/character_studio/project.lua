@@ -3,7 +3,7 @@
 local M = {}
 M.fields = {
     {"name", "Name"}, {"description", "Description"}, {"personality", "Personality"},
-    {"scenario", "Scenario"}, {"first_mes", "First message"}, {"mes_example", "Dialogue examples"},
+    {"scenario", "Scenario"}, {"nickname","Nickname"}, {"first_mes", "First message"}, {"mes_example", "Dialogue examples"},
     {"alternate_greetings", "Alternate greetings"}, {"tags", "Tags"}, {"creator_notes", "Creator notes"},
     {"system_prompt", "System instructions"}, {"post_history_instructions", "Post-history instructions"},
 }

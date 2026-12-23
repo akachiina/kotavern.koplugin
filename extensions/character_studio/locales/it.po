@@ -477,3 +477,117 @@ msgstr "Rimuovere le personalizzazioni di tutti i modelli di questo progetto e u
 
 msgid "Studio system message only. Conversation history and provider settings are not shown."
 msgstr "Qui compare solo il messaggio di sistema del Laboratorio, senza la cronologia della chat né le impostazioni del fornitore."
+
+msgid "Recent projects"
+msgstr "Progetti recenti"
+
+msgid "All projects"
+msgstr "Tutti i progetti"
+
+msgid "Draft"
+msgstr "Bozza"
+
+msgid "Published"
+msgstr "Salvato nella Raccolta"
+
+msgid "Pending proposals"
+msgstr "Suggerimenti in sospeso"
+
+msgid "Fields"
+msgstr "Campi"
+
+msgid "Entries"
+msgstr "Voci"
+
+msgid "Defined"
+msgstr "Definita"
+
+msgid "Identity and context"
+msgstr "Identità e contesto"
+
+msgid "Dialogue and greetings"
+msgstr "Dialoghi e saluti"
+
+msgid "Author notes and instructions"
+msgstr "Note di creazione e istruzioni"
+
+msgid "Selected reference"
+msgstr "Riferimento selezionato"
+
+msgid "Edit entry"
+msgstr "Modifica voce"
+
+msgid "Save entry"
+msgstr "Salva voce"
+
+msgid "Required"
+msgstr "Obbligatorio"
+
+msgid "Optional"
+msgstr "Facoltativo"
+
+msgid "Destination"
+msgstr "Destinazione"
+
+msgid "New card in the Library"
+msgstr "Nuova scheda nella Raccolta"
+
+msgid "Existing card in the Library"
+msgstr "Scheda esistente nella Raccolta"
+
+msgid "Save Lorebook as…"
+msgstr "Salva Lorebook con nome…"
+
+msgid "Save these entries in a new Lorebook? The original will not be changed."
+msgstr "Salvare queste voci in un nuovo Lorebook? L’originale resterà invariato."
+
+msgid "Last draft edit"
+msgstr "Ultima modifica alla bozza"
+
+msgid "Models and language"
+msgstr "Modelli e lingua"
+
+msgid "Writing workflow"
+msgstr "Metodo di scrittura"
+
+msgid "Authoring"
+msgstr "Creazione"
+
+msgid "Testing and review"
+msgstr "Prove e revisione"
+
+msgid "UTF-8 bytes"
+msgstr "Byte in UTF-8"
+
+msgid "Current text"
+msgstr "Testo attuale"
+
+msgid "Waiting for review"
+msgstr "Da esaminare"
+
+msgid "Writing help"
+msgstr "Aiuto alla scrittura"
+
+msgid "Ask for a revision"
+msgstr "Chiedi una revisione"
+
+msgid "Ask for a variation"
+msgstr "Chiedi una variante"
+
+msgid "Suggest a revision for the selected field or entry."
+msgstr "Suggerisci una revisione del campo o della voce selezionata."
+
+msgid "Suggest a different version of the selected field or entry."
+msgstr "Proponi una versione alternativa del campo o della voce selezionata."
+
+msgid "The selected draft text will be sent to the writing connection."
+msgstr "Il testo selezionato nella bozza verrà inviato tramite la connessione per la scrittura."
+
+msgid "Save entry changes before asking for writing help."
+msgstr "Salva le modifiche alla voce prima di chiedere aiuto per la scrittura."
+
+msgid "Nickname"
+msgstr "Soprannome"
+
+msgid "Back discards unsaved entry changes."
+msgstr "Se torni indietro senza salvare, perderai le modifiche a questa voce."
