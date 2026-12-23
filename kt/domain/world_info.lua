@@ -203,6 +203,12 @@ end
 -- === Key matching ===
 -- `raw` is the text as written, `lower` its lowercase copy.
 
+local ok_utf8, utf8 = pcall(require, "ffi/utf8proc")
+local function fold(s)
+    if ok_utf8 and s:find("[\128-\255]") then return utf8.lowercase(s, false) end
+    return s:lower()
+end
+
 local function match_key(key, raw, lower, entry)
     if key == "" then return false end
     if key:match("^/.+/%a*$") then
@@ -214,9 +220,16 @@ local function match_key(key, raw, lower, entry)
         end
     end
     local text, k = raw, key
-    if not entry.caseSensitive then text, k = lower, key:lower() end
-    if entry.matchWholeWords then
-        return text:find("%f[%w]" .. k:gsub("(%W)", "%%%1") .. "%f[%W]") ~= nil
+    if not entry.caseSensitive then text, k = lower, fold(key) end
+    if entry.matchWholeWords and not k:find("%s") then
+        local at = 1
+        while true do
+            local a, b = text:find(k, at, true)
+            if not a then return false end
+            if not text:sub(math.max(1, a-1), a-1):find("[%w_]")
+                and not text:sub(b+1, b+1):find("[%w_]") then return true end
+            at = a + 1
+        end
     end
     return text:find(k, 1, true) ~= nil
 end
@@ -304,38 +317,36 @@ end
 -- entries: array of parsed entries; opts see header.
 function WI.scan(entries, opts)
     opts = opts or {}
-    local state = opts.state or {}
+    local old = opts.state or {}
+    local state, dirty = {}, false
+    for _, key in ipairs({ "sticky", "cooldown", "last_active" }) do
+        state[key] = {}
+        for uid, value in pairs(type(old[key]) == "table" and old[key] or {}) do
+            if type(value) == "number" then state[key][uid] = value end
+        end
+    end
+    local function set(kind, uid, value)
+        if state[kind][uid] ~= value then state[kind][uid], dirty = value, true end
+    end
     local msg_count = tonumber(opts.msg_count) or 0
     local max_recursion = tonumber(opts.max_recursion) or 3
-
-    -- Timed effects bookkeeping (persisted by the caller)
-    state.sticky = state.sticky or {}
-    state.cooldown = state.cooldown or {}
-    state.last_active = state.last_active or {}
-
-    -- Raw + lowered copies of the scan text (per-entry case sensitivity)
-    local raw_text = opts.text or ""
-    if opts.extra_text and opts.extra_text ~= "" then
-        raw_text = raw_text .. "\n" .. opts.extra_text
-    end
-    local lower_text = raw_text:lower()
+    local budget, used = tonumber(opts.budget) or 0, 0
     local buffer_raw, buffer_lower = "", ""
-
-    -- Per-entry scan text (raw and lowered): respects entry.scanDepth (via
-    -- opts.last_n). Recursion adds the activated content, except for entries
-    -- that exclude it.
+    local base = {}
     local function text_for(e)
-        local raw, lower = raw_text, lower_text
-        local depth = e.scanDepth or opts.scan_depth
-        if depth and opts.last_n then
-            raw = opts.last_n(depth)
-            if opts.extra_text and opts.extra_text ~= "" then
-                raw = raw .. "\n" .. opts.extra_text
+        if not base[e] then
+            local depth = e.scanDepth or opts.scan_depth
+            local raw = depth and opts.last_n and opts.last_n(depth) or opts.text or ""
+            if depth ~= 0 then
+                if opts.extra_text then raw = raw .. "\n" .. opts.extra_text end
+                for flag, value in pairs(opts.match_fields or {}) do
+                    if e._raw and e._raw[flag] and value ~= "" then raw = raw .. "\n" .. value end
+                end
             end
-            lower = raw:lower()
+            base[e] = {raw, fold(raw)}
         end
-        if e.excludeRecursion then return raw, lower end
-        return raw .. buffer_raw, lower .. buffer_lower
+        if e.excludeRecursion then return base[e][1], base[e][2] end
+        return base[e][1] .. buffer_raw, base[e][2] .. buffer_lower
     end
 
     -- Recursion loop
@@ -346,7 +357,12 @@ function WI.scan(entries, opts)
                                -- scan: retrying per recursion step would turn
                                -- p=50% into ~87% over 4 steps)
     for _, e in ipairs(entries or {}) do
-        if not e.disable then table.insert(pending, e) end
+        local triggers = e._raw and e._raw.triggers
+        local enabled = type(triggers) ~= "table" or #triggers == 0
+        for _, trigger in ipairs(type(triggers) == "table" and triggers or {}) do
+            if trigger == (opts.trigger or "normal") then enabled = true; break end
+        end
+        if enabled and not e.disable then table.insert(pending, e) end
     end
 
     local taken_groups = {}
@@ -354,13 +370,16 @@ function WI.scan(entries, opts)
         local new_hits = {}
         local waiting = false
         for _, e in ipairs(pending) do
-            local uid = tostring(e.uid)
+            local uid = e.state_id or tostring(e.uid)
             if not activated_map[uid] then
                 local ok = false
                 -- delayUntilRecursion waits for its recursion level, and
                 -- excludeRecursion entries only look at the first pass.
                 local level = e.delayUntilRecursion == true and 1 or tonumber(e.delayUntilRecursion) or 0
-                if step < level then
+                local sticky = (state.sticky[uid] or -1) >= msg_count
+                if sticky then
+                    ok = true
+                elseif step < level then
                     waiting = true
                 elseif not (e.excludeRecursion and step > level) then
                     -- Timed effects
@@ -383,7 +402,7 @@ function WI.scan(entries, opts)
                         end
                     end
                 end
-                if ok and e.useProbability and (e.probability or 100) < 100 then
+                if ok and not sticky and e.useProbability and (e.probability or 100) < 100 then
                     if rolled[uid] == nil then
                         rolled[uid] = math.random(1, 100) <= e.probability
                     end
@@ -394,47 +413,50 @@ function WI.scan(entries, opts)
                 end
             end
         end
-        new_hits = filter_groups(new_hits, taken_groups)
+        -- Continuing sticky entries own their groups before this turn's lottery.
+        local sticky, fresh = {}, {}
+        for _, e in ipairs(new_hits) do
+            local target = (state.sticky[e.state_id or tostring(e.uid)] or -1) >= msg_count and sticky or fresh
+            target[#target + 1] = e
+        end
+        new_hits = filter_groups(sticky, taken_groups)
+        for _, e in ipairs(filter_groups(fresh, taken_groups)) do new_hits[#new_hits + 1] = e end
+        table.sort(new_hits, function(a,b)
+            if a.order ~= b.order then return a.order > b.order end
+            return tostring(a.uid) > tostring(b.uid)
+        end)
+        local exceeded = false
         if #new_hits == 0 and not waiting then break end
         for _i, e in ipairs(new_hits) do
-            local uid = tostring(e.uid)
-            activated_map[uid] = e
-            table.insert(activated_order, e)
-            -- timed effects update
-            if (e.sticky or 0) > 0 then
-                state.sticky[uid] = msg_count + e.sticky
-            end
-            state.last_active[uid] = msg_count
-            -- recursion buffer (both cases)
-            if not e.preventRecursion and e.content ~= "" then
-                buffer_raw = buffer_raw .. "\n" .. e.content
-                buffer_lower = buffer_lower .. "\n" .. e.content:lower()
-            end
-        end
-    end
-
-    -- Sticky: keep entries active whose sticky window hasn't expired
-    for uid, until_msg in pairs(state.sticky or {}) do
-        if msg_count <= until_msg and not activated_map[uid] then
-            for _, e in ipairs(entries or {}) do
-                if tostring(e.uid) == uid and not e.disable then
-                    activated_map[uid] = e
-                    table.insert(activated_order, e)
-                    -- Stamp last_active so the cooldown arms when the sticky
-                    -- window finally expires (otherwise sticky+cooldown never
-                    -- combines, which is the whole point of the combo).
-                    state.last_active[uid] = msg_count
+            local uid = e.state_id or tostring(e.uid)
+            local cost = math.ceil(#e.content / 4)
+            if budget > 0 and used + cost > budget and not (e._raw and e._raw.ignoreBudget) then
+                exceeded = true
+            elseif not exceeded or (e._raw and e._raw.ignoreBudget) then
+                used = used + cost
+                activated_map[uid] = e
+                table.insert(activated_order, e)
+                -- timed effects update
+                if (e.sticky or 0) > 0 and (state.sticky[uid] or -1) < msg_count then
+                    set("sticky", uid, msg_count + e.sticky)
+                end
+                if (e.cooldown or 0) > 0 then set("last_active", uid, msg_count) end
+                -- recursion buffer (both cases)
+                if not e.preventRecursion and e.content ~= "" then
+                    buffer_raw = buffer_raw .. "\n" .. e.content
+                    buffer_lower = buffer_lower .. "\n" .. fold(e.content)
                 end
             end
         end
+        if exceeded then break end
     end
 
     -- Cooldown: mark entries that just deactivated
     for _, e in ipairs(entries or {}) do
-        local uid = tostring(e.uid)
+        local uid = e.state_id or tostring(e.uid)
         local was = state.last_active[uid]
         if was and was == msg_count - 1 and (e.cooldown or 0) > 0 then
-            state.cooldown[uid] = msg_count + e.cooldown
+            set("cooldown", uid, msg_count + e.cooldown)
         end
     end
 
@@ -450,35 +472,20 @@ function WI.scan(entries, opts)
     -- header read of the chat file.
     local known = {}
     for _, e in ipairs(entries or {}) do
-        known[tostring(e.uid)] = true
+        known[e.state_id or tostring(e.uid)] = true
     end
     for _, key in ipairs({ "sticky", "cooldown", "last_active" }) do
         local t = state[key]
         if type(t) == "table" then
             for uid in pairs(t) do
                 if not known[uid] then
-                    t[uid] = nil
+                    set(key, uid, nil)
                 end
             end
         end
     end
 
-    -- Budget (approximate: 1 token ≈ 4 chars). Entries beyond the budget are
-    -- not emitted (and not reported as activated) - except constant entries,
-    -- which are mandatory lore and match ST's behavior.
-    local budget = tonumber(opts.budget) or 0
-    local used = 0
-    local emitted = {}
-
-    for _, e in ipairs(activated_order) do
-        if e.content ~= "" then
-            local size = math.ceil(#e.content / 4)
-            if budget <= 0 or e.constant or used + size <= budget then
-                used = used + size
-                table.insert(emitted, e)
-            end
-        end
-    end
+    local emitted = activated_order
 
     -- ST inserts in priority order at the front, so the highest order ends up
     -- last, closest to the chat.
@@ -505,18 +512,19 @@ function WI.scan(entries, opts)
         injections = injections,
         activated = emitted,
         state = state,
+        changed = dirty,
     }
 end
 
 -- Chat activation: read the chat's lorebook config, scan the recent history
 -- and return { before, after, injections } for Models.build_messages.
 -- app needs: state.current_chat_path, state.messages, _active_persona_description().
-function WI.active_context(app, character)
+function WI.active_context(app, character, history, trigger)
     local path = app.state.current_chat_path
     if not path then return nil end
     local Storage = require("kt/files/storage")
-    local chat_data = Storage.load_chat(path)
-    local meta = chat_data and chat_data.header and chat_data.header.chat_metadata
+    local header = Storage.chat_header(path)
+    local meta = header and (header.chat_metadata or header)
     local cfg = meta and meta.world_info
     if type(cfg) ~= "table" then cfg = {} end
     local selected = type(cfg.selected) == "string" and cfg.selected ~= "" and cfg.selected or nil
@@ -536,7 +544,7 @@ function WI.active_context(app, character)
     local own = persona_ok and persona and persona.lorebook
     if own and own ~= selected then
         for _i, e in ipairs(WI.parse_world(Storage.load_world(own))) do
-            e.uid = "persona:" .. tostring(e.uid)
+            e.state_id = "persona:" .. #own .. ":" .. own .. ":" .. tostring(e.uid)
             entries[#entries + 1] = e
         end
     end
@@ -544,38 +552,47 @@ function WI.active_context(app, character)
         return nil
     end
 
-    -- Scan text: the last `depth` non-hidden messages
     local depth = tonumber(cfg.depth) or 2
-    local msgs = app.state.messages or {}
-    local parts = {}
-    local count = 0
-    for i = #msgs, 1, -1 do
-        local mm = msgs[i]
-        if mm.role ~= "system" and mm.hidden ~= true then
-            count = count + 1
-            table.insert(parts, 1, tostring(mm.content or ""))
-            if count >= depth then break end
+    local msgs = history or app.state.messages or {}
+    local text_by_depth = {}
+    local function recent(n)
+        n = math.max(0, math.min(1000, math.floor(n)))
+        if text_by_depth[n] then return text_by_depth[n] end
+        local lines = {}
+        for i = #msgs, 1, -1 do
+            if #lines >= n then break end
+            local m = msgs[i]
+            if m.role ~= "system" and m.hidden ~= true then lines[#lines + 1] = tostring(m.content or "") end
         end
+        for i = 1, math.floor(#lines / 2) do
+            local j = #lines - i + 1
+            lines[i], lines[j] = lines[j], lines[i]
+        end
+        text_by_depth[n] = table.concat(lines, "\n")
+        return text_by_depth[n]
     end
-
-    local ok_persona, persona = pcall(function() return app:_active_persona_description() end)
-
+    character = character or {}
+    local dp = (character.extensions or {}).depth_prompt
     local result = WI.scan(entries, {
-        text = table.concat(parts, "\n"),
-        extra_text = ok_persona and persona or nil,
-        scan_depth = depth,
-        budget = tonumber(cfg.budget) or 0,
-        msg_count = #msgs,
-        state = (type(cfg.state) == "table" and cfg.state) or {},
+        last_n = recent, scan_depth = depth, trigger = trigger,
+        match_fields = {
+            matchPersonaDescription = persona_ok and persona and persona.description or "",
+            matchCharacterDescription = character.description or "",
+            matchCharacterPersonality = character.personality or "",
+            matchCharacterDepthPrompt = type(dp) == "table" and dp.prompt or "",
+            matchScenario = character.scenario or "", matchCreatorNotes = character.creator_notes or "",
+        },
+        budget = tonumber(cfg.budget) or 0, msg_count = #msgs,
+        state = type(cfg.state) == "table" and cfg.state or {},
     })
-
-    -- Persist timed-effects state (sticky/cooldown counters)
-    cfg.state = result.state
-    require("kt/files/chat_repo").update(path, function(chat)
-        local chat_meta = chat.header and chat.header.chat_metadata
-        if not chat_meta then return false end
-        chat_meta.world_info = cfg
-    end)
+    if result.changed then
+        require("kt/files/chat_repo").update(path, function(chat)
+            local cm = chat.header and chat.header.chat_metadata
+            if not cm then return false end
+            cm.world_info = cm.world_info or {}
+            cm.world_info.state = result.state
+        end)
+    end
 
     return {
         before = result.before,

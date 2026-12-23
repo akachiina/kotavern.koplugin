@@ -570,7 +570,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
             for i, inj in ipairs(type(ctx.wi_injections) == "table" and ctx.wi_injections or {}) do
                 if type(inj.content) == "string" and inj.content ~= "" then
                     table.insert(injections, {
-                        content = inj.content,
+                        content = Models.expand_macros(inj.content, mctx),
                         depth = tonumber(inj.depth) or 4,
                         role = norm_role(inj.role, "system"),
                         _ord = i,
@@ -709,7 +709,7 @@ function Models.build_messages(character, persona_desc, chat_messages, ctx)
             table.insert(injections, {
                 depth = tonumber(inj.depth) or 4,
                 role = norm_role(inj.role, "system"),
-                content = inj.content,
+                content = Models.expand_macros(inj.content, mctx),
             })
         end
     end

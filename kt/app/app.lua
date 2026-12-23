@@ -3201,7 +3201,7 @@ function App:regenerate_message(msg_index)
     end
 
     Groups.speak_as(self, msg)
-    local api_messages = self:_build_api_messages(history)
+    local api_messages = self:_build_api_messages(history, nil, nil, "swipe")
     self:_do_generate(api_messages, { regenerate = msg, msg_index = msg_index })
 end
 
@@ -3266,7 +3266,7 @@ function App:continue_message(msg_index, auto_continue_n)
     local adapter = require("kt/providers/registry").for_connection(self.state.current_connection)
     local native_prefill = adapter.continuation_prefill == true
     if native_prefill then nudge = nil end
-    local api_messages = self:_build_api_messages(history, nudge, native_prefill)
+    local api_messages = self:_build_api_messages(history, nudge, native_prefill, "continue")
 
     self:_do_generate(api_messages, { continue_into = msg, msg_index = msg_index,
         auto_continue_n = tonumber(auto_continue_n) or 0 })
@@ -4557,7 +4557,7 @@ function App:impersonate()
 
     local ok_name, user_name = pcall(function() return self:_active_persona_name() end)
     user_name = (ok_name and user_name) or self.state.current_character or "You"
-    local api_messages = self:_build_api_messages(self.state.messages, tpl)
+    local api_messages = self:_build_api_messages(self.state.messages, tpl, nil, "impersonate")
 
     local self_ref = self
     self:_run_generation(api_messages, { impersonate = { on_text = function(text)
@@ -6280,8 +6280,8 @@ end
 -- Generation context consumed by Models.build_messages: Author's Note from
 -- chat_metadata (SillyTavern keys), the card's depth_prompt and World Info
 -- activation (when a lorebook is enabled for this chat).
-function App:_gen_context(trace)
-    local ctx = { inspection = trace }
+function App:_gen_context(trace, history, trigger)
+    local ctx = { inspection = trace, trigger = trigger or "normal" }
     local path = self.state.current_chat_path
     local meta = nil
     if path then
@@ -6341,7 +6341,7 @@ function App:_gen_context(trace)
     end
     -- World Info (the chat's active lorebook)
     local WI = require("kt/domain/world_info")
-    local ok_wi, wi = pcall(WI.active_context, self, character)
+    local ok_wi, wi = pcall(WI.active_context, self, character, history, trigger)
     if not ok_wi then
         require("logger").warn("kotavern: lorebook scan failed:", wi)
     elseif wi then
@@ -6431,7 +6431,7 @@ end
 
 -- Build the API message array and surface context trimming once per send.
 -- `instruction` is a final system line (continue nudge, impersonation).
-function App:_build_api_messages(history, instruction, continuation_prefill)
+function App:_build_api_messages(history, instruction, continuation_prefill, trigger)
     local PromptBuilder = require("kt/domain/prompt_builder")
     local Extensions = require("kt/platform/extensions")
     local character = self:_resolve_character_data()
@@ -6440,7 +6440,7 @@ function App:_build_api_messages(history, instruction, continuation_prefill)
     local trace = { hooks = {}, macros = {}, expanded_macros = {}, lore = {}, lore_count = 0,
         history = #history, preset = preset and preset.name,
         character = character.name }
-    local context = self:_gen_context(trace)
+    local context = self:_gen_context(trace, history, trigger)
     context.model = preset and preset.model_id or conn and (conn.model_id or conn.model)
     context.variables = self:_load_variables()
     local persona = self:_place_persona(context, self:_active_persona())
