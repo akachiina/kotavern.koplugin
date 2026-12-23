@@ -502,7 +502,7 @@ end
 function Extensions.actions(where, ctx)
     local out = {}
     for _i, item in ipairs(ExtApi.registry("actions"):list()) do
-        if listed_in(item, where) then
+        if listed_in(item, where) and (not ctx or not ctx.owner or item.owner == ctx.owner) then
             out[#out + 1] = {
                 id = item.id, owner = item.owner, label = item.label, icon = item.icon,
                 section = item.section, order = item.order,
@@ -526,10 +526,12 @@ function Extensions.screen(id)
 end
 
 -- Screens offered in one place ("chat_menu", "library", "settings").
-function Extensions.screens(where)
+function Extensions.screens(where, ctx)
     local out = {}
     for _i, spec in ipairs(ExtApi.registry("screens"):list()) do
-        if listed_in(spec, where) then out[#out + 1] = spec end
+        if listed_in(spec, where) and (not ctx or not ctx.owner or spec.owner == ctx.owner) then
+            out[#out + 1] = spec
+        end
     end
     return out
 end

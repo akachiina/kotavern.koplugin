@@ -243,6 +243,24 @@
 ---@field add fun(spec:table):string?,string?
 ---@field places fun():string[]
 
+---@class KOTavernMenuItem
+---@field id string
+---@field label? string
+---@field value? string
+---@field icon? string
+
+---@class KOTavernMenuSection
+---@field id string
+---@field label? string
+---@field items KOTavernMenuItem[]
+
+---@class KOTavernMenu
+---@field quick KOTavernMenuItem[]
+---@field sections KOTavernMenuSection[]
+
+---@class KOTavernMenus
+---@field register fun(spec:{id:string,where:"chat_menu",scope?:"owned"|"chat",profile?:string,order?:number,build:fun(ctx:table,menu:KOTavernMenu):KOTavernMenu?}):string?,string?
+
 ---@class KOTavernScreens
 ---@field register fun(spec:KOTavernScreen):string?,string?
 ---@field open fun(id:string,params?:table):boolean,string?
@@ -298,6 +316,7 @@
 ---@field cancel fun(task:KOTavernTask):boolean
 ---@field busy fun():boolean
 ---@field actions KOTavernActions
+---@field menus KOTavernMenus
 ---@field screens KOTavernScreens
 ---@field modes KOTavernModes
 ---@field tools KOTavernTools

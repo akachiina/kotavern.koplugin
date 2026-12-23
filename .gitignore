@@ -19,6 +19,7 @@
 !/tests/test_visual_novel_stage.lua
 !/tests/test_visual_novel_cast.lua
 !/tests/test_extension_capabilities.lua
+!/tests/test_extension_menus.lua
 !/tests/check_version.py
 !/tests/test_version_metadata.py
 !/tests/test_context_inspector.lua

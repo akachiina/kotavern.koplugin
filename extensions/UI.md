@@ -14,7 +14,10 @@ host Back/title strip remains reserved and cannot be intercepted by canvas
 callbacks (including on a touch-only device).
 
 An action registers with api.actions.add{ id, label, where, run } and can
-be offered in chat_menu or message. run(ctx) receives path in chat_menu;
+be offered in chat_menu, message, character (card actions), or menu_item
+(available to a menu builder; never added automatically). In character,
+run(ctx) receives {card_id,name}, with the same opaque ID used by api.library.
+In chat_menu, it receives the current conversation context including path;
 message additionally includes message_id and index. Capture message_id
 rather than index if you will work asynchronously; indices can move.
 Both actions and screens offer optional order (default 100), and
@@ -23,6 +26,53 @@ Extensions. IDs must be alphanumeric, underscores or hyphens. Set
 translate_label=true (action) or translate_title=true (screen) to use a
 live locale key. Other labels are plain strings. Translate dynamically
 built UI by calling api.t at build time.
+
+### Customize the conversation menu
+
+Use the existing ☰ sheet, not a second menu or chat UI. An extension can
+rearrange it for its **own sessions** without affecting ordinary chats.
+A menu builder runs only when the sheet opens; translate custom section
+labels there. The sheet's close button, Back behavior, action dispatch and
+enablement are always native.
+
+~~~lua
+local review = api.actions.add{
+    id = "review", where = {"menu_item"}, label = "Review draft",
+    translate_label = true, icon = "edit",
+    run = function(ctx) api.screens.open("review", {session_id=ctx.session_id}) end,
+}
+api.menus.register{
+    id = "authoring", where = "chat_menu", scope = "owned", profile = "author",
+    build = function(ctx, menu)
+        table.insert(menu.quick, 1, {id=review})
+        return menu
+    end,
+}
+~~~
+
+`scope="owned"` (default) applies to the contributor's own sessions;
+`profile` optionally narrows this to one local session profile. Use
+`scope="chat"` explicitly for ordinary roleplay conversations. Check
+`api.has("menus.chat_menu")` before registering on older v3 hosts.
+
+The input is a detached `{quick={...}, sections={{id,label,items={...}},...}}`.
+Move, rename, remove or replace entries, or add a section. A row descriptor
+is `{id,label?,icon?,value?}`. Its ID refers to a visible action or a
+`menu_item` registered by your extension. Existing actions keep their
+native handlers, confirmations and disabled state. The quick strip shows
+at most four items and draws semantic icons such as `edit`, `book` or
+`clock`; body rows use the native text layout. Never infer an action from a
+translated label. Return the edited model or mutate the snapshot in place.
+Builders compose by ascending `order`, then registered ID. An invalid or
+throwing builder is discarded without undoing earlier contributions.
+
+Native quick IDs: `new`, `history`, `branch`, `impersonate`. Native
+section IDs: `connection`, `conversation`. Native body IDs: `model`,
+`persona`, `preset`, `context_inspector`, `find`, `attachment`, `speaker`,
+`group_settings`, `main_chat`, `notes_lore`, `appearance`, `extensions` and
+`more`. Availability depends on the current session; move rows from the
+snapshot rather than assuming a native command exists. Nested native
+confirmation dialogs and submenus are not exposed as callbacks.
 
 ### Native components
 

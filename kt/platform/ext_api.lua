@@ -21,6 +21,7 @@ ExtApi.FEATURES = {
     ["events"] = true, ["hooks"] = true, ["chat"] = true, ["store"] = true,
     ["generate"] = true, ["macros"] = true, ["actions"] = true, ["screens"] = true,
     ["modes"] = true, ["providers"] = true, ["services"] = true, ["ui.canvas"] = true,
+    ["menus.chat_menu"] = true, ["actions.character"] = true,
     themes = true, ["chat.commands"] = true, ["chat.participants"] = true,
     ["chat.display_text"] = true, ["reasoning.display"] = true, ["chat.update_message_extra"] = true, ["chat.swipe_extra"] = true, ["modes.select"] = true, ["connections"] = true,
     ["tools.availability"] = true, ["generation.identity"] = true,
@@ -33,6 +34,7 @@ local contributions
 function ExtApi.reset()
     contributions = {
         actions = Registry.new("actions"),
+        menus = Registry.new("menus"),
         screens = Registry.new("screens"),
         macros = Registry.new("macros"),
         services = Registry.new("services"),
@@ -819,7 +821,7 @@ function ExtApi.build(app, entry)
             contributions.themes:register(own(spec.id), localized(item, "name", translate), id)
         end,
     }
-    local action_places={"chat_menu","message"}
+    local action_places={"chat_menu","message","menu_item","character"}
     local screen_places={"chat_menu","library","settings"}
     local function placements(spec,names)
         if spec.where==nil then return true end
@@ -831,6 +833,7 @@ function ExtApi.build(app, entry)
         places = function() return copy(action_places) end,
         add = function(spec)
             assert(type(spec)=="table" and type(spec.run)=="function","action needs run()")
+            if type(spec.where) == "string" then spec = copy(spec,1); spec.where = {spec.where} end
             if not placements(spec,action_places) then api.log("Unknown action placement");return nil,"unknown_placement" end
             local item = copy(spec, 1)
             item.id = nil
@@ -839,6 +842,23 @@ function ExtApi.build(app, entry)
             item.order=tonumber(item.order)
             local key=own(spec.id)
             contributions.actions:register(key, localized(item, "label", translate), id)
+            return key
+        end,
+    }
+    api.menus = {
+        register = function(spec)
+            if not Tasks.active(id, task_owner) then return nil, "extension_unloaded" end
+            if type(spec) ~= "table" or spec.where ~= "chat_menu" or type(spec.build) ~= "function" then
+                return nil, "invalid_menu"
+            end
+            local scope = spec.scope or "owned"
+            if scope ~= "owned" and scope ~= "chat" then return nil, "invalid_scope" end
+            if spec.profile ~= nil and (scope ~= "owned" or type(spec.profile) ~= "string") then
+                return nil, "invalid_profile"
+            end
+            local key = own(spec.id)
+            contributions.menus:register(key, {scope=scope, profile=spec.profile,
+                order=tonumber(spec.order), fn=spec.build, failures=0}, id)
             return key
         end,
     }

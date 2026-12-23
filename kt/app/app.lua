@@ -1824,6 +1824,13 @@ function App:show_character_actions(item)
         },
     }
 
+    local library = require("kt/platform/ext_library")
+    local card_id = library.character_id(item.path)
+    if card_id then
+        for _, action in ipairs(Extensions.actions("character", {card_id=card_id, name=char_name})) do
+            table.insert(actions, #actions, action) -- keep Delete last
+        end
+    end
     Sheets.show(self_ref, { title = char_name, actions = actions })
 end
 
@@ -4009,6 +4016,7 @@ function App:show_message_actions(msg_index)
     local _ = require("kt/core/i18n").t
     local msg = self.state.messages[msg_index]
     if not msg then return end
+    local ctx = require("kt/platform/ext_context").status(self)
     local is_last = (msg_index == #self.state.messages)
 
     local actions = {}
@@ -4105,17 +4113,19 @@ function App:show_message_actions(msg_index)
         })
     end
     -- Branch: snapshot up to this message into a new chat (ST checkpoint)
-    table.insert(actions, {
-        label = _("Branch from here"), icon = "random", on_tap = function()
-            self:branch_from(msg_index)
-        end,
-    })
-    if #self:session():linked_chats(msg) > 0 then
+    if not ctx.owner then
         table.insert(actions, {
-            label = _("Open branch"), icon = "random", on_tap = function()
-                self:open_linked_chat(msg)
+            label = _("Branch from here"), icon = "random", on_tap = function()
+                self:branch_from(msg_index)
             end,
         })
+        if #self:session():linked_chats(msg) > 0 then
+            table.insert(actions, {
+                label = _("Open branch"), icon = "random", on_tap = function()
+                    self:open_linked_chat(msg)
+                end,
+            })
+        end
     end
     if msg.role == "user" and is_last then
         table.insert(actions, {
@@ -4135,8 +4145,8 @@ function App:show_message_actions(msg_index)
         end,
     })
 
-    for _i, action in ipairs(Extensions.actions("message",
-        { path = self.state.current_chat_path, message_id = msg.id, index = msg_index })) do
+    ctx.message_id, ctx.index = msg.id, msg_index
+    for _i, action in ipairs(Extensions.actions("message", ctx)) do
         actions[#actions + 1] = action
     end
 
@@ -4441,10 +4451,11 @@ function App:show_chat_options()
     local tokens = math.ceil(chars / 4)
     local amount = tokens < 1000 and tostring(tokens) or string.format("%.1fk", tokens / 1000)
 
+    local ctx = require("kt/platform/ext_context").status(self)
     local connection = self.state.current_connection
-    local persona = self:_active_persona()
+    local persona = not ctx.owner and self:_active_persona()
     local persona_name = persona and persona.name or _("None")
-    local preset = self:active_preset()
+    local preset = not ctx.owner and self:active_preset()
 
     local function submenu(title, actions)
         return function() Sheets.show(self, { title = title, actions = actions }) end
@@ -4452,9 +4463,9 @@ function App:show_chat_options()
 
     -- Extension rows: `section = "top"` stays in the menu, the rest share one
     -- "Extensions" entry.
-    local ext_actions = Extensions.actions("chat_menu", { path = self.state.current_chat_path })
-    for _i, screen in ipairs(Extensions.screens("chat_menu")) do
-        ext_actions[#ext_actions + 1] = { label = screen.title, order = screen.order,
+    local ext_actions = Extensions.actions("chat_menu", ctx)
+    for _i, screen in ipairs(Extensions.screens("chat_menu", ctx)) do
+        ext_actions[#ext_actions + 1] = { id = "screen:" .. screen.id, label = screen.title, order = screen.order,
             section = screen.section, on_tap = function() self:show_extension_screen(screen.id) end }
     end
     local pinned, grouped = {}, {}
@@ -4466,41 +4477,41 @@ function App:show_chat_options()
     self:_sort_extension_actions(grouped)
 
     local actions = {
-        { header = true, label = _("With whom and how") },
-        { label = _("Model"), value = connection and (connection.name or connection.model_id) or _("None"),
+        { id = "connection", header = true, label = _("With whom and how") },
+        { id = "model", label = _("Model"), value = connection and (connection.name or connection.model_id) or _("None"),
           chevron = true, on_tap = function() self:choose_connection() end },
-        { label = _("Persona"), value = persona_name, chevron = true,
+        { id = "persona", label = _("Persona"), value = persona_name, chevron = true,
           on_tap = function() self:choose_chat_persona() end },
-        { label = _("Preset"), value = preset and preset.name or _("None"), chevron = true,
+        { id = "preset", label = _("Preset"), value = preset and preset.name or _("None"), chevron = true,
           on_tap = function() self:choose_chat_preset() end },
-        { label = _("Context Inspector"), chevron = true,
+        { id = "context_inspector", label = _("Context Inspector"), chevron = true,
           on_tap = function() self:show_context_inspector() end },
-        { header = true, label = _("In this chat") },
+        { id = "conversation", header = true, label = _("In this chat") },
     }
     for _i, action in ipairs(pinned) do
         if action.chevron == nil and not action.value then action.chevron = true end
         actions[#actions + 1] = action
     end
     if #messages > 0 then
-        actions[#actions + 1] = { label = _("Find in this chat"), chevron = true,
+        actions[#actions + 1] = { id = "find", label = _("Find in this chat"), chevron = true,
             on_tap = function() self:search_chat() end }
     end
-    actions[#actions + 1] = { chevron = true,
+    actions[#actions + 1] = { id = "attachment", chevron = true,
         label = self.state.pending_image and _("Remove the attached picture") or _("Attach a picture"),
         on_tap = function() self:toggle_attachment() end }
     local group = self.state.current_group
     if group then
-        actions[#actions + 1] = { label = _("Who speaks now"), chevron = true,
+        actions[#actions + 1] = { id = "speaker", label = _("Who speaks now"), chevron = true,
             on_tap = function() Groups.choose_speaker(self) end }
-        actions[#actions + 1] = { label = _("Group settings"), value = group.name, chevron = true,
+        actions[#actions + 1] = { id = "group_settings", label = _("Group settings"), value = group.name, chevron = true,
             on_tap = function() Groups.settings(self, group) end }
     end
-    local main_chat = self.state.current_chat_path and self:session():main_chat_path()
+    local main_chat = not ctx.owner and self.state.current_chat_path and self:session():main_chat_path()
     if main_chat then
-        actions[#actions + 1] = { label = _("Back to the main chat"), chevron = true,
+        actions[#actions + 1] = { id = "main_chat", label = _("Back to the main chat"), chevron = true,
             on_tap = function() self:switch_chat(main_chat) end }
     end
-    actions[#actions + 1] = { label = _("Author's Note and lorebooks"), chevron = true,
+    actions[#actions + 1] = { id = "notes_lore", label = _("Author's Note and lorebooks"), chevron = true,
         on_tap = submenu(_("Author's Note and lorebooks"), {
             { label = _("Author's Note"), on_tap = function() self:show_authors_note() end },
             { label = _("Lorebooks"), on_tap = function() self:show_lorebooks() end },
@@ -4519,7 +4530,7 @@ function App:show_chat_options()
             self:view_character({ path = character_file })
         end }
     end
-    actions[#actions + 1] = { label = _("Appearance and character"), chevron = true,
+    actions[#actions + 1] = { id = "appearance", label = _("Appearance and character"), chevron = true,
         on_tap = submenu(_("Appearance and character"), look) }
     if #grouped > 0 then
         local names, rows = {}, {}
@@ -4529,10 +4540,10 @@ function App:show_chat_options()
         end
         rows[#rows + 1] = { label = _("Manage extensions"), chevron = true,
             on_tap = function() self:navigate("settings_extensions") end }
-        actions[#actions + 1] = { label = _("Extensions"), value = table.concat(names, ", "),
+        actions[#actions + 1] = { id = "extensions", label = _("Extensions"), value = table.concat(names, ", "),
             chevron = true, on_tap = submenu(_("Extensions"), rows) }
     end
-    actions[#actions + 1] = { label = _("More…"), value = _("export, rename, delete"), chevron = true,
+    actions[#actions + 1] = { id = "more", label = _("More…"), value = _("export, rename, delete"), chevron = true,
         on_tap = submenu(_("More…"), {
             { label = _("Rename Chat"), on_tap = function()
                 self:rename_chat(self.state.current_chat_path)
@@ -4544,27 +4555,47 @@ function App:show_chat_options()
             end },
         }) }
 
+    local quick = {
+        { id = "new", label = _("New"), icon = "plus", on_tap = function()
+            if group then
+                Groups.new_chat(self, group)
+                return
+            end
+            self:start_new_chat(self.state.current_character_file, self.state.current_character)
+        end },
+        { id = "history", label = _("History"), icon = "clock", on_tap = function() self:show_past_chats() end },
+        { id = "branch", label = _("Branch"), icon = "branch", enabled = #messages > 0, on_tap = function()
+            self:branch_from(#self.state.messages)
+        end },
+        { id = "impersonate", label = _("Impersonate"), icon = "edit", on_tap = function() self:impersonate() end },
+    }
+    if ctx.owner then
+        -- The ordinary shortcuts create files in a character's history. An
+        -- owned conversation uses the same sheet but not those operations.
+        quick = {}
+        local allowed = {connection=true, conversation=true, model=true, context_inspector=true, find=true}
+        for _, row in ipairs(pinned) do allowed[row.id] = true end
+        if #grouped > 0 then allowed.extensions = true end
+        local scoped = {}
+        for _, row in ipairs(actions) do
+            if allowed[row.id] then scoped[#scoped+1] = row end
+        end
+        actions = scoped
+    end
+    local patches = require("kt/platform/ext_api").registry("menus"):list()
+    if #patches > 0 then
+        quick, actions = require("kt/platform/ext_menu").compose(patches, ctx, quick, actions,
+            Extensions.actions("menu_item", ctx), function()
+                return self.state.current_chat_path == ctx.path
+            end)
+    end
     Sheets.show(self, {
         header = {
             title = group and group.name or self.state.current_character or _("Chat"),
             subtitle = _("%d messages · ~%s tokens"):format(#messages, amount),
             image = character_file,
         },
-        quick = {
-            { label = _("New"), icon = "plus", on_tap = function()
-                if group then
-                    Groups.new_chat(self, group)
-                    return
-                end
-                self:start_new_chat(self.state.current_character_file, self.state.current_character)
-            end },
-            { label = _("History"), icon = "clock", on_tap = function() self:show_past_chats() end },
-            { label = _("Branch"), icon = "branch", enabled = #messages > 0, on_tap = function()
-                self:branch_from(#self.state.messages)
-            end },
-            { label = _("Impersonate"), icon = "edit", on_tap = function() self:impersonate() end },
-        },
-        actions = actions,
+        quick = quick, actions = actions,
     })
 end
 
