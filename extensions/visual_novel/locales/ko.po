@@ -729,3 +729,6 @@ msgstr "최대 표시 캐릭터 수"
 
 msgid "Hide muted characters"
 msgstr "음소거된 캐릭터 숨기기"
+
+msgid "A sprite pack must contain one image folder."
+msgstr "스프라이트 팩의 이미지는 한 폴더에 모아 주세요."

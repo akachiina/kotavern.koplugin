@@ -99,8 +99,9 @@ end, true) -- last argument: multiline
   conversation's display-hook cache. Returns false if no owned screen is open.
 - ui.pick_file(on_done): native chooser; callback receives the selected path
   only on acceptance. For persistence use api.resources.import instead.
-- ui.image_info(path): header-only metadata {width,height,bytes} for supported
-  PNG/JPEG/WebP/GIF, or nil with a reason. No decoding.
+- ui.image_info(path, decode?): returns {width,height,bytes} for supported
+  PNG/JPEG/WebP/GIF, or nil with a reason. By default only the header is
+  read. Pass true to check decodability during import, after checking sizes.
 - ui.back(): native navigation back, not a hardcoded mode transition.
 
 The host guards dialog callbacks against extension reload and chat changes.

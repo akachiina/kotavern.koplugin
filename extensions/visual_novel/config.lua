@@ -3,6 +3,7 @@
 return function(api)
     local ui,t=api.ui,api.t
     local Packs=assert(api.load("packs"))
+    local function import(spec) return Packs.import(api,spec) end
     local Assets=assert(api.load("assets"))
     local folders={}
     local function save(key,value)
@@ -51,10 +52,7 @@ return function(api)
     end
     local function report_import(entry,err)
         if not entry then
-            local message=err=="resource_exists" and "A resource already has this name."
-                or err=="invalid_or_large_file" and "Image file too large or invalid"
-                or "Import failed. Check the file or choose another pack name."
-            ui.toast(t(message));return nil
+            ui.toast(t(Packs.import_error(err)));return nil
         end
         folders={}
         local report=Packs.inspect(api,entry.id)
@@ -136,7 +134,7 @@ return function(api)
         ui.sheet{title=t("Default background"),actions=actions}
     end
     local function import_file(prefix)
-        api.resources.import{directory=prefix,on_done=function(entry,err)
+        import{directory=prefix,on_done=function(entry,err)
             report_import(entry,err)
             refresh(prefix)
             ui.reload()
@@ -159,14 +157,13 @@ return function(api)
             local managed=api.resources.path(id,"data")
             local packaged=api.resources.path(id,"package")
             local function pick()
-                api.resources.import{id=id,overwrite=managed~=nil,on_done=function(entry,err)
+                import{id=id,overwrite=managed~=nil,on_done=function(entry,err)
                     report_import(entry,err);refresh(prefix);ui.reload()
                 end}
             end
             if managed or packaged then
                 ui.confirm{title=t("Replace image"),
-                    text=t(managed and "Replace the selected imported image?" or "Override packaged image?").."\n"..
-                        t("The new image is checked after import. Choose the same image format."),
+                    text=t(managed and "Replace the selected imported image?" or "Override packaged image?"),
                     on_ok=pick}
             else pick() end
         end,false)
@@ -176,7 +173,7 @@ return function(api)
             name=tostring(name or ""):match("^%s*(.-)%s*$")
             if not Assets.valid_pack(name) then ui.toast(t("Invalid sprite folder."));return end
             local prefix="sprites/"..name
-            api.resources.import{directory=prefix,archive=true,on_done=function(entry,err)
+            import{directory=prefix,archive=true,on_done=function(entry,err)
                 local report=report_import(entry,err)
                 if report then
                     local actual=report.selected and Assets.valid_pack(report.selected) and "sprites/"..report.selected or prefix
@@ -191,9 +188,9 @@ return function(api)
         if imported then
             actions[#actions+1]={label=t("Replace image"),on_tap=function()
                 ui.confirm{title=t("Replace image"),
-                    text=t("Replace the selected imported image?").."\n"..t("The new image is checked after import. Choose the same image format."),
+                    text=t("Replace the selected imported image?"),
                     on_ok=function()
-                        api.resources.import{id=entry.id,overwrite=true,on_done=function(item,err)
+                        import{id=entry.id,overwrite=true,on_done=function(item,err)
                             report_import(item,err);refresh(prefix);ui.reload()
                         end}
                     end}
@@ -228,7 +225,7 @@ return function(api)
                     ui.input(t("New sprite folder"),"",t("Pack name"),t("Save"),function(name)
                         if not Assets.valid_pack(name) then ui.toast(t("Invalid sprite folder."));return end
                         local target="sprites/"..name
-                        api.resources.import{directory=target,on_done=function(item,err)
+                        import{directory=target,on_done=function(item,err)
                             if report_import(item,err) then open_folder(target) end
                         end}
                     end,false)

@@ -98,17 +98,26 @@ function Resources.build(package_dir,data_root,fs,uuid)
         table.sort(out,function(a,b) if a.id==b.id then return a.source<b.source end return a.id<b.id end)
         return out
     end
+    -- Inspect the staged bytes, never the previous destination. A validator
+    -- must explicitly accept; exceptions and rejection leave installation alone.
+    local function validated(validate, files)
+        if validate == nil then return true end
+        local ok, accepted, reason = pcall(validate, files)
+        if ok and accepted == true then return true end
+        return false, ok and type(reason) == "string" and reason or "resource_rejected"
+    end
     local function copy_file(source,id,options)
         if not parts(id) then return nil,"invalid_resource_id" end
-        local dest=checked(root("data",true),id,true)
-        if not dest then return nil,"invalid_destination" end
-        local existing=attrs(dest)
+        local store=root("data",true)
+        if not store then return nil,"invalid_destination" end
+        local dest=checked(store,id)
+        local existing=dest and attrs(dest)
         if existing and (existing.mode~="file" or options.overwrite~=true) then return nil,"resource_exists" end
         local a=attrs(source)
         if not a or a.mode~="file" or not a.size or a.size>MAX_FILE then return nil,"invalid_or_large_file" end
         local input=io.open(source,"rb")
         if not input then return nil,"could_not_read_file" end
-        local tmp=dest..".import-"..uuid()
+        local tmp=store.."/.import-"..uuid()..(id:match("(%.[%w]+)$") or "")
         local output=io.open(tmp,"wb")
         if not output then input:close();return nil,"could_not_write_file" end
         local total,ok=0,true
@@ -120,7 +129,15 @@ function Resources.build(package_dir,data_root,fs,uuid)
         end
         input:close()
         if not output:close() then ok=false end
-        if not ok or not os.rename(tmp,dest) then os.remove(tmp);return nil,"could_not_import_file" end
+        if not ok then os.remove(tmp);return nil,"could_not_import_file" end
+        local accepted,reason=validated(options.validate,{{id=id,path=tmp}})
+        if not accepted then os.remove(tmp);return nil,reason end
+        dest=checked(store,id,true)
+        existing=dest and attrs(dest)
+        if not dest or (existing and (existing.mode~="file" or options.overwrite~=true)) then
+            os.remove(tmp);return nil,"invalid_destination"
+        end
+        if not os.rename(tmp,dest) then os.remove(tmp);return nil,"could_not_import_file" end
         return info(id,"data",dest,attrs(dest))
     end
     local function remove_tree(path)
@@ -132,16 +149,18 @@ function Resources.build(package_dir,data_root,fs,uuid)
             fs.rmdir(path)
         elseif a then os.remove(path) end
     end
-    local function copy_archive(source,directory)
+    local function copy_archive(source,directory,validate)
         if not parts(directory) then return nil,"invalid_resource_id" end
-        local dest=checked(root("data",true),directory,true)
-        if not dest then return nil,"invalid_destination" end
-        if attrs(dest) then return nil,"resource_exists" end
+        local store=root("data",true)
+        if not store then return nil,"invalid_destination" end
+        local dest=checked(store,directory)
+        if dest and attrs(dest) then return nil,"resource_exists" end
         local meta=attrs(source)
         if not meta or meta.mode~="file" or meta.size>MAX_PACK or not source:lower():match("%.zip$") then return nil,"invalid_archive" end
-        local stage=dest..".import-"..uuid()
+        local stage=store.."/.import-"..uuid()
         if not mkdir(stage) then return nil,"could_not_create_directory" end
         local reader
+        local candidates={}
         local ok,reason=pcall(function()
             reader=require("ffi/archiver").Reader:new()
             assert(reader:open(source),"could_not_open_archive")
@@ -167,22 +186,27 @@ function Resources.build(package_dir,data_root,fs,uuid)
                     local f=assert(io.open(target,"wb"))
                     local written=f:write(bytes);local closed=f:close()
                     assert(written and closed,"could_not_write_file")
+                    candidates[#candidates+1]={id=directory.."/"..id,path=target}
                     files=files+1
                 else error("invalid_archive_entry") end
             end
             assert(not reader.err and files>0,"invalid_archive")
         end)
         if reader then pcall(function()reader:close()end) end
-        if not ok or not os.rename(stage,dest) then
-            remove_tree(stage)
-            return nil,ok and "could_not_import_archive" or tostring(reason)
+        if ok then
+            ok,reason=validated(validate,candidates)
+        end
+        if not ok then remove_tree(stage);return nil,tostring(reason) end
+        dest=checked(store,directory,true)
+        if not dest or attrs(dest) or not os.rename(stage,dest) then
+            remove_tree(stage);return nil,"could_not_import_archive"
         end
         return info(directory,"data",dest,attrs(dest))
     end
     -- Source paths are supplied by the host's native picker in ext_api.
     function api.import_selected(source,opts)
         opts=opts or {}
-        if opts.archive then return copy_archive(source,opts.directory) end
+        if opts.archive then return copy_archive(source,opts.directory,opts.validate) end
         local id=opts.id
         if not id then
             id=source:match("([^/]+)$")

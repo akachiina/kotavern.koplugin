@@ -90,7 +90,12 @@
 ---@field size? integer
 ---@field path? string
 
+---@class KOTavernImportFile
+---@field id string Final relative file ID.
+---@field path string Temporary readable path, valid only during validation.
+
 ---@class KOTavernImport
+---@field validate? fun(files:KOTavernImportFile[]):boolean,string?
 ---@field id? string
 ---@field directory? string
 ---@field archive? boolean
@@ -141,7 +146,7 @@
 ---@field repaint fun(): boolean
 ---@field back fun()
 ---@field pick_file fun(on_done:fun(path:string)):boolean
----@field image_info fun(path:string): KOTavernImageInfo?,string?
+---@field image_info fun(path:string, decode?:boolean): KOTavernImageInfo?,string?
 
 ---@class KOTavernChatStore
 ---@field get fun(key:string,default?:any,path?:string):any
@@ -180,6 +185,7 @@
 ---@field set_metadata fun(key:string,value:any,path?:string):boolean,string?
 ---@field message_data fun(id:string,key:string):any
 ---@field set_message_data fun(id:string,key:string,value:any):boolean,string?
+---@field swipe_extra fun(message:KOTavernMessage,index:integer):table?
 ---@field update_messages fun(fn:KOTavernUpdateMessages,path?:string):boolean,string?
 ---@field update_message_extra fun(id:string,fn:fun(extra:table):boolean?):boolean,string?
 ---@field draft fun(path?:string):string

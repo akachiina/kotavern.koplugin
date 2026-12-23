@@ -4,6 +4,7 @@ return function(api)
     local Assets = assert(api.load("assets"))
     local Stage = assert(api.load("stage"))
     local Packs = assert(api.load("packs"))
+    local function import(spec) return Packs.import(api,spec) end
     local Cast = assert(api.load("cast"))
     assert(api.load("config"))(api)
     local opts, classifier, classifier_epoch = {}, nil, 0
@@ -735,8 +736,8 @@ return function(api)
             ui.sheet{title=t(title),actions=actions}
         end
         local function import_resources(directory,archive,apply,overwrite,id)
-            local ok=api.resources.import{directory=directory,archive=archive,overwrite=overwrite,id=id,on_done=function(entry,err)
-                if not entry then ui.toast(t("Import failed. Check the file or choose another pack name."));return end
+            local ok=import{directory=directory,archive=archive,overwrite=overwrite,id=id,on_done=function(entry,err)
+                if not entry then ui.toast(t(Packs.import_error(err)));return end
                 local report=Packs.inspect(api,entry.id)
                 refresh_resources();reload()
                 if report.valid==0 then

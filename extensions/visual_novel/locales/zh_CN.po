@@ -729,3 +729,6 @@ msgstr "可见角色数量上限"
 
 msgid "Hide muted characters"
 msgstr "隐藏已静音的角色"
+
+msgid "A sprite pack must contain one image folder."
+msgstr "请将精灵图包中的图片放在同一个文件夹中。"

@@ -729,3 +729,6 @@ msgstr "表示するキャラクターの上限"
 
 msgid "Hide muted characters"
 msgstr "ミュート中のキャラクターを非表示"
+
+msgid "A sprite pack must contain one image folder."
+msgstr "スプライトパックの画像は1つのフォルダーにまとめてください。"

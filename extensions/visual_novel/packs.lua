@@ -54,6 +54,53 @@ function Packs.image_ok(path,api)
     return true,w,h
 end
 
+-- A ZIP may contain notes alongside a single usable image folder. Inspect
+-- the bytes supplied by the host before a new pack or replacement goes live.
+function Packs.import(api, spec)
+    if not api.has("resources.validate") then
+        spec.on_done(nil,"validation_unavailable")
+        return false,"validation_unavailable"
+    end
+    spec.validate=function(files)
+        local parent, seen, count=nil,{},0
+        for _,item in ipairs(files) do
+            local folder,name=item.id:match("^(.*)/([^/]+)$")
+            local id=Packs.image_id(name)
+            if id then
+                if not Packs.valid_pack(folder) then return false,"invalid_image_path" end
+                if parent and parent~=folder then return false,"ambiguous_pack" end
+                if spec.archive then
+                    local suffix=folder:sub(#spec.directory+1)
+                    local _,depth=suffix:gsub("/","")
+                    if depth>MAX_DEPTH then return false,"invalid_image_path" end
+                end
+                if seen[id:lower()] then return false,"duplicate_expression" end
+                count=count+1
+                if count>MAX_IMAGES then return false,"image_limit" end
+                if not Packs.image_ok(item.path,api) or not api.ui.image_info(item.path,true) then
+                    return false,"invalid_image"
+                end
+                seen[id:lower()],parent=true,folder
+            elseif not spec.archive then return false,"invalid_image" end
+        end
+        if count==0 then return false,"no_images" end
+        return true
+    end
+    return api.resources.import(spec)
+end
+
+function Packs.import_error(reason)
+    local labels={
+        resource_exists="A resource already has this name.",
+        invalid_or_large_file="Image file too large or invalid",
+        invalid_image="Image rejected.", no_images="No usable images found.",
+        duplicate_expression="Duplicate expression ID", image_limit="Image limit reached",
+        invalid_image_path="Invalid sprite folder.",
+        ambiguous_pack="A sprite pack must contain one image folder.",
+    }
+    return labels[reason] or "Import failed. Check the file or choose another pack name."
+end
+
 local function empty()
     return {bucket={},ids={},entries={},folders={},valid=0,rejected=0,reasons={}}
 end

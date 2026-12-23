@@ -729,3 +729,6 @@ msgstr "Numero massimo di personaggi visibili"
 
 msgid "Hide muted characters"
 msgstr "Nascondi personaggi silenziati"
+
+msgid "A sprite pack must contain one image folder."
+msgstr "Le immagini del pacchetto di sprite devono trovarsi in una sola cartella."

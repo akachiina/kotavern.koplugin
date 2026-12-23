@@ -41,6 +41,8 @@ before using a new contract; choose a fallback or show a clear explanation.
 | ui.canvas.metrics | painter.measure/paginate |
 | ui.canvas.image | image options, overlay, ui.image_info |
 | resources | managed catalog and picker import/remove |
+| resources.validate | validate a staged import before replacing any installed resource |
+| chat.swipe_extra | inspect and edit stored metadata for individual variants |
 | defer | next-tick lifetime-scoped callback |
 
 ## Manifest and lifecycle
@@ -154,6 +156,11 @@ settings, not namespaced chat/message data or managed resources.
   current display hooks and regex. chat.display_text(id) returns just the
   rendered text (nil plus reason if unavailable). Do not call these from a
   display hook itself. These calls never modify history; request short ranges.
+- `api.chat.swipe_extra(message, index)` returns an existing response variant's
+  extra metadata table, or nil (1-based index). Use it on the mutable messages
+  passed to `api.chat.update_messages` to edit per-variant values atomically.
+  Outside that transaction, edits to a message snapshot are not saved. The
+  current display also reads the message's top-level `extra`.
 - chat.status() returns {path,mode,count,generating,generation_id,
   generation_kind,group}. mode is active presentation (nil outside a
   conversation presentation), not the saved preference. generation_id is
@@ -331,12 +338,6 @@ never log them or expose them to other extensions. See Claude, Gemini
 and Text completion for full protocol-specific examples, not hidden
 requirements.
 
-\`api.chat.swipe_extra(message, index)\` returns an existing response variant's
-extra metadata table, or nil (1-based index). Use it on the mutable messages
-passed to \`api.chat.update_messages\` to edit per-variant values atomically.
-Outside that transaction, edits to a message snapshot are not saved. The
-current display also reads the message's top-level \`extra\`.
-
 ## Managed resources
 
 Use api.asset(relative_path) for files shipped with your extension.
@@ -348,13 +349,17 @@ No direct filesystem access is needed for ordinary assets.
 |---|---|
 | resources.list(prefix?,source?) | Sorted entries for one directory; {id,name,kind,source,size?,path?}. kind is file/directory; source package/data. Default lists both. |
 | resources.path(id,source?) | Existing file path, nil+reason otherwise. Default prefers managed data; explicit source resolves collisions. |
-| resources.import{ id?,directory?,archive?,overwrite?,on_done } | Opens native picker. Returns true if opened. Callback(entry_or_nil,error?) only on accepted selection and current owner/chat. id is destination file name/path; if omitted use the selected basename under directory. archive=true requires a new directory and ZIP; no archive overwrite. |
+| resources.import{ id?,directory?,archive?,overwrite?,validate?,on_done } | Opens native picker. Returns true if opened. Callback(entry_or_nil,error?) only on accepted selection and current owner/chat. id is destination file name/path; if omitted use the selected basename under directory. archive=true requires a new directory and ZIP; no archive overwrite. |
 | resources.remove(id) | Removes an imported file, not a package asset/directory; true or false+reason. |
 
 Imports are bounded (8 MiB per file, 32 MiB ZIP aggregate, 256 entries),
 relative paths only, no dot/traversal/symlink entries, atomic file replacement
 only when overwrite=true; ZIP is extracted to staging and promoted only if
-complete. Data and package scopes are distinct. Do not scan resources on
+complete. With `api.has("resources.validate")`, an optional synchronous
+`validate(files)` receives one entry per staged file: final relative `id` and
+temporary readable `path`. Return true to accept, or false and an optional
+reason to reject the entire import. Do not retain these paths. If validation
+fails or throws, installed bytes are unchanged. Data and package scopes are distinct. Do not scan resources on
 every paint; scan at entry or when an import/refresh completes. This is
 a lifecycle/convenience contract, not a sandbox. For user-provided paths
 outside your resource store use the native ui.pick_file callback; never

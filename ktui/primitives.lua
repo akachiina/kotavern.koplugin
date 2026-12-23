@@ -871,13 +871,20 @@ end
 
 -- Metadata without decoding an image. Header dimensions are encoded pixels
 -- (EXIF orientation may change the decoder's presentation).
-function P.image_info(file)
+function P.image_info(file, decode)
     if type(file)~="string" then return nil,"invalid_path" end
     local f=io.open(file,"rb")
     if not f then return nil,"file_not_found" end
     local bytes=f:seek("end");f:close()
     local ok,w,h=pcall(P.image_dims,file)
     if not ok or not w or not h then return nil,"unsupported_image" end
+    if decode == true then
+        local rendered, bb = pcall(function()
+            return require("ui/renderimage"):renderImageFile(file, false, 1, 1)
+        end)
+        if not rendered or not bb then return nil,"unsupported_image" end
+        bb:free()
+    end
     return {width=w,height=h,bytes=bytes}
 end
 

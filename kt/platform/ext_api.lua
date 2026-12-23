@@ -22,10 +22,10 @@ ExtApi.FEATURES = {
     ["generate"] = true, ["macros"] = true, ["actions"] = true, ["screens"] = true,
     ["modes"] = true, ["providers"] = true, ["services"] = true, ["ui.canvas"] = true,
     themes = true, ["chat.commands"] = true, ["chat.participants"] = true,
-    ["chat.display_text"] = true, ["reasoning.display"] = true, ["chat.update_message_extra"] = true, ["modes.select"] = true, ["connections"] = true,
+    ["chat.display_text"] = true, ["reasoning.display"] = true, ["chat.update_message_extra"] = true, ["chat.swipe_extra"] = true, ["modes.select"] = true, ["connections"] = true,
     ["tools.availability"] = true, ["generation.identity"] = true,
     ["screens.immersive"] = true, ["ui.canvas.metrics"] = true, ["defer"] = true,
-    ["ui.canvas.image"] = true, ["resources"] = true,
+    ["ui.canvas.image"] = true, ["resources"] = true, ["resources.validate"] = true,
 }
 
 local contributions
@@ -593,7 +593,8 @@ function ExtApi.build(app, entry)
         end,
         import=function(spec)
             if not Tasks.active(id,task_owner) or not app.choose_file_path then return false,"unavailable" end
-            if type(spec)~="table" or type(spec.on_done)~="function" then return false,"invalid_import_spec" end
+            if type(spec)~="table" or type(spec.on_done)~="function"
+                or (spec.validate~=nil and type(spec.validate)~="function") then return false,"invalid_import_spec" end
             local opts=copy(spec)
             local owner_path=chat_path()
             app:choose_file_path(guarded_ui(function(source)
@@ -923,8 +924,8 @@ function ExtApi.build(app, entry)
     -- === Interface ========================================================
 
     api.ui = components()
-    function api.ui.image_info(path)
-        return require("ktui/primitives").image_info(path)
+    function api.ui.image_info(path, decode)
+        return require("ktui/primitives").image_info(path, decode)
     end
     function api.ui.pick_file(on_done)
         if not Tasks.active(id,task_owner) or type(on_done)~="function" or not app.choose_file_path then return false end
