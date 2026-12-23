@@ -60,6 +60,7 @@ return function(api)
     local function translate(text, language, on_done, on_error, on_cancel, urgent)
         local task, reason = api.generate{
             name = "translate",
+            indicator = api.t("Translating…"),
             connection_id = translation_connection(),
             messages = {
                 { role = "system", content = "Translate the user's text to " .. language
@@ -81,6 +82,11 @@ return function(api)
 
     local function failed(reason)
         api.ui.toast(api.t("Translation failed: ") .. tostring(reason), 4)
+    end
+
+    local function story_language()
+        local chosen = api.store.get("story")
+        return type(chosen) == "string" and chosen:find("%S") and chosen or "English"
     end
 
     -- Persist the source before holding the input. A cancelled, failed or
@@ -109,7 +115,7 @@ return function(api)
             api.ui.toast(api.t("The message was kept as a draft."), 4)
             return
         end
-        local item = { text = text, language = api.store.get("story") }
+        local item = { text = text, language = story_language() }
         outgoing[path] = item
         local function settle()
             if outgoing[path] ~= item then return false end
@@ -119,7 +125,7 @@ return function(api)
         item.task = translate(text, item.language, function(result)
             if not settle() then return end
             if api.chat.path() ~= path or api.chat.draft(path) ~= text
-                or api.store.get("story") ~= item.language or not api.store.get("outgoing") then
+                or story_language() ~= item.language or not api.store.get("outgoing") then
                 api.ui.toast(api.t("The message was kept as a draft."), 4)
                 return
             end
@@ -405,43 +411,96 @@ return function(api)
         api.screens.register{
             id = "preferences", title = N_("Translator"), translate_title = true,
             where = { "settings" }, build = function()
-                local ui = api.ui
-                local function text_row(label,key)
-                    return ui.row{title=api.t(label),value=function() return api.store.get(key) or "" end,
+                local ui, t = api.ui, api.t
+                local languages = { "English", "Portuguese (Brazil)", "Spanish", "French",
+                    "German", "Italian", "Japanese", "Korean", "Chinese (Simplified)" }
+                local function selected_language(key)
+                    if key == "story" then return story_language() end
+                    local value = api.store.get("language")
+                    return type(value) == "string" and value:find("%S") and value or ""
+                end
+                local function language_label(value)
+                    if value == "" then return t("Interface language") end
+                    for _, language in ipairs(languages) do
+                        if value == language then return t(language) end
+                    end
+                    return value
+                end
+                local function save(key,value)
+                    if api.store.set(key,value) then ui.reload()
+                    else ui.toast(t("Could not save settings.")) end
+                end
+                local function language_row(label,key)
+                    return {kind="action",text=t(label),chevron=true,
+                        value=function() return language_label(selected_language(key)) end,
                         on_tap=function()
-                            ui.input(api.t(label),api.store.get(key) or "", "",api.t("Save"),function(value)
-                                if api.store.set(key,value) then ui.reload() end
-                            end)
+                            local current=selected_language(key)
+                            local actions={}
+                            local function option(value)
+                                actions[#actions+1]={label=language_label(value),checked=current==value,
+                                    on_tap=function() save(key,value) end}
+                            end
+                            if key=="language" then option("") end
+                            local known=current==""
+                            for _, language in ipairs(languages) do
+                                option(language)
+                                if current==language then known=true end
+                            end
+                            if not known then option(current) end
+                            actions[#actions+1]={label=t("Other language…"),on_tap=function()
+                                ui.input(t(label),current,t("Enter the name of a language."),t("Save"),function(value)
+                                    value=type(value)=="string" and value:match("^%s*(.-)%s*$") or ""
+                                    if value=="" then
+                                        ui.toast(t("Enter the name of a language."))
+                                        return
+                                    end
+                                    save(key,value)
+                                end)
+                            end}
+                            ui.sheet{title=t(label),actions=actions}
                         end}
+                end
+                local function toggle(label,key,default)
+                    local ref=api.store.ref(key,default)
+                    return {kind="toggle",text=t(label),get=ref.get,set=function(value)
+                        save(key,value)
+                    end}
                 end
                 local function connection_name()
                     local selected = translation_connection()
-                    if not selected then return api.t("Current connection") end
+                    if not selected then return t("Current connection") end
                     for _, conn in ipairs(api.connections.list()) do
                         if conn.id == selected then return conn.name or conn.model_id or conn.id end
                     end
-                    return selected
+                    return t("Connection unavailable")
                 end
-                return ui.page{
-                    text_row("Show replies in","language"),
-                    ui.toggle_row(api.t("Translate new replies"),api.store.ref("incoming",true)),
-                    text_row("Send my messages in","story"),
-                    ui.toggle_row(api.t("Translate what I type"),api.store.ref("outgoing",false)),
-                    ui.row{title=api.t("Translation connection"),value=connection_name,on_tap=function()
-                        local function select_connection(id)
-                            if api.store.set("connection_id",id) then ui.reload() end
-                        end
-                        local actions={{label=api.t("Current connection"),on_tap=function() select_connection("") end}}
-                        for _,conn in ipairs(api.connections.list()) do
-                            local id = conn.id
-                            if id then actions[#actions+1] = {
-                                label=conn.name or conn.model_id or id,
-                                on_tap=function() select_connection(id) end,
-                            } end
-                        end
-                        ui.sheet{title=api.t("Translation connection"),actions=actions}
-                    end},
-                }
+                return ui.page{sections={
+                    {text=t("Received replies"),rows={
+                        toggle("Translate new replies","incoming",true),
+                        language_row("Reading target language","language"),
+                        {kind="text",text=t("Only the displayed text changes."),subtext=t("The original stays in the conversation.")},
+                    }},
+                    {text=t("Outgoing messages"),rows={
+                        toggle("Translate before sending","outgoing",false),
+                        language_row("Sending target language","story"),
+                        {kind="text",text=t("The model receives the translation."),subtext=t("You keep seeing what you typed.")},
+                    }},
+                    {text=t("Translation service"),rows={{
+                        kind="action",text=t("Translation connection"),chevron=true,value=connection_name,on_tap=function()
+                            local selected=translation_connection()
+                            local actions={{label=t("Current connection"),checked=selected==nil,
+                                on_tap=function() save("connection_id","") end}}
+                            for _,conn in ipairs(api.connections.list()) do
+                                local id=conn.id
+                                if id then actions[#actions+1]={
+                                    label=conn.name or conn.model_id or id,checked=id==selected,
+                                    on_tap=function() save("connection_id",id) end,
+                                } end
+                            end
+                            ui.sheet{title=t("Translation connection"),actions=actions}
+                        end,
+                    }}},
+                }}
             end,
         }
     end

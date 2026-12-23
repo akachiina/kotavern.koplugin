@@ -162,3 +162,51 @@ assert(session:swipe(messages[1],2))
 assert(displayed("reply") == "Hello" and not messages[1].extra.reasoning_display_text,
     "show original chat clears inactive alternatives after a round trip")
 print("TRANSLATOR PARITY PASS")
+
+-- Read and send targets are independent, and migration preserves any
+-- previously stored free-form language names and boolean preference.
+local page,sheet,input
+api.connections={list=function()return {{id="translation",name="Local"}}end}
+api.screens={register=function(spec) page=spec end}
+api.store.set=function(k,v) settings[k]=v;return true end
+api.store.ref=function(k,default)return {
+    get=function() if settings[k]==nil then return default end return settings[k] end,
+    set=function(v) settings[k]=v;return true end,
+}end
+api.ui.page=function(p)return p end
+api.ui.reload=function() end
+api.ui.sheet=function(s)sheet=s end
+api.ui.input=function(_,_,_,_,cb)input=cb end
+settings.language="";settings.story="";settings.incoming=true;settings.outgoing=false
+dofile("extensions/translator/init.lua")(api)
+local sections=page.build().sections
+local function row(section,label)
+    for _,r in ipairs(sections[section].rows) do if r.text==label then return r end end
+end
+local function choose(name)
+    for _,a in ipairs(sheet.actions) do if a.label==name then a.on_tap();return end end
+    error("missing selection: "..name)
+end
+local incoming=row(1,"Translate new replies")
+local outgoing=row(2,"Translate before sending")
+local reading=row(1,"Reading target language")
+local sending=row(2,"Sending target language")
+assert(incoming.kind=="toggle" and incoming.get() and outgoing.kind=="toggle" and not outgoing.get())
+assert(reading.value()=="Interface language" and sending.value()=="English")
+reading.on_tap();choose("Portuguese (Brazil)")
+assert(settings.language=="Portuguese (Brazil)" and settings.story=="")
+sending.on_tap();choose("Japanese")
+assert(sending.value()=="Japanese" and settings.language=="Portuguese (Brazil)")
+reading.on_tap();choose("Other language…");input(" Ukrainian ")
+assert(settings.language=="Ukrainian" and reading.value()=="Ukrainian")
+reading.on_tap();choose("Interface language")
+assert(settings.language=="" and sending.value()=="Japanese")
+sending.on_tap();choose("Other language…");input("  ")
+assert(settings.story=="Japanese")
+incoming.set(false);outgoing.set(true)
+assert(not settings.incoming and settings.outgoing)
+local before=#requests
+hooks.input({path="chat",cancel=function()end},"New draft")
+assert(#requests==before+1 and requests[#requests].messages[1].content:find("Japanese",1,true))
+requests[#requests].on_cancel()
+print("TRANSLATOR SETTINGS TARGETS AND NATIVE SWITCH CONTRACT PASS")

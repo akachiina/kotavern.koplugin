@@ -1,0 +1,56 @@
+msgid "Received replies"
+msgstr "Réponses reçues"
+
+msgid "Translate new replies"
+msgstr "Traduire automatiquement"
+
+msgid "Reading target language"
+msgstr "Langue de lecture"
+
+msgid "Interface language"
+msgstr "Langue de l’interface"
+
+msgid "Only the displayed text changes."
+msgstr "Seul le texte affiché change."
+
+msgid "The original stays in the conversation."
+msgstr "L’original reste dans la conversation."
+
+msgid "Outgoing messages"
+msgstr "Messages envoyés"
+
+msgid "Translate before sending"
+msgstr "Traduire avant d’envoyer"
+
+msgid "Sending target language"
+msgstr "Langue d’envoi"
+
+msgid "The model receives the translation."
+msgstr "Le modèle reçoit la traduction."
+
+msgid "You keep seeing what you typed."
+msgstr "Vous voyez toujours votre texte d’origine."
+
+msgid "Translation service"
+msgstr "Service de traduction"
+
+msgid "Translation connection"
+msgstr "Connexion de traduction"
+
+msgid "Current connection"
+msgstr "Connexion de la conversation"
+
+msgid "Other language…"
+msgstr "Autre langue…"
+
+msgid "Enter the name of a language."
+msgstr "Saisissez le nom de la langue."
+
+msgid "Could not save settings."
+msgstr "Impossible d’enregistrer les réglages."
+
+msgid "Connection unavailable"
+msgstr "Connexion indisponible"
+
+msgid "Translate replies into your reading language and optionally translate messages before sending."
+msgstr "Traduisez les réponses dans votre langue de lecture et, si vous le souhaitez, vos messages avant leur envoi."

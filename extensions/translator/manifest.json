@@ -8,11 +8,11 @@
     "loading_order": 30,
     "default_enabled": false,
     "author": "KOTavern",
-    "description": "Show replies in your language and send what you type in the story's language.",
+    "description": "Translate replies into your reading language and optionally translate messages before sending.",
     "settings": [
         {
             "key": "language",
-            "label": "Show replies in",
+            "label": "Reading target language",
             "type": "string",
             "default": ""
         },
@@ -24,13 +24,13 @@
         },
         {
             "key": "story",
-            "label": "Send my messages in",
+            "label": "Sending target language",
             "type": "string",
             "default": "English"
         },
         {
             "key": "outgoing",
-            "label": "Translate what I type",
+            "label": "Translate before sending",
             "type": "toggle",
             "default": false
         }
@@ -39,5 +39,6 @@
     "repository": "https://github.com/akachiina/kotavern.koplugin",
     "homepage": "https://github.com/akachiina/kotavern.koplugin/tree/main/extensions/translator",
     "readme": "README.md",
-    "changelog": "CHANGELOG.md"
+    "changelog": "CHANGELOG.md",
+    "locales": "locales"
 }

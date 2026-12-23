@@ -1,0 +1,56 @@
+msgid "Received replies"
+msgstr "收到的回复"
+
+msgid "Translate new replies"
+msgstr "自动翻译"
+
+msgid "Reading target language"
+msgstr "阅读目标语言"
+
+msgid "Interface language"
+msgstr "与界面语言相同"
+
+msgid "Only the displayed text changes."
+msgstr "只改变显示的文本。"
+
+msgid "The original stays in the conversation."
+msgstr "原文仍保存在对话中。"
+
+msgid "Outgoing messages"
+msgstr "发送的消息"
+
+msgid "Translate before sending"
+msgstr "发送前翻译"
+
+msgid "Sending target language"
+msgstr "发送目标语言"
+
+msgid "The model receives the translation."
+msgstr "模型收到翻译后的内容。"
+
+msgid "You keep seeing what you typed."
+msgstr "你仍能看到自己输入的原文。"
+
+msgid "Translation service"
+msgstr "翻译服务"
+
+msgid "Translation connection"
+msgstr "翻译连接"
+
+msgid "Current connection"
+msgstr "使用当前对话的连接"
+
+msgid "Other language…"
+msgstr "其他语言…"
+
+msgid "Enter the name of a language."
+msgstr "请输入语言名称。"
+
+msgid "Could not save settings."
+msgstr "无法保存设置。"
+
+msgid "Connection unavailable"
+msgstr "连接不可用"
+
+msgid "Translate replies into your reading language and optionally translate messages before sending."
+msgstr "将回复翻译成阅读语言，也可选择在发送前翻译自己的消息。"

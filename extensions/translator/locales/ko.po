@@ -1,0 +1,56 @@
+msgid "Received replies"
+msgstr "받은 답변"
+
+msgid "Translate new replies"
+msgstr "자동 번역"
+
+msgid "Reading target language"
+msgstr "읽기 대상 언어"
+
+msgid "Interface language"
+msgstr "인터페이스 언어"
+
+msgid "Only the displayed text changes."
+msgstr "화면에 표시되는 텍스트만 바뀝니다."
+
+msgid "The original stays in the conversation."
+msgstr "원문은 대화에 남습니다."
+
+msgid "Outgoing messages"
+msgstr "보낼 메시지"
+
+msgid "Translate before sending"
+msgstr "보내기 전에 번역"
+
+msgid "Sending target language"
+msgstr "전송 대상 언어"
+
+msgid "The model receives the translation."
+msgstr "모델에는 번역문이 전달됩니다."
+
+msgid "You keep seeing what you typed."
+msgstr "입력한 원문은 그대로 볼 수 있습니다."
+
+msgid "Translation service"
+msgstr "번역 서비스"
+
+msgid "Translation connection"
+msgstr "번역용 연결"
+
+msgid "Current connection"
+msgstr "대화 연결 사용"
+
+msgid "Other language…"
+msgstr "다른 언어…"
+
+msgid "Enter the name of a language."
+msgstr "언어 이름을 입력하세요."
+
+msgid "Could not save settings."
+msgstr "설정을 저장하지 못했습니다."
+
+msgid "Connection unavailable"
+msgstr "연결을 사용할 수 없습니다."
+
+msgid "Translate replies into your reading language and optionally translate messages before sending."
+msgstr "답변을 읽을 언어로 번역하고, 원하는 경우 메시지를 보내기 전에 번역합니다."

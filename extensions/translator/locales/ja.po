@@ -1,0 +1,56 @@
+msgid "Received replies"
+msgstr "受信した返信"
+
+msgid "Translate new replies"
+msgstr "自動翻訳"
+
+msgid "Reading target language"
+msgstr "翻訳先の言語（閲覧）"
+
+msgid "Interface language"
+msgstr "画面表示と同じ言語"
+
+msgid "Only the displayed text changes."
+msgstr "表示される文章だけが変わります。"
+
+msgid "The original stays in the conversation."
+msgstr "元の文章は会話に残ります。"
+
+msgid "Outgoing messages"
+msgstr "送信するメッセージ"
+
+msgid "Translate before sending"
+msgstr "送信前に翻訳"
+
+msgid "Sending target language"
+msgstr "翻訳先の言語（送信）"
+
+msgid "The model receives the translation."
+msgstr "モデルには翻訳文が送られます。"
+
+msgid "You keep seeing what you typed."
+msgstr "自分には入力した原文が表示されます。"
+
+msgid "Translation service"
+msgstr "翻訳サービス"
+
+msgid "Translation connection"
+msgstr "翻訳用の接続"
+
+msgid "Current connection"
+msgstr "会話中の接続"
+
+msgid "Other language…"
+msgstr "その他の言語…"
+
+msgid "Enter the name of a language."
+msgstr "言語名を入力してください。"
+
+msgid "Could not save settings."
+msgstr "設定を保存できませんでした。"
+
+msgid "Connection unavailable"
+msgstr "接続を利用できません"
+
+msgid "Translate replies into your reading language and optionally translate messages before sending."
+msgstr "返信を読みたい言語に翻訳し、必要に応じて送信前にメッセージも翻訳します。"

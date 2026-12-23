@@ -1,7 +1,7 @@
 # Translator
 
-Translate individual messages or the current chat through a configured LLM connection. Enable Translator under Settings → Extensions and choose the language and connection. Automatic reply and outgoing translation can be configured independently. The chat menu includes translation and cancellation actions.
+Translate individual messages or the current chat through a configured LLM connection. Enable Translator under Settings → Extensions. In **Received replies**, choose the reading target language (the interface language by default) and whether to translate new replies automatically. In **Outgoing messages**, choose the sending target language (English by default) and whether to translate your text before sending. Choose a common language from the picker or enter any other language name. Options are independent and the source language is inferred by the translation model. Select the translation connection under **Translation service**; the chat menu includes manual translation and cancellation actions.
 
 Incoming translations are display data; the original message stays in the story's language. Outgoing translation sends the translated text while preserving the original for display. Translations use SillyTavern's message display metadata and retain per-swipe provenance. Original text can be restored without regenerating a reply.
 
-Requests can incur provider costs and network latency. This extension uses KOTavern connections rather than requiring a separate translation service.
+While translation work is queued or running, the conversation shows a static translation status in the List header or the Book action bar. It clears on completion or cancellation; custom Book themes may omit that status surface. Requests can incur provider costs and network latency. This extension uses KOTavern connections rather than requiring a separate translation service.
