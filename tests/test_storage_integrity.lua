@@ -29,13 +29,15 @@ put(card, '{"name":"Val","description":"First"}')
 local chat = Storage.create_chat("Val", card, "Evening")
 Storage.upsert_persona({ id = "p", name = "Pat", characters = { card } })
 Storage.toggle_favorite(card)
+local external = r .. "/another/kotavern/characters/Val.json"
+Storage.toggle_favorite(external)
 assert(lfs.mkdir(r .. "/new"))
 assert(Storage.migrate_data_root(r .. "/new"))
 local newroot = Storage.data_dir()
 local newcard = newroot .. "/characters/Val.json"
 local moved = Storage.load_chat(newroot .. chat.path:sub(#root + 1))
 assert(moved.header.chat_metadata.character_path == newcard)
-assert(Storage.is_favorite(newcard))
+assert(Storage.is_favorite(newcard) and Storage.is_favorite(external))
 assert(Storage.get_persona("p").characters[1] == newcard)
 
 assert(lfs.mkdir(r .. "/occupied"))
@@ -56,8 +58,12 @@ assert(read(src) == header .. "\n" .. row .. "\n")
 assert(read(dst):match("\n(.*)") == row .. "\n")
 assert(Storage.load_chat(dst).header.chat_metadata.character_path == newcard)
 local broken = r .. "/invalid.jsonl"
-put(broken, header .. "\n" .. row .. "\n2\n")
+local damaged = header .. "\n" .. row .. "\n2\n" .. row .. "\n"
+put(broken, damaged)
 assert(not Storage.import_chat(broken, dst, "Val", newcard, "Wrong"))
+assert(#Storage.load_chat(broken).messages == 2)
+assert(read(broken) == damaged and read(broken .. ".corrupt") == damaged)
+put(broken, "2\n" .. row .. "\n")
 assert(not Storage.load_chat(broken))
 assert(Storage.load_chat(dst).header.chat_metadata.chat_name == "Custom title")
 

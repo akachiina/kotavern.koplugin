@@ -63,18 +63,6 @@ local function ensure_dir(path)
     return path
 end
 
--- Public records expose live paths, even for older backups from another
--- device. Only rebase a known, managed direct child, never arbitrary paths.
-local function managed_path(path, folder)
-    if type(path) ~= "string" then return path end
-    local tail = path:match("/kotavern/" .. folder .. "/([^/]+)$")
-        or path:match("^" .. folder .. "/([^/]+)$")
-    if tail and tail ~= "." and tail ~= ".." then
-        return data_dir() .. "/" .. folder .. "/" .. tail
-    end
-    return path
-end
-
 -- Public root of the plugin's data folder (<data>/kotavern). Extensions and
 -- their install staging live under it.
 function Storage.kotavern_root()
@@ -151,12 +139,15 @@ local function keep_corrupt(path, content)
     if existing then
         local same = existing:read("*a") == content
         existing:close()
-        if same then return end
+        if same then return true end
         copy = path .. "." .. os.time() .. ".corrupt"
     end
     if Util.write_file(copy, content) then
         _corrupted[#_corrupted + 1] = copy
+        return true
     end
+    if Storage.on_write_error then Storage.on_write_error(copy, "Could not preserve the original file") end
+    return false
 end
 
 -- The copies made since the last call (the app tells the user about them).
@@ -247,18 +238,17 @@ local function read_jsonl(path)
                 table.insert(lines, Util.clean_json(data))
             else
                 broken = true
-                break
+                if #lines == 0 then break end -- Never promote a surviving message to header.
             end
         end
     end
     f:close()
     if broken then
         local raw = io.open(path, "rb")
-        if raw then
-            keep_corrupt(path, raw:read("*a"))
-            raw:close()
-        end
-        return {} -- Never promote a surviving line to header, or rewrite a partial chat.
+        if not raw then return {} end
+        local original = raw:read("*a")
+        raw:close()
+        if not original or not keep_corrupt(path, original) then return {} end
     end
     return lines
 end
@@ -449,6 +439,59 @@ function Storage.migrate_data_root(new_root, src_override)
         f:close()
         return out:close() and ok
     end
+    -- Rewrite only host-owned references with this exact source root. Do
+    -- not reinterpret external paths just because a folder is named kotavern.
+    local function relocate(target, rel)
+        local chat = rel:match("^chats/[^/]+/[^/]+%.jsonl$")
+        if not chat and rel ~= "settings.json" and rel ~= "personas.json" and rel ~= "favorites.json" then
+            return true
+        end
+        local f = io.open(target, "rb")
+        if not f then return false end
+        local raw = f:read(chat and "*l" or "*a")
+        local ok, doc = pcall(Util.decode_json, raw or "")
+        if not ok or type(doc) ~= "table" then f:close(); return true end
+        local changed = false
+        local function rebase(path, dir)
+            local prefix = src .. "/" .. dir .. "/"
+            if type(path) == "string" and path:sub(1, #prefix) == prefix then
+                local name = path:sub(#prefix + 1)
+                if name ~= "" and name ~= "." and name ~= ".." and not name:find("/", 1, true) then
+                    changed = true
+                    return dst .. "/" .. dir .. "/" .. name
+                end
+            end
+            return path
+        end
+        if chat then
+            local meta = type(doc.chat_metadata) == "table" and doc.chat_metadata or doc
+            meta.character_path = rebase(meta.character_path, "characters")
+        elseif rel == "personas.json" then
+            for _, person in ipairs(type(doc.list) == "table" and doc.list or {}) do
+                if type(person) == "table" then
+                    person.avatar = rebase(person.avatar, "personas")
+                    for i, card in ipairs(type(person.characters) == "table" and person.characters or {}) do
+                        person.characters[i] = rebase(card, "characters")
+                    end
+                end
+            end
+        elseif rel == "favorites.json" then
+            for i, card in ipairs(doc) do doc[i] = rebase(card, "characters") end
+        elseif type(doc.tag_map) == "table" then
+            local tags = {}
+            for path, values in pairs(doc.tag_map) do tags[rebase(path, "characters")] = values end
+            doc.tag_map = tags
+        end
+        if not changed then f:close(); return true end
+        local encoded = require("json").encode(doc)
+        if chat then
+            local rest = f:read("*a")
+            if not rest then f:close(); return false end
+            encoded = encoded .. "\n" .. rest
+        end
+        f:close()
+        return Util.write_file(target, encoded)
+    end
     local function copy_tree(from, to)
         for name in lfs.dir(from) do
             if name ~= "." and name ~= ".." and not name:match("%.tmp$") then
@@ -456,7 +499,7 @@ function Storage.migrate_data_root(new_root, src_override)
                 local mode = lfs.symlinkattributes(source, "mode")
                 if mode == "directory" then
                     if not lfs.mkdir(target) or not copy_tree(source, target) then return false end
-                elseif mode ~= "file" or not copy_file(source, target) then
+                elseif mode ~= "file" or not copy_file(source, target) or not relocate(target, target:sub(#stage + 2)) then
                     return false
                 end
             end
@@ -709,14 +752,6 @@ function Storage.list_personas()
         if type(data.list) ~= "table" then
             data.list = {}
         end
-        for _, person in ipairs(data.list) do
-            if type(person) == "table" then
-                person.avatar = managed_path(person.avatar, "personas")
-                for i, path in ipairs(type(person.characters) == "table" and person.characters or {}) do
-                    person.characters[i] = managed_path(path, "characters")
-                end
-            end
-        end
         return data
     end)
 end
@@ -881,7 +916,6 @@ function Storage.list_favorites()
         if type(data) ~= "table" then
             return {}
         end
-        for i, card in ipairs(data) do data[i] = managed_path(card, "characters") end
         return data
     end)
 end
@@ -933,13 +967,7 @@ end
 -- === Settings ===
 function Storage.load_settings()
     local path = data_dir() .. "/settings.json"
-    local settings = read_json_file(path) or {}
-    if type(settings.tag_map) == "table" then
-        local tags = {}
-        for card, value in pairs(settings.tag_map) do tags[managed_path(card, "characters")] = value end
-        settings.tag_map = tags
-    end
-    return settings
+    return read_json_file(path) or {}
 end
 
 function Storage.save_settings(settings)
@@ -994,11 +1022,7 @@ read_jsonl_header = function(path)
     end
     local ok, data = pcall(Util.decode_json, line)
     if ok and type(data) == "table" then
-        data = Util.clean_json(data)
-        if type(data.chat_metadata) == "table" then
-            data.chat_metadata.character_path = managed_path(data.chat_metadata.character_path, "characters")
-        end
-        return data
+        return Util.clean_json(data)
     end
     return nil
 end
@@ -1020,7 +1044,6 @@ function Storage.load_chat(path)
     -- Convert ST-schema messages to the internal model (auto-detects legacy too)
     local Models = require("kt/domain/models")
     local meta = Models.from_st_header(header)
-    meta.character_path = managed_path(meta.character_path, "characters")
     for i, msg in ipairs(messages) do
         msg = Models.normalize_message(msg)
         -- Files without ids: derive one from the position, so two reads of the
