@@ -4167,3 +4167,6 @@ msgstr "Abandonner"
 
 msgid "Discard all suggestions for this Persona?"
 msgstr "Abandonner toutes les suggestions pour cette Persona ?"
+
+msgid "Use app font size"
+msgstr "Utiliser la taille de l’appli"

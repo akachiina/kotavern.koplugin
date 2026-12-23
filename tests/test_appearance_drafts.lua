@@ -85,3 +85,84 @@ state.in_chat_context=false;assert(not app:appearance_has_chat())
 assert(not app:appearance_apply("chat","personal","chat"))
 assert(not app:appearance_apply("book","wrong","global"))
 print("Appearance drafts: copies, cancel, colors, failure, persist and scope passed")
+
+-- A chat load must update both live looks even for missing overrides and a
+-- selected extension layout. Changing conversation must not change its JSONL.
+local theme, picker, ui = {}, nil, package.loaded["ui/uimanager"]
+package.loaded["ktui/theme"] = theme
+theme.apply_chat_look = function(t) theme.applied = t end
+theme.get_base_font_size = function() return state.settings.base_font_size end
+theme.MAX_BASE_FONT_SIZE = 32
+package.loaded["ui/widget/spinwidget"] = {new=function(_,o) return o end}
+ui.show = function(_,widget) picker = widget end
+local active_renderer
+package.loaded["kt/platform/ext_api"].theme = function() return active_renderer end
+package.loaded["kt/modes/registry"].leave = function() end
+package.loaded["kt/app/groups"].load = function() end
+store.load_chat = function(path)
+    return {header={chat_metadata={character_name="Fixture",bubble_theme_id=({
+        ["a.jsonl"]="builtin:balloons",["c.jsonl"]="missing",
+    })[path],book_theme_id=path=="a.jsonl" and "builtin:compact" or nil}},messages={}}
+end
+app.refresh_bubble_theme, app.refresh_book_theme = nil, nil
+function app:_book_look_changed() end
+function app:_close_impersonation() end
+function app:_clear_context_inspection() end
+state.scroll = {}
+for _,item in ipairs({{"a.jsonl","balloons"},{"b.jsonl",chat[1].theme.style},
+                       {"c.jsonl","script"},{"a.jsonl","balloons"}}) do
+    assert(app:_load_chat_state(nil,item[1]))
+    assert(theme.applied.style == (item[2] or "script"), "wrong applied theme for "..item[1])
+    assert(state.book_theme_applied.actions_compact==(item[1]=="a.jsonl" or book[1].theme.actions_compact))
+end
+active_renderer = {look={style="bubbles"}}
+assert(app:_load_chat_state(nil,"a.jsonl"));assert(state.chat_theme_applied.style=="bubbles")
+active_renderer = nil
+assert(app:_load_chat_state(nil,"a.jsonl"));assert(state.chat_theme_applied.style=="balloons")
+
+-- Picker opens on the actual size; opening/canceling does not pin an
+-- inherited font. Restoring the app size remains dynamic across app changes.
+state.settings.base_font_size=22
+assert(app:appearance_open_editor("chat","global","personal"))
+local before_writes=writes
+app:prompt_chat_font_size();assert(picker.value==22 and state.appearance_draft.theme.font_size==0)
+picker.callback({value=23});assert(state.appearance_draft.theme.font_size==23)
+state.settings.base_font_size=24;app:prompt_chat_font_size();assert(picker.value==23)
+picker.extra_callback();app:prompt_chat_font_size()
+assert(picker.value==24 and state.appearance_draft.theme.font_size==0 and writes==before_writes)
+app:appearance_draft_set("font_size",64);app:prompt_chat_font_size()
+assert(picker.value==64 and picker.value_max>=64)
+-- Direct Home uses the same appearance cleanup as regular navigation and
+-- must leave no draft, preview or history when called from either editor.
+app.navigate=nil
+package.loaded["kt/platform/diag"]={set=function() end,note=function() end}
+package.loaded["ktui/kthtml"]={free_all=function() end}
+package.loaded["kt/modes/registry"].navigating=function() end
+local released=0
+package.loaded["ktui/screens/appearance"].clear=function() released=released+1 end
+package.loaded["ktui/gifanim"]={stop_all=function() end}
+function app:refresh_characters() end
+function app:refresh_chats_index() end
+for i,kind in ipairs({"chat","book"}) do
+    assert(app:appearance_open_editor(kind,"global",kind=="chat" and "personal" or "book"))
+    app:appearance_draft_set("name","Unsaved name")
+    state.editing_book_theme_id, state.editing_theme_id, state.in_chat_context="book","personal",true
+    app:show_dashboard()
+    assert(not state.editing_book_theme_id and not state.editing_theme_id and not state.in_chat_context)
+    assert(state.page=="dashboard" and not state.appearance_draft and #state.history==0 and released==i)
+    assert(writes==before_writes and chat[1].name~="Unsaved name" and book[1].name~="Unsaved name")
+end
+print("Loaded chat looks, direct Home draft cleanup and inherited font picker passed")
+
+-- Creating (rather than reopening) a conversation must also drop both
+-- overrides, without reading the already-built chat back from disk.
+store.create_chat = function() return {id="new",path="new.jsonl"} end
+package.loaded["kt/modes/registry"].open = function() end
+package.loaded["kt/platform/events"].emit = function() end
+function app:_cancel_generation() end
+function app:_persona_for_character() end
+state.current_chat_bubble_theme_id="builtin:balloons"
+state.current_chat_book_theme_id="builtin:compact"
+app:_start_new_chat(nil,"Fixture",{id="mock"},{},"new","")
+assert(not state.current_chat_bubble_theme_id and not state.current_chat_book_theme_id)
+assert(state.chat_theme_applied.style==(chat[1].theme.style or "script"))

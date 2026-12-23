@@ -4239,3 +4239,6 @@ msgstr "Descartar"
 
 msgid "Discard all suggestions for this Persona?"
 msgstr "Descartar todas as sugestões desta Persona?"
+
+msgid "Use app font size"
+msgstr "Usar tamanho do aplicativo"

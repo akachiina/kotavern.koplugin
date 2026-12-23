@@ -621,19 +621,23 @@ function App:prompt_chat_font_size()
     local SpinWidget = require("ui/widget/spinwidget")
     local Theme = require("ktui/theme")
     local _ = require("kt/core/i18n").t
-    local self_ref = self
+    local inherited = Theme.get_base_font_size()
+    local size = self:chat_look().font_size
+    local function set_size(value)
+        self:edit_chat_theme_key("font_size", value)
+        self:refresh(true)
+    end
     UIManager:show(SpinWidget:new{
         title_text = _("Chat font size"),
-        text = _("0 follows the base font size"),
-        value = tonumber(self:chat_look().font_size) or 0,
-        value_min = 0,
-        value_max = Theme.MAX_BASE_FONT_SIZE,
+        info_text = _("Application") .. ": " .. inherited,
+        value = size > 0 and size or inherited,
+        value_min = 1,
+        value_max = math.max(Theme.MAX_BASE_FONT_SIZE, size),
         value_step = 1,
         value_hold_step = 2,
-        callback = function(spin)
-            self_ref:edit_chat_theme_key("font_size", spin.value)
-            self_ref:refresh(true)
-        end,
+        extra_text = _("Use app font size"),
+        extra_callback = function() set_size(0) end,
+        callback = function(spin) set_size(spin.value) end,
     })
 end
 
@@ -1005,8 +1009,13 @@ local function clear_appearance_previews(app)
     if type(appearance) == "table" and appearance.clear then appearance.clear(app) end
 end
 
+local function leave_appearance(app)
+    clear_appearance_previews(app)
+    app.state.appearance_draft = nil
+end
+
 function App:close()
-    close_step("appearance previews", function() clear_appearance_previews(self); self.state.appearance_draft = nil end)
+    close_step("appearance previews", function() leave_appearance(self) end)
     while self.state.extension_session do ExtSessions.leave(self, true) end
     require("kt/platform/diag").mark("app:close")
     require("kt/platform/diag").finish()
@@ -1239,8 +1248,11 @@ function App:navigate(page, extra)
     elseif page == "settings_book_edit" and extra and extra.editing_book_theme_id then
         return self:appearance_open_editor("book", "global", extra.editing_book_theme_id)
     end
-    if appearance_page(self.state.page) and not appearance_page(page) then clear_appearance_previews(self) end
-    if draft_page(self.state.page) and not draft_page(page) then self.state.appearance_draft = nil end
+    if appearance_page(self.state.page) and not appearance_page(page) then
+        leave_appearance(self)
+    elseif draft_page(self.state.page) and not draft_page(page) then
+        self.state.appearance_draft = nil
+    end
     if self.state.page == "chat" and page ~= "chat" then self:_close_impersonation() end
     local session = self.state.extension_session
     local own_screen = page == "extension_screen" and extra and type(extra.extension_screen) == "string" and
@@ -2817,6 +2829,14 @@ function App:_greeting_swipes(character, greeting, mctx)
     return all, chosen
 end
 
+-- Resolve both views once on entry. A newly created chat has no overrides.
+local function restore_chat_looks(app, metadata)
+    app.state.current_chat_bubble_theme_id = metadata and metadata.bubble_theme_id
+    app.state.current_chat_book_theme_id = metadata and metadata.book_theme_id
+    app:refresh_bubble_theme()
+    app:refresh_book_theme()
+end
+
 function App:_start_new_chat(char_path, char_name, connection, character, chat_name, greeting)
     while self.state.extension_session do ExtSessions.leave(self, true) end
     local _ = require("kt/core/i18n").t
@@ -2888,6 +2908,7 @@ function App:_start_new_chat(char_path, char_name, connection, character, chat_n
     self.state.current_character_data = character
     self:_clear_context_inspection()
     self.state.current_chat_path = chat_info.path
+    restore_chat_looks(self)
     self.state.current_chat_persona_id = persona_id
     self.state.current_connection = connection
     self.state.messages = initial_messages
@@ -2957,11 +2978,7 @@ function App:_load_chat_state(char_name, chat_path, connection)
     self.state.current_chat_path = chat_path
     self.state.current_chat_persona_id = metadata.persona_id
     self.state.current_chat_preset_id = metadata.preset_id
-    -- Per-chat bubble theme (Chat Options > Bubble theme). A nil key means
-    -- "follow the global default"; "" would never be stored (nil instead).
-    self.state.current_chat_bubble_theme_id = metadata.bubble_theme_id or nil
-    self.state.current_chat_book_theme_id = metadata.book_theme_id or nil
-    self:refresh_book_theme()
+    restore_chat_looks(self, metadata)
     self.state.current_connection = active_connection
     self.state.messages = chat_data.messages or {}
     self.state.pending_image = nil
@@ -9603,6 +9620,11 @@ end
 -- === Navigation Shortcuts ===
 
 function App:show_dashboard()
+    if appearance_page(self.state.page) then
+        leave_appearance(self)
+        self.state.editing_theme_id, self.state.editing_book_theme_id = nil, nil
+        self.state.in_chat_context = false
+    end
     Modes.leave(self, "navigation")
     require("ktui/gifanim").stop_all(self)
     self.state.page = "dashboard"

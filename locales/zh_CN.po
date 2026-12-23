@@ -4167,3 +4167,6 @@ msgstr "丢弃"
 
 msgid "Discard all suggestions for this Persona?"
 msgstr "丢弃此用户角色的所有建议？"
+
+msgid "Use app font size"
+msgstr "使用应用字号"

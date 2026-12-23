@@ -4167,3 +4167,6 @@ msgstr "버리기"
 
 msgid "Discard all suggestions for this Persona?"
 msgstr "이 페르소나의 제안을 모두 버릴까요?"
+
+msgid "Use app font size"
+msgstr "앱 글자 크기 사용"

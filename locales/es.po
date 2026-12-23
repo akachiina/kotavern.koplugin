@@ -4239,3 +4239,6 @@ msgstr "Descartar"
 
 msgid "Discard all suggestions for this Persona?"
 msgstr "¿Descartar todas las sugerencias de esta Persona?"
+
+msgid "Use app font size"
+msgstr "Usar el tamaño de letra de la aplicación"

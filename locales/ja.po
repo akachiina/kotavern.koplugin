@@ -4167,3 +4167,6 @@ msgstr "破棄"
 
 msgid "Discard all suggestions for this Persona?"
 msgstr "このペルソナの候補をすべて破棄しますか？"
+
+msgid "Use app font size"
+msgstr "アプリの文字サイズを使う"
