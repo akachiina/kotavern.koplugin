@@ -2496,7 +2496,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local function reasoning_ns(msg_key)
         return tostring(msg_key or "?") .. "|r"
     end
-    local function measure_reasoning(reasoning, rtw, inline, msg_key)
+    local function measure_reasoning(reasoning, rtw, inline, msg_key, i)
         -- HTML mode: the reasoning body renders through the SAME MuPDF path
         -- as message bodies (real markdown), but muted: css_extra layers a
         -- muted color + ambient font-family over chat_css(). The cache key
@@ -2509,7 +2509,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 .. reasoning:sub(1, 24) .. ":" .. reasoning:sub(-16)
                 .. ":" .. spoiler_sig(view.app, ns)
                 .. ":" .. details_sig(view.app, ns)
-            local hit = reasoning_cache[rkey]
+            local hit = reasoning_cache[i]
+            if hit and (hit.text ~= reasoning or hit.key ~= rkey) then hit = nil end
             -- A cached hit may point at a doc that a later reveal toggle
             -- invalidated (invalidate_doc drops the metadata) - reusing it
             -- would paint a blank band on the ON->OFF->ON cycle. Dead hits
@@ -2521,7 +2522,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 local hdoc = he and hdocs and hdocs[he.doc_key]
                 if not hdoc or type(hdoc.height) ~= "number" then
                     hit = nil
-                    reasoning_cache[rkey] = nil
+                    reasoning_cache[i] = nil
                 end
             end
             if not hit then
@@ -2540,7 +2541,8 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                     -- Render failed: fall back to the canvas parse below.
                     hit = false
                 end
-                reasoning_cache[rkey] = hit
+                if hit then hit.key, hit.text = rkey, reasoning end
+                reasoning_cache[i] = hit
             end
             if hit then
                 return hit.entries, hit.h
@@ -2548,11 +2550,13 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         end
         local rkey = #reasoning .. ":" .. rtw .. ":" .. tostring(inline)
             .. ":" .. reasoning:sub(1, 24) .. ":" .. reasoning:sub(-16)
-        local hit = reasoning_cache[rkey]
+        local hit = reasoning_cache[i]
+        if hit and (hit.text ~= reasoning or hit.key ~= rkey) then hit = nil end
         if not hit then
             local rentries, rh = block_entries(Md.parse(reasoning), rtw, view.app, inline, view, body_face)
             hit = { entries = rentries, h = rh }
-            reasoning_cache[rkey] = hit
+            hit.key, hit.text = rkey, reasoning
+            reasoning_cache[i] = hit
         end
         return hit.entries, hit.h
     end
@@ -2635,17 +2639,17 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local cpl
     function lz.lines(text, key)
         local cached_lines = est_cache[key]
-        if cached_lines then return cached_lines end
+        if cached_lines and cached_lines.text == text then return cached_lines.n end
         cpl = cpl or math.max(8, math.floor(text_w / (P.text_size(string.rep("n", 24), nil, "default").w / 24)))
         local lines = 0
         for line in (text .. "\n"):gmatch("([^\n]*)\n") do
             lines = lines + math.max(1, math.ceil(#line / cpl))
         end
-        est_cache[key] = lines
+        est_cache[key] = { text = text, n = lines }
         return lines
     end
     function lz.row(msg, key, is_system, i)
-        local lines = lz.lines(msg.content or "", key)
+        local lines = lz.lines(msg.content or "", i)
         if is_system then return math.min(lines, 6) * Theme.line_h("small") + gap end
         local row = (lz.est.chrome or (name_row_h + pad * 2 + gap)) + lines * (lz.est.lh or Theme.line_h("default"))
         if i == lz.n then row = row + swipe_row_h end
@@ -2664,20 +2668,12 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         local display_name = is_user and user or (msg.name or char_name or "?")
         local content_text = msg.content or ""
         if view.app.display_text then content_text = view.app:display_text(msg, content_text) end
-        -- UI-state identity (reasoning_open/full maps, hitbox labels): the
-        -- original msg_key format. The layout CACHE key extends it with
-        -- samples of BOTH ends of the content: same-second messages with
-        -- same-length bodies must never share a layout slot (a shared slot
-        -- would repaint one message's row at another's position).
-        local msg_key = tostring(msg.send_date) .. ":" .. tostring(msg.name) .. ":" .. #content_text
-        local key = msg_key .. ":" .. content_text:sub(1, 48) .. ":" .. content_text:sub(-48)
-        -- Replace the previous recording in place on every streaming chunk.
-        -- The signature still checks identity and contents before reuse.
-        local slot = lua_theme and i or key
-        if lua_theme then
-            key = (is_system and "system" or msg._thinking and "pulse" or msg.role or "assistant")
-                .. ":" .. key
-        end
+        -- Keep one measurement per row, not per intermediate stream buffer.
+        -- Check the actual immutable strings on reuse, including hook output.
+        local msg_key = tostring(msg.id or (tostring(msg.send_date) .. ":" .. tostring(msg.name) .. ":" .. i))
+        local key = msg_key .. ":" .. (is_system and "system" or msg._thinking and "pulse" or msg.role or "assistant")
+            .. ":" .. tostring(msg.name) .. ":" .. tostring(msg.send_date)
+        local slot = i
         local reasoning = message_reasoning(msg)
 
         -- Auto-parse inline reasoning tags (configurable prefix/suffix).
@@ -2707,7 +2703,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         -- stream state, last-message status, reasoning toggles or parse
         -- settings changes fall through to the full measure.
         local cached = layout_cache[slot]
-        if cached and (not lua_theme or cached.source == content_text)
+        if cached and cached.source == content_text and cached._source_reasoning == reasoning
                 and cached._sig == full_sig(msg, key, msg_key, content_text, reasoning,
                 i == #(messages or {}), i) then
             local rh = cached.row_h or cached.h or 0
@@ -2743,13 +2739,13 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
         if lz.lazy and not lz.want[i] and not msg.is_streaming and not msg._thinking
                 and i < lz.n - 1 then
             local row = lz.row(msg, key, is_system, i)
-            local ph = lz.places[key]
-            if not ph or ph.row_h ~= row or ph.est_ver ~= lz.est.ver then
+            local ph = lz.places[i]
+            if not ph or ph.msg_key ~= msg_key or ph.is_system ~= is_system or ph.is_user ~= is_user or ph.row_h ~= row or ph.est_ver ~= lz.est.ver then
                 ph = { idx = i, estimated = true, kind = "pending", row_h = row, h = row,
                     entries = {}, content_h = 0, msg_key = msg_key, is_user = is_user,
                     is_system = is_system, role = is_system and "system" or msg.role or "assistant",
                     est_ver = lz.est.ver }
-                lz.places[key] = ph
+                lz.places[i] = ph
             end
             ph.y, ph.idx = cy, i
             cy = cy + row
@@ -2760,11 +2756,11 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
 
         local layout = {
             idx = i,
-            source = lua_theme and signature_content or nil,
+            source = signature_content,
+            _source_reasoning = reasoning,
             -- Stable per-message identity for UI state (reasoning open flag):
             -- keying by array index reattaches state to the wrong message
-            -- after delete/move. The layout cache keys on `key` (content-
-            -- sampled) while UI state keeps this original identity.
+            -- after delete/move; the row cache has a separate slot.
             msg_key = msg_key,
             is_user = is_user,
             is_system = is_system,
@@ -2881,7 +2877,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
                 -- width it is drawn at (text column minus the rule gutter).
                 if reasoning_open[layout.msg_key] then
                     local rtw = math.max(8, (composed_h and (panel_right - panel_x) or msg_w) - Theme.scale(8))
-                    local rentries, rh = measure_reasoning(reasoning, rtw, show_inline, msg_key)
+                    local rentries, rh = measure_reasoning(reasoning, rtw, show_inline, msg_key, i)
                     layout.reasoning_entries = rentries
                     layout.reasoning_tw = rtw
                     local head_pad = Theme.line_h("tiny") + Theme.scale(4) + Theme.scale(8)
@@ -2979,7 +2975,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             local chrome = (layout.row_h or 0) - layout.content_h - (layout.swipes_h or 0)
             if chrome > 0 then
                 lz.pending[#lz.pending + 1] = { chrome = chrome,
-                    per_line = layout.content_h / lz.lines(msg.content or "", key) }
+                    per_line = layout.content_h / lz.lines(msg.content or "", i) }
             end
         end
         layout._sig = full_sig(msg, key, msg_key, signature_content, reasoning, i == #(messages or {}), i)
@@ -3017,9 +3013,10 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
             end
         end
 
-        if lua_theme then
-            for i = #layout_cache, #layouts + 1, -1 do layout_cache[i] = nil end
+        for i = view._chat_row_count or 0, #layouts + 1, -1 do
+            layout_cache[i], est_cache[i], lz.places[i], reasoning_cache[i] = nil, nil, nil, nil
         end
+        view._chat_row_count = #layouts
         -- Bottom breathing room: the fully-scrolled view must always show a
         -- strip of paper under the last panel (the "clipped bubble" report).
         total_h = total_h + Theme.scale(6)

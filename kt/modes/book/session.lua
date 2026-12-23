@@ -657,6 +657,16 @@ function Session.open(app, chat_path)
     state.after_list = nil
     state.stream_text = ""
     state.stream_status = nil
+    -- Opening the reader while a List reply is underway does not start a
+    -- second job. Adopt that chat's running job, including its current HUD.
+    state.generation = st and st.current_chat_path == chat_path and st.is_generating == true or false
+    state.stream_reasoning = ""
+    if state.generation then
+        state.stream_text = st.stream_buffer or ""
+        local job = app._generation and app._generation.job
+        state.stream_reasoning = job and job.message and job.message.reasoning or ""
+        state.stream_status = state.stream_text ~= "" and "generating" or "thinking"
+    end
     -- Invalidate any refresh/reload left pending by the PREVIOUS session:
     -- it would otherwise rebuild this new book with the old chat's data.
     state.refresh_token = (state.refresh_token or 0) + 1
