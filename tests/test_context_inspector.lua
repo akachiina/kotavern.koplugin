@@ -21,6 +21,24 @@ check(payload.messages[1].content:find("key-secret", 1, true) and payload.api_ke
 check(text:find("system", 1, true) < text:find("user", 1, true), "message order")
 local huge = I.capture({ prompt = string.rep("あ", I.MAX_BYTES) }, 900000, {}, {})
 check(huge.truncated and #huge.payload.prompt <= I.MAX_BYTES and #huge.payload.prompt % 3 == 0, "bounded UTF-8")
+local private = I.capture({ prompt = "Hello" }, 15, { api_key = "key-secret",
+    extra_headers = { ["X-Private"] = "header-secret" } },
+    { model = "key-secret", estimate = 4, sources = { lore = { "header-secret" } } })
+check(private.redacted and private.meta.model == "[redacted]"
+    and private.meta.sources.lore[1] == "[redacted]"
+    and private.meta.estimate == 4, "metadata redaction and metrics")
+local huge_key = string.rep("x", 256)
+local clipped = I.capture({ [huge_key .. "a"] = "first", [huge_key .. "b"] = "second" }, 0, {}, {})
+check(clipped.truncated and clipped.payload[huge_key] == "first", "key truncation and collision visible")
+local credential_key = I.capture({ [string.rep("x", 250) .. "key-secret"] = "value" }, 0,
+    { api_key = "key-secret" }, {})
+check(credential_key.redacted and not table.concat(I.format(credential_key.payload), "\n"):find("key-se", 1, true),
+    "credential crossing key boundary omitted")
+local capped_sources = I.capture({ prompt = string.rep("p", I.MAX_BYTES) }, I.MAX_BYTES, {},
+    { time = 123, estimate = 12, sources = { huge = string.rep("z", I.MAX_META_BYTES) } })
+check(capped_sources.truncated and capped_sources.meta.time == 123
+    and capped_sources.meta.estimate == 12 and #capped_sources.meta.sources.huge <= 1024,
+    "body and source caps preserve basic request metrics")
 local pages = I.pages(string.rep("あ", 10001))
 check(#pages == 3 and table.concat(pages) == string.rep("あ", 10001), "lossless bounded pages")
 local E = require("kt/platform/events")

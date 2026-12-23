@@ -4,6 +4,7 @@ local Inspector = {}
 
 Inspector.MAX_BYTES = 256 * 1024
 Inspector.MAX_NODES = 6000
+Inspector.MAX_META_BYTES = 32 * 1024
 Inspector.PAGE_BYTES = 12000
 
 local function utf8_prefix(s, n)
@@ -58,8 +59,8 @@ end
 -- Serialize only a bounded, sanitized view. Binary image contents and
 -- credentials never enter the snapshot; no URLs/headers from transport.
 function Inspector.capture(payload, encoded_bytes, connection, metadata)
-    local snapshot = { bytes = encoded_bytes, meta = metadata or {}, truncated = false, redacted = false }
-    local remaining, nodes = Inspector.MAX_BYTES, 0
+    local snapshot = { bytes = encoded_bytes, meta = {}, truncated = false, redacted = false }
+    local remaining, nodes, string_limit = Inspector.MAX_BYTES, 0, math.huge
     local secrets = { connection and connection.api_key or "" }
     local headers = connection and connection.extra_headers
     if type(headers) == "string" and headers ~= "" then
@@ -70,6 +71,26 @@ function Inspector.capture(payload, encoded_bytes, connection, metadata)
         -- Some connections use a map, others a list of header records.
         if type(value) == "table" then value = value.value end
         if type(value) == "string" and #value >= 4 then secrets[#secrets + 1] = value end
+    end
+    -- Include the tail of a known credential at the display boundary before
+    -- cutting the redacted projection. Keys and provenance use the same rule.
+    local function redacted_prefix(value, limit)
+        local cut = limit
+        for _, secret in ipairs(secrets) do
+            if #secret > 0 then cut = math.max(cut, limit + #secret) end
+        end
+        local s = utf8_prefix(value, cut)
+        if #s < #value then snapshot.truncated = true end
+        for _, secret in ipairs(secrets) do
+            local changed
+            s, changed = replace_literal(s, secret)
+            if changed then snapshot.redacted = true end
+        end
+        if #s > limit then
+            snapshot.truncated = true
+            s = utf8_prefix(s, limit)
+        end
+        return s
     end
     local function sanitize(value, key, depth, binary)
         nodes = nodes + 1
@@ -86,26 +107,7 @@ function Inspector.capture(payload, encoded_bytes, connection, metadata)
                 snapshot.redacted = true
                 return "[binary omitted]"
             end
-            -- Cut only after known secrets have been replaced. A secret
-            -- crossing the inspection boundary must not appear in part.
-            local cut = remaining
-            for _, secret in ipairs(secrets) do
-                if #secret > 0 and #secret <= 4096 then
-                    cut = math.max(cut, remaining + #secret)
-                end
-            end
-            local s = utf8_prefix(value, cut)
-            if #s < #value then snapshot.truncated = true end
-            for _, secret in ipairs(secrets) do
-                local changed
-                s, changed = replace_literal(s, secret)
-                if changed then snapshot.redacted = true end
-            end
-            -- Redaction may expand a string; enforce the budget again.
-            if #s > remaining then
-                snapshot.truncated = true
-                s = utf8_prefix(s, remaining)
-            end
+            local s = redacted_prefix(value, math.min(remaining, string_limit))
             remaining = remaining - #s
             return s
         elseif kind == "table" then
@@ -117,12 +119,7 @@ function Inspector.capture(payload, encoded_bytes, connection, metadata)
                 local child = value[k]
                 local safe_key = k
                 if type(k) == "string" then
-                    safe_key = utf8_prefix(k, math.min(256, remaining))
-                    for _, secret in ipairs(secrets) do
-                        local changed
-                        safe_key, changed = replace_literal(safe_key, secret)
-                        if changed then snapshot.redacted = true end
-                    end
+                    safe_key = redacted_prefix(k, math.min(256, remaining))
                     remaining = remaining - #safe_key
                     if remaining <= 0 then snapshot.truncated = true; break end
                 end
@@ -132,7 +129,13 @@ function Inspector.capture(payload, encoded_bytes, connection, metadata)
                     child = "[binary omitted]"
                     omit_binary = true
                 end
-                result[safe_key] = sanitize(child, k, depth + 1, omit_binary)
+                -- Never overwrite a previously projected field after two
+                -- distinct keys collapse through redaction or truncation.
+                if result[safe_key] ~= nil then
+                    snapshot.truncated = true
+                else
+                    result[safe_key] = sanitize(child, k, depth + 1, omit_binary)
+                end
             end
             return result
         elseif kind == "number" or kind == "boolean" then
@@ -141,6 +144,18 @@ function Inspector.capture(payload, encoded_bytes, connection, metadata)
         end
     end
     snapshot.payload = sanitize(payload, nil, 0)
+    -- Provenance is an independent bounded view, not a raw reference. Keep
+    -- basic request metrics available even if the body or sources fill a cap.
+    remaining, nodes, string_limit = Inspector.MAX_META_BYTES, 0, 1024
+    local meta = {}
+    for k, value in pairs(type(metadata) == "table" and metadata or {}) do
+        if k ~= "sources" then meta[k] = value end
+    end
+    snapshot.meta = sanitize(meta, nil, 0) or {}
+    remaining, nodes = Inspector.MAX_META_BYTES, 0
+    if type(metadata) == "table" and type(metadata.sources) == "table" then
+        snapshot.meta.sources = sanitize(metadata.sources, nil, 0) or {}
+    end
     return snapshot
 end
 
