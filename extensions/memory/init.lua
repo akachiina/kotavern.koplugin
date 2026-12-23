@@ -237,7 +237,7 @@ function M.summarize(silent, cfg, rec, messages)
             local saved = M._save(path, Memory.record_new(req.record, text, req.last_index, req.offset, req.offset_key),
                 function(current, messages)
                     local old = req.record
-                    if current.paused or current.revision ~= old.revision or current.text ~= old.text
+                    if (silent and current.paused) or current.revision ~= old.revision or current.text ~= old.text
                         or current.at ~= old.at or current.offset ~= old.offset
                         or current.offset_key ~= old.offset_key then return false end
                     for index, snapshot in pairs(req.covered) do

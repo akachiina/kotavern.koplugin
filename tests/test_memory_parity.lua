@@ -74,6 +74,21 @@ if type(q) == "table" and q.app then
     local api = assert(X.loaded_entry("memory").api)
     local memory = assert(api.services.require("memory", 1))
     memory.set("enabled", true)
+    memory.set_paused(true)
+    local generate, request = api.generate
+    api.generate = function(spec) request = spec; return {status = "running"} end
+    check(memory.summarize(false) and request, "manual summary starts while automatic updates are paused")
+    request.on_done("Requested summary")
+    check(memory.record().text == "Requested summary" and memory.record().paused,
+        "manual summary persists without resuming automatic updates")
+    memory.clear()
+    memory.set_paused(false)
+    check(memory.summarize(false), "second manual request starts")
+    memory.set_paused(true)
+    request.on_done("Obsolete")
+    check(memory.record().text == "", "pausing after the request still invalidates its result")
+    memory.set_paused(false)
+    api.generate = generate
     check(memory._save(path, M.record_new(memory.record(), "Earlier", 2)), "native first checkpoint")
     check(memory._save(path, M.record_new(memory.record(), "Future", 5)), "native second checkpoint")
     local stored = S.load_chat(path)
