@@ -452,15 +452,26 @@ return function(api)
     -- KOReader scrolls extension pages by component. Keep both columns of a
     -- comparison readable even on a short display or with very long values.
     local function passages(text)
-        local result,first,n,lines={},1,0,0
-        for i=1,#text do
+        -- Short comparisons fit comfortably together. Longer ones keep
+        -- bounded native rows and prefer a word boundary, preserving bytes.
+        local _,characters=text:gsub("[^\128-\191]","")
+        local _,newlines=text:gsub("\n","")
+        if characters<=180 and #text<=360 and newlines<=5 then return {text} end
+        local result,first,i,n,lines,space={},1,1,0,0,nil
+        while i<=#text do
             local b=text:byte(i)
             if b<128 or b>=192 then
                 if n>=112 or i-first>=280 or lines>=5 then
-                    result[#result+1]=text:sub(first,i-1);first,n,lines=i,0,0
+                    local cut=space and space-first>=56 and space or i
+                    result[#result+1]=text:sub(first,cut-1)
+                    first,i,n,lines,space=cut,cut,0,0,nil
+                    b=text:byte(i)
                 end
-                n=n+1;if b==10 then lines=lines+1 end
+                n=n+1
+                if b==10 then lines=lines+1 end
+                if b==9 or b==10 or b==32 then space=i+1 end
             end
+            i=i+1
         end
         if first<=#text then result[#result+1]=text:sub(first) end
         return result
