@@ -55,7 +55,7 @@ local function rows(app)
     }
     local Extensions = require("kt/platform/extensions")
     for _i, screen in ipairs(Extensions.screens("library")) do
-        out[#out + 1] = { icon = "plug", id = screen.id, title = screen.title,
+        out[#out + 1] = { icon = "plug", id = screen.id, title = screen.title, subtitle = _("Extension"),
             on_tap = function() app:show_extension_screen(screen.id) end }
     end
     return out
