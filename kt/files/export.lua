@@ -347,20 +347,33 @@ local ST_PRESET_KEYS = {
     prompt_order = "prompt_order",
 }
 
-local mapped_st_keys = { stream_openai = true }
-for _, key in pairs(ST_PRESET_KEYS) do mapped_st_keys[key] = true end
+-- Text Completion presets use different names for the shared samplers.
+-- Preserve provider-only settings for export, without pretending to execute
+-- samplers the installed backend does not support.
+local TEXT_PRESET_KEYS = { temperature = "temp", repetition_penalty = "rep_pen",
+    frequency_penalty = "freq_pen", presence_penalty = "presence_pen", top_p = "top_p",
+    top_k = "top_k", top_a = "top_a", min_p = "min_p", seed = "seed" }
+local function text_sampler_format(data)
+    return data.chat_completion_source == nil and data.temperature == nil
+        and type(data.temp) == "number" and (type(data.rep_pen) == "number" or data.dynatemp ~= nil)
+end
+local mapped_openai, mapped_text = { stream_openai = true }, {}
+for _, key in pairs(ST_PRESET_KEYS) do mapped_openai[key] = true end
+for _, key in pairs(TEXT_PRESET_KEYS) do mapped_text[key] = true end
 
 -- Convert a KOTavern preset (as persisted in Storage.list_presets()) into the
 -- flat ST preset object. Known fields map to ST names; unknown ST fields are
 -- preserved from preset.st_fields (round-trip).
 function Export.preset_to_st(preset)
     local st = {}
-    for our_key, st_key in pairs(ST_PRESET_KEYS) do
+    local text = preset.st_source == "text_completion"
+    local mapped_st_keys = text and mapped_text or mapped_openai
+    for our_key, st_key in pairs(text and TEXT_PRESET_KEYS or ST_PRESET_KEYS) do
         if preset[our_key] ~= nil then
             st[st_key] = preset[our_key]
         end
     end
-    if preset.streaming ~= nil then
+    if not text and preset.streaming ~= nil then
         st.stream_openai = not not preset.streaming
     end
     if type(preset.st_fields) == "table" then
@@ -385,7 +398,7 @@ function Export.preset_to_st(preset)
             end
         end
     end
-    if preset.model_id then st.openai_model = preset.model_id end
+    if not text and preset.model_id then st.openai_model = preset.model_id end
     return st
 end
 
@@ -401,6 +414,13 @@ end
 function Export.promote_st_fields(preset)
     local st = type(preset) == "table" and preset.st_fields
     if type(st) ~= "table" then return preset end
+    if not preset.st_source and text_sampler_format(st) then
+        preset.st_source = "text_completion"
+        for field, external in pairs(TEXT_PRESET_KEYS) do
+            if preset[field] == nil then preset[field] = st[external] end
+            st[external] = nil
+        end
+    end
     local promoted
     for _i, key in ipairs({ "continue_nudge_prompt", "impersonation_prompt",
         "reasoning_effort", "verbosity", "stop" }) do
@@ -419,8 +439,10 @@ end
 function Export.preset_from_st(data)
     data = data or {}
     if type(data) ~= "table" then return {} end
-    local preset = {}
-    for our_key, st_key in pairs(ST_PRESET_KEYS) do
+    local text = text_sampler_format(data)
+    local mapped_st_keys = text and mapped_text or mapped_openai
+    local preset = text and { st_source = "text_completion" } or {}
+    for our_key, st_key in pairs(text and TEXT_PRESET_KEYS or ST_PRESET_KEYS) do
         if data[st_key] ~= nil then
             preset[our_key] = data[st_key]
         end
@@ -459,6 +481,7 @@ function Export.read_preset_json(filepath)
         return nil, "Invalid preset JSON file"
     end
     -- LuaJSON null sentinels would poison st_fields and break later encodes.
+    local mapped_st_keys = text_sampler_format(data) and mapped_text or mapped_openai
     local nulls, path = {}, {}
     local function collect(value)
         for k, v in pairs(value) do

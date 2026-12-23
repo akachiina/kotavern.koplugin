@@ -152,6 +152,13 @@ pre.max_tokens = nil
 local exported = Export.preset_to_st(pre)
 assert(exported.openai_max_tokens == nil and exported.unknown == json.util.null)
 assert(exported.deep.null == json.util.null and pre.st_fields.deep.null == nil)
+local text_preset = Export.preset_from_st({temp=0.6, rep_pen=1.12, freq_pen=0.4, top_p=0.95,
+    dynatemp=false, custom_sampler="untouched"})
+assert(text_preset.temperature == 0.6 and text_preset.repetition_penalty == 1.12)
+text_preset.temperature = 0.7
+local text_out = Export.preset_to_st(text_preset)
+assert(text_out.temp == 0.7 and text_out.temperature == nil and text_out.custom_sampler == "untouched")
+assert(text_out.dynatemp == false and text_out.rep_pen == 1.12 and text_out.freq_pen == 0.4)
 local w = World.parse_world({entries={ ["1"]={ uid=1, keysecondary={"x"}, selective=false,
     useProbability=false, probability=5, scanDepth=6, caseSensitive=json.util.null } }})
 w[1].scanDepth = nil
