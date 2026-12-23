@@ -4480,7 +4480,7 @@ function App:show_context_inspector()
     require("ktui/context_inspector").show(self)
 end
 
--- The conversation menu: what is open, four quick actions, then who and how,
+-- The conversation menu: what is open, five quick actions, then who and how,
 -- then what belongs to this conversation. Less frequent actions sit one level
 -- down, so nothing needs a scroll.
 function App:show_chat_options()
@@ -4520,8 +4520,6 @@ function App:show_chat_options()
 
     local actions = {
         { id = "connection", header = true, label = _("With whom and how") },
-        { id = "impersonate", label = _("Impersonate"), icon = "edit", chevron = true,
-          on_tap = function() self:impersonate() end },
         { id = "model", label = _("Model"), value = connection and (connection.name or connection.model_id) or _("None"),
           chevron = true, on_tap = function() self:choose_connection() end },
         { id = "persona", label = _("Persona"), value = persona_name, chevron = true,
@@ -4612,11 +4610,13 @@ function App:show_chat_options()
         { id = "branch", label = _("Branch"), icon = "branch", enabled = #messages > 0, on_tap = function()
             self:branch_from(#self.state.messages)
         end },
+        { id = "impersonate", label = _("Impersonate"), icon = "edit",
+          on_tap = function() self:impersonate() end },
     }
     if ctx.owner then
         -- The ordinary shortcuts create files in a character's history. An
         -- owned conversation uses the same sheet but not those operations.
-        -- Keep the inspector in the body: owners may use all four shortcuts.
+        -- Keep the inspector in the body: owners may use all five shortcuts.
         inspect.label, inspect.chevron = _("Context Inspector"), true
         quick = {}
         local allowed = {connection=true, conversation=true, model=true, find=true}

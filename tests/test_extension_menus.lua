@@ -47,4 +47,14 @@ end
 ctx.owner=nil
 local global=patch(function(_,m) m.quick={} end,nil,nil,"chat")
 q,r=compose({global});check(#q==0 and #r==2,"explicit normal chat scope")
+-- The inspector is additive: a builder can customize the five native shortcuts.
+local five = {}
+for i, id in ipairs({"new","history","context_inspector","branch","impersonate"}) do
+    five[i] = {id=id,label=id,on_tap=tap}
+end
+local rename=patch(function(_,m) m.quick[3].label="Context" end,nil,nil,"chat")
+local add_six=patch(function(_,m) m.quick[6]={id="writer.review"} end,nil,nil,"chat")
+q,r=Menu.compose({rename,add_six},ctx,five,rows,extra,function()return true end)
+check(#q==5 and q[3].label=="Context" and q[5].id=="impersonate" and rename.failures==0,"five native shortcuts compose")
+check(add_six.failures==1 and #r==2,"sixth shortcut rejected without dropping five")
 print("Extension menu composition: "..n.." checks passed")

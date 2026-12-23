@@ -30,7 +30,7 @@ end
 -- Rebuild a detached, bounded model; never retain a table returned by an
 -- extension or permit a callback to turn a disabled action into an enabled one.
 local function normalize(candidate, bindings, owner, placed)
-    if type(candidate) ~= "table" or not array(candidate.quick, 4)
+    if type(candidate) ~= "table" or not array(candidate.quick, 5)
             or not array(candidate.sections, 32) then return end
     local seen, sections = {}, {}
     local function item(x)

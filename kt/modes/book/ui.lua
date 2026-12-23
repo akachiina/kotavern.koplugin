@@ -1506,7 +1506,7 @@ local function in_list(open)
 end
 
 -- The conversation menu over the reader, laid out like the one in the list
--- view: four quick actions, who and how, what belongs to this conversation,
+-- view: five quick actions, who and how, what belongs to this conversation,
 -- and the rest one level down.
 function BookUI.global_actions(app)
     if not app then return end
@@ -1553,9 +1553,8 @@ function BookUI.global_actions(app)
         { text = _("Branch"), enabled = #(st.messages or {}) > 0, callback = function()
             app:branch_from(#(st.messages or {}))
         end },
+        { text = label(app, "impersonate", _("Impersonate")), callback = function() app:impersonate() end },
     } }
-
-    rows[#rows + 1] = row("impersonate", _("Impersonate"), "edit", function() app:impersonate() end)
 
     local function named(text, value)
         return value and value ~= "" and (text .. ": " .. value) or text

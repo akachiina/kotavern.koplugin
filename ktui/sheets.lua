@@ -63,7 +63,7 @@ end
 
 -- opts: title, text (optional message), on_close,
 --   header = { title, subtitle, image } (a card instead of the plain title),
---   quick = { { label, icon, on_tap, enabled } } (a row of up to four),
+--   quick = { { label, icon, on_tap, enabled } } (a row of up to five),
 --   actions = { { label, sublabel, value, chevron, on_tap, enabled, danger,
 --   checked } | { header = true, label } }
 -- Page scroll invariant: show() saves the current page scroll and zeroes it

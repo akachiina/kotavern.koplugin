@@ -60,14 +60,14 @@ Move, rename, remove or replace entries, or add a section. A row descriptor
 is `{id,label?,icon?,value?}`. Its ID refers to a visible action or a
 `menu_item` registered by your extension. Existing actions keep their
 native handlers, confirmations and disabled state. The quick strip shows
-at most four items and draws semantic icons such as `edit`, `book` or
+at most five items and draws semantic icons such as `edit`, `book` or
 `clock`; body rows use the native text layout. Never infer an action from a
 translated label. Return the edited model or mutate the snapshot in place.
 Builders compose by ascending `order`, then registered ID. An invalid or
 throwing builder is discarded without undoing earlier contributions.
 
-Default conversation shortcuts: `new`, `history`, `context_inspector`, `branch`. Native
-section IDs: `connection`, `conversation`. Native body IDs: `impersonate`, `model`,
+Default conversation shortcuts: `new`, `history`, `context_inspector`, `branch`, `impersonate`. Native
+section IDs: `connection`, `conversation`. Native body IDs: `model`,
 `persona`, `preset`, `find`, `attachment`, `speaker`,
 `group_settings`, `main_chat`, `notes_lore`, `appearance`, `extensions` and
 `more`. Owned sessions initially expose `context_inspector` in the body and reserve
@@ -141,7 +141,7 @@ end, true) -- last argument: multiline
 - ui.sheet{title,text?,header?,quick?,actions,on_close?}: a menu.
   Action fields label, sublabel, value, icon, chevron, enabled, danger,
   checked, on_tap; {header=true,label=…} is a section. quick contains up to
-  four entries. header can contain title/subtitle/image.
+  five entries. header can contain title/subtitle/image.
 - ui.confirm{title,text,ok_label?,cancel_label?,danger?,on_ok}: confirmation
   for potentially destructive actions; callback only on confirmation.
 - ui.toast(text,seconds?): brief feedback.
