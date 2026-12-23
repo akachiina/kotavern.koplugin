@@ -69,12 +69,13 @@ local function sample_renderer(renderer)
 end
 
 local function make_image(w,h,t,renderer,opts,section)
-    local path,doc,bitmap
+    local path,doc,bitmap,page,thumb
     local ok,err=pcall(function()
         renderer=sample_renderer(renderer)
         local short=section=="compact" or h<require("ktui/theme").scale(238)
         local html=Book.build{theme=t,labels=t.labels,lua_theme=renderer,
             character_name="Seraphina",persona_name=_("You"),chat_name=_("Preview"),
+            character_image=require("kt/core/constants").ASSET_DIR.."/user.svg",
             created_at=1706700000,messages={
                 {role="assistant",name="Seraphina",content=short and _("Sit by the fire.") or _("The rain has not let up all evening. Sit by the fire."),send_date=1706700000},
                 {role="user",name=_("You"),content=_("Is there anything warm?"),send_date=1706700060},
@@ -89,8 +90,25 @@ local function make_image(w,h,t,renderer,opts,section)
         path=temp_html(html)
         -- Scrolling crops to the first message without altering page breaks,
         -- covers or other markup returned by the selected theme.
-        doc=engine.newDocView(w,h,CRE.SCROLL_VIEW_MODE)
-        doc:readDefaults()
+        local vw,vh=w,h
+        if section=="cover" then
+            -- Scale a reader-shaped page, not its first few lines: cover art
+            -- may occur below the title. Bound transient raster memory.
+            vw,vh=opts.screen_w,opts.screen_h
+            local scale=math.min(1,math.sqrt(2500000/(vw*vh)))
+            vw,vh=math.max(1,math.floor(vw*scale)),math.max(1,math.floor(vh*scale))
+        end
+        doc=engine.newDocView(vw,vh,section=="cover" and CRE.PAGE_VIEW_MODE or CRE.SCROLL_VIEW_MODE)
+        -- readDefaults is for the live reader: it applies global engine
+        -- settings and can create cr3.ini. Keep this sample single-column.
+        doc:setVisiblePageCount(1, false)
+        if section=="cover" then doc:setIntProperty("window.status.line",1) end
+        -- A cold engine has no reader fallback chain yet (e.g. ornaments
+        -- become question marks). Never change the live document's fonts.
+        local reader=require("apps/reader/readerui").instance
+        if not (reader and reader.document) and CRE.setupFallbackFontFaces then
+            CRE.setupFallbackFontFaces{_document=doc,fallback_fonts=CRE.fallback_fonts}
+        end
         doc:setIntProperty("crengine.cache.filesize.min",2147483647)
 
         local block_flags={[0]=0,0x03030031,0x03375131,0x7FFFFFFF}
@@ -111,8 +129,20 @@ local function make_image(w,h,t,renderer,opts,section)
         doc:renderDocument()
         if section~="cover" then doc:gotoLink("#m1") end
         bitmap=BB.new(w,h,opts.color and BB.TYPE_BBRGB32 or BB.TYPE_BB8)
-        doc:drawCurrentPage(bitmap,opts.color,opts.night,false,false)
+        if section=="cover" then
+            page=BB.new(vw,vh,bitmap:getType())
+            doc:drawCurrentPage(page,opts.color,opts.night,false,false)
+            local scale=math.min(w/vw,h/vh)
+            local tw,th=math.max(1,math.floor(vw*scale)),math.max(1,math.floor(vh*scale))
+            thumb=require("ui/renderimage"):scaleBlitBuffer(page,tw,th,false)
+            bitmap:fill(page:getPixel(0,0))
+            bitmap:blitFrom(thumb,math.floor((w-tw)/2),math.floor((h-th)/2),0,0,tw,th)
+        else
+            doc:drawCurrentPage(bitmap,opts.color,opts.night,false,false)
+        end
     end)
+    if thumb and thumb~=page then thumb:free() end
+    if page then page:free() end
     if doc then pcall(doc.close,doc) end
     if path then os.remove(path) end
     if not ok then if bitmap then bitmap:free() end;return nil,err end
@@ -124,12 +154,14 @@ function M.render(app,bb,x,y,w,h,candidate,renderer,section)
     local api=require("kt/platform/ext_api")
     if renderer == nil then renderer=api.theme(app.state.settings,"book") end -- false: explicit native look
     local t=renderer and renderer.look and Look.overlay(candidate,renderer.look) or Look.normalize(candidate)
-    local opts=reader_options(t,require("device").screen)
+    local screen=require("device").screen
+    local opts=reader_options(t,screen)
+    if section=="cover" then opts.screen_w,opts.screen_h=screen:getWidth(),screen:getHeight() end
     -- Include the entire stylesheet (BookTheme.sig only fingerprints its ends)
     -- and the extension invalidation epoch. Retain at most one raster per app; release it on leaving Appearance.
     local key=table.concat({w,h,section or "messages",Look.sig(t),t.custom_css,I18n.get_lang() or "",api.theme_epoch,
         tostring(renderer),opts.face,opts.size,opts.spacing,opts.left,opts.right,opts.weight,
-        opts.css,opts.embedded,opts.block_mode,opts.dpi,tostring(opts.color),tostring(opts.night)},"\0")
+        opts.css,opts.embedded,opts.block_mode,opts.dpi,opts.screen_w or "",opts.screen_h or "",tostring(opts.color),tostring(opts.night)},"\0")
     local c=app._book_appearance_preview
     if not c or c.key~=key then
         M.clear(app)
