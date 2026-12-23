@@ -672,3 +672,6 @@ msgstr "文体"
 
 msgid "Delete this draft? Saved Personas stay in your Library."
 msgstr "この下書きを削除しますか？ 保存済みのペルソナはライブラリに残ります。"
+
+msgid "Creation mode"
+msgstr "作成モード"

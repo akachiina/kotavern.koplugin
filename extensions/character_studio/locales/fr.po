@@ -672,3 +672,6 @@ msgstr "Style d’écriture"
 
 msgid "Delete this draft? Saved Personas stay in your Library."
 msgstr "Supprimer ce brouillon ? Les personas enregistrés resteront dans la bibliothèque."
+
+msgid "Creation mode"
+msgstr "Mode de création"

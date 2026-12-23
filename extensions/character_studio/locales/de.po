@@ -672,3 +672,6 @@ msgstr "Schreibstil"
 
 msgid "Delete this draft? Saved Personas stay in your Library."
 msgstr "Diesen Entwurf löschen? Gespeicherte Personas bleiben in der Bibliothek."
+
+msgid "Creation mode"
+msgstr "Erstellungsmodus"

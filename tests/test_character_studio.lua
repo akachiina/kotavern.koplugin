@@ -228,10 +228,22 @@ edit_template(sid,"profile","Compact profile marker.")
 edit_template(sid,"prose","Prose marker.")
 edit_template(sid,"mixed","Mixed marker.")
 assert(contains(author(),"Guided interview marker.") and contains(author(),"Compact profile marker."))
-draft().opts.workflow="quick";draft().opts.format="mixed"
+local before_switch=cp(draft())
+assert(not has(page("preferences",{}),"Creation mode"))
+tap(page("preferences",{id=sid}),"Creation mode")
+assert(dialog[2].checked and not dialog[1].checked)
+tap(dialog,"Quick sketch")
+assert(draft().opts.workflow=="quick" and active==sid)
+before_switch.opts.workflow="quick";before_switch.updated_at=draft().updated_at
+eq(draft(),before_switch)
+draft().opts.format="mixed"
 assert(contains(author(),"Quick sketch marker.") and contains(author(),"Mixed marker.") and not contains(author(),"Guided interview marker."))
 draft().opts.format="prose";assert(contains(author(),"Prose marker."))
-draft().opts.workflow="guided";draft().opts.format="profile"
+tap(page("preferences",{id=sid}),"Creation mode")
+assert(dialog[1].checked and not dialog[2].checked)
+tap(dialog,"Guided conversation")
+assert(draft().opts.workflow=="guided" and active==sid)
+draft().opts.format="profile"
 assert(contains(author(),"Only the writer can apply") and contains(author(),"PRESERVE_EXTRA_INSTRUCTIONS") and contains(author(),"Use the proposal tool"))
 send_code=true;assert(contains(author(),"fenced proposal JSON"));send_code=false
 local nsend=0
@@ -369,6 +381,9 @@ assert(not record.data.first_mes and not record.data.active)
 tap(page("studio"),"Personas");tap(dialog,"Revise a Persona");tap(page(opened.id),record.name)
 dialog("Revision project");tap(dialog,"Guided conversation");pid=active
 assert(persona().target.id==record.id and persona().card.name==record.data.name)
+tap(view("preferences"),"Creation mode");tap(dialog,"Quick sketch")
+assert(persona().opts.workflow=="quick" and active==pid and persona().target.id==record.id)
+
 tap(view("persona"),"Description");dialog("A lamplighter.")
 tap(view("publish"),"Save Persona");confirmed();assert(record.data.description=="A lamplighter." and #library==n+1)
 record.revision="external";record.data.description="External edit"

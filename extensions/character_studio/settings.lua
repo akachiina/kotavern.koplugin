@@ -1,6 +1,7 @@
 return function(api,h)
     local t,ui,P=api.t,api.ui,h.templates
     local choices={
+        workflow={{"quick","Quick sketch"},{"guided","Guided conversation"}},
         format={{"prose","Prose"},{"profile","Profile"},{"mixed","Mixed"}},
         method={{"auto","Automatic"},{"text","Text proposals"},{"manual","Advice only"}},
     }
@@ -15,11 +16,13 @@ return function(api,h)
         end
         local function select(k,label)
             local items,active={}
+            local current=opts[k]
+            if k=="workflow" and current~="quick" then current="guided" end
             for _,it in ipairs(choices[k]) do
                 items[#items+1]={value=it[1],label=t(it[2])}
-                if opts[k]==it[1] then active=t(it[2]) end
+                if current==it[1] then active=t(it[2]) end
             end
-            return h.row(label,function() h.pick(label,items,opts[k],function(v) save(k,v) end) end,nil,active)
+            return h.row(label,function() h.pick(label,items,current,function(v) save(k,v) end) end,nil,active)
         end
         local function conn(k,label)
             local current=opts[k] or ""
@@ -40,6 +43,7 @@ return function(api,h)
             h.input("Writing language",opts.language,function(v) save("language",v) end,80)
         end,nil,opts.language~="" and opts.language or t("Match the conversation"))
         out[#out+1]=ui.row{title=t("Writing workflow")}
+        if id then out[#out+1]=select("workflow","Creation mode") end
         local active_preset=P.preset(opts.preset)
         out[#out+1]=h.row("Writing preset",function()
             local items={}

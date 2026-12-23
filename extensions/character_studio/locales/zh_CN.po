@@ -672,3 +672,6 @@ msgstr "写作风格"
 
 msgid "Delete this draft? Saved Personas stay in your Library."
 msgstr "删除这份草稿？已保存的用户人设会保留在资料库中。"
+
+msgid "Creation mode"
+msgstr "创作模式"
