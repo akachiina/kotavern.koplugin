@@ -55,3 +55,7 @@ __pycache__/
 !/tests/test_context_tabs.lua
 
 !/tests/test_novel_layout.lua
+
+!/tests/test_pager_gestures.lua
+!/tests/test_home_layout.lua
+!/tests/test_character_navigation.lua

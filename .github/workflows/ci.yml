@@ -64,3 +64,6 @@ jobs:
           luajit tests/test_chat_preview.lua
           luajit tests/test_appearance_drafts.lua
           luajit tests/test_novel_layout.lua
+          luajit tests/test_pager_gestures.lua
+          luajit tests/test_home_layout.lua
+          luajit tests/test_character_navigation.lua

@@ -33,6 +33,10 @@ local SECTION_OF = {
 
 function Nav.section(page, history)
     page = tostring(page or "")
+    if page == "character_view" then
+        -- A card belongs to the section it was opened from.
+        return Nav.section(history and history[#history])
+    end
     if page == "extension_screen" then
         -- An extension screen belongs to wherever it was opened from.
         local from = history and history[#history]

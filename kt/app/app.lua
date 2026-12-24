@@ -1318,6 +1318,7 @@ function App:go_back(force)
     end
     self._extension_screen_stack=nil
     require("ktui/gifanim").stop_all(self)
+    local from = self.state.page
     local prev = table.remove(self.state.history or {}) or "dashboard"
     if appearance_page(self.state.page) and not appearance_page(prev) then clear_appearance_previews(self) end
     if not appearance_page(prev) then self.state.in_chat_context = (prev == "chat") end
@@ -1334,13 +1335,27 @@ function App:go_back(force)
         and prev ~= "settings_book_labels" and prev ~= "settings_book_cover" then
         self.state.editing_book_theme_id = nil
     end
-    self:_reset_page_scroll(prev)
+    -- Returning from a card resumes its originating list. A fresh visit
+    -- still goes through navigate() and starts at the top.
+    if from ~= "character_view" or (prev ~= "characters" and prev ~= "dashboard") then
+        self:_reset_page_scroll(prev)
+    end
     self:refresh(true)
 end
 
 -- === Dashboard: search / sort / filter / view ===
+-- Both character lists share the query and filters, but not their scroll.
+function App:_reset_character_list_scroll()
+    self:_reset_page_scroll("dashboard")
+    self:_reset_page_scroll("characters")
+end
+
 function App:set_dashboard_query(query)
-    self.state.dashboard_query = query or ""
+    query = query or ""
+    if query ~= (self.state.dashboard_query or "") then
+        self.state.dashboard_query = query
+        self:_reset_character_list_scroll()
+    end
     self:refresh()
 end
 
@@ -1351,15 +1366,21 @@ function App:set_dashboard_sort(sort)
 end
 
 function App:set_dashboard_filter(filter)
-    self.state.dashboard_filter = filter or "all"
+    filter = filter or "all"
+    if filter ~= (self.state.dashboard_filter or "all") or self.state.dashboard_recent then
+        self:_reset_character_list_scroll()
+    end
+    self.state.dashboard_filter = filter
     self.state.dashboard_recent = false
-    if self.state.scroll then self.state.scroll.dashboard = 0 end
     self:refresh()
 end
 
 -- The Recent tab: only characters that already have a chat, newest first.
 function App:set_dashboard_recent()
-    self:set_dashboard_filter("all")
+    if not self.state.dashboard_recent or self.state.dashboard_filter ~= "all" then
+        self:_reset_character_list_scroll()
+    end
+    self.state.dashboard_filter = "all"
     self.state.dashboard_recent = true
     self:refresh()
 end
