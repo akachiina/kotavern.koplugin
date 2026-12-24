@@ -154,8 +154,8 @@ local function draw_chat_title(view, bb, x, y, w, h, name, ink)
     local conn = app.state.current_connection
     local label = conn and (conn.name or conn.model_id or conn.model) or _("Connect a model")
     local line = Widgets.sanitize(label) .. " ▾"
-    local persona = app._active_persona_name and app:_active_persona_name()
-    if persona and persona ~= "" and persona ~= "You" then
+    local persona = app._active_persona_name and app:_active_persona_name(true)
+    if persona and persona ~= "" then
         line = line .. " · " .. _("as %s"):format(Widgets.sanitize(persona))
     end
     local name_h, sub_h = Theme.line_h("heading"), Theme.line_h("support")

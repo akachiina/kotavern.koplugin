@@ -59,4 +59,7 @@ assert(app:_active_persona()==nil and app:_active_persona_name(true)==nil)
 app.state.extension_session=nil
 data.active=nil
 assert(app:default_persona_choice(data)=="Follow default (none set)" and app:_active_persona()==nil)
+assert(app:_active_persona_name()=="You" and app:_active_persona_name(true)==nil)
+data.active="A";data.list[1].name="You"
+assert(app:_active_persona_name()=="You" and app:_active_persona_name(true)=="You")
 print("Preset labels, ST field preservation and default Persona selection passed")

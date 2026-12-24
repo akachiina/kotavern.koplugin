@@ -3418,7 +3418,7 @@ function Pages.chat(view, bb, x, y, w, h, scroll)
         Scroll.set_list_bounds(view, mx, band_y, mw, content_h, content_h)
     else
         local ChatBubbles = require("ktui/chat_bubbles")
-        local user_name = view.app._active_persona_name and view.app:_active_persona_name() or "You"
+        local user_name = view.app._active_persona_name and view.app:_active_persona_name(true) or _("You")
         local char_image = (state.current_character_data and state.current_character_data.png_path)
             or state.current_character_file
         -- draw paints inside the message band; scroll included.

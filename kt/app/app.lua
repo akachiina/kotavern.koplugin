@@ -5801,7 +5801,7 @@ function App:edit_world_entry_field(key, numeric)
     -- Key lists are edited as comma-separated text
     if key == "key" or key == "keysecondary" then
         local current = type(entry[key]) == "table" and table.concat(entry[key], ", ") or ""
-        Modals.input(_(key == "key" and "Keys" or "Secondary keys"), current, _("Comma separated"), _("Save"), function(text)
+        Modals.input(key == "key" and _("Keywords") or _("Secondary keys"), current, _("Comma separated"), _("Save"), function(text)
             local list = {}
             for part in tostring(text or ""):gmatch("[^,]+") do
                 local k = part:match("^%s*(.-)%s*$")

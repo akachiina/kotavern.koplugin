@@ -2352,7 +2352,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     local kebab_r = math.max(2, math.floor(Theme.scale(6) / 2))
     local kebab_gap = Theme.scale(4)
     local kebab_w = kebab_r * 6 + kebab_gap * 2
-    local user = user_name or "You"
+    local user = user_name or _("You")
     local user_image = (view.app and view.app._active_persona_avatar and view.app:_active_persona_avatar()) or nil
     local face = Theme.face("default")
     -- Custom chat font (Appearance > Chat): message bodies + inline
@@ -2460,7 +2460,7 @@ function ChatBubbles.draw(view, bb, x, y, w, h, scroll, messages, char_name, is_
     -- Chat-level inputs shared by every entry: style, metrics, settings and
     -- the chat itself. Any change rebuilds the cache from scratch.
     local chat_sig = table.concat({
-        style, tostring(dens), tostring(pad), tostring(gap),
+        style, user, tostring(dens), tostring(pad), tostring(gap),
         tostring(avatar_size), tostring(avatar_w), tostring(avatar_preference), tostring(show_inline),
         tostring(outline_user), tostring(show_timestamps), tostring(show_tokens),
         tostring(boxed), tostring(panel_mode), tostring(radius),
