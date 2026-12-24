@@ -2,6 +2,8 @@
 package.loaded["kt/files/storage"]={}
 package.loaded["kt/files/chat_repo"]={}
 package.loaded["kt/core/i18n"]={t=function(s)return s end}
+-- No provider payload is serialized by these UI/lifetime tests.
+package.loaded.json={}
 local A=require("kt/platform/ext_api")
 local Tasks=require("kt/platform/ext_tasks")
 local app={state={settings={},current_chat_path="one",book_active=true},_book_ui_epoch=1}

@@ -61,6 +61,9 @@ print("Extension menu composition: "..n.." checks passed")
 
 -- Optional contributed action visibility. Use a real registry and detached contexts.
 package.loaded["kt/files/storage"]={};package.loaded["kt/files/chat_repo"]={};package.loaded["kt/core/i18n"]={t=function(s)return s end}
+-- The action registry needs neither filesystem path resolution nor JSON I/O.
+package.loaded["kt/core/constants"]={PLUGIN_DIR=".",VERSION="1.0.1"}
+package.loaded.json={}
 local E=require("kt/platform/extensions")
 local A=require("kt/platform/ext_api")
 local app={state={settings={},current_chat_path="a"}}
