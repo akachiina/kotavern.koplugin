@@ -398,10 +398,11 @@ function App:toggle_setting(key)
     self:refresh(true)
 end
 
-function App:choose_setting(key, title, options, on_change)
+function App:choose_setting(key, title, options, on_change, effective_value)
     local Sheets = require("ktui/sheets")
     local _ = require("kt/core/i18n").t
-    local current = self.state.settings[key]
+    local current = effective_value
+    if current == nil then current = self.state.settings[key] end
     local actions = {}
     for _oi, opt in ipairs(options or {}) do
         table.insert(actions, {
@@ -1012,6 +1013,7 @@ end
 local function leave_appearance(app)
     clear_appearance_previews(app)
     app.state.appearance_draft = nil
+    app.state.appearance_gallery_origin_tab = nil
 end
 
 function App:close()
@@ -1349,7 +1351,11 @@ function App:go_back(force)
     require("ktui/gifanim").stop_all(self)
     local from = self.state.page
     local prev = table.remove(self.state.history or {}) or "dashboard"
-    if appearance_page(self.state.page) and not appearance_page(prev) then clear_appearance_previews(self) end
+    if appearance_page(self.state.page) and not appearance_page(prev) then leave_appearance(self) end
+    if prev == "settings_appearance" and self.state.appearance_gallery_origin_tab then
+        self.state.appearance_tab = self.state.appearance_gallery_origin_tab
+        self.state.appearance_gallery_origin_tab = nil
+    end
     local returned = visit and prev == visit.page
     if returned then self.state.in_chat_context = visit.in_chat_context
     elseif not appearance_page(prev) then self.state.in_chat_context = (prev == "chat") end
@@ -8486,22 +8492,23 @@ function App:update_channel_label()
     local _ = require("kt/core/i18n").t
     local Update = require("kt/update/update")
     if Update.normalize_channel(self.state.settings and self.state.settings.update_channel) == "commits" then
-        return _("Commit")
+        return _("Commits")
     end
     return _("Stable")
 end
 
 function App:choose_update_channel()
     local _ = require("kt/core/i18n").t
-    self:choose_setting("update_channel", _("Update channel"), {
-        { label = _("Stable"), value = "stable", icon = "check" },
-        { label = _("Commit"), value = "commits", icon = "bolt" },
+    local Update = require("kt/update/update")
+    self:choose_setting("update_channel", _("KOTavern updates"), {
+        { label = _("Stable releases"), value = "stable", icon = "check" },
+        { label = _("Latest commits"), value = "commits", icon = "bolt" },
     }, function()
         self.state.update_status = nil
         if self.state.settings.update_auto_check ~= false then
             self:_schedule_update_check()
         end
-    end)
+    end, Update.normalize_channel(self.state.settings.update_channel))
 end
 
 function App:prompt_update_repo()

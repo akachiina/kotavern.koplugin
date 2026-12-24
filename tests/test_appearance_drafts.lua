@@ -166,3 +166,22 @@ state.current_chat_book_theme_id="builtin:compact"
 app:_start_new_chat(nil,"Fixture",{id="mock"},{},"new","")
 assert(not state.current_chat_bubble_theme_id and not state.current_chat_book_theme_id)
 assert(state.chat_theme_applied.style==(chat[1].theme.style or "script"))
+
+-- Returning from the gallery opened from the App tab restores that tab,
+-- while a gallery opened from List or Book keeps its respective origin.
+app.go_back=nil
+for _,tab in ipairs({"app","chat","book"}) do
+    state.page="appearance_gallery"
+    state.history={"dashboard","settings","settings_appearance"}
+    state.appearance_tab=tab=="book" and "chat" or "book"
+    state.appearance_gallery_origin_tab=tab
+    app:go_back()
+    assert(state.page=="settings_appearance" and state.appearance_tab==tab)
+    assert(state.appearance_gallery_origin_tab==nil)
+end
+state.page="appearance_gallery"
+state.appearance_gallery_origin_tab="app"
+state.history={"dashboard","settings"}
+app:go_back()
+assert(state.page=="settings" and not state.appearance_gallery_origin_tab)
+print("Appearance: gallery Back preserves source tab, direct exit clears origin")

@@ -363,7 +363,6 @@ function Pages.settings(view, bb, x, y, w, h, scroll)
           value = function() return app.state.settings.streaming ~= false and _("Streaming") or _("Off") end,
           callback = function() app:navigate("settings_behavior") end },
         { text = _("Appearance"), chevron = true,
-          value = function() return app.state.settings.chat_mode == "list" and _("List") or _("Book") end,
           callback = function() app:navigate("settings_appearance") end },
         { section = true, text = _("Application") },
         { text = _("Language"), chevron = true, value = function() return Pages.language_label(app) end,
@@ -520,9 +519,8 @@ function Pages.settings_appearance_chat(view, bb, x, y, w, h, scroll)
             callback = function() app:navigate("settings_bubble_themes") end,
         },
         {
-            text = _("Default theme"),
+            text = _("Default for chats"),
             icon = "star",
-            subtext = _("For every chat"),
             value = function() return global_name or _("Default look") end,
             callback = function() app:choose_default_bubble_theme() end,
         },
@@ -565,9 +563,8 @@ function Pages.settings_book(view, bb, x, y, w, h, scroll)
             callback = function() app:navigate("settings_book_themes") end,
         },
         {
-            text = _("Default theme"),
+            text = _("Default for chats"),
             icon = "star",
-            subtext = _("For every chat"),
             value = function() return global_name or _("Current look") end,
             callback = function() app:choose_default_book_theme() end,
         },
@@ -2182,7 +2179,9 @@ function Pages.settings_updates(view, bb, x, y, w, h, scroll)
             value = function() return shown_repo end,
             callback = function() app:prompt_update_repo() end },
         { text = _("Installed"), icon = "info-circle",
-            value = function() return Update.about_title(installed) end,
+            subtext = installed.channel == "unknown"
+                and ("v" .. tostring(installed.version) .. " · " .. _("Build origin unknown"))
+                or Update.about_title(installed), chevron = false,
             callback = function()
                 -- Triple-tap arms Debug Mode (1.5s window, see kt/app/app).
                 app:_debug_triple_tap()

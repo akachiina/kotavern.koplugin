@@ -84,10 +84,14 @@ local function release_gallery(app)
     end
 end
 local function open_hub(app,kind)
+    app.state.appearance_gallery_origin_tab=nil
     app:navigate("settings_appearance",{appearance_tab=kind})
 end
 function A.open_gallery(app,kind,scope)
     release_gallery(app)
+    if app.state.page=="settings_appearance" then
+        app.state.appearance_gallery_origin_tab=app.state.appearance_tab or "app"
+    end
     app:navigate("appearance_gallery",{appearance_tab=kind,appearance_filter="all",appearance_page=1,appearance_gallery_scope=scope or "auto"})
 end
 function A.open_details(app,kind,id,scope)
@@ -148,15 +152,15 @@ local function app_tab(view,bb,x,y,w,h)
     local choices=require("ktui/pages").chat_mode_choices()
     local title=_("List")
     for _,mode in ipairs(choices) do if mode.id==s.chat_mode then title=mode.title end end
-    add("chat_mode",_("Chat mode"),title,function()
+    add("chat_mode",_("Default chat mode"),title,function()
         local actions={}
         for _,mode in ipairs(choices) do actions[#actions+1]={label=mode.title,icon=mode.icon,
             checked=mode.id==s.chat_mode,on_tap=function()app:set_chat_mode(mode.id)end} end
-        require("ktui/sheets").show(app,{title=_("Chat mode"),actions=actions})
+        require("ktui/sheets").show(app,{title=_("Default chat mode"),actions=actions})
     end)
     add("dashboard",_("Dashboard"),nil,function()app:navigate("settings_dashboard")end)
-    add("chat_themes",_("Chat themes"),nil,function()A.open_gallery(app,"chat")end)
-    add("book_themes",_("Book themes"),nil,function()A.open_gallery(app,"book")end)
+    add("chat_themes",_("Browse List themes"),nil,function()A.open_gallery(app,"chat")end)
+    add("book_themes",_("Browse Book themes"),nil,function()A.open_gallery(app,"book")end)
     local rh=K.row_h()
     if #entries*rh<=h then
         for i,e in ipairs(entries) do e.draw(y+(i-1)*rh,rh) end
