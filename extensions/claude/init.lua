@@ -238,7 +238,7 @@ return function(api)
                 elseif block.type == "thinking" then thinking[#thinking + 1] = block.thinking end
             end
             if data.stop_reason == "refusal" then
-                return { error = api.t("Claude declined to answer this request.") }
+                return { error = api.t("Claude declined to answer this request."), finish = "refusal" }
             end
             local reasoning = table.concat(thinking)
             local calls = data.stop_reason == "tool_use" and tool_calls(data.content or {}) or nil
@@ -276,7 +276,7 @@ return function(api)
                 return { native_fragment = data }
             elseif data.type == "message_delta" then
                 if delta.stop_reason == "refusal" then
-                    return { error = api.t("Claude declined to answer this request.") }
+                    return { error = api.t("Claude declined to answer this request."), finish = "refusal" }
                 end
                 local reason = type(delta.stop_reason) == "string" and delta.stop_reason or nil
                 return { finish = reason and (STOP[reason] or reason), usage = usage_of(data.usage) }

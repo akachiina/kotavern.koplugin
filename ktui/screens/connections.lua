@@ -17,30 +17,50 @@ local Connections = {}
 
 local u = Kit.u
 
--- A short, translated reason for a failed test. The raw provider text stays in
--- the detailed report; the list only needs the class of the problem.
-function Connections.reason_kind(err)
+-- The list needs only the class of failure. The detail can include a safe
+-- transport explanation and the HTTP status, not the provider's raw text.
+function Connections.reason_kind(err, status)
     local text = tostring(err or "")
-    local code = tonumber(text:match("HTTP (%d+)"))
-    if code == 401 or code == 403 then return "key" end
+    if text == "The provider declined this request." then return "refusal" end
+    if text == "The provider blocked this request." then return "blocked" end
+    local code = status or tonumber(text:match("HTTP (%d+)"))
+    if code == 401 then return "key" end
+    if code == 403 then return "forbidden" end
     if code == 404 then return "notfound" end
     if code == 429 then return "quota" end
     if code and code >= 500 then return "provider" end
+    if code and code >= 400 then return "failed" end
     local lower = text:lower()
-    if lower:find("timeout", 1, true) or lower:find("resolve", 1, true)
-        or lower:find("connect", 1, true) or lower:find("network", 1, true) then
+    if lower:find("api type that is not available", 1, true) then return "unavailable" end
+    if lower:find("timed out", 1, true) or lower:find("timeout", 1, true) then return "timeout" end
+    if lower:find("resolve", 1, true) then return "resolve" end
+    if lower:find("connect", 1, true) then return "connect" end
+    if lower:find("invalid response", 1, true) or lower:find("invalid api response", 1, true)
+        or lower:find("unexpected response", 1, true) then return "invalid" end
+    if lower:find("no response", 1, true) or lower:find("network", 1, true) then
         return "unreachable"
     end
     return "failed"
 end
 
-function Connections.reason(err)
-    local kind = Connections.reason_kind(err)
+function Connections.reason(err, status, detail)
+    local kind = Connections.reason_kind(err, status)
+    if kind == "refusal" then return _("The provider declined this request.") end
+    if kind == "blocked" then return _("The provider blocked this request.") end
     if kind == "key" then return _("key rejected") end
+    if kind == "forbidden" then return _("Access denied.") end
+    if kind == "unavailable" then return _("This connection is unavailable.") end
     if kind == "notfound" then return _("endpoint or model not found") end
     if kind == "quota" then return _("rate limit or quota") end
     if kind == "provider" then return _("provider error") end
-    if kind == "unreachable" then return _("server unreachable") end
+    if kind == "timeout" then return _("The request timed out.") end
+    if kind == "invalid" then return _("The server returned an unreadable response.") end
+    if kind == "unreachable" or kind == "resolve" or kind == "connect" then
+        if not detail then return _("server unreachable") end
+        if kind == "resolve" then return _("Could not resolve the server address.") end
+        if kind == "connect" then return _("Could not connect to the server.") end
+        return _("No response from the server. Check the address and whether the server is running.")
+    end
     return _("request failed")
 end
 
@@ -77,14 +97,14 @@ local function test_connection(view, conn)
     Diag.note("conn_test:start")
     local started = os.time()
     local _r, _s, abort = require("kt/providers/client"):new():test_connection_bg(conn, function(ok, result)
-        if app.state.testing_conn_id == conn.id then
-            app.state.testing_conn_id, app.state.testing_abort = nil, nil
-        end
+        if app.state.testing_conn_id ~= conn.id then return end
+        app.state.testing_conn_id, app.state.testing_abort = nil, nil
         local seconds = os.time() - started
         Diag.note(string.format("conn_test:%s %ds", ok and "ok" or "fail", seconds))
         if not app._opened or not app.view then return end
-        app.state.conn_tests[conn.id] = { ok = ok, reason = (not ok) and Connections.reason(result) or nil,
-            kind = (not ok) and Connections.reason_kind(result) or nil }
+        local status = (require("kt/providers/client").last_http or {}).status
+        app.state.conn_tests[conn.id] = { ok = ok, reason = (not ok) and Connections.reason(result, status) or nil,
+            kind = (not ok) and Connections.reason_kind(result, status) or nil }
         view:refresh(true)
         if ok then
             Notify.toast(_("Connection works.") .. " " .. string.format(_("It answered in %d s."), math.max(1, seconds)), "done")
@@ -93,14 +113,14 @@ local function test_connection(view, conn)
             Notify.problem{
                 what = app:report_api_error{
                     prefix = _("Failed: "), connection = conn, model = conn.model_id,
-                    backend = "curl_bg(test)", message = tostring(result),
+                    backend = "curl_bg(test)", message = Connections.reason(result, status, true),
                 },
                 kept = _("Your connection was not changed."),
                 next_step = _("Check the address, the key and the model, then test again."),
             }
         end
     end)
-    app.state.testing_abort = abort
+    if app.state.testing_conn_id == conn.id then app.state.testing_abort = abort end
 end
 
 -- A test runs in the background and can be stopped: the request is killed and

@@ -121,15 +121,17 @@ end
 
 -- Last HTTP failure detail for diagnostics (set by every error decoder,
 -- cleared when a new request starts; single-threaded UI, last-wins).
--- Shape: { status = number|nil, body = string|nil }.
+-- Keep size, not contents: a provider may echo credentials or a prompt.
 Client.last_http = nil
 
 local function note_http(status, body)
-    Client.last_http = { status = status, body = body }
+    Client.last_http = { status = status and status >= 100 and status <= 599 and status or nil,
+        body_bytes = type(body) == "number" and body or #(body or "") }
 end
 
 local function url_host(base_url)
-    return tostring(base_url or ""):lower():match("^%w+://([^/]+)") or ""
+    local authority = tostring(base_url or ""):lower():match("^https?://([^/?#%s]+)") or ""
+    return (authority:gsub("^.*@", ""))
 end
 
 -- One-line error context prefix: "Name (host) · model". All parts are
@@ -153,17 +155,21 @@ function Client.describe_error(connection, model, status, message)
         parts[#parts + 1] = model
     end
     local head = (#parts > 0) and (table.concat(parts, " · ") .. ": ") or ""
-    local tail = (type(status) == "number") and (" (HTTP " .. tostring(status) .. ")") or ""
-    return head .. tostring(message or "") .. tail
+    message = tostring(message or "")
+    local tail = ""
+    if type(status) == "number" and status >= 300 and status <= 599
+        and not message:find("HTTP " .. status .. "%f[%D]") then
+        tail = " (HTTP " .. status .. ")"
+    end
+    return head .. message .. tail
 end
 
--- Key fingerprint for the debug log: length + last4 + anomaly flags.
+-- Key diagnostics: length and anomaly flags, never any characters of the key.
 -- NEVER the key value.
 function Client.key_fingerprint(key)
     if type(key) ~= "string" or key == "" then
         return "none"
     end
-    local last4 = (#key >= 4) and key:sub(-4) or key
     local flags = {}
     if key:lower():match("^bearer%s+") then
         flags[#flags + 1] = "bearer-prefix"
@@ -171,7 +177,7 @@ function Client.key_fingerprint(key)
     if key ~= key:match("^%s*(.-)%s*$") then
         flags[#flags + 1] = "whitespace"
     end
-    local fp = "len=" .. tostring(#key) .. " …" .. last4
+    local fp = "len=" .. tostring(#key)
     if #flags > 0 then
         fp = fp .. " [" .. table.concat(flags, ",") .. "]"
     end
@@ -188,29 +194,18 @@ function Client.header_names(connection)
     return names
 end
 
-local DEBUG_BODY_CAP = 4000
-
 -- Multi-line debug bundle for debug.txt. No secrets: key fingerprint only.
 function Client.debug_entry(o)
     o = o or {}
     local conn = (type(o.connection) == "table") and o.connection or {}
     local lines = { "=== kotavern api error @ " .. os.date("%Y-%m-%d %H:%M:%S") .. " ===" }
     lines[#lines + 1] = "connection: " .. tostring(conn.name or "?")
-    lines[#lines + 1] = "url: " .. tostring(conn.base_url or "?")
+    lines[#lines + 1] = "host: " .. url_host(conn.base_url)
     lines[#lines + 1] = "model: " .. tostring(o.model or "?")
     lines[#lines + 1] = "backend: " .. tostring(o.backend or "?")
     lines[#lines + 1] = "key: " .. Client.key_fingerprint(conn.api_key)
-    local headers = o.headers
-    if type(headers) ~= "table" then
-        headers = Client.header_names(conn)
-    end
-    lines[#lines + 1] = "headers: " .. table.concat(headers, ", ")
     lines[#lines + 1] = "status: " .. tostring((o.status ~= nil) and o.status or "none")
-    local body = tostring(o.body or "")
-    if #body > DEBUG_BODY_CAP then
-        body = body:sub(1, DEBUG_BODY_CAP) .. " …[truncated]"
-    end
-    lines[#lines + 1] = "body: " .. (body ~= "" and body or "(empty)")
+    lines[#lines + 1] = "response bytes: " .. tostring(o.body_bytes or 0)
     return table.concat(lines, "\n")
 end
 
@@ -254,15 +249,35 @@ function Client.requires_api_key(base_url)
     return keyed_hosts[url_host(base_url)] == true
 end
 
--- 401/403 means the endpoint rejected our credentials (missing, wrong or
--- revoked key). Provider messages are often cryptic ("pi error", a bare
--- "missing authenticator header"), so append an actionable hint. Kept in
--- plain English like the other client-level messages (no _() by convention).
+-- A 401 challenges authentication. A 403 can deny an authenticated user.
 local function with_auth_hint(msg, code)
-    if code == 401 or code == 403 then
+    if code == 401 then
         return tostring(msg or "") .. " (check the API key)"
     end
     return msg
+end
+
+-- Provider-controlled error text is not safe to print: even a structured
+-- JSON or SSE error.message can contain the submitted prompt or an API key.
+local diagnostic_codes = {
+    context_length_exceeded = true, invalid_request_error = true, model_not_found = true,
+    invalid_api_key = true, authentication_error = true, permission_error = true,
+    insufficient_quota = true, rate_limit_exceeded = true, overloaded_error = true,
+}
+local function provider_error(status, data, finish)
+    if finish == "refusal" then return "The provider declined this request." end
+    if finish == "content_filter" then return "The provider blocked this request." end
+    local msg = status and ("API error (HTTP " .. status .. ")") or "Provider error"
+    if type(data) == "string" then
+        local ok, parsed = pcall(require("kt/core/util").decode_json, data)
+        data = ok and parsed or nil
+    end
+    if type(data) == "table" then
+        local detail = type(data.error) == "table" and data.error or data
+        local key = diagnostic_codes[detail.code] and detail.code or detail.type
+        if diagnostic_codes[key] then msg = msg .. ": " .. key end
+    end
+    return with_auth_hint(msg, status)
 end
 
 -- The provider is extension code. Validate its boundary before using its
@@ -359,6 +374,7 @@ local handle_http_response
 local curl_completion
 
 function Client:chat_completion(messages, connection, preset, callback, backend, tools)
+    Client.last_http = nil
     if type(preset) == "function" then
         callback = preset
         preset = {}
@@ -373,10 +389,6 @@ function Client:chat_completion(messages, connection, preset, callback, backend,
         if callback then callback(nil, MISSING_PROVIDER) end
         return nil, MISSING_PROVIDER
     end
-    -- Fresh diagnostics per request (stale details must never attach to a
-    -- later, unrelated failure).
-    Client.last_http = nil
-
     -- Prompt post-processing (SillyTavern custom-endpoint parity): shape the
     -- message array for restrictive endpoints before building the payload.
     local post = connection.post_processing
@@ -439,7 +451,12 @@ function Client:chat_completion(messages, connection, preset, callback, backend,
         end
 
         if not res_status then
-            local err = "Connection failed: " .. tostring(res_status_code or status or "unknown error")
+            local why = tostring(res_status_code or status or ""):lower()
+            local err = why == "timeout" and "Request timed out"
+                or why == "connection refused" and "Could not connect to server"
+                or why == "host not found" and "Could not resolve host"
+                or "No response from server"
+            note_http(nil, nil)
             if callback then callback(nil, err) end
             return nil, err
         end
@@ -459,21 +476,14 @@ end
 -- (Exposed on Client for the headless harness: exact-shape error bodies.)
 handle_http_response = function(body, code, callback, provider)
     provider = provider or OpenAI
+    if not code or code == 0 then
+        note_http(nil, nil)
+        if callback then callback(nil, "No response from server") end
+        return nil, "No response from server"
+    end
     if code and (code < 200 or code >= 300) then
         note_http(code, body)
-        local ok_err, decoded_err = pcall(require("kt/core/util").decode_json, body)
-        local err_msg = "API error (HTTP " .. tostring(code) .. ")"
-        if ok_err and type(decoded_err) == "table" and type(decoded_err.error) == "table"
-            and type(decoded_err.error.message) == "string" then
-            err_msg = "API error: " .. decoded_err.error.message
-        elseif ok_err and type(decoded_err) == "table" and type(decoded_err.message) == "string"
-            and decoded_err.message ~= "" then
-            -- OpenRouter-style flat errors: {"message": "...", "code": 400}
-            err_msg = "API error: " .. decoded_err.message
-        elseif body ~= "" then
-            err_msg = err_msg .. ": " .. body:sub(1, 200)
-        end
-        err_msg = with_auth_hint(err_msg, code)
+        local err_msg = provider_error(code, body)
         if callback then callback(nil, err_msg) end
         return nil, err_msg
     end
@@ -481,7 +491,7 @@ handle_http_response = function(body, code, callback, provider)
     local ok_data, data = pcall(require("kt/core/util").decode_json, body)
     if not ok_data or not data then
         note_http(code, body)
-        local err = "Invalid API response: " .. (body:sub(1, 200))
+        local err = "Invalid API response"
         if callback then callback(nil, err) end
         return nil, err
     end
@@ -500,7 +510,7 @@ handle_http_response = function(body, code, callback, provider)
     end
     if out.error then
         note_http(code, body)
-        local err = "API error: " .. tostring(out.error)
+        local err = provider_error(nil, data, out.finish)
         if callback then callback(nil, err) end
         return nil, err
     end
@@ -508,13 +518,11 @@ handle_http_response = function(body, code, callback, provider)
     local content = out.content
     if out.tool_calls then content = content or "" end
     if type(content) ~= "string" then
-        -- No text on a 2xx: keep the raw body for the debug bundle (the toast
-        -- alone hid WHY) and name the finish_reason when the provider sent
-        -- one: "length" means the model was cut before it wrote anything,
-        -- which is a budget problem, not a format the parser is missing.
+        -- Known finish reasons help explain why a valid reply had no text.
         note_http(code, body)
         local err = "Unexpected API response format"
-        if out.finish then
+        if out.finish == "length" or out.finish == "stop" or out.finish == "content_filter"
+            or out.finish == "tool_calls" then
             err = err .. " (finish_reason: " .. out.finish .. ")"
         elseif out.reasoning then
             err = err .. " (the model sent reasoning only, no text)"
@@ -539,6 +547,19 @@ end
 -- curl_sync: blocks until curl finishes (io.popen).
 -- curl_bg:   spawns curl in background, polls for the HTTP code, fires the
 --            callback asynchronously so the UI never freezes.
+-- Parse only curl's final marker and numerical exit diagnostic; never show
+-- stderr (it can contain a private endpoint, path or query).
+local function curl_result(output)
+    output = output or ""
+    local code = tonumber(output:match("^%s*(%d%d%d)%s*$") or output:match("\n(%d%d%d)%s*$"))
+    local err = output:match("^curl: %((%d+)%)")
+    if err == "28" then return code, "Request timed out" end
+    if err == "6" then return code, "Could not resolve host" end
+    if err == "7" then return code, "Could not connect to server" end
+    if err or not code or code == 0 then return code, "No response from server" end
+    return code
+end
+
 curl_completion = function(url, headers, encoded, callback, backend, provider, max_time)
     local req_file = os.tmpname()
     local resp_file = os.tmpname()
@@ -554,7 +575,7 @@ curl_completion = function(url, headers, encoded, callback, backend, provider, m
 
     local retry_limit = max_time and 0 or RETRY_MAX -- bounded connection tests never retry
     max_time = max_time or math.floor(SYNC_TIMEOUT * 4)
-    local cmd = 'curl -s --max-time ' .. tostring(max_time) .. ' -X POST -w "%{http_code}"'
+    local cmd = 'curl -sS --max-time ' .. tostring(max_time) .. ' -X POST -w "\\n%{http_code}\\n"'
     local headers_file = header_config(headers)
     if not headers_file then
         os.remove(req_file)
@@ -575,15 +596,15 @@ curl_completion = function(url, headers, encoded, callback, backend, provider, m
     end
 
     local function handle(code_str)
-        local code_match = code_str and code_str:match("%d%d%d")
-        if not code_match then
+        local http_code, transport_error = curl_result(code_str)
+        if transport_error then
             -- No usable status (curl killed, disk full...): report as network
             -- failure instead of pretending HTTP 200 with an empty body.
             cleanup()
-            if callback then callback(nil, "No response from server") end
-            return
+            note_http(nil, nil)
+            if callback then callback(nil, transport_error) end
+            return nil, transport_error
         end
-        local http_code = tonumber(code_match)
         local fr = io.open(resp_file, "r")
         local resp = fr and fr:read("*a") or ""
         if fr then fr:close() end
@@ -595,7 +616,7 @@ curl_completion = function(url, headers, encoded, callback, backend, provider, m
         -- Sync curl retries transient failures (429/5xx) with backoff.
         local attempt = 0
         while true do
-            local p = io.popen(cmd .. " 2>/dev/null", "r")
+            local p = io.popen(cmd .. " 2>&1", "r")
             if not p then
                 cleanup()
                 if callback then callback(nil, "Failed to spawn curl") end
@@ -603,7 +624,7 @@ curl_completion = function(url, headers, encoded, callback, backend, provider, m
             end
             local code_str = p:read("*a")
             p:close()
-            local http_code = tonumber(code_str and code_str:match("(%d%d%d)"))
+            local http_code = curl_result(code_str)
             if Client.should_retry(http_code, attempt + 1, retry_limit) then
                 attempt = attempt + 1
                 socket.sleep(RETRY_BASE_DELAY * attempt)
@@ -630,7 +651,7 @@ curl_completion = function(url, headers, encoded, callback, backend, provider, m
         local fs = io.open(status_file, "r")
         local content = fs and fs:read("*a")
         if fs then fs:close() end
-        local code = content and tonumber(content:match("^%s*(%d%d%d)%s*$"))
+        local code = curl_result(content)
         if code then
             pid = nil -- curl has written its final status
             if Client.should_retry(code, attempt, retry_limit) then
@@ -645,6 +666,7 @@ curl_completion = function(url, headers, encoded, callback, backend, provider, m
             settled = true
             os.execute("kill " .. tostring(pid) .. " 2>/dev/null")
             cleanup()
+            note_http(nil, nil)
             if callback then callback(nil, "Request timed out") end
             return
         end
@@ -665,7 +687,7 @@ curl_completion = function(url, headers, encoded, callback, backend, provider, m
             end
             status:close()
         end
-        local bg_cmd = string.format("%s > %s 2>/dev/null & echo $!", cmd, shell_escape(status_file))
+        local bg_cmd = string.format("%s > %s 2>&1 & echo $!", cmd, shell_escape(status_file))
         local pipe = io.popen(bg_cmd, "r")
         pid = pipe and tonumber((pipe:read("*a") or ""):match("%d+"))
         if pipe then pipe:close() end
@@ -850,7 +872,8 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
             local tail, err = parse_provider(provider, "finish_stream", native_fragments, finish)
             if not tail or tail.error then
                 cleanup()
-                if on_error then on_error(err or tail.error) end
+                note_http(nil, nil)
+                if on_error then on_error(err or provider_error(nil, nil, tail.finish)) end
                 return
             end
             native_turn = tail.native_turn
@@ -896,11 +919,10 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
             return true
         end
         if event.error then
-            -- HTTP 200 was already committed, so there is no status: the raw
-            -- event line is the evidence.
+            -- No HTTP status is available for an error inside a 200 stream.
             note_http(nil, data_str)
             cleanup()
-            if on_error then on_error(with_auth_hint(event.error, event.code)) end
+            if on_error then on_error(with_auth_hint(provider_error(nil, data, event.finish), tonumber(event.code))) end
             return true
         end
         -- Usage is cumulative, but some providers report different fields in
@@ -1007,29 +1029,19 @@ function Client:start_stream(messages, connection, preset, on_chunk, on_done, on
                 finished_reply(finish_reason)
                 return
             end
-            local body = ""
+            local bytes, sample = 0
             if http_code and http_code >= 400 then
-                -- Diagnostics only need a short error body, never the full stream.
                 local fr = io.open(resp_file, "r")
-                if fr then body = fr:read(DEBUG_BODY_CAP) or ""; fr:close() end
+                if fr then
+                    sample = fr:read(4000)
+                    bytes = fr:seek("end") or 0
+                    fr:close()
+                end
             end
             cleanup()
             if http_code and http_code >= 400 then
-                local ok_err, decoded = pcall(require("kt/core/util").decode_json, body)
-                local msg = "API error (HTTP " .. tostring(http_code) .. ")"
-                if ok_err and type(decoded) == "table" and type(decoded.error) == "table"
-                    and type(decoded.error.message) == "string" then
-                    msg = "API error: " .. decoded.error.message
-                elseif ok_err and type(decoded) == "table"
-                    and type(decoded.message) == "string" and decoded.message ~= "" then
-                    -- OpenRouter-style flat errors (no "error" wrapper)
-                    msg = "API error: " .. decoded.message
-                elseif body ~= "" then
-                    msg = msg .. ": " .. body:sub(1, 200)
-                end
-                msg = with_auth_hint(msg, http_code)
-                note_http(http_code, body)
-                if on_error then on_error(msg) end
+                note_http(http_code, bytes)
+                if on_error then on_error(provider_error(http_code, sample)) end
             elseif accumulated == "" then
                 if on_error then on_error("Connection closed before response") end
             else
@@ -1124,12 +1136,11 @@ end
 -- Synchronous (curl): quick enough for a picker on e-ink. Calls
 -- callback(models, err); models is nil on failure. Returns models, err.
 function Client:list_models(connection, callback)
+    Client.last_http = nil
     if not connection or not connection.base_url or connection.base_url == "" then
         if callback then callback(nil, "No API URL configured") end
         return nil, "No API URL configured"
     end
-    -- Fresh diagnostics per request (see chat_completion).
-    Client.last_http = nil
     local base = tostring(connection.base_url):gsub("/+$", "")
     if base:match("/chat/completions$") then
         base = base:gsub("/chat/completions$", "")
@@ -1147,8 +1158,8 @@ function Client:list_models(connection, callback)
 
     local resp_file = os.tmpname()
     -- Hard caps so a hanging endpoint can never freeze the UI (sync call).
-    local cmd = "curl -s --max-time " .. tostring(math.floor(SYNC_TIMEOUT * 2))
-        .. " --connect-timeout 10 -w \"%{http_code}\" -X GET"
+    local cmd = "curl -sS --max-time " .. tostring(math.floor(SYNC_TIMEOUT * 2))
+        .. " --connect-timeout 10 -w \"\\n%{http_code}\\n\" -X GET"
     local headers_file = header_config(headers)
     if not headers_file then
         os.remove(resp_file)
@@ -1158,7 +1169,7 @@ function Client:list_models(connection, callback)
     cmd = cmd .. " -K " .. shell_escape(headers_file)
     cmd = cmd .. " " .. shell_escape(url) .. " -o " .. shell_escape(resp_file)
 
-    local p = io.popen(cmd .. " 2>/dev/null", "r")
+    local p = io.popen(cmd .. " 2>&1", "r")
     if not p then
         os.remove(resp_file)
         os.remove(headers_file)
@@ -1168,17 +1179,24 @@ function Client:list_models(connection, callback)
     local code_str = p:read("*a")
     p:close()
     os.remove(headers_file)
-    local http_code = tonumber(code_str and code_str:match("(%d%d%d)"))
+    local http_code, transport_error = curl_result(code_str)
     local fr = io.open(resp_file, "r")
     local body = fr and fr:read("*a") or ""
     if fr then fr:close() end
     os.remove(resp_file)
 
-    if not http_code or http_code < 200 or http_code >= 300 then
+    if transport_error then
+        note_http(nil, nil)
+        if callback then callback(nil, transport_error) end
+        return nil, transport_error
+    end
+    if http_code < 200 or http_code >= 300 then
         note_http(http_code, body)
         local msg = "HTTP " .. tostring(http_code or "?")
-        if http_code == 401 or http_code == 403 then
+        if http_code == 401 then
             msg = "API key missing or invalid (" .. msg .. ")"
+        elseif http_code == 403 then
+            msg = "Access denied (" .. msg .. ")"
         elseif http_code == 404 then
             msg = msg .. " (endpoint does not expose /models - set the ID manually)"
         end
@@ -1187,6 +1205,7 @@ function Client:list_models(connection, callback)
     end
 
     local models, err = self:parse_models_response(body)
+    if not models then note_http(http_code, body) end
     if callback then callback(models, err) end
     return models, err
 end

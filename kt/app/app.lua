@@ -2746,28 +2746,41 @@ end
 -- === Chat Flow ===
 
 function App:start_new_chat(char_path, char_name)
-    local Modals = require("ktui/modals")
-    local InfoMessage = require("ui/widget/infomessage")
-    local UIManager = require("ui/uimanager")
-    local _ = require("kt/core/i18n").t
-
-    -- Step 1: Get connections
+    local Sheets = require("ktui/sheets")
     local connections = Storage.list_connections()
     if #connections == 0 then
-        Notify.toast(_("No API connection configured.\nOpen Settings → API Connections to add one."), "notice")
+        Sheets.show(self, { title = _("No API connection configured."), actions = {
+            { label = _("New connection"), icon = "plug", on_tap = function() self:edit_connection() end },
+        } })
         return
     end
 
-    -- Step 2: Choose connection
-    local Sheets = require("ktui/sheets")
+    local function choose(conn)
+        local Client = require("kt/providers/client")
+        if type(conn) ~= "table" or Util.trim(conn.id) == "" or conn.enabled == false or conn.disabled == true or
+            (conn.provider and not require("kt/providers/registry").get(conn.provider)) then
+            Notify.toast(_("This connection is unavailable."), "notice")
+            return
+        end
+        local url = tostring(conn.base_url or "")
+        local model = conn.model_id or conn.model
+        if not url:lower():match("^https?://[^/%s?#]+") or url:find("[%s%c]")
+            or Util.trim(conn.name) == "" or (model ~= nil and Util.trim(model) == "")
+            or (Client.requires_api_key(conn.base_url) and Util.trim(conn.api_key or "") == "") then
+            self:edit_connection(conn)
+            Notify.toast(_("Check the address, the key and the model, then test again."), "notice")
+            return
+        end
+        self:_finalize_new_chat(char_path, char_name, conn)
+    end
+    if #connections == 1 then return choose(connections[1]) end
     local conn_items = {}
     for _, conn in ipairs(connections) do
         table.insert(conn_items, {
-            label = conn.name .. " (" .. (conn.model_id or "?") .. ")",
+            label = type(conn) == "table" and (tostring(conn.name or _("Connection"))
+                .. " (" .. tostring(conn.model_id or conn.model or "?") .. ")") or _("Connection"),
             icon = "plug",
-            on_tap = function()
-                self:_finalize_new_chat(char_path, char_name, conn)
-            end,
+            on_tap = function() choose(conn) end,
         })
     end
 
@@ -6951,14 +6964,18 @@ function App:report_api_error(o)
     local Client = require("kt/providers/client")
     local Storage = require("kt/files/storage")
     local info = Client.last_http or {}
+    local message = o.message
+    if message == "The provider declined this request." or message == "The provider blocked this request." then
+        message = _(message)
+    end
     local text = tostring(o.prefix or "")
-        .. Client.describe_error(o.connection, o.model, info.status, o.message)
+        .. Client.describe_error(o.connection, o.model, info.status, message)
     Storage.append_debug(Client.debug_entry{
         backend = o.backend,
         connection = o.connection,
         model = o.model,
         status = info.status,
-        body = info.body,
+        body_bytes = info.body_bytes,
     })
     return text
 end
@@ -7863,12 +7880,15 @@ function App:search_connection_model()
     -- 1-2s block on e-ink is fine and matches how test_connection behaves.
     client:list_models(draft, function(models, err)
         if not models then
+            local status = (Client.last_http or {}).status
+            local reason = status == 404 and _("No model list at this address. Enter the model ID manually.")
+                or require("ktui/screens/connections").reason(err, status, true)
             Notify.toast(self_ref:report_api_error{
                     prefix = _("Could not list models: "),
                     connection = { base_url = draft.base_url, api_key = draft.api_key },
                     model = draft.model_id,
                     backend = "curl_sync(models)",
-                    message = tostring(err),
+                    message = reason,
                 }, "problem")
             return
         end

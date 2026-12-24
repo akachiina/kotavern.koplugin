@@ -164,7 +164,7 @@ return function(api)
         if type(data.error) == "table" then return { error = data.error.message or "API error" } end
         local feedback = data.promptFeedback
         if type(feedback) == "table" and feedback.blockReason then
-            return { error = api.t("Gemini blocked this request: %s"):format(tostring(feedback.blockReason)) }
+            return { error = "The provider blocked this request.", finish = "content_filter" }
         end
         local out = {}
         local candidate = type(data.candidates) == "table" and data.candidates[1]

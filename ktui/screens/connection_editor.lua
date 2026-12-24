@@ -25,7 +25,7 @@ local function field_value(draft, field)
         return v == true and _("True") or (v == false and _("False") or _("Default"))
     end
     if v == nil or v == "" then return "" end
-    if field.key == "api_key" then return "***" .. tostring(v):sub(-4) end
+    if field.key == "api_key" then return "••••" end
     return tostring(v)
 end
 
@@ -103,7 +103,7 @@ local function fix_for(kind)
         return _("Edit key"), function(app) app:edit_connection_field("api_key") end
     elseif kind == "notfound" then
         return _("Change model"), function(app) app:search_connection_model() end
-    elseif kind == "unreachable" then
+    elseif kind == "unreachable" or kind == "connect" or kind == "resolve" then
         return _("Check address"), function(app) app:edit_connection_field("base_url") end
     end
 end
