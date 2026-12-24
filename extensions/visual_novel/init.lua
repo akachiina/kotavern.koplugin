@@ -420,13 +420,17 @@ return function(api)
         if busy or not current() then return end
         local owner = path
         local initial = api.chat.draft(path)
-        ui.input(t("Your reply"), initial, "", t("Send"), function(text)
+        local line = read(cursor, true)
+        local name = line and line.role=="assistant" and (line.name or card.name)
+        local title = name and name~="" and t("Reply to %s"):format(name) or t("Your reply")
+        local context = line and (line.display_text or line.content)
+        ui.input(title, initial, "", t("Send"), function(text)
             if not current() or path ~= owner or api.chat.draft(path) ~= initial then return end
             if initial ~= "" and text ~= initial then
                 if not api.chat.set_draft(text, path, initial) then return end
             end
             send(text)
-        end, true)
+        end, true, api.has("ui.input.context") and {context=context} or nil)
     end
 
     local function choice_values()
@@ -444,13 +448,17 @@ return function(api)
         reload()
     end
 
-    local function choose(reply,msg)
-        local now=read(api.chat.count())
-        if current() and now and msg and now.id==msg.id and now.content==msg.content and now.swipe_id==msg.swipe_id then
-            send(reply)
-        else
-            choice_open=false;choice_detail=nil;reload()
-        end
+    local function matches_choice(detail,values,msg)
+        return detail and msg and detail.path==path and msg.id==detail.id
+            and msg.content==detail.source and msg.swipe_id==detail.swipe
+            and values[detail.index]==detail.reply
+    end
+
+    local function choose(detail)
+        if not choice_open or choice_detail~=detail or busy or not current() then return end
+        local values,msg=choice_values()
+        if matches_choice(detail,values,msg) then send(detail.reply)
+        else choice_open=false;choice_detail=nil;reload() end
     end
 
     -- The public canvas has no text metrics. Wrap using conservative advance
@@ -633,7 +641,7 @@ return function(api)
         ui.sheet{title=t("Conversation actions"),actions=actions}
     end
 
-    local function settings()
+    local function settings(target)
         local owner=path
         local function field(k,title,initial)
             ui.input(t(title),preference(k,initial),"",t("Save"),function(value)
@@ -641,9 +649,12 @@ return function(api)
             end,false)
         end
         local function toggle(k,label)
-            return {label=t(label)..": "..t(opts[k] and "On" or "Off"),on_tap=function()
+            local action={label=t(label),on_tap=function()
                 change(k,not opts[k])
             end}
+            if api.has("ui.sheet.toggle") then action.toggle=opts[k]==true
+            else action.checked=opts[k]==true end
+            return action
         end
         local function numeric(k,label,lo,hi,step,unit)
             unit=unit or "%"
@@ -817,7 +828,8 @@ return function(api)
             local actions={
                 {label=t("Choose sprite pack"),sublabel=current_pack and current_pack~="" and current_pack or t("No sprite assigned"),
                     on_tap=function()choose_pack("Choose sprite pack",current_pack,apply)end},
-                {label=t("Character expressions"),on_tap=function()open_gallery(id=="user" and "persona_expression" or "expression",id)end},
+                {label=t(id=="user" and "Persona expressions" or "Character expressions"),
+                    on_tap=function()open_gallery(id=="user" and "persona_expression" or "expression",id)end},
                 {label=t("Show actor"),on_tap=function()set_map("actor_visibility",id,true)end},
                 {label=t("Hide actor"),on_tap=function()set_map("actor_visibility",id,false)end},
                 {label=t("Default"),on_tap=function()set_map("actor_visibility",id,nil)end},
@@ -938,6 +950,19 @@ return function(api)
             end
             ui.sheet{title=t("Expression method"),actions=actions}
         end
+        if target=="gallery_assets" and gallery then
+            if gallery.kind=="background" and api.has("resources") then
+                return import_resources("backgrounds",false)
+            elseif gallery.kind~="background" then
+                local id=gallery.kind=="persona_expression" and "user" or gallery.actor_id
+                for _,actor in ipairs(participants) do
+                    if actor.id==id or (not id and actor.role=="assistant" and not group_chat()) then
+                        return actor_settings(actor)
+                    end
+                end
+            end
+            return packs()
+        end
         local actions={
             {label=t("Character expressions"),on_tap=function()open_gallery("expression")end},
             {label=t("Persona expressions"),on_tap=function()open_gallery("persona_expression")end},
@@ -968,12 +993,13 @@ return function(api)
         reload()
     end
 
-    local function paint_gallery(p)
+    local function gallery_items()
         local kind=gallery.kind
         local bucket,ids=actor_bucket(gallery.actor_id)
         if kind=="background" then bucket,ids=resources.backgrounds,resources.background_ids
         elseif kind=="persona_expression" then bucket,ids=resources.persona,resources.persona_ids end
         ids=Assets.sorted_ids(ids,t)
+        local searchable=#ids>0
         local query=gallery.query:lower()
         if query~="" then
             local filtered={}
@@ -984,6 +1010,58 @@ return function(api)
             end
             ids=filtered
         end
+        return kind,bucket,ids,searchable
+    end
+
+    local function gallery_search()
+        local owner,open_gallery=path,gallery
+        ui.input(t("Search"),gallery.query,"",t("Search"),function(value)
+            if current() and owner==path and gallery==open_gallery then gallery.query=value;gallery.page=1;reload() end
+        end,false)
+    end
+
+    local function gallery_tile(p,kind,bucket,id,x,y,cw,ch)
+        local label_h=math.min(ch,math.max(42,(p.measure and p.measure("M",cw,"control_bold") or {}).line_height or 24))
+        p.rect(x,y,cw,ch,"soft")
+        if ch>label_h+8 then fit(p,bucket[id],x+6,y+6,cw-12,ch-label_h-8) end
+        p.rect(x,y+ch-label_h,cw,label_h,"paper")
+        local state=scene_at(cursor)
+        local selected=(kind=="expression" and actor_state(state,gallery.actor_id).expression or state[kind])==id
+        p.frame(x,y,cw,ch,selected and "ink" or "muted")
+        if selected and cw>4 and ch>4 then p.frame(x+2,y+2,cw-4,ch-4,"ink") end
+        p.text(kind=="background" and id or Assets.display_name(id,t),x+5,y+ch-label_h+5,cw-10,"control_bold","center")
+        p.tap(x,y,cw,ch,function()select_image(kind,id)end,"image:"..id)
+    end
+
+    local function gallery_labels(kind)
+        local title=t(kind=="background" and "Backgrounds" or kind=="persona_expression" and "Persona expressions" or "Character expressions")
+        local empty=gallery.query~="" and "No matching images." or (kind=="background" and "No backgrounds found. Import an image."
+            or kind=="persona_expression" and "No Persona expressions found. Choose a Persona pack."
+            or "No character expressions found. Choose a sprite pack.")
+        return title,t(empty),t(kind=="background" and api.has("resources") and "Import background" or "Sprite packs")
+    end
+
+    local function gallery_page()
+        local kind,bucket,ids,searchable=gallery_items()
+        local title,empty,manage=gallery_labels(kind)
+        local out={back=function()prev();return true end,
+            ui.row{title=title,value=searchable and t("Search") or nil,on_tap=searchable and gallery_search or nil}}
+        if #ids==0 then
+            out[#out+1]=ui.text(empty)
+            if not searchable then out[#out+1]=ui.button(manage,function()settings("gallery_assets")end) end
+        end
+        out[#out+1]=ui.collection{items=ids,key=kind..":"..tostring(gallery.actor_id)..":"..gallery.query,
+            columns=3,min_width=180,item_height=200,render=function(id)
+                return ui.canvas{paint=function(p)gallery_tile(p,kind,bucket,id,0,0,p.w,p.h)end}
+            end}
+        out[#out+1]=ui.primary(t("Back"),prev)
+        return ui.page(out)
+    end
+
+    -- Older v3 hosts only offer a canvas; retain its original tile geometry.
+    local function paint_gallery(p)
+        local kind,bucket,ids,searchable=gallery_items()
+        local title,empty,manage=gallery_labels(kind)
         local w,h=p.w,p.h
         local cols=w>h and 3 or 2
         local page_size=cols*2
@@ -992,37 +1070,18 @@ return function(api)
         local first=(gallery.page-1)*page_size+1
         p.rect(0,0,w,h,"paper")
         local search_w=math.min(140,math.floor(w*.30))
-        local title=t(kind=="background" and "Backgrounds" or kind=="persona_expression" and "Persona expressions" or "Character expressions")
-        p.text(title,16,12,w-search_w-32,"title")
-        p.button(t("Search"),w-search_w-12,8,search_w,44,function()
-            local owner,open_gallery=path,gallery
-            ui.input(t("Search"),gallery.query,"",t("Search"),function(value)
-                if current() and owner==path and gallery==open_gallery then gallery.query=value;gallery.page=1;reload() end
-            end,false)
-        end)
+        p.text(title,16,12,w-(searchable and search_w or 0)-32,"title")
+        if searchable then p.button(t("Search"),w-search_w-12,8,search_w,44,gallery_search) end
         local gap,top,bottom=12,60,80
         local cw=math.floor((w-gap*(cols+1))/cols)
         local ch=math.max(1,math.floor((h-top-bottom-gap*3)/2))
-        local label_h=math.max(42,(p.measure and p.measure("M",cw,"control_bold") or {}).line_height or 24)
         for i=first,math.min(#ids,first+page_size-1) do
-            local id=ids[i]
             local pos=i-first;local x=gap+(pos%cols)*(cw+gap);local y=top+gap+math.floor(pos/cols)*(ch+gap)
-            p.rect(x,y,cw,ch,"soft")
-            fit(p,bucket[id],x+6,y+6,cw-12,ch-label_h-8)
-            p.rect(x,y+ch-label_h,cw,label_h,"paper")
-            local selected_state=scene_at(cursor)
-            local selected_id=kind=="expression" and actor_state(selected_state,gallery.actor_id).expression or selected_state[kind]
-            local selected=selected_id==id
-            p.frame(x,y,cw,ch,selected and "ink" or "muted")
-            if selected and cw>4 and ch>4 then p.frame(x+2,y+2,cw-4,ch-4,"ink") end
-            p.text(kind=="background" and id or Assets.display_name(id,t),x+5,y+ch-label_h+5,cw-10,"control_bold","center")
-            p.tap(x,y,cw,ch,function()select_image(kind,id)end,"image:"..id)
+            gallery_tile(p,kind,bucket,ids[i],x,y,cw,ch)
         end
         if #ids==0 then
-            local empty=query~="" and "No matching images." or (kind=="background" and "No backgrounds found. Import an image."
-                or kind=="persona_expression" and "No Persona expressions found. Choose a Persona pack."
-                or "No character expressions found. Choose a sprite pack.")
-            p.paragraph(t(empty),16,90,w-32,math.max(1,h-190),"serif")
+            p.paragraph(empty,16,72,w-32,math.max(1,h-218),"serif")
+            if not searchable then p.button(manage,16,h-138,w-32,44,function()settings("gallery_assets")end) end
         end
         p.text(gallery.page.."/"..total,12,h-78,w-24,"support","center")
         local bw=math.floor((w-48)/3)
@@ -1034,35 +1093,65 @@ return function(api)
     local function paint_choices(p,g,values,msg)
         local dw=math.floor(g.w*.90)
         local dx=g.x+math.floor((g.w-dw)/2)
-        local row=math.max(78,2*((p.measure and p.measure("M",dw-36,"serif") or {}).line_height or 30)+20)
-        local usable=math.max(1,g.h-130-2*g.edge)
+        local line=(p.measure and p.measure("M",dw-36,"serif") or {}).line_height or 30
+        local control=math.max(52,((p.measure and p.measure("M",dw-36,"control_bold") or {}).line_height or 30)+14)
+        local row=math.max(78,2*line+20)
+        -- Fit the choices around the last visible passage, leaving some stage
+        -- visible even if that means showing fewer options on each page.
+        local passage=page_cache and page_cache.value[page_index]
+        local excerpt=passage and passage.text or ""
+        local excerpt_h=excerpt~="" and line+16 or 0
+        local fixed=2*control+20+excerpt_h
+        local usable=math.max(row,math.floor(g.h*.78)-fixed-2*g.edge)
         local per=math.max(1,math.floor(usable/row))
         local total=math.max(1,math.ceil(#values/per))
         choice_page=math.max(1,math.min(choice_page,total))
         local first=(choice_page-1)*per+1
         local count=math.min(per,#values-first+1)
-        local panel_h=112+count*row
+        local panel_h=fixed+count*row
         local dy=math.max(g.y+g.edge,g.y+g.h-panel_h-g.edge)
-        p.rect(dx,dy,dw,44,"paper");p.frame(dx,dy,dw,44,"ink")
-        p.text(t("Choose a reply").." · "..choice_page.."/"..total,dx+10,dy+8,dw-20,"control_bold","center")
+        local function turn(page)
+            choice_page=page;choice_detail=nil;reload()
+        end
+        if excerpt_h>0 then
+            p.rect(dx,dy,dw,excerpt_h,"paper");p.frame(dx,dy,dw,excerpt_h,"muted")
+            p.text(excerpt:gsub("%s+"," "),dx+10,dy+4,dw-20,"serif")
+        end
+        local header_y=dy+excerpt_h
+        p.rect(dx,header_y,dw,control,"paper");p.frame(dx,header_y,dw,control,"ink")
+        p.text(t("Choose a reply")..(total>1 and " · "..choice_page.."/"..total or ""),
+            dx+48,header_y+4,dw-96,"control_bold","center")
+        if choice_page>1 then p.button("‹",dx,header_y,44,control,function()turn(choice_page-1)end) end
+        if choice_page<total then p.button("›",dx+dw-44,header_y,44,control,function()turn(choice_page+1)end) end
         for i=first,first+count-1 do
-            local reply=values[i];local y=dy+50+(i-first)*row
+            local reply=values[i];local y=header_y+control+6+(i-first)*row
+            local selected=choice_detail and choice_detail.index==i
+            local width,height=dw-78,row-24
+            local metrics=p.measure and p.measure(reply,width,"serif")
+            local fits=metrics and metrics.height<=height
             p.rect(dx,y,dw,row-8,"paper")
             p.frame(dx,y,dw,row-8,"ink")
+            if selected then p.rect(dx,y,5,row-8,"ink") end
             p.text(tostring(i)..".",dx+10,y+8,36,"control_bold")
-            p.paragraph(reply,dx+50,y+8,dw-78,math.max(1,row-24),"serif")
-            p.text("›",dx+dw-30,y+8,22,"control_bold","right")
+            p.paragraph(reply,dx+50,y+8,width,height,"serif")
+            if selected then p.rect(dx+dw-22,y+math.floor((row-20)/2),12,12,"ink")
+            elseif not fits then p.text("›",dx+dw-32,y+8,24,"control_bold","right") end
             p.tap(dx,y,dw,row-8,function()
-                choice_detail={reply=reply,msg=msg,index=i};choice_detail_page=1;reload()
+                choice_detail={path=path,reply=reply,id=msg.id,source=msg.content,swipe=msg.swipe_id,index=i,inline=fits}
+                choice_detail_page=1;reload()
             end,"choice:"..i)
         end
-        local bw=math.floor((dw-12)/3)
-        local fy=dy+panel_h-50
-        p.button(choice_page>1 and "‹" or t("Back"),dx,fy,bw,44,function()
-            if choice_page>1 then choice_page=choice_page-1 else choice_open=false end;reload()
-        end)
-        p.button(t("Write"),dx+6+bw,fy,bw,44,compose,true)
-        if choice_page<total then p.button("›",dx+12+2*bw,fy,bw,44,function()choice_page=choice_page+1;reload()end) end
+        local fy=dy+panel_h-control
+        local bw=math.floor((dw-12)*.28)
+        p.button(t("Back"),dx,fy,bw,control,function()choice_open=false;choice_detail=nil;reload()end)
+        p.button(t("Write"),dx+bw+6,fy,bw,control,compose)
+        if choice_detail then
+            local selected=choice_detail
+            local width=dw-2*(bw+6)
+            local label=t("Send choice")
+            if p.measure and (p.measure(label,width-32,"control_bold") or {}).lines~=1 then label=t("Send") end
+            p.button(label,dx+2*(bw+6),fy,width,control,function()choose(selected)end,true)
+        end
     end
 
     local function paint_choice_detail(p,g)
@@ -1083,8 +1172,9 @@ return function(api)
         if choice_detail_page<#parts then
             p.button(t("Next"),pad+2*(bw+6),h-54,bw,44,function()choice_detail_page=choice_detail_page+1;reload()end,true)
         else
+            local selected=choice_detail
             p.button(t("Send"),pad+2*(bw+6),h-54,bw,44,function()
-                local detail=choice_detail;choice_detail=nil;choose(detail.reply,detail.msg)
+                choose(selected)
             end,true)
         end
     end
@@ -1224,7 +1314,8 @@ return function(api)
         end
         if choice_open and not busy then
             local values,latest=choice_values()
-            if choice_detail then paint_choice_detail(p,g);return end
+            if choice_detail and not matches_choice(choice_detail,values,latest) then choice_detail=nil end
+            if choice_detail and not choice_detail.inline then paint_choice_detail(p,g);return end
             if #values>0 then paint_choices(p,g,values,latest);return end
         end
         local dx,dy,dw,dh=g.dx,g.dy,g.dw,g.dh
@@ -1299,6 +1390,7 @@ return function(api)
 
     api.screens.register{id="stage",title="Visual Novel",translate_title=true,
         chrome=api.has("screens.immersive") and "immersive" or nil,build=function()
+        if gallery and api.has("ui.collection") and ui.collection then return gallery_page() end
         return ui.page{ui.canvas{paint=paint,back=function()
             if transcript or gallery or choice_detail or choice_open or hidden then prev();return true end
             return false
@@ -1310,8 +1402,8 @@ return function(api)
                     else transcript=nil end
                     reload()
                 elseif gallery and gallery.page>1 then gallery.page=gallery.page-1;reload()
-                elseif choice_detail and choice_detail_page>1 then choice_detail_page=choice_detail_page-1;reload()
-                elseif choice_open and not choice_detail and choice_page>1 then choice_page=choice_page-1;reload()
+                elseif choice_detail and not choice_detail.inline and choice_detail_page>1 then choice_detail_page=choice_detail_page-1;reload()
+                elseif choice_open and (not choice_detail or choice_detail.inline) and choice_page>1 then choice_page=choice_page-1;choice_detail=nil;reload()
                 else prev()end
                 return true
             end
@@ -1320,8 +1412,8 @@ return function(api)
                     if transcript.pages and transcript.page<#transcript.pages then transcript.page=transcript.page+1
                     elseif transcript.last<api.chat.count() then transcript.last=math.min(api.chat.count(),transcript.last+5);transcript.page=1 end
                 elseif gallery then gallery.page=gallery.page+1
-                elseif choice_detail then choice_detail_page=choice_detail_page+1
-                elseif choice_open then choice_page=choice_page+1
+                elseif choice_detail and not choice_detail.inline then choice_detail_page=choice_detail_page+1
+                elseif choice_open then choice_page=choice_page+1;choice_detail=nil
                 elseif hidden then hidden=false
                 elseif page_index<last_chunks then page_index=page_index+1
                 elseif cursor<api.chat.count() then cursor=cursor+1;page_index=1 end

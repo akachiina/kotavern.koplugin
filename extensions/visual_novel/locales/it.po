@@ -738,3 +738,9 @@ msgstr "Scegli le espressioni dal menu della scena."
 
 msgid "Models that support tools can choose an expression while replying."
 msgstr "I modelli che supportano gli strumenti possono scegliere un’espressione mentre rispondono."
+
+msgid "Reply to %s"
+msgstr "Rispondi a %s"
+
+msgid "Send choice"
+msgstr "Invia scelta"

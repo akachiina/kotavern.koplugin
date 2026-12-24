@@ -738,3 +738,9 @@ msgstr "表情はシーンのメニューから選べます。"
 
 msgid "Models that support tools can choose an expression while replying."
 msgstr "ツール対応モデルは、返信時に表情を選べます。"
+
+msgid "Reply to %s"
+msgstr "%s に返信"
+
+msgid "Send choice"
+msgstr "選んで送信"

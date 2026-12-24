@@ -36,7 +36,7 @@ return function(api)
         return {kind="action",text=t(label),on_tap=callback,value=value,subtext=subtext,chevron=true}
     end
     local function text(label)
-        return {kind="text",text=t(label)}
+        return {kind="text",text=t(label),wrap=true}
     end
     local function page(rows)
         return ui.page{sections=rows}

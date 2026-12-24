@@ -738,3 +738,9 @@ msgstr "Wähle die Gesichtsausdrücke im Szenenmenü."
 
 msgid "Models that support tools can choose an expression while replying."
 msgstr "Modelle mit Werkzeugunterstützung können beim Antworten einen Gesichtsausdruck auswählen."
+
+msgid "Reply to %s"
+msgstr "Antwort an %s"
+
+msgid "Send choice"
+msgstr "Auswahl senden"

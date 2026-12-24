@@ -738,3 +738,9 @@ msgstr "在场景菜单中选择表情。"
 
 msgid "Models that support tools can choose an expression while replying."
 msgstr "支持工具调用的模型可以在回复时选择表情。"
+
+msgid "Reply to %s"
+msgstr "回复%s"
+
+msgid "Send choice"
+msgstr "发送所选回复"

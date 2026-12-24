@@ -184,6 +184,16 @@ tap(page("publish",{id=sid}),"Save Character Card");assert(#library==0);confirme
 assert(#library==1 and library[1].data.first_mes=="Who's there?")
 eq(page("project",{id=sid})[1].subtitle,"Saved to the Library")
 assert(has(page("publish",{id=sid}),"To export, find Mira under Library → Characters and choose Export Card from its menu."))
+do
+    local old,call=api.has,nil
+    api.has=function(flag) return flag=="library.actions" end
+    api.library.open=function(...) call={...};return true end
+    local target,page_with_actions=draft().target.id,page("publish",{id=sid})
+    for label,action in pairs({["View Card"]="view",["Edit Card"]="edit",["Export Card"]="export"}) do
+        tap(page_with_actions,label);eq(call,{"characters",target,action})
+    end
+    api.has,api.library.open=old,nil
+end
 local character_fields=page("card",{id=sid})
 assert(character_fields[2].title=="Name" and character_fields[3].title=="Description" and character_fields[4].title=="First message")
 tap(character_fields,"Name");assert(not native_input.multiline and native_input.label=="Save to draft")
@@ -517,6 +527,16 @@ tap(view("publish"),"Save Persona");assert(#library==n);confirmed()
 local record=library[#library];assert(#library==n+1 and record.id:find("^personas") and record.data.description=="I chart the harbor.")
 assert(not record.data.first_mes and not record.data.active)
 assert(has(view("publish"),"Find Harbor writer under Library → Personas."))
+do
+    local old,call=api.has,nil
+    api.has=function(flag) return flag=="library.actions" or old(flag) end
+    api.library.open=function(...) call={...};return true end
+    local page_with_actions=view("publish")
+    tap(page_with_actions,"Open");eq(call,{"personas",record.id,"view"})
+    tap(page_with_actions,"Edit Persona");eq(call,{"personas",record.id,"edit"})
+    assert(not has(page_with_actions,"Export Card"))
+    api.has,api.library.open=old,nil
+end
 tap(page("studio"),"Personas");tap(dialog,"Revise a Persona");tap(page(opened.id),record.name)
 dialog("Revision project");tap(dialog,"Guided conversation");pid=active
 assert(persona().target.id==record.id and persona().card.name==record.data.name)

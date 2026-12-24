@@ -13,7 +13,10 @@ Select Visual Novel in a conversation's mode picker to enter the stage.
 
 Tap or swipe the dialogue to advance; use the previous/next controls to
 revisit passages. History opens a paginated transcript. Write and available
-Choices use the normal chat send flow; choices require explicit confirmation.
+Choices use the normal chat send flow. Tap a short reply to select it without
+leaving the scene; tap another to change it. Longer replies open a full-text
+preview. Neither selecting a reply nor going back sends anything. When writing
+your own reply, the editor shows the current passage on hosts with input context support.
 The conversation menu exposes supported native actions, including Continue,
 Regenerate and Stop. The stage can hide dialogue, enlarge the reading area,
 adjust the background tone, set letterbox framing and focus speakers.

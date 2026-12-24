@@ -212,6 +212,14 @@ return function(api)
     end}
     api.screens.register{id="projects",title="All projects",translate_title=true,where={},build=function()
         local items=projects()
+        if api.has and api.has("ui.collection") and ui.collection then
+            local out={ui.collection{items=items,render=function(s) return project_row(s) end}}
+            if #items==0 then
+                out[#out+1]=ui.text(t("You don’t have any projects yet."))
+                out[#out+1]=ui.primary(t("Create a character"),function() start() end)
+            end
+            return ui.page(out)
+        end
         if #items==0 then
             positions.projects=1
             return ui.page{ui.text(t("You don’t have any projects yet.")),
@@ -699,7 +707,12 @@ return function(api)
         out[#out+1]=ui.row{title=t("Destination")}
         out[#out+1]=ui.row{title=t(persona and (p.target and "Existing Persona in the Library" or "New Persona in the Library") or (p.target and "Existing card in the Library" or "New card in the Library")),
             subtitle=saved_name}
-        if p.published and p.target then
+        if p.target and api.has and api.has("library.actions") then
+            local function open(action) op(L.open(persona and "personas" or "characters",p.target.id,action)) end
+            out[#out+1]=row(persona and "Open" or "View Card",function() open("view") end,saved_name)
+            out[#out+1]=row(persona and "Edit Persona" or "Edit Card",function() open("edit") end,nil,t("Library"))
+            if not persona then out[#out+1]=row("Export Card",function() open("export") end) end
+        elseif p.published and p.target then
             if persona then
                 if saved_name and saved_name~="" then out[#out+1]=ui.text(t("Find %s under Library → Personas."):format(saved_name)) end
             else
