@@ -21,6 +21,7 @@ package.loaded["ktui/primitives"]=P
 package.loaded["ktui/theme"]={
     scale=function(x)return x end,
     line_h=function()return font+2 end,
+    face=function()return {hash="small"..font} end,
     btn_h=function()return font+20 end,
     get_theme=function()return "light" end,
 }
@@ -84,3 +85,65 @@ for _,w in ipairs({450,650}) do
     resume.callback();assert(called[3])
 end
 print("Home measured CTA, clipped scroll fallback and non-overlapping Resume passed")
+
+-- The optical alignment probe uses only geometry. Palette changes must not
+-- affect its bearings, or change which colours paint the actual screen.
+local Theme, Icons = package.loaded["ktui/theme"], package.loaded["ktui/icons"]
+local probes, freed, reads, text_tops, icon_tops = 0, 0, 0, {}, {}
+local fail_read=false
+local BB = { COLOR_BLACK = 0, COLOR_WHITE = 255, COLOR_DARK_GRAY = 85 }
+function BB.new(w, h)
+    probes = probes + 1
+    local buf={w=w,h=h,fill=noop,free=function()freed=freed+1 end,rows={}}
+    function buf:getPixel(x,y)
+        assert(x>=0 and x<w and y>=0 and y<h)
+        if fail_read then error("unavailable probe") end
+        reads=reads+1
+        return {getR=function()return self.rows[y] or 255 end}
+    end
+    return buf
+end
+package.loaded["ffi/blitbuffer"]=BB
+function P.paragraph(buf,s,_,y,_,_,_,opts)
+    if buf.rows then
+        if s:find("%S") then buf.rows[4]=opts.color; buf.rows[20]=opts.color end
+    else
+        assert(opts.color==Theme.muted)
+        text_tops[#text_tops+1]=y
+    end
+end
+function Icons.draw(buf,_,_,y,_,opts)
+    if buf.rows then
+        local ink=opts.invert and 255 or opts.color
+        buf.rows[2]=ink; buf.rows[18]=ink
+    else
+        assert(opts.color==Theme.muted)
+        icon_tops[#icon_tops+1]=y
+    end
+end
+local sample={x=0,y=0,w=320,h=400,icon="user",text="a\nb"}
+local function paint() W.empty_state(view,bb,sample) end
+Theme.muted=204
+paint()
+assert(probes==2 and reads>0)
+Theme.muted=85
+paint()
+assert(probes==2 and text_tops[1]==text_tops[2] and icon_tops[1]==icon_tops[2])
+assert(text_tops[1]+4-(icon_tops[1]+18)==11,"preserve 10 blank rows between ink")
+sample.w=324
+paint()
+assert(probes==3,"text width matters even at the same line count")
+sample.icon=nil
+sample.text="   "
+paint()
+local blank_reads=reads
+for _=1,128 do paint() end
+assert(probes==4 and reads==blank_reads,"do not rescan whitespace on repaint")
+sample.text="retry"
+fail_read=true
+paint()
+assert(freed==probes,"temporary probe must be freed on failure")
+fail_read=false
+paint(); paint()
+assert(probes==6 and freed==6,"retry failed probes, cache the success")
+print("Empty-state ink bounds are palette-independent and cache blank results")

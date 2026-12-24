@@ -474,77 +474,41 @@ end
 -- opts: x, y, w, h, icon, text, action = {label, on_tap}
 -- fit_actions opts into keeping the full action block in the available area.
 -- Returns the overflow (for scrolling) when fit_actions is enabled.
--- Ink probe for the empty-state icon (memoized): paints the icon on a
--- scratch buffer once per (name, size) and records where its real pixels
--- start/end inside the widget box (glyph bearings are asymmetric and
--- font-metric boxes lie - see W.empty_state). Memo lives in module scope.
-local empty_ink_cache = {}
-local function _empty_ink_probe(icon, icon_size, key)
-    local hit = empty_ink_cache[key]
-    if hit then return hit[1], hit[2] end
-    local box = icon_size * 2
-    local ok, Blitbuffer = pcall(require, "ffi/blitbuffer")
-    if not ok then return nil, nil end
-    local sb = Blitbuffer.new(box, box, Blitbuffer.TYPE_BB8)
-    sb:fill(Blitbuffer.COLOR_WHITE)
-    Icons.draw(sb, icon, 0, 0, icon_size, { color = Theme.muted })
-    local t, b
-    for y = 0, box - 1 do
-        for x = 0, box - 1 do
-            local okp, px = pcall(function() return sb:getPixel(x, y) end)
-            if okp and px and px:getR() < 200 then t = y break end
+-- Measure painted rows, not font boxes: icon bearings, descenders and
+-- multiline padding all affect the optical centre. The scratch palette is
+-- deliberately fixed; the actual widget still paints in the theme colours.
+local function measure_ink(sb, BB, w, h, paint)
+    sb:fill(BB.COLOR_WHITE)
+    paint(sb, BB)
+    local function row_has_ink(y)
+        for x = 0, w - 1 do
+            if sb:getPixel(x, y):getR() < 200 then return true end
         end
-        if t then break end
     end
-    for y = box - 1, 0, -1 do
-        for x = 0, box - 1 do
-            local okp, px = pcall(function() return sb:getPixel(x, y) end)
-            if okp and px and px:getR() < 200 then b = y break end
+    local top, bottom
+    for y = 0, h - 1 do
+        if row_has_ink(y) then top = y; break end
+    end
+    if top then
+        for y = h - 1, top, -1 do
+            if row_has_ink(y) then bottom = y; break end
         end
-        if b then break end
     end
-    pcall(function() sb:free() end)
-    if not t then return nil, nil end
-    empty_ink_cache[key] = { t, b }
-    return t, b
+    return top, bottom
 end
 
--- Text ink bounds for the EXACT text to paint (memoized by text+metrics).
--- Probes with 1-line glyphs ("axo") under-measure: multi-line runs carry
--- a different first-line bearing (TextBoxWidget pads its frame) and the
--- caller may end in a descender ("yet"). Painting the real text on a
--- scratch buffer is deterministic and cheap with the cache. Returns
--- tt0/tt1 = ink first/last row inside the allocated text_h box.
-local text_ink_cache = {}
-local function _text_ink_probe(text, tw, text_h, key)
-    key = key .. "|" .. text_h
-    local hit = text_ink_cache[key]
+local empty_ink_cache = {}
+local function ink_bounds(key, w, h, paint)
+    local hit = empty_ink_cache[key]
     if hit then return hit[1], hit[2] end
-    local ok, Blitbuffer = pcall(require, "ffi/blitbuffer")
-    if not ok then return nil, nil end
-    local sb = Blitbuffer.new(math.max(8, tw), math.max(2, text_h),
-        Blitbuffer.TYPE_BB8)
-    sb:fill(Blitbuffer.COLOR_WHITE)
-    P.paragraph(sb, text or "", 0, 0, tw, text_h, "small", { color = Theme.muted })
-    local t, b
-    for y = 0, text_h - 1 do
-        for x = 0, tw - 1 do
-            local okp, px = pcall(function() return sb:getPixel(x, y) end)
-            if okp and px and px:getR() < 200 then t = y break end
-        end
-        if t then break end
-    end
-    for y = text_h - 1, 0, -1 do
-        for x = 0, tw - 1 do
-            local okp, px = pcall(function() return sb:getPixel(x, y) end)
-            if okp and px and px:getR() < 200 then b = y break end
-        end
-        if b then break end
-    end
-    pcall(function() sb:free() end)
-    if not t then return nil, nil end
-    text_ink_cache[key] = { t, b }
-    return t, b
+    local ok, BB = pcall(require, "ffi/blitbuffer")
+    if not ok or w <= 0 or h <= 0 then return nil, nil end
+    local sb = BB.new(w, h, BB.TYPE_BB8)
+    local measured, top, bottom = pcall(measure_ink, sb, BB, w, h, paint)
+    sb:free()
+    if not measured then return nil, nil end -- keep fallback geometry; retry later
+    empty_ink_cache[key] = { top, bottom } -- an empty table also caches no ink
+    return top, bottom
 end
 
 function W.empty_state(view, bb, o)
@@ -568,13 +532,17 @@ function W.empty_state(view, bb, o)
     -- Icon ink bounds inside its widget box (probe, memoized).
     local it0, it1 = nil, nil
     if isz then
-        it0, it1 = _empty_ink_probe(o.icon, icon_size,
-            "emptystate:" .. o.icon .. ":" .. icon_size)
+        it0, it1 = ink_bounds("icon|" .. icon_size .. "|" .. o.icon,
+            icon_size * 2, icon_size * 2, function(sb, BB)
+                Icons.draw(sb, o.icon, 0, 0, icon_size, { color = BB.COLOR_BLACK, invert = false })
+            end)
     end
-    -- Text ink bounds for the REAL text (probe multiline, memoized): the
-    -- composition is placed by ink so bearings never shift the center.
-    local tt0, tt1 = _text_ink_probe(o.text, tw, text_h,
-        "small|" .. tostring(o.text or ""))
+    local face = Theme.face("small")
+    local key = table.concat({ "text", face.hash or tostring(face), tw, text_h, o.text or "" }, "|")
+    local tt0, tt1 = ink_bounds(key, tw, text_h, function(sb, BB)
+        P.paragraph(sb, o.text or "", 0, 0, tw, text_h, "small",
+            { color = BB.COLOR_DARK_GRAY or BB.COLOR_BLACK, bgcolor = BB.COLOR_WHITE, align = "center", face = face })
+    end)
     local icon_ink_h = (it0 and (it1 - it0 + 1)) or (isz and isz.h or 0)
     local text_ink_h = (tt0 and tt1) and (tt1 - tt0 + 1) or text_h
     local block_h = icon_ink_h + gap + text_ink_h
