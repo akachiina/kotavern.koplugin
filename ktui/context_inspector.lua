@@ -56,6 +56,22 @@ local function composition(out, counts)
     end
 end
 
+-- The configured window is a local generation setting, not a measurement
+-- of the provider's actual capacity. Keep the full explanation in the
+-- existing reader so narrow dashboards do not need an extra legend.
+local function budget(out, sources)
+    local window = sources and sources.window
+    if not window or window <= 0 then
+        out[#out + 1] = _("No context limit configured")
+        return
+    end
+    local reserve = math.max(0, sources.response_reserve or 0)
+    line(out, _("Configured context limit"), window)
+    line(out, _("Reply reserve"), reserve)
+    line(out, _("Input budget"), math.max(0, window - reserve))
+    out[#out + 1] = _("The first bar compares input with the configured context limit. The shaded end is reserved for the reply; the rest is available for input.")
+end
+
 function M.show(app, captured)
     M.close(app)
     local record = app._context_inspection
@@ -78,6 +94,7 @@ function M.show(app, captured)
                 local explanation = current.session and _("Only visible messages are counted here. The extension adds its own instructions when you send.")
                     or _("Includes static preset prompts, the character, Persona, notes and visible messages before trimming. Dynamic Lorebook entries, macros, group instructions, tools, images and extension changes are not counted.")
                 local out = { explanation }
+                budget(out, current.meta.sources)
                 composition(out, current.meta.role_tokens)
                 viewer(app, _("About this estimate"), table.concat(out, "\n"), {{text=_("Overview"),run=function() switch(false) end}})
             end,
@@ -110,6 +127,7 @@ function M.show(app, captured)
     line(overview, _("Provider-reported input tokens"), record.input_tokens)
     line(overview, _("Request size"), string.format("%.1f KiB", record.bytes / 1024))
     line(overview, _("Post-processing"), meta.post_processing or _("None"))
+    budget(overview, meta.sources)
     composition(overview, meta.role_tokens)
     local sources = meta.sources or {}
     overview[#overview + 1] = ""
@@ -117,7 +135,6 @@ function M.show(app, captured)
     line(overview, _("Character"), sources.character)
     line(overview, _("Persona"), sources.persona)
     line(overview, _("History messages removed"), sources.trimmed)
-    line(overview, _("Context budget"), sources.budget)
     line(overview, _("Lorebook entries selected"), sources.lore_count)
     line(overview, _("Extension prompt blocks"), sources.blocks)
     overview[#overview + 1] = ""
@@ -135,7 +152,8 @@ function M.show(app, captured)
             buttons[#buttons + 1] = { text = _("Overview"), run = show_summary }
             if index > 1 then buttons[#buttons + 1] = { text = "‹", run = function() show(index - 1) end } end
             if index < #pages then buttons[#buttons + 1] = { text = "›", run = function() show(index + 1) end } end
-            viewer(app, title .. " · " .. index .. "/" .. #pages, pages[index], buttons)
+            local heading = #pages > 1 and (title .. " · " .. _("Block %d of %d"):format(index, #pages)) or title
+            viewer(app, heading, pages[index], buttons)
         end
         show(1)
     end

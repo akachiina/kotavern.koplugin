@@ -92,7 +92,8 @@ local function role_chart(bb, x, y, w, h, counts)
         local yy=ly+math.floor((i-1)/2)*(line+u(8))
         local size=math.max(8,math.floor(line*.65))
         P.border(bb,lx,yy+math.floor((line-size)/2),size,size,1,Theme.ink,nil,role.color)
-        P.text(bb,role.label.." · "..role.count,lx+size+u(7),yy,col-size-u(12),"support")
+        local label_w=(i==#live and i%2==1) and w or col
+        P.text(bb,role.label.." · ~"..role.count,lx+size+u(7),yy,label_w-size-u(12),"support")
     end
 end
 
@@ -150,11 +151,15 @@ function Dashboard:paintTo(bb, x, y)
     local row_min=math.max(u(39),Theme.line_h("control_bold")+u(8))
     local bottom=y+h-u(9)
     local limit=bottom-(landscape and 0 or (#rows*row_min+u(6)))
-    yy=yy+Kit.section(bb,tx,yy,left_w,_("Configured context limit"))
+    local window=src.window
+    local has_window=window and window>0
+    local heading
+    if r.input_tokens then heading=has_window and _("Reported input / limit") or _("Reported input")
+    else heading=has_window and _("Estimated input / limit") or _("Estimated input") end
+    yy=yy+Kit.section(bb,tx,yy,left_w,heading)
     local amount=r.input_tokens or m.estimate or 0
     local used=(r.input_tokens and "" or "~")..amount
-    local window=src.window
-    if window and window>0 then
+    if has_window then
         local percent=amount*100/window
         text(used.." / "..window.." ".._("Tokens").."  ·  "..string.format("%.0f%%",percent),"control_bold")
         local bh=u(16)
@@ -177,10 +182,9 @@ function Dashboard:paintTo(bb, x, y)
         end
         if amount+reserve>window then text(_("Over the input budget")..": +"..(amount+reserve-window),"control_bold") end
     else
-        text(_("No context limit configured"),"control_bold")
+        text(used.." ".._("Tokens"),"control_bold")
+        text(_("No context limit configured"),"support")
     end
-    if r.input_tokens then text(_("Reported by provider")..": "..used,"support")
-    elseif not window then text(_("Estimated text tokens")..": "..used,"support") end
     local counts=m.role_tokens or {}
     local live=0
     for _,n in pairs(counts) do if n>0 then live=live+1 end end
@@ -192,12 +196,11 @@ function Dashboard:paintTo(bb, x, y)
     local compact_chart=u(12)+u(10)+rows_needed*line+math.max(0,rows_needed-1)*u(8)
     if live>0 and room>=compact_chart then
         local with_title=room>=Kit.section_h()+compact_chart
-        if with_title then yy=yy+Kit.section(bb,tx,yy,left_w,_("Context composition")) end
+        if with_title then yy=yy+Kit.section(bb,tx,yy,left_w,_("Estimated tokens by role")) end
         local chart_h=limit-yy>=full_chart and full_chart or compact_chart
         role_chart(bb,tx,yy,left_w,chart_h,counts)
         yy=yy+chart_h+u(5)
     end
-    if r.input_tokens and yy+line<=limit then text(_("Estimated text tokens")..": ~"..m.estimate,"support",Theme.muted) end
     if r.preview and not self.has_last and yy+line+u(12)<=limit then
         yy=yy+u(10)
         text(_("No request captured for this chat"),"support",Theme.muted)

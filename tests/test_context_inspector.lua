@@ -93,3 +93,50 @@ check(not static:find("disabled",1,true) and not static:find("hidden",1,true)
 local total,roles=I.text_counts(visible)
 check(total==(roles.system or 0)+2 and roles.user==2, "role estimate matches visible components")
 print("Context Inspector:", checks, "checks passed")
+
+-- Native TextViewer scrolls within a block. Only label block navigation if
+-- another block really exists; using the inspector must not prepare a request.
+local shown
+package.loaded["ui/uimanager"] = {
+    show=function(_, widget) shown=widget end,
+    close=function() end,
+    nextTick=function(_, fn) fn() end,
+}
+package.loaded["ktui/context_dashboard"] = {new=function(_, spec) return spec end}
+package.loaded["ui/widget/textviewer"] = {new=function(_, spec)
+    spec.onClose=function() if spec.close_callback then spec.close_callback() end end
+    return spec
+end}
+local UI=require("ktui/context_inspector")
+local app={state={current_chat_path="synthetic"},_context_inspection={
+    path="synthetic",bytes=4,meta={time=1,estimate=5,sources={window=1024,response_reserve=128}},
+    input_tokens=3,payload={prompt="短い"},status="done",
+}}
+UI.show(app,true);shown.on_body()
+check(shown.title=="Request body" and shown.text=="prompt: 短い" and #shown.buttons_table[1]==2,
+    "one scrollable block needs neither a counter nor arrows")
+shown.buttons_table[1][1].callback();shown.on_details()
+for _, label in ipairs({"Estimated text tokens: ~5", "Provider-reported input tokens: 3",
+        "Configured context limit: 1024", "Reply reserve: 128", "Input budget: 896"}) do
+    check(shown.text:find(label,1,true), "saved request metric "..label)
+end
+app._context_inspection.payload={prompt=string.rep("光",9000)}
+app._context_inspection.input_tokens=nil
+UI.show(app,true);shown.on_details()
+check(not shown.text:find("Provider-reported input tokens",1,true),"no invented provider count")
+shown.buttons_table[1][1].callback();shown.on_body()
+local blocks={}
+for i=1,3 do
+    check(shown.title=="Request body · Block "..i.." of 3","bounded blocks, not screen pages")
+    blocks[#blocks+1]=shown.text
+    for _,button in ipairs(shown.buttons_table[1]) do if button.text=="›" then button.callback();break end end
+end
+check(table.concat(blocks)=="prompt: "..app._context_inspection.payload.prompt,"native reader keeps the full Unicode payload")
+function app:_preview_context()
+    return {preview=true,session=true,meta={estimate=1,role_tokens={user=1},sources={}}}
+end
+UI.show(app);shown.on_details()
+check(shown.text:find("No context limit configured",1,true) and not shown.text:find("Input budget:",1,true),
+    "preview without window does not invent a budget")
+check(shown.text:find("Only visible messages",1,true),"session preview explains its limited scope")
+print("Context Inspector: native block titles and budget provenance passed")
