@@ -906,26 +906,7 @@ function BookUI.quick_replies(app)
         toast(_("Already generating. Stop the current response first."))
         return
     end
-    local replies = (app.state.settings and app.state.settings.quick_replies) or {}
-    if #replies == 0 then
-        toast(_("No quick replies. Manage them in Library → Quick Replies."), 3)
-        return
-    end
-
-    local rows = {}
-    for index = 1, #replies do
-        local reply = replies[index]
-        rows[#rows + 1] = {
-            text = reply.label or "?",
-            icon = "bolt",
-            callback = function()
-                if app.state.current_chat_path and not app.state.is_generating then
-                    app:send_quick_reply(reply.text)
-                end
-            end,
-        }
-    end
-    Modals.actions(_("Quick Reply"), rows)
+    return app:show_quick_replies()
 end
 
 function BookUI.stop_generation(app)
@@ -1058,15 +1039,15 @@ end
 
 function BookUI.choose_persona(app)
     local current = app.state.current_chat_persona_id
+    local data = Storage.list_personas() or {}
     local rows = {
         {
-            text = _("None"),
+            text = app:default_persona_choice(data),
             checked_func = function() return current == nil end,
             -- set_chat_persona already refreshes the book.
             callback = function() app:set_chat_persona(nil) end,
         },
     }
-    local data = Storage.list_personas() or {}
     for _, p in ipairs(data.list or {}) do
         rows[#rows + 1] = {
             text = p.name or "?",

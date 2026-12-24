@@ -2126,7 +2126,7 @@ function App:edit_character_field(key)
         return tostring(v or "")
     end
 
-    Modals.input(_(field.title), to_edit_value(key), _(field.title), _("Save"), function(text)
+    Modals.input(_(field.title), to_edit_value(key), _(field.title), _("Finish"), function(text)
         text = text or ""
         if key == "alternate_greetings" then
             local arr = {}
@@ -2183,7 +2183,7 @@ function App:edit_character_greeting(index)
     local greetings = editing.card.alternate_greetings
     if type(greetings) ~= "table" or not greetings[index] then return end
     local self_ref = self
-    Modals.input(_("Edit Greeting"), greetings[index], _("Greeting for a new chat"), _("Save"), function(text)
+    Modals.input(_("Edit Greeting"), greetings[index], _("Greeting for a new chat"), _("Finish"), function(text)
         text = text or ""
         text = text:gsub("^%s+", ""):gsub("%s+$", "")
         if text == "" then
@@ -2501,8 +2501,8 @@ function App:show_persona_actions(persona)
         })
     end
     if not is_active then
-        table.insert(actions, {
-            label = _("Set as Active"), icon = "check", on_tap = function()
+        table.insert(actions, 2, {
+            label = _("Use as default Persona"), icon = "check", on_tap = function()
                 Storage.set_active_persona(persona.id)
                 self_ref:refresh(true)
             end,
@@ -2524,6 +2524,16 @@ function App:show_persona_actions(persona)
     Sheets.show(self_ref, { title = persona.name or "?", actions = actions })
 end
 
+-- No chat-specific ID means follow the global default, not suppress it.
+function App:default_persona_choice(data)
+    for _i, p in ipairs(data.list or {}) do
+        if p.id == data.active then
+            return _("Follow default: %s"):format(p.name or p.display_name or "?")
+        end
+    end
+    return _("Follow default (none set)")
+end
+
 function App:choose_chat_persona()
     local Sheets = require("ktui/sheets")
     local _ = require("kt/core/i18n").t
@@ -2532,7 +2542,7 @@ function App:choose_chat_persona()
     local current = self.state.current_chat_persona_id
 
     local actions = {
-        { label = _("None"), checked = current == nil, on_tap = function()
+        { label = self:default_persona_choice(data), checked = current == nil, on_tap = function()
                 self_ref:set_chat_persona(nil)
             end,
         },
@@ -3905,7 +3915,8 @@ function App:extension_dialogs()
     return {
         input = function(title, value, hint, ok_label, on_done, multiline, options)
             return require("ktui/book_overlay").track(app,
-                require("ktui/modals").input(title, value, hint, ok_label or _("Save"), on_done, nil, multiline, nil, options,
+                require("ktui/modals").input(title, value, hint, ok_label or _("Save"), on_done, nil, multiline, nil,
+                    options and {context=options.context},
                     function(widget) require("ktui/book_overlay").track(app,widget) end, app.state.book_active and true or nil))
         end,
         read = function(spec)
@@ -4937,6 +4948,7 @@ end
 -- === Prompt Manager (preset prompts/prompt_order) ===
 -- Items of the active order list (character_id 100001, fallback 100000),
 -- wrapped with their index and prompt object for the UI.
+local default_prompt_names = {}
 function App:prompt_order_items()
     local preset = self.state.editing_preset
     if type(preset) ~= "table" or type(preset.prompts) ~= "table" then return nil end
@@ -4965,12 +4977,15 @@ function App:prompt_order_items()
     end
     local items = {}
     for i, item in ipairs(order_list) do
+        local prompt = by_id[item.identifier]
+        local name = prompt and prompt.name
+        if name and name == default_prompt_names[item.identifier] then name = _(name) end
         table.insert(items, {
             index = i,
             identifier = item.identifier,
             enabled = item.enabled ~= false,
-            name = (by_id[item.identifier] and by_id[item.identifier].name) or item.identifier,
-            prompt = by_id[item.identifier],
+            name = name or item.identifier,
+            prompt = prompt,
         })
     end
     return items
@@ -5087,6 +5102,19 @@ function App:add_prompt_item()
 end
 
 -- === Quick Replies (global set) ===
+-- Do not publish a changed list in memory if the settings write failed.
+local function save_quick_replies(app, replies)
+    local settings = copy_vars(app.state.settings)
+    settings.quick_replies = replies
+    if not Storage.save_settings(settings) then return false end
+    app.state.settings.quick_replies = replies
+    return true
+end
+
+local function quick_reply_excerpt(qr)
+    return require("ktui/widgets").truncate((tostring(qr.text or ""):gsub("%s+", " ")), 48)
+end
+
 -- A quick reply is a template: its macros are filled in as it is sent.
 function App:send_quick_reply(text)
     local Models = require("kt/domain/models")
@@ -5112,10 +5140,10 @@ function App:add_quick_reply_file(path)
         list, skipped = require("kt/domain/quick_replies").from_set(Util.clean_json(data))
     end
     if not list then return nil end
-    local replies = self.state.settings.quick_replies or {}
+    if #list == 0 then return 0, skipped end
+    local replies = copy_vars(self.state.settings.quick_replies)
     for _i, reply in ipairs(list) do replies[#replies + 1] = reply end
-    self.state.settings.quick_replies = replies
-    Storage.save_settings(self.state.settings)
+    if not save_quick_replies(self, replies) then return false end
     return #list, skipped
 end
 
@@ -5124,7 +5152,10 @@ function App:import_quick_replies()
     self:choose_file_path(function(path)
         local added, skipped = self:add_quick_reply_file(path)
         local text
-        if not added then
+        if added == false then
+            Notify.toast(_("Could not save quick replies."), "problem")
+            return
+        elseif not added then
             text = _("No quick replies in this file.")
         else
             text = _("Quick replies imported: %d"):format(added)
@@ -5132,8 +5163,7 @@ function App:import_quick_replies()
                 text = text .. "\n" .. _("Left out (scripts or empty): %d"):format(skipped)
             end
         end
-        self:refresh(true)
-        Notify.toast(text, "notice")
+        self:manage_quick_replies(text)
     end)
 end
 
@@ -5170,7 +5200,6 @@ function App:speaker_image(id)
 end
 
 function App:show_quick_replies()
-    local Sheets = require("ktui/sheets")
     local _ = require("kt/core/i18n").t
     local self_ref = self
     local qrs = self.state.settings.quick_replies or {}
@@ -5178,54 +5207,60 @@ function App:show_quick_replies()
         Notify.toast(_("No quick replies. Manage them in Library → Quick Replies."), "notice")
         return
     end
-    local Widgets = require("ktui/widgets")
+    local path = self.state.current_chat_path
     local actions = {}
     for i, qr in ipairs(qrs) do
         table.insert(actions, {
             label = qr.label or "?",
-            sublabel = type(qr.text) == "string"
-                and Widgets.truncate((qr.text:gsub("[\r\n]+", " ")), 48) or nil,
+            sublabel = quick_reply_excerpt(qr),
             icon = "bolt",
             on_tap = function()
-                if self_ref.state.current_chat_path and not self_ref.state.is_generating then
+                if path and self_ref.state.current_chat_path == path and not self_ref.state.is_generating then
                     self_ref:send_quick_reply(qr.text)
                 end
             end,
         })
     end
-    Sheets.show(self, { title = _("Quick Reply"), actions = actions })
+    self:extension_dialogs().sheet{title = _("Send a quick reply"), actions = actions}
 end
 
-function App:manage_quick_replies()
+function App:manage_quick_replies(feedback)
     local Sheets = require("ktui/sheets")
     local Modals = require("ktui/modals")
     local _ = require("kt/core/i18n").t
     local self_ref = self
 
-    local function save(qrs)
-        self_ref.state.settings.quick_replies = qrs
-        Storage.save_settings(self_ref.state.settings)
+    local function save(qrs, result)
+        if save_quick_replies(self_ref, qrs) then
+            self_ref:manage_quick_replies(result)
+        else
+            Notify.toast(_("Could not save quick replies."), "problem")
+        end
     end
 
     local function add_or_edit(qr)
         -- Same reason as edit_prompt_item: MultiInputDialog grows the message
         -- field to full content height and explodes past the screen, so label
         -- (single-line) and message (bounded multiline box) go step by step.
-        local title = qr and _("Edit Quick Reply") or _("New Quick Reply")
-        Modals.input(title, qr and qr.label or "", _("Label"), _("Next"), function(label)
-            if not label or label == "" then return end
-            Modals.input(title, qr and qr.text or "", _("Message"), _("Save"), function(text)
-                local qrs = self_ref.state.settings.quick_replies or {}
+        local hint = _("Enter a shortcut name to continue.")
+        Modals.input(_("1/2 · Shortcut name"), qr and qr.label or "", hint, _("Next"), function(label)
+            Modals.input(_("2/2 · Reply text"), qr and qr.text or "", _("Message"), _("Save"), function(text)
+                local qrs = copy_vars(self_ref.state.settings.quick_replies)
+                local updated = copy_vars(qr)
+                updated.label, updated.text = label, text or ""
                 if qr then
-                    qr.label = label
-                    qr.text = text or ""
+                    local at
+                    for i, item in ipairs(qrs) do
+                        if item == qr then at = i; break end
+                    end
+                    if not at then return Notify.toast(_("Could not save quick replies."), "problem") end
+                    qrs[at] = updated
                 else
-                    table.insert(qrs, { label = label, text = text or "" })
+                    qrs[#qrs + 1] = updated
                 end
-                save(qrs)
-                self_ref:refresh(true)
-            end, nil, true)
-        end)
+                save(qrs, _("Saved: %s"):format(require("ktui/widgets").truncate(label, 48)))
+            end, nil, "auto", nil, {fit_height = true})
+        end, nil, false, nil, {required_hint = hint})
     end
 
     local qrs = self.state.settings.quick_replies or {}
@@ -5241,6 +5276,7 @@ function App:manage_quick_replies()
     for qr_idx, qr in ipairs(qrs) do
         table.insert(actions, {
             label = qr.label or "?",
+            sublabel = quick_reply_excerpt(qr),
             icon = "bolt",
             on_tap = function()
                 Sheets.show(self_ref, { title = qr.label, actions = {
@@ -5258,8 +5294,7 @@ function App:manage_quick_replies()
                                 for _, q in ipairs(self_ref.state.settings.quick_replies or {}) do
                                     if q ~= qr then table.insert(list, q) end
                                 end
-                                save(list)
-                                self_ref:refresh(true)
+                                save(list, _("Quick reply deleted."))
                             end,
                         })
                     end },
@@ -5267,7 +5302,9 @@ function App:manage_quick_replies()
             end,
         })
     end
-    Sheets.show(self, { title = _("Quick Replies"), actions = actions })
+    Sheets.show(self, { title = _("Quick Replies"), actions = actions,
+        text = feedback or (#qrs == 0 and _("Create a shortcut for a message you use often.") or nil)
+    }, feedback ~= nil)
 end
 
 -- === Regex scripts ===
@@ -6286,20 +6323,21 @@ end
 -- defaults). Markers resolve dynamically at build time (kt/domain/models), so they
 -- carry no content. Identifiers match ST so exports interoperate.
 App.DEFAULT_PROMPTS = {
-    { identifier = "main", name = "Main Prompt", role = "system",
+    { identifier = "main", name = N_("Main Prompt"), role = "system",
       content = "Write {{char}}'s next reply. Be proactive, creative, and drive the plot and conversation forward. Stay in character and avoid repetition.", injection_position = 0, injection_depth = 4, forbid_overrides = false, marker = false },
-    { identifier = "nsfw", name = "Auxiliary Prompt", role = "system", content = "", injection_position = 0, injection_depth = 4, marker = false },
-    { identifier = "jailbreak", name = "Post-History Instructions", role = "system", content = "", injection_position = 0, injection_depth = 4, marker = false },
-    { identifier = "enhanceDefinitions", name = "Enhance Definitions", role = "system", content = "", injection_position = 0, injection_depth = 4, marker = false },
-    { identifier = "worldInfoBefore", name = "World Info (before)", role = "system", marker = true, system_prompt = false },
-    { identifier = "worldInfoAfter", name = "World Info (after)", role = "system", marker = true, system_prompt = false },
-    { identifier = "charDescription", name = "Char Description", role = "system", marker = true, system_prompt = false },
-    { identifier = "charPersonality", name = "Char Personality", role = "system", marker = true, system_prompt = false },
-    { identifier = "scenario", name = "Scenario", role = "system", marker = true, system_prompt = false },
-    { identifier = "dialogueExamples", name = "Chat Examples", role = "system", marker = true, system_prompt = false },
-    { identifier = "personaDescription", name = "Persona Description", role = "system", marker = true, system_prompt = false },
-    { identifier = "chatHistory", name = "Chat History", marker = true, system_prompt = false },
+    { identifier = "nsfw", name = N_("Auxiliary Prompt"), role = "system", content = "", injection_position = 0, injection_depth = 4, marker = false },
+    { identifier = "jailbreak", name = N_("Post-History Instructions"), role = "system", content = "", injection_position = 0, injection_depth = 4, marker = false },
+    { identifier = "enhanceDefinitions", name = N_("Enhance Definitions"), role = "system", content = "", injection_position = 0, injection_depth = 4, marker = false },
+    { identifier = "worldInfoBefore", name = N_("World Info (before)"), role = "system", marker = true, system_prompt = false },
+    { identifier = "worldInfoAfter", name = N_("World Info (after)"), role = "system", marker = true, system_prompt = false },
+    { identifier = "charDescription", name = N_("Char Description"), role = "system", marker = true, system_prompt = false },
+    { identifier = "charPersonality", name = N_("Char Personality"), role = "system", marker = true, system_prompt = false },
+    { identifier = "scenario", name = N_("Scenario"), role = "system", marker = true, system_prompt = false },
+    { identifier = "dialogueExamples", name = N_("Chat Examples"), role = "system", marker = true, system_prompt = false },
+    { identifier = "personaDescription", name = N_("Persona Description"), role = "system", marker = true, system_prompt = false },
+    { identifier = "chatHistory", name = N_("Chat History"), marker = true, system_prompt = false },
 }
+for _, prompt in ipairs(App.DEFAULT_PROMPTS) do default_prompt_names[prompt.identifier] = prompt.name end
 
 -- Seed prompts/prompt_order on a preset draft that has none (presets created
 -- in-app or imports without them), so the Prompt Manager is always editable.
@@ -9771,12 +9809,14 @@ function App:show_characters()
     self:navigate("characters")
 end
 
--- Library > Import: one entry point for everything that comes from a file.
+-- Cards and chats share a picker. Other formats use their own Library sections.
 function App:show_import_menu()
     local Sheets = require("ktui/sheets")
     Sheets.show(self, { title = _("Import"), actions = {
-        { label = _("File to import"), icon = "download", on_tap = function() self:show_import() end },
+        { label = _("Character card or chat"), sublabel = _("Card: PNG, JSON, CHARX · Chat: JSONL"),
+          icon = "download", on_tap = function() self:show_import() end },
         { label = _("Folder of cards"), icon = "folder", on_tap = function() self:show_import_folder() end },
+        { header = true, label = _("Library → Lorebooks / Presets") },
     } })
 end
 

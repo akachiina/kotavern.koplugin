@@ -129,6 +129,10 @@ function Modals.input(title, input, hint, ok_text, callback, clear_callback, mul
                 is_enter_default = true,
                 callback = function()
                     local text = dialog:getInputText()
+                    if options and options.required_hint and not text:find("%S") then
+                        require("ktui/notify").toast(options.required_hint, "notice")
+                        return
+                    end
                     UIManager:close(dialog)
                     callback(text)
                 end,
@@ -186,7 +190,7 @@ function Modals.input(title, input, hint, ok_text, callback, clear_callback, mul
         -- not enough). 160 scaled px ~= 5 lines: KOReader core precedent
         -- (filemanagerbookinfo.lua).
         text_height = not description and multiline and multiline ~= "auto" and require("device").screen:scaleBySize(160) or nil,
-        use_available_height = description ~= nil,
+        use_available_height = description ~= nil or (options and options.fit_height == true),
         keyboard_visible = not ok_android,
         buttons = buttons,
     }

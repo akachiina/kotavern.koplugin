@@ -111,3 +111,44 @@ assert(sheet.text:find("Legacy.zip", 1, true) and not sheet.text:find("UTC", 1, 
 os.execute = execute
 assert(writes == 5)
 print("Backup confirmation identifies the archive and preserves the warning: passed")
+
+-- The Library manages templates; only the conversation picker sends one.
+local storage = package.loaded["kt/files/storage"]
+local saved_settings, can_write, sends = nil, true, 0
+function storage.save_settings(s)
+    if not can_write then return false end
+    saved_settings = s; return true
+end
+local original = {label="Greeting",text="Line 1\nLine 2",extra={source="import"}}
+state.settings.quick_replies = {original}
+function app:send_quick_reply(t) sends=sends+1; assert(t=="Edited\nmessage") end
+app:manage_quick_replies()
+assert(sheet.actions[3].sublabel=="Line 1 Line 2")
+sheet.actions[3].on_tap()
+sheet.actions[1].on_tap()
+assert(dialog[1]=="1/2 · Shortcut name" and dialog[9].required_hint and dialog[2]=="Greeting")
+dialog[5]("Greet")
+assert(dialog[1]=="2/2 · Reply text" and dialog[7] and dialog[2]==original.text)
+can_write=false; dialog[5]("Unsaved")
+assert(state.settings.quick_replies[1]==original and original.text=="Line 1\nLine 2"
+    and notices[#notices]=="Could not save quick replies." and not saved_settings)
+can_write=true; dialog[5]("Edited\nmessage")
+assert(saved_settings.quick_replies==state.settings.quick_replies and sheet.text=="Saved: Greet")
+assert(sheet.actions[3].label=="Greet" and sheet.actions[3].sublabel=="Edited message"
+    and state.settings.quick_replies[1].extra.source=="import" and sends==0)
+state.current_chat_path="chat-a"
+app:show_quick_replies()
+local pick = sheet.actions[1]
+assert(sheet.title=="Send a quick reply" and pick.label=="Greet" and pick.sublabel=="Edited message")
+state.current_chat_path="chat-b"; pick.on_tap(); assert(sends==0)
+state.current_chat_path="chat-a"; pick.on_tap(); assert(sends==1)
+-- The import completion uses the same management sheet, not the send picker.
+local choice
+function app:choose_file_path(cb) choice=cb end
+local count, skipped = 2, 1
+function app:add_quick_reply_file(path) assert(path=="set.json"); return count, skipped end
+app:import_quick_replies(); choice("set.json")
+assert(sheet.title=="Quick Replies" and sheet.text=="Quick replies imported: 2\nLeft out (scripts or empty): 1")
+count=false; app:import_quick_replies(); choice("set.json")
+assert(notices[#notices]=="Could not save quick replies." and sends==1)
+print("Quick replies: review, persistence failure, metadata and explicit send passed")

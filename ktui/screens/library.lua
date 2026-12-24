@@ -35,7 +35,7 @@ local function rows(app)
           subtitle = _("%d groups"):format(count(Storage.list_groups)),
           on_tap = function() app:show_groups() end },
         { icon = "eye", id = "personas", title = _("Personas"),
-          subtitle = _("Active: %s"):format(persona_name),
+          subtitle = _("Default: %s"):format(persona_name),
           on_tap = function() app:navigate("personas") end },
         { icon = "book", id = "lorebooks", title = _("Lorebooks"),
           subtitle = _("%d books"):format(count(Storage.list_worlds)),
@@ -43,7 +43,7 @@ local function rows(app)
         { icon = "bolt", id = "quick_replies", title = _("Quick Replies"),
           subtitle = (function()
               local n = #(app.state.settings.quick_replies or {})
-              return n == 0 and _("None") or _("%d replies"):format(n)
+              return n == 0 and _("No saved replies") or _("Replies: %d"):format(n)
           end)(),
           on_tap = function() app:manage_quick_replies() end },
         { icon = "sliders", id = "presets", title = _("Presets"),

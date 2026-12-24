@@ -1873,7 +1873,7 @@ function Pages.settings_data(view, bb, x, y, w, h, scroll)
             callback = function() app:move_data_root() end },
         { text = _("Export backup"), icon = "download", callback = function() app:export_backup() end },
         { text = _("Import backup"), icon = "upload", callback = function() app:import_backup() end },
-        { text = _("Import cards/chats: Library → Import."), icon = "info" },
+        { text = _("Import cards or chats"), icon = "download", callback = function() app:show_import_menu() end },
     }
     return Pages.settings_section(view, bb, x, y, w, h, scroll, Pages.drill_rows(rows))
 end
@@ -2511,7 +2511,7 @@ function Pages.personas(view, bb, x, y, w, h, scroll)
         row = function(persona)
             return { title = persona.name, id = "persona:" .. tostring(persona.id),
                 subtitle = (persona.description or ""):gsub("\n", " "),
-                value = persona.id == data.active and _("Active") or nil,
+                value = persona.id == data.active and _("Default") or nil,
                 on_tap = function() app:show_persona_actions(persona) end,
                 leading = function(target, lx, ly, size)
                     local drawn = Widgets.avatar(target, lx, ly, size,
@@ -2556,7 +2556,7 @@ local function draw_editor_page(view, bb, x, y, w, h, scroll, opts)
         x = x, y = y, w = w,
         title = opts.title,
         actions = {
-            { label = _("Save"), icon = "save", kind = "primary", on_tap = opts.on_save },
+            { label = opts.save_label or _("Save"), icon = "save", kind = "primary", on_tap = opts.on_save },
         },
     })
 
@@ -2614,14 +2614,15 @@ function Pages.character_editor(view, bb, x, y, w, h, scroll)
         table.insert(rows, row)
     end
     return draw_editor_page(view, bb, x, y, w, h, scroll, {
-        title = _("Edit Character"),
+        title = card.name ~= "" and card.name or editing.name,
+        save_label = _("Save card"),
         rows = rows,
         on_save = function() view.app:save_character_edit() end,
     })
 end
 
 -- === Preset editor (canvas page; per-field input like the character editor) ===
--- Rows: Prompt Manager on top, then the ST AI Response Configuration fields
+-- Rows: name and Prompt Manager, then the ST AI Response Configuration fields
 -- grouped in sections. Between them sit the Prompt-Manager shortcut rows
 -- (Continue Nudge, generation and context utility counts) - the v0.6.7 fix
 -- for "editing a preset only shows the parameters": the prompt layout that
@@ -2657,14 +2658,6 @@ function Pages.preset_editor(view, bb, x, y, w, h, scroll)
     end
 
     local rows = {}
-    -- Prompt Manager entry: always available (edit_preset seeds the ST
-    -- defaults on presets that lack prompts/prompt_order).
-    table.insert(rows, {
-        title = _("Prompt Manager"),
-        preview = type(draft.prompts) == "table"
-            and (tostring(#draft.prompts) .. " " .. _("prompts")) or _("Not configured"),
-        on_tap = function() view.app:open_prompt_manager() end,
-    })
     for _i, field in ipairs(view.app.PRESET_FIELDS) do
         -- Section headers are labels, not editable fields.
         if field.section then
@@ -2685,7 +2678,14 @@ function Pages.preset_editor(view, bb, x, y, w, h, scroll)
                 on_tap = function() view.app:edit_preset_field(field.key) end,
             })
             -- Prompt-Manager companions, anchored to their section's last row.
-            if field.key == "streaming" then
+            if field.key == "name" then
+                table.insert(rows, {
+                    title = _("Prompt Manager"),
+                    preview = type(draft.prompts) == "table"
+                        and (tostring(#draft.prompts) .. " " .. _("prompts")) or _("Not configured"),
+                    on_tap = function() view.app:open_prompt_manager() end,
+                })
+            elseif field.key == "streaming" then
                 -- End of Main: the Continue nudge is prompt scaffolding.
                 local prompt = draft.impersonation_prompt
                 table.insert(rows, {
