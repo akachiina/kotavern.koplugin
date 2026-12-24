@@ -77,15 +77,34 @@ local function continue_block(view, bb, x, y, w, chat, compact)
     local tx = x + pad + pw + u(20)
     local tw = x + w - pad - tx
     local label = _("Continue") .. " · " .. Home.age_text(os.time() - (chat.modified or os.time()))
-    Kit.caps(bb, label, tx, top, tw)
     local cy = top + Theme.line_h("label") + u(6)
     local role = compact and "name" or "title"
-    P.text(bb, Widgets.fit_text(Widgets.sanitize(name), tw, role), tx, cy, tw, role)
-    cy = cy + Theme.line_h(role) + u(4)
-
+    local title = Widgets.sanitize(name)
     local button = _("Resume") .. " →"
-    local bw = Kit.button_w(button)
-    local by = top + ph - Theme.btn_h()
+    local bh, bw = Theme.btn_h(), math.min(tw, Kit.button_w(button))
+    local by = top + ph - bh
+    local bx = compact and (x + w - pad - bw) or tx
+    local title_bottom = cy + Theme.line_h(role)
+    local label_w, name_w = tw, tw
+    if compact then
+        local available = bx - tx - u(12)
+        local hits_label = by < top + Theme.line_h("label")
+        local hits_name = by < title_bottom
+        if (hits_label and available < P.text_size(Kit.caps_text(label), nil, "label").w)
+            or (hits_name and available < math.min(u(100), P.text_size(title, nil, role).w)) then
+            -- A narrow lane leaves no useful room for the title or recency.
+            -- Move only this button to the next line, keeping the portrait.
+            bx, by = tx, math.max(by, title_bottom + u(6))
+        else
+            if hits_label then label_w = available end
+            if hits_name then name_w = available end
+        end
+    else
+        by = math.max(by, title_bottom + u(4))
+    end
+    Kit.caps(bb, label, tx, top, label_w)
+    P.text(bb, Widgets.fit_text(title, name_w, role), tx, cy, name_w, role)
+    cy = title_bottom + u(4)
     if not compact then
         local preview = require("kt/files/storage").chat_preview(chat.path) or ""
         preview = Widgets.sanitize((preview:gsub("[%*_`#]", "")))
@@ -95,11 +114,10 @@ local function continue_block(view, bb, x, y, w, chat, compact)
             P.paragraph(bb, "“" .. preview .. "”", tx, cy, tw, lines * Theme.line_h("quote"), "quote")
         end
     end
-    local bx = compact and (x + w - pad - bw) or tx
     Kit.button(view, bb, { x = bx, y = by, w = bw, label = button, kind = "primary",
         id = "home:resume", on_tap = chat.callback })
 
-    local height = ph + u(36)
+    local height = math.max(top + ph, by + bh, title_bottom) - y + u(18)
     Kit.rule(bb, x, y + height - math.max(1, u(1)), w, Theme.ink)
     return height
 end
@@ -122,7 +140,7 @@ local function tabs(view, bb, x, y, w)
     local app = view.app
     local filter = app.state.dashboard_filter or "all"
     local recent = app.state.dashboard_recent
-    return Kit.tabs(view, bb, { x = x, y = y, w = w,
+    return Kit.tabs(view, bb, { x = x, y = y, w = w, sheet_title = _("Filter"),
         items = {
             { label = _("All"), id = "home:all", active = not recent and filter ~= "fav",
               on_tap = function() app:set_dashboard_filter("all") end },
@@ -225,9 +243,11 @@ local function draw(view, bb, x, y, w, h, scroll, list_only)
         end
         empty.x, empty.y, empty.w, empty.h = x, top, w, body_h
         empty.bgcolor = Theme.bg
-        Widgets.empty_state(view, bb, empty)
-        Scroll.set_list_bounds(view, x, top, w, body_h, body_h)
-        return 0
+        if body_h <= 0 then return 0 end
+        empty.fit_actions, empty.scroll = empty.action ~= nil, scroll
+        local overflow = Widgets.empty_state(view, bb, empty)
+        Scroll.set_list_bounds(view, x, top, w, body_h)
+        return overflow or 0
     end
 
     local list_h = math.max(1, body_h - Kit.pager_h())

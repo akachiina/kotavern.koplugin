@@ -472,7 +472,8 @@ end
 -- === Empty state ===
 
 -- opts: x, y, w, h, icon, text, action = {label, on_tap}
--- Returns nothing (paints centered inside the area).
+-- fit_actions opts into keeping the full action block in the available area.
+-- Returns the overflow (for scrolling) when fit_actions is enabled.
 -- Ink probe for the empty-state icon (memoized): paints the icon on a
 -- scratch buffer once per (name, size) and records where its real pixels
 -- start/end inside the widget box (glyph bearings are asymmetric and
@@ -585,11 +586,46 @@ function W.empty_state(view, bb, o)
     -- chats empty state).
     local optical_bias = math.floor(o.h * 0.04)
     local y0 = o.y + math.max(0, math.floor((o.h - block_h) / 2)) - optical_bias
-    local tx = o.x + Theme.scale(20)
-    if o.icon then
+    local actions, action_h, action_w = {}, 0, 0
+    local action_gap, text_gap = Theme.scale(10), Theme.scale(14)
+    for _, action in ipairs({ o.action, o.secondary }) do
+        local bw, bh = W.button_width(action.label, action.icon)
+        if #actions > 0 then action_h, action_w = action_h + action_gap, action_w + action_gap end
+        actions[#actions + 1] = { action = action, w = bw, h = bh }
+        action_h, action_w = action_h + bh, action_w + bw
+    end
+    local show_icon, side_by_side, overflow = o.icon, false, 0
+    local base_x = o.x
+    local first_hit = view and #(view.hitboxes or {}) + 1
+    if o.fit_actions and #actions > 0 then
+        local function stack_height()
+            return block_h + text_gap + action_h
+        end
+        if stack_height() > o.h and show_icon then
+            show_icon, icon_ink_h, gap = nil, 0, 0
+            block_h = text_ink_h
+        end
+        if stack_height() > o.h and #actions == 2 and action_w <= o.w - Theme.scale(32) then
+            side_by_side = true
+            action_h = math.max(actions[1].h, actions[2].h)
+        end
+        local total = stack_height()
+        if total > o.h then
+            overflow = total - o.h
+            -- Clip both pixels and action targets to the scrolling viewport.
+            -- The normal (fitting) path stays identical to other empty states.
+            bb = bb:viewport(o.x, o.y, o.w, o.h)
+            base_x = 0
+            y0 = -math.max(0, math.min(o.scroll or 0, overflow))
+        else
+            y0 = math.max(o.y, math.min(y0, o.y + o.h - total))
+        end
+    end
+    local tx = base_x + Theme.scale(20)
+    if show_icon then
         -- Icon: paint so its INK top lands at y0 (subtract probe head).
         Icons.draw(bb, o.icon,
-            o.x + math.floor((o.w - isz.w) / 2), y0 - (it0 or 0),
+            base_x + math.floor((o.w - isz.w) / 2), y0 - (it0 or 0),
             icon_size, { color = Theme.muted })
     end
     -- Text box y so the block's text ink begins at y0 + icon_ink_h + gap.
@@ -599,16 +635,32 @@ function W.empty_state(view, bb, o)
     -- corner" while the icon floated centered above them.
     P.paragraph(bb, o.text or "", tx, text_y, tw, text_h, "small",
         { color = Theme.muted, bgcolor = o.bgcolor, align = "center" })
-    local button_y = y0 + block_h + Theme.scale(14)
-    for index, action in ipairs({ o.action, o.secondary }) do
-        local bw, bh = W.button_width(action.label, action.icon)
+    local button_y = y0 + block_h + text_gap
+    local button_x = base_x + math.floor((o.w - action_w) / 2)
+    for index, entry in ipairs(actions) do
+        local action, bw, bh = entry.action, entry.w, entry.h
         W.button(view, bb, {
-            x = o.x + math.floor((o.w - bw) / 2), y = button_y, w = bw, h = bh,
-            label = action.label, icon = action.icon,
+            x = side_by_side and button_x or base_x + math.floor((o.w - bw) / 2), y = button_y,
+            w = bw, h = bh, label = action.label, icon = action.icon,
             kind = (index == 1 and o.secondary) and "primary" or "secondary", on_tap = action.on_tap,
         })
-        button_y = button_y + bh + Theme.scale(10)
+        if side_by_side then button_x = button_x + bw + action_gap
+        else button_y = button_y + bh + action_gap end
     end
+    if overflow > 0 then
+        bb:free()
+        for i = view and #(view.hitboxes or {}) or 0, first_hit or 1, -1 do
+            local hit = view.hitboxes[i]
+            local left, top = math.max(0, hit.x), math.max(0, hit.y)
+            local right, bottom = math.min(o.w, hit.x + hit.w), math.min(o.h, hit.y + hit.h)
+            if right > left and bottom > top then
+                hit.x, hit.y, hit.w, hit.h = o.x + left, o.y + top, right - left, bottom - top
+            else
+                table.remove(view.hitboxes, i)
+            end
+        end
+    end
+    if o.fit_actions then return overflow end
 end
 
 -- === HTML island (MuPDF content inside native layout) ===

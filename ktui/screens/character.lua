@@ -55,7 +55,7 @@ end
 
 -- "This chat": the facts of the open conversation, each row leading to the
 -- picker that already exists (no new editing surface).
-function Character.draw_chat(view, bb, x, y, w, h, info, profile)
+function Character.draw_chat(view, bb, x, y, w, h, info, scroll)
     local app = view.app
     local pad = Kit.pad()
     local function day(ts) return ts and os.date("%d/%m", ts) or "-" end
@@ -76,15 +76,27 @@ function Character.draw_chat(view, bb, x, y, w, h, info, profile)
             on_tap = function() app:choose_chat_persona() end },
         { title = _("Model"), value = model, chevron = true, on_tap = function() app:choose_connection() end },
         { title = _("Lorebook"), value = lore or _("None"), chevron = true, on_tap = function() app:show_lorebooks() end },
-        { title = _("View the character definition"), chevron = true, on_tap = function()
+        { title = _("View the character definition"), compact_title = _("Definition"), chevron = true, on_tap = function()
             app.state.character_tab = "definition" app.state.scroll[app:scroll_key()] = 0 app:refresh(true) end },
     }
     local row_h = Kit.row_h()
     local cy = y + u(6)
-    for index, row in ipairs(rows) do
-        if cy + row_h > y + h then break end
-        Kit.row(view, bb, { x = x + pad, y = cy, w = w - pad * 2, h = row_h, title = row.title, value = row.value,
+    local function draw(row, row_y, index)
+        local title = row.title
+        if row.compact_title and P.text_size(title, nil, "control_bold").w
+            > w - pad * 2 - P.text_size("›", nil, "name").w - u(10) then
+            title = row.compact_title
+        end
+        Kit.row(view, bb, { x = x + pad, y = row_y, w = w - pad * 2, h = row_h, title = title, value = row.value,
             chevron = row.chevron, id = "cv:chat:" .. index, on_tap = row.on_tap })
+    end
+    if #rows * row_h > h - u(6) then
+        return Kit.paged_list(view, bb, { x = x, y = cy, w = w, h = h - u(6), items = rows, row_h = row_h,
+            scroll = scroll, slot = app:scroll_key(), app = app, draw = draw,
+            context = "chat\0" .. tostring(app.state.current_chat_path) })
+    end
+    for index, row in ipairs(rows) do
+        draw(row, cy, index)
         cy = cy + row_h
     end
     Scroll.set_list_bounds(view, x, y, w, h, h)
@@ -108,7 +120,8 @@ function Character.draw(view, bb, x, y, w, h, scroll)
     if profile.chat_count == nil then profile.chat_count = #(Storage.list_chats(name) or {}) end
     local chats = profile.chat_count
 
-    local landscape = w > h
+    local dimen = view.dimen
+    local landscape = dimen and dimen.w > dimen.h or not dimen and w > h
     local av = u(104)
     local top = y + u(12)
     -- Landscape keeps the identity in a left column and reads on the right.
@@ -143,11 +156,12 @@ function Character.draw(view, bb, x, y, w, h, scroll)
                 { color = Theme.muted })
             cy = cy + Theme.line_h("support") + u(4)
         end
-        return stacked and cy or (iy + av)
+        return math.max(cy, iy + av)
     end
     local bh = Kit.row_h() - u(8)
     local chats_label = _("Chats") .. " (" .. chats .. ")"
     local info = profile.chat_info
+    local start_label = info and _("Back to the chat") or _("Start Chat")
     local function start()
         if info then app:go_back() else app:start_new_chat(profile.path, name) end
     end
@@ -158,31 +172,49 @@ function Character.draw(view, bb, x, y, w, h, scroll)
     end
     local function actions() app:show_character_actions({ path = profile.path, fav = Storage.is_favorite(profile.path) }) end
 
+    local gap = u(8)
+    local more_w = Kit.button_w("⋯") + u(10)
+    local chats_w = Kit.button_w(chats_label)
+    local start_min = Kit.button_w(start_label)
+    local function draw_action(label, id, fn, ax, ay, width, primary, enabled)
+        Kit.button(view, bb, { x = ax, y = ay, w = width, h = bh, id = id,
+            label = Widgets.fit_text(label, width - u(16), "control_bold"),
+            kind = primary and "primary" or "secondary", on_tap = fn, enabled = enabled })
+    end
+
     local body_x, body_w, body_top
     if landscape then
-        local iy = identity(x + pad, top, left_w - pad * 2, true) + u(8)
-        local bw = left_w - pad * 2
-        Kit.button(view, bb, { x = x + pad, y = iy, w = bw, h = bh, label = info and _("Back to the chat") or _("Start Chat"), kind = "primary", id = "cv:start", on_tap = start })
-        iy = iy + bh + u(8)
-        -- The narrow column stacks the three actions, each as wide as it.
-        Kit.button(view, bb, { x = x + pad, y = iy, w = bw, h = bh, label = chats_label, kind = "secondary",
-            enabled = chats > 0, id = "cv:chats", on_tap = open_chats })
-        iy = iy + bh + u(8)
-        Kit.button(view, bb, { x = x + pad, y = iy, w = bw, h = bh, label = "⋯",
-            kind = "secondary", id = "cv:actions", on_tap = actions })
+        -- Give localized action labels room without squeezing the reading column.
+        left_w = math.max(left_w, math.min(math.floor(w / 2), math.max(start_min, chats_w) + pad * 2))
+        local aw = left_w - pad * 2
+        local coords = x + pad
+        local text_h = Theme.line_h("heading") + u(2) + Theme.line_h("support") + u(4)
+        if card.tags and #card.tags > 0 then text_h = text_h + Theme.line_h("support") + u(4) end
+        local pair = aw >= chats_w + more_w + gap and top - y + av + u(10) + text_h + gap + 3 * bh + 2 * gap > h
+        local actions_h = pair and (2 * bh + gap) or (3 * bh + 2 * gap)
+        -- Keep the side layout, but budget the portrait after its measured
+        -- text and controls when the screen height is tight.
+        av = math.max(u(24), math.min(av, h - (top - y) - u(10) - text_h - gap - actions_h))
+        local iy = identity(coords, top, aw, true) + gap
+        draw_action(start_label, "cv:start", start, coords, iy, aw, true)
+        iy = iy + bh + gap
+        draw_action(chats_label, "cv:chats", open_chats, coords, iy, pair and (aw - more_w - gap) or aw, false, chats > 0)
+        draw_action("⋯", "cv:actions", actions, pair and (coords + aw - more_w) or coords,
+            iy + (pair and 0 or (bh + gap)), pair and more_w or aw)
         P.rect(bb, x + left_w - math.max(1, u(1)), y, math.max(1, u(1)), h, Theme.ink)
         body_x, body_w, body_top = x + left_w, w - left_w, y
     else
         top = identity(x + pad, top, w - pad * 2, false) + u(14)
-        local more_w = Kit.button_w("⋯") + u(10)
-        local chats_w = Kit.button_w(chats_label)
-        local start_w = w - pad * 2 - chats_w - more_w - u(16)
-        Kit.button(view, bb, { x = x + pad, y = top, w = start_w, h = bh, label = info and _("Back to the chat") or _("Start Chat"), kind = "primary", id = "cv:start", on_tap = start })
-        Kit.button(view, bb, { x = x + pad + start_w + u(8), y = top, w = chats_w, h = bh, label = chats_label,
-            kind = "secondary", enabled = chats > 0, id = "cv:chats", on_tap = open_chats })
-        Kit.button(view, bb, { x = x + w - pad - more_w, y = top, w = more_w, h = bh, label = "⋯", kind = "secondary",
-            id = "cv:actions", on_tap = actions })
-        body_x, body_w, body_top = x, w, top + bh + u(10)
+        local aw = w - pad * 2
+        local start_w = aw - chats_w - more_w - 2 * gap
+        local stacked = start_w < start_min
+        draw_action(start_label, "cv:start", start, x + pad, top, stacked and aw or start_w, true)
+        local actions_y = top + (stacked and (bh + gap) or 0)
+        local actions_x = x + pad + (stacked and 0 or (start_w + gap))
+        local available = x + w - pad - more_w - gap - actions_x
+        draw_action(chats_label, "cv:chats", open_chats, actions_x, actions_y, math.min(chats_w, available), false, chats > 0)
+        draw_action("⋯", "cv:actions", actions, x + w - pad - more_w, actions_y, more_w)
+        body_x, body_w, body_top = x, w, actions_y + bh + u(10)
     end
 
     local tab = app.state.character_tab
@@ -200,7 +232,7 @@ function Character.draw(view, bb, x, y, w, h, scroll)
         table.insert(tab_items, 1, { label = _("This chat"), active = tab == "chat", id = "cv:tab:chat", on_tap = open_tab("chat") })
         tab_items[2].active = tab == "summary"
     end
-    local tabs_h = Kit.tabs(view, bb, { x = body_x, y = body_top, w = body_w, items = tab_items })
+    local tabs_h = Kit.tabs(view, bb, { x = body_x, y = body_top, w = body_w, items = tab_items, sheet_title = _("View") })
     top = body_top + tabs_h
     local body_h = y + h - top
     -- From here on the content lives in the body column.
@@ -208,7 +240,7 @@ function Character.draw(view, bb, x, y, w, h, scroll)
 
     local fields = Character.fields(card)
     if tab == "chat" then
-        return Character.draw_chat(view, bb, x, top, w, body_h, info, profile)
+        return Character.draw_chat(view, bb, x, top, w, body_h, info, scroll)
     end
     if tab == "definition" then
         if #fields == 0 then
@@ -219,7 +251,7 @@ function Character.draw(view, bb, x, y, w, h, scroll)
         end
         local row_h = Kit.row_h(true)
         return Kit.paged_list(view, bb, { x = x, y = top, w = w, h = body_h, items = fields, row_h = row_h,
-            scroll = scroll, slot = app:scroll_key(), app = app,
+            scroll = scroll, slot = app:scroll_key(), app = app, context = "definition\0" .. profile.path,
             label_fn = function(page, pages) return _("page %d of %d"):format(page, pages) end,
             draw = function(f, cy)
                 Kit.row(view, bb, { x = x + pad, y = cy, w = w - pad * 2, h = row_h, title = f.label,
@@ -250,16 +282,25 @@ function Character.draw(view, bb, x, y, w, h, scroll)
     local overhead = Theme.line_h("label") + u(6) + u(10)
     local share = (y + h - cy2) / #blocks
     local lines = math.max(2, math.min(4, math.floor((share - overhead) / lh)))
-    for _i, f in ipairs(blocks) do
+    local function draw(f, row_y)
         local block_h = overhead + lines * lh
-        if cy2 + block_h > y + h then break end
-        Kit.caps(bb, f.label, x + pad, cy2, w - pad * 2)
+        Kit.caps(bb, f.label, x + pad, row_y, w - pad * 2)
         local text = (f.text:gsub("[#*>_`]", ""):gsub("%s+", " "):gsub("^ ", ""))
         P.paragraph(bb, Widgets.fit_text(text, (w - pad * 2) * lines - u(30), "default"), x + pad,
-            cy2 + Theme.line_h("label") + u(6), w - pad * 2, lines * lh, "default")
-        P.hit(view, x + pad, cy2, w - pad * 2, block_h, function() read_field(app, profile, f) end, "cv:read:" .. f.id)
-        cy2 = cy2 + block_h
-        Kit.rule(bb, x + pad, cy2 - u(5), w - pad * 2)
+            row_y + Theme.line_h("label") + u(6), w - pad * 2, lines * lh, "default")
+        P.hit(view, x + pad, row_y, w - pad * 2, block_h, function() read_field(app, profile, f) end, "cv:read:" .. f.id)
+        Kit.rule(bb, x + pad, row_y + block_h - u(5), w - pad * 2)
+    end
+    if #blocks * (overhead + lines * lh) > y + h - cy2 then
+        local content_h = y + h - cy2
+        lines = math.max(1, math.min(lines, math.floor((content_h - Kit.pager_h() - overhead) / lh)))
+        return Kit.paged_list(view, bb, { x = x, y = cy2, w = w, h = content_h, items = blocks,
+            row_h = overhead + lines * lh, scroll = scroll, slot = app:scroll_key(), app = app, draw = draw,
+            context = "summary\0" .. profile.path })
+    end
+    for _i, f in ipairs(blocks) do
+        draw(f, cy2)
+        cy2 = cy2 + overhead + lines * lh
     end
     Scroll.set_list_bounds(view, x, top, w, body_h, body_h)
     return 0

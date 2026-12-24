@@ -78,6 +78,27 @@ local function preview_lines(app, chat)
     return lines
 end
 
+local function preview_button_widths()
+    return Kit.button_w(_("Resume")), Kit.button_w(_("More"))
+end
+
+-- Use physical orientation, not the shape of the body after toolbars.
+-- Budget for the row avatar, timestamp, a useful part of a title, and
+-- both preview commands at the current font size before splitting.
+local function can_split(w, h)
+    local screen = Theme.metrics()
+    if screen.screen_w <= screen.screen_h then return false end
+    local left = math.floor(w * 0.5)
+    local pad = Kit.pad() * 2
+    local name_w = P.text_size("MMMMMM", nil, "name").w
+    local time_w = P.text_size("00/00/00", nil, "control").w
+    local resume_w, more_w = preview_button_widths()
+    local list_min = pad + Kit.row_h(true) + time_w + u(12) + name_w
+    local preview_min = pad + resume_w + more_w + u(10)
+    local preview_h = Theme.line_h("heading") + Theme.line_h("support") + Kit.row_h() + u(40)
+    return left >= list_min and w - left >= preview_min and h >= preview_h
+end
+
 local function draw_preview(view, bb, x, y, w, h, chat)
     local app = view.app
     P.rect(bb, x, y, w, h, Theme.bg)
@@ -111,7 +132,9 @@ local function draw_preview(view, bb, x, y, w, h, chat)
         local used = P.paragraph(bb, text, px, cy, pw, lines * Theme.line_h("support"), "support")
         cy = cy + lines * Theme.line_h("support") + u(10)
     end
-    local bw = math.floor((pw - u(10)) * 0.62)
+    local resume_w, more_w = preview_button_widths()
+    local available = pw - u(10)
+    local bw = math.max(resume_w, math.min(available - more_w, math.floor(available * 0.62)))
     Kit.button(view, bb, { x = px, y = bottom, w = bw, h = btn_h, label = _("Resume"), kind = "primary",
         id = "chats:resume", on_tap = function() chat.callback() end })
     Kit.button(view, bb, { x = px + bw + u(10), y = bottom, w = pw - bw - u(10), h = btn_h, label = _("More"),
@@ -134,7 +157,7 @@ function Chats.draw(view, bb, x, y, w, h, scroll)
 
     local selecting = app.state.chats_selected ~= nil
     local tabs_h = Kit.tabs(view, bb, {
-        x = x, y = y, w = w,
+        x = x, y = y, w = w, sheet_title = _("Filter"),
         items = {
             { label = _("Recent"), active = tab == "recent", id = "chats:tab:recent",
               on_tap = function() app:set_chats_tab("recent") end },
@@ -166,7 +189,8 @@ function Chats.draw(view, bb, x, y, w, h, scroll)
     end
 
     -- Landscape: the list keeps the left part, the chosen conversation reads on the right.
-    local landscape = w > h
+    local selection_h = selecting and Kit.row_h() + u(10) or 0
+    local landscape = can_split(w, body_h - selection_h)
     local list_w = landscape and math.floor(w * 0.5) or w
     local chosen
     if landscape then
@@ -178,9 +202,8 @@ function Chats.draw(view, bb, x, y, w, h, scroll)
         end
     end
 
-    local bar_h = 0
+    local bar_h = selection_h
     if selecting then
-        bar_h = Kit.row_h() + u(10)
         local n = selected_count(app)
         local by = y + h - bar_h
         P.rect(bb, x, by, w, bar_h, Theme.bg)

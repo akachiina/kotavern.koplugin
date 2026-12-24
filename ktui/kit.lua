@@ -86,39 +86,71 @@ function Kit.tabs_h()
     return math.max(u(54), Theme.line_h("control_bold") + u(26))
 end
 
+-- The compact row keeps the active destination visible, and the existing
+-- checked action sheet can expose every destination without shrinking text.
+local function tabs_sheet(view, bb, o, x, right, h, included_actions)
+    local label, selected
+    for _, item in ipairs(o.items) do
+        if item.active then selected = item.label break end
+    end
+    local title = o.sheet_title
+    label = Widgets.fit_text(selected or title, math.max(0, right - x - u(20)), "control_bold")
+    P.vcenter_text(bb, label, x, o.y, math.max(1, right - x - u(20)), h, "control_bold")
+    P.vcenter_text(bb, "▾", right - u(16), o.y, u(16), h, "control")
+    P.hit(view, x, o.y, right - x, h, function()
+        local choices = {}
+        for _, item in ipairs(o.items) do
+            choices[#choices + 1] = {label = item.label, checked = item.active, on_tap = item.on_tap}
+        end
+        if included_actions then
+            for _, action in ipairs(o.actions or {}) do choices[#choices + 1] = action end
+        end
+        require("ktui/sheets").show(view.app, {title = title, actions = choices})
+    end, "tabs:choices")
+end
+
 -- o = { x, y, w, items = { { label, active, on_tap, id } }, actions = { { label, on_tap, id } } }
--- keep_all opts in to equal-width targets when the ordinary labels cannot fit.
--- Items can supply compact_label; the font and the row height stay the same.
+-- keep_all opts in to equal-width targets when ordinary labels cannot fit.
+-- sheet_title opts an internal consumer into the checked sheet at overflow.
 function Kit.tabs(view, bb, o)
     local h = Kit.tabs_h()
     local x = o.x + Kit.pad()
     local right = o.x + o.w - Kit.pad()
-    -- Actions sit on the right; the last of the list is the rightmost.
+    local measured, available = {}, right
+    -- Measure first so a narrow fallback never registers clipped action hits.
     for i = #(o.actions or {}), 1, -1 do
         local action = o.actions[i]
-        local size = P.text_size(action.label, nil, "control")
-        local ax = right - size.w
-        P.vcenter_text(bb, action.label, ax, o.y, size.w, h, "control")
-        P.hit(view, ax - u(8), o.y, size.w + u(16), h, action.on_tap, action.id or ("tabs:" .. action.label))
-        right = ax - u(18)
+        local width = P.text_size(action.label, nil, "control").w
+        local ax = available - width
+        measured[i] = { x = ax, w = width }
+        available = ax - u(18)
     end
-    -- Tabs share the room the actions leave: tighten the gap before dropping any.
     local gap, slot = u(28), nil
-    do
-        local total, count = 0, #o.items
-        for _i, item in ipairs(o.items) do
-            local role = (o.keep_all or item.active) and "control_bold" or "control"
-            total = total + P.text_size(Kit.caps_text(item.label), nil, role).w
+    local total, count = 0, #o.items
+    for _, item in ipairs(o.items) do
+        local role = (o.keep_all or item.active) and "control_bold" or "control"
+        total = total + P.text_size(Kit.caps_text(item.label), nil, role).w
+    end
+    local room = available - x
+    local needs_compact = count > 0 and total + u(12) * (count - 1) > room
+    local use_sheet = o.sheet_title and needs_compact
+    local include_actions = use_sheet and room < u(64)
+    if not include_actions then
+        for i = #measured, 1, -1 do
+            local action, m = o.actions[i], measured[i]
+            P.vcenter_text(bb, action.label, m.x, o.y, m.w, h, "control")
+            P.hit(view, m.x - u(8), o.y, m.w + u(16), h, action.on_tap, action.id or ("tabs:" .. action.label))
         end
-        local room = right - x
-        -- A screen may supply compact labels when every destination must remain
-        -- reachable. Give each one a full, non-overlapping touch target.
-        if o.keep_all and count > 0 and total + u(12) * (count - 1) > room then
-            slot = math.floor(room / count)
-        end
-        if total + gap * (count - 1) > room and count > 1 then
-            gap = math.max(u(12), math.floor((room - total) / (count - 1)))
-        end
+        right = available
+    end
+    if use_sheet then
+        tabs_sheet(view, bb, o, x, right, h, include_actions)
+        Kit.rule(bb, o.x, o.y + h - px(), o.w, Theme.ink)
+        return h
+    end
+    if o.keep_all and needs_compact then slot = math.floor(room / count) end
+    if total + gap * (count - 1) > room and count > 1 then
+        gap = math.max(u(12), math.floor((room - total) / (count - 1)))
     end
     for _i, item in ipairs(o.items) do
         local role = item.active and "control_bold" or "control"
