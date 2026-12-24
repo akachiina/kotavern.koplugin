@@ -4410,3 +4410,36 @@ msgstr "Il provider ha rifiutato la richiesta."
 
 msgid "The provider blocked this request."
 msgstr "Il provider ha bloccato la richiesta."
+
+msgid "No default Persona set"
+msgstr "Nessuna Persona predefinita"
+
+msgid "Lorebooks: %d"
+msgstr "Lorebook: %d"
+
+msgid "Total: %d · Favorites: %d"
+msgstr "Totale: %d · Preferiti: %d"
+
+msgid "%d group"
+msgstr "%d gruppo"
+
+msgid "%d preset"
+msgstr "%d preset"
+
+msgid "%d script"
+msgstr "%d script"
+
+msgid "Keywords"
+msgstr "Parole chiave"
+
+msgid "No groups"
+msgstr "Nessun gruppo"
+
+msgid "No presets"
+msgstr "Nessun preset"
+
+msgid "No scripts"
+msgstr "Nessuno script"
+
+msgid "Extensions: %d"
+msgstr "Estensioni: %d"

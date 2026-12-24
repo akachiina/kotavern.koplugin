@@ -36,7 +36,7 @@ local function pending(id, allowed)
     for _i, ext in ipairs(Extensions.loaded()) do
         for _j, task in ipairs(Tasks.list(ext.id)) do
             if ext.id ~= id then
-                return nil, _("Wait for %s to finish, then try again."):format(ext.entry.name)
+                return nil, _("Wait for %s to finish, then try again."):format(Extensions.display_metadata(ext.entry))
             end
             if not allowed or not allowed[task.id] then own[task.id] = true end
         end
@@ -61,7 +61,7 @@ local function guarded_reload(app, id, action)
         local ext = Extensions.loaded_entry(id)
         Sheets.confirm(app, {
             title = _("Cancel pending tasks?"),
-            text = _("Continuing will cancel the pending tasks for %s."):format(ext.entry.name),
+            text = _("Continuing will cancel the pending tasks for %s."):format(Extensions.display_metadata(ext.entry)),
             ok_label = _("Continue"), danger = true, on_ok = proceed,
         })
     else proceed() end
@@ -159,7 +159,7 @@ local function finish_install(app, op, id, err, updating)
     refresh(app)
     if id then
         local entry = Extensions.find(id, app.state.settings)
-        local name = entry and entry.name or id
+        local name = entry and Extensions.display_metadata(entry) or id
         if not updating and entry and app.state.page == "settings_extensions" then
             require("ktui/screens/extensions").actions(app, entry)
         end
@@ -241,7 +241,7 @@ function Manager.check(app, id, override, after)
             return
         end
         local entry=targets[i]
-        op.text=_("Checking extension updates…").." "..i.."/"..#targets.." · "..entry.name
+        op.text=_("Checking extension updates…").." "..i.."/"..#targets.." · "..Extensions.display_metadata(entry)
         app:refresh(true)
         local handle=Updates.check(entry,app.state.settings,function(candidate,err)
             if app._extension_operation~=op then return end
@@ -279,7 +279,7 @@ function Manager.local_update(app,id,kind)
     if not entry or entry.bundled then return end
     Sheets.confirm(app,{
         title=_("Update extension"),
-        text=entry.name.."\n".._("Extensions run code on your device and can read your data. Install only from people you trust."),
+        text=Extensions.display_metadata(entry).."\n".._("Extensions run code on your device and can read your data. Install only from people you trust."),
         ok_label=_("Update"),
         on_ok=function()
             app:choose_file_path(function(value)
@@ -326,13 +326,13 @@ function Manager.apply(app, id, candidate, from_source)
     end
     Sheets.confirm(app,{
         title=switched and _("Change extension source") or _("Update extension"),
-        text=entry.name.." · "..(entry.version or "?").." → "..candidate_label(candidate)..
+        text=Extensions.display_metadata(entry).." · "..(entry.version or "?").." → "..candidate_label(candidate)..
             "\n".._("Update source")..": "..candidate.url.."\n".._("Package")..": "..candidate.download_url..
             (switched and ("\n\n".._("This changes the source of code running on your device.")) or ""),
         ok_label=_("Update"),
         on_ok=function()
             guarded_reload(app,id,function(allowed)
-                local op=begin(app,"update",id,_("Downloading…").." "..entry.name)
+                local op=begin(app,"update",id,_("Downloading…").." "..Extensions.display_metadata(entry))
                 op.allowed=allowed
                 local handle=Updates.install(entry,app.state.settings,candidate,
                     function(new_id,err) finish_install(app,op,new_id,err,true) end,

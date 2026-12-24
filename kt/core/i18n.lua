@@ -198,4 +198,16 @@ function I18n.read_po(path)
     return (parse_po(path))
 end
 
+-- Package catalogues follow the host's exact-then-base convention. Resolve
+-- only one catalogue (no cross-region guesses). The caller supplies the
+-- path reader, so manifest-only discovery can enforce its file checks.
+function I18n.package_catalogue(lang, read)
+    if type(lang) ~= "string" or not lang:match("^[%w_-]+$") then return nil end
+    local catalog = read(lang)
+    if catalog and next(catalog) then return catalog end
+    local prefix = lang:match("^([a-zA-Z]+)")
+    if prefix and prefix ~= lang then return read(prefix) end
+    return catalog
+end
+
 return I18n

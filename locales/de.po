@@ -4410,3 +4410,36 @@ msgstr "Der Anbieter hat die Anfrage abgelehnt."
 
 msgid "The provider blocked this request."
 msgstr "Der Anbieter hat die Anfrage blockiert."
+
+msgid "No default Persona set"
+msgstr "Keine Standard-Persona festgelegt"
+
+msgid "Lorebooks: %d"
+msgstr "Lorebooks: %d"
+
+msgid "Total: %d · Favorites: %d"
+msgstr "Gesamt: %d · Favoriten: %d"
+
+msgid "%d group"
+msgstr "%d Gruppe"
+
+msgid "%d preset"
+msgstr "%d Voreinstellung"
+
+msgid "%d script"
+msgstr "%d Skript"
+
+msgid "Keywords"
+msgstr "Schlüsselwörter"
+
+msgid "No groups"
+msgstr "Keine Gruppen"
+
+msgid "No presets"
+msgstr "Keine Voreinstellungen"
+
+msgid "No scripts"
+msgstr "Keine Skripte"
+
+msgid "Extensions: %d"
+msgstr "Erweiterungen: %d"

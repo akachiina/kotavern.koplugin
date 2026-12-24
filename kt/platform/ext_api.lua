@@ -262,7 +262,9 @@ function ExtApi.build(app, entry)
             local lang = I18n.get_lang()
             local catalogue = catalogues[lang]
             if catalogue == nil then
-                catalogue = I18n.read_po(entry.dir .. "/" .. entry.locales .. "/" .. lang .. ".po") or false
+                catalogue = I18n.package_catalogue(lang, function(locale)
+                    return I18n.read_po(entry.dir .. "/" .. entry.locales .. "/" .. locale .. ".po")
+                end) or false
                 catalogues[lang] = catalogue
             end
             if catalogue and catalogue[msgid] then return catalogue[msgid] end

@@ -191,7 +191,7 @@ function Kit.row(view, bb, o)
     local x = o.x
     local right = o.x + o.w
     if o.leading then
-        local size = h - u(18)
+        local size = (o.leading_cell_h or h) - u(18)
         o.leading(bb, x, o.y + math.floor((h - size) / 2), size)
         x = x + size + u(18)
     end

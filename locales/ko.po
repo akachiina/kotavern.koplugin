@@ -4410,3 +4410,36 @@ msgstr "제공자가 이 요청을 거부했습니다."
 
 msgid "The provider blocked this request."
 msgstr "제공자가 이 요청을 차단했습니다."
+
+msgid "No default Persona set"
+msgstr "기본 페르소나 미설정"
+
+msgid "Lorebooks: %d"
+msgstr "로어북: %d개"
+
+msgid "Total: %d · Favorites: %d"
+msgstr "전체 %d개 · 즐겨찾기 %d개"
+
+msgid "%d group"
+msgstr "그룹 %d개"
+
+msgid "%d preset"
+msgstr "프리셋 %d개"
+
+msgid "%d script"
+msgstr "스크립트 %d개"
+
+msgid "Keywords"
+msgstr "키워드"
+
+msgid "No groups"
+msgstr "그룹 없음"
+
+msgid "No presets"
+msgstr "프리셋 없음"
+
+msgid "No scripts"
+msgstr "스크립트 없음"
+
+msgid "Extensions: %d"
+msgstr "확장 기능: %d개"

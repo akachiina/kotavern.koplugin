@@ -1442,7 +1442,7 @@ msgid "KOTavern v"
 msgstr "KOTavern v"
 
 msgid "Keys (comma separated)"
-msgstr "Chaves (separadas por vírgula)"
+msgstr "Palavras-chave (separadas por vírgula)"
 
 msgid "Korean"
 msgstr "Coreano"
@@ -2351,7 +2351,7 @@ msgid "Search…"
 msgstr "Buscar…"
 
 msgid "Secondary keys"
-msgstr "Chaves secundárias"
+msgstr "Palavras-chave secundárias"
 
 msgid "Secondary logic"
 msgstr "Lógica secundária"
@@ -4482,3 +4482,36 @@ msgstr "O provedor recusou esta requisição."
 
 msgid "The provider blocked this request."
 msgstr "O provedor bloqueou esta requisição."
+
+msgid "No default Persona set"
+msgstr "Nenhuma Persona definida como padrão"
+
+msgid "Lorebooks: %d"
+msgstr "Lorebooks: %d"
+
+msgid "Total: %d · Favorites: %d"
+msgstr "Total: %d · Favoritos: %d"
+
+msgid "%d group"
+msgstr "%d grupo"
+
+msgid "%d preset"
+msgstr "%d Preset"
+
+msgid "%d script"
+msgstr "%d script"
+
+msgid "Keywords"
+msgstr "Palavras-chave"
+
+msgid "No groups"
+msgstr "Nenhum grupo"
+
+msgid "No presets"
+msgstr "Nenhum Preset"
+
+msgid "No scripts"
+msgstr "Nenhum script"
+
+msgid "Extensions: %d"
+msgstr "Extensões: %d"

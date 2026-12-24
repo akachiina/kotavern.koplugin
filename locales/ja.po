@@ -4410,3 +4410,36 @@ msgstr "プロバイダーがリクエストを拒否しました。"
 
 msgid "The provider blocked this request."
 msgstr "プロバイダーがリクエストをブロックしました。"
+
+msgid "No default Persona set"
+msgstr "既定のペルソナは未設定"
+
+msgid "Lorebooks: %d"
+msgstr "ロアブック：%d 件"
+
+msgid "Total: %d · Favorites: %d"
+msgstr "全 %d 件 · お気に入り %d 件"
+
+msgid "%d group"
+msgstr "%d グループ"
+
+msgid "%d preset"
+msgstr "%d プリセット"
+
+msgid "%d script"
+msgstr "%d スクリプト"
+
+msgid "Keywords"
+msgstr "キーワード"
+
+msgid "No groups"
+msgstr "グループなし"
+
+msgid "No presets"
+msgstr "プリセットなし"
+
+msgid "No scripts"
+msgstr "スクリプトなし"
+
+msgid "Extensions: %d"
+msgstr "拡張機能：%d 件"

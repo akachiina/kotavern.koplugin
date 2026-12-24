@@ -11,6 +11,7 @@ local packages={a={id="a",name="Alba"},b={id="b",name="Brisa"},c={id="c",name="C
 function ext.loaded() return loaded end
 function ext.loaded_entry(id) for _,entry in ipairs(loaded) do if entry.id==id then return entry end end end
 function ext.find(id) return packages[id] end
+function ext.display_metadata(entry) return entry.name,entry.description end
 function ext.list() return packages end
 function ext.enabled_map() return prefs end
 function ext.set_enabled(_,id,on) prefs[id]=on; saved=saved+1 end

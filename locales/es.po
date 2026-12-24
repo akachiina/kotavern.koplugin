@@ -4482,3 +4482,36 @@ msgstr "El proveedor rechazó esta solicitud."
 
 msgid "The provider blocked this request."
 msgstr "El proveedor bloqueó esta solicitud."
+
+msgid "No default Persona set"
+msgstr "Sin Persona predeterminada"
+
+msgid "Lorebooks: %d"
+msgstr "Lorebooks: %d"
+
+msgid "Total: %d · Favorites: %d"
+msgstr "Total: %d · Favoritos: %d"
+
+msgid "%d group"
+msgstr "%d grupo"
+
+msgid "%d preset"
+msgstr "%d preset"
+
+msgid "%d script"
+msgstr "%d script"
+
+msgid "Keywords"
+msgstr "Palabras clave"
+
+msgid "No groups"
+msgstr "Sin grupos"
+
+msgid "No presets"
+msgstr "Sin presets"
+
+msgid "No scripts"
+msgstr "Sin scripts"
+
+msgid "Extensions: %d"
+msgstr "Extensiones: %d"

@@ -44,16 +44,18 @@ stub("kt/files/chat_repo")
 stub("json")
 stub("ffi/util", { realpath = function(path) return path end })
 stub("ktui/primitives")
-stub("ktui/theme")
+local spacing = 1
+stub("ktui/theme", { line_h = function() return 20 end, get_density = function() return spacing end })
 stub("ktui/geom")
 stub("ktui/icons")
-local rows = {}
+local rows, step = {}
 stub("ktui/kit", {
     u = function(x) return x end, pad = function() return 0 end,
     row_h = function() return 48 end, row = function(_, _, row) rows[row.id] = row end,
 })
-stub("ktui/scroll", { scrolled_list = function(_, _, items, _, _, _, _, _, _, _, draw)
-    for i, item in ipairs(items) do draw(item, i * 48) end
+stub("ktui/scroll", { scrolled_list = function(_, _, items, _, _, _, _, _, height, _, draw)
+    step = height
+    for i, item in ipairs(items) do draw(item, i * height) end
 end })
 
 local function ignore() end
@@ -89,6 +91,14 @@ local I18n = require("kt/core/i18n")
 local app = { state = { settings = {} } }
 local function draw_library()
     Library.draw({ app = app }, nil, 0, 0, 800, 600, 0)
+end
+
+for _, case in ipairs({ { 0.8, 46 }, { 1.4, 51 }, { 1, 48 } }) do
+    spacing = case[1]
+    draw_library()
+    eq(step, case[2], "density scales only the gap around the two lines")
+    eq(rows["library:presets"].h, step, "row and scroll geometry match")
+    eq(rows["library:presets"].leading_cell_h, 48, "icon column remains fixed")
 end
 
 if I18n.install then I18n.install() end -- older code path, to reproduce the failure
@@ -252,6 +262,52 @@ eq(button().text, "Send to KOTavern")
 I18n.set_language(nil)
 eq(button().text, "Enviar ao KOTavern")
 eq(Excerpt.compose("Text", "Book"), "De Book:\n> Text\n\n")
+-- Display metadata is available before initialization, without trusting an
+-- installed package to provide translations for other packages or the host.
+if not package.loaded["libs/libkoreader-lfs"] then
+    stub("libs/libkoreader-lfs", { attributes=function(path)
+        local f = actual_open(path, "rb")
+        if f then f:close(); return {mode="file"} end
+    end })
+end
+local installed = { id="offline", name="Language fixture", description="Library",
+    locales="locales", dir="tests/i18n_fixture", entry="never-run.lua", enabled=false }
+local function check_metadata(lang, expected)
+    I18n.set_language(lang)
+    local n,d=Extensions.display_metadata(installed)
+    eq(n,expected);eq(d,"Library","third-party fallback stays literal")
+    eq(installed.name,"Language fixture","public manifest name unchanged")
+    eq(Extensions.loaded_entry("offline"),nil,"metadata never initialized fixture")
+    eq(Extensions.display_metadata({id="Memory",name="Memory",name_is_id=true,bundled=true}),"Memory","id fallback not translated")
+end
+check_metadata("pt_BR","Rótulo da extensão")
+local metadata_reads=reads["fixture/pt_BR.po"]
+check_metadata("pt_BR","Rótulo da extensão")
+eq(reads["fixture/pt_BR.po"],metadata_reads,"repaint does not reopen package catalogue")
+check_metadata("en","Extension label")
+check_metadata("en_US.UTF-8","Extension label")
+eq(api.t("Language fixture"),"Extension label","live API falls back to the same base catalogue")
+check_metadata("pt_PT","Language fixture")
+eq(api.t("Language fixture"),"Language fixture","no Portuguese regional substitution")
+local seen = {}
+local exact = I18n.package_catalogue("de_DE", function(lang)
+    seen[#seen+1] = lang
+    return {Test=lang}
+end)
+eq(exact.Test,"de_DE")
+eq(#seen,1,"exact package catalogue takes priority")
+I18n.set_language("pt_BR")
+draw_library()
+eq(rows["library:personas"].subtitle,"Nenhuma Persona definida como padrão")
+eq(rows["library:lorebooks"].subtitle,"Lorebooks: 0")
+eq(rows["library:groups"].subtitle,"Nenhum grupo")
+local storage = package.loaded["kt/files/storage"]
+storage.list_groups=function()return {{}} end
+storage.list_personas=function()return {active="a",list={{id="a",name="You"}}} end
+draw_library()
+eq(rows["library:groups"].subtitle,"1 grupo")
+eq(rows["library:personas"].subtitle,"Padrão: You","explicit Persona remains literal")
+
 io.open = actual_open
 
 print(("i18n: %d checks passed (%s)"):format(checks, zen_dir and "ZenOS wrapper" or "ZenOS model"))

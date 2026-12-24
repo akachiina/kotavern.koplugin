@@ -1314,6 +1314,10 @@ function App:navigate(page, extra)
         and page ~= "settings_book_cover" and page ~= "appearance_book_edit" then
         self.state.editing_book_theme_id = nil
     end
+    if page == "settings_extensions" then
+        -- Pick up manual installs and edits when entering the manager, not on repaint.
+        self.state.extensions = require("kt/platform/extensions").list(self.state.settings)
+    end
     self.state.page = page
     if extra then
         for k, v in pairs(extra) do

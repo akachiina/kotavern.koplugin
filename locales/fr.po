@@ -4410,3 +4410,36 @@ msgstr "Le fournisseur a refusé cette requête."
 
 msgid "The provider blocked this request."
 msgstr "Le fournisseur a bloqué cette requête."
+
+msgid "No default Persona set"
+msgstr "Aucune Persona par défaut"
+
+msgid "Lorebooks: %d"
+msgstr "Lorebooks : %d"
+
+msgid "Total: %d · Favorites: %d"
+msgstr "Total : %d · Favoris : %d"
+
+msgid "%d group"
+msgstr "%d groupe"
+
+msgid "%d preset"
+msgstr "%d préréglage"
+
+msgid "%d script"
+msgstr "%d script"
+
+msgid "Keywords"
+msgstr "Mots-clés"
+
+msgid "No groups"
+msgstr "Aucun groupe"
+
+msgid "No presets"
+msgstr "Aucun préréglage"
+
+msgid "No scripts"
+msgstr "Aucun script"
+
+msgid "Extensions: %d"
+msgstr "Extensions : %d"

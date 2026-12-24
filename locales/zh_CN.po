@@ -4410,3 +4410,36 @@ msgstr "提供商拒绝了此请求。"
 
 msgid "The provider blocked this request."
 msgstr "提供商屏蔽了此请求。"
+
+msgid "No default Persona set"
+msgstr "未设置默认用户角色"
+
+msgid "Lorebooks: %d"
+msgstr "世界书：%d 本"
+
+msgid "Total: %d · Favorites: %d"
+msgstr "共 %d 个 · 收藏 %d 个"
+
+msgid "%d group"
+msgstr "%d 个群组"
+
+msgid "%d preset"
+msgstr "%d 个预设"
+
+msgid "%d script"
+msgstr "%d 个脚本"
+
+msgid "Keywords"
+msgstr "关键词"
+
+msgid "No groups"
+msgstr "暂无群组"
+
+msgid "No presets"
+msgstr "暂无预设"
+
+msgid "No scripts"
+msgstr "暂无脚本"
+
+msgid "Extensions: %d"
+msgstr "扩展：%d 个"

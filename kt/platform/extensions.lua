@@ -231,6 +231,34 @@ function Extensions.parse_manifest(dir, bundled)
     }
 end
 
+-- Presentation only. Cache the two labels on the discovered entry's lifetime;
+-- compiling/running the extension (especially in Safe Mode) is not required.
+local display_cache = setmetatable({}, { __mode = "k" })
+function Extensions.display_metadata(entry)
+    local I18n = require("kt/core/i18n")
+    local lang = I18n.get_lang()
+    local cached = display_cache[entry]
+    if cached and cached.lang == lang then return cached.name, cached.description end
+    local catalog
+    if entry.locales then
+        catalog = I18n.package_catalogue(lang, function(locale)
+            local file = relative_file(entry.dir, entry.locales .. "/" .. locale .. ".po")
+            return file and I18n.read_po(entry.dir .. "/" .. file) or nil
+        end)
+    end
+    local function label(text)
+        return catalog and catalog[text] or (entry.bundled and I18n.t(text)) or text
+    end
+    local name = entry.name_is_id and entry.id or label(entry.name)
+    local raw = entry.description or ""
+    local description = label(raw)
+    if description == raw and raw:find("\n", 1, true) then
+        description = raw:gsub("[^\n]+", label)
+    end
+    display_cache[entry] = { lang = lang, name = name, description = description }
+    return name, description
+end
+
 -- Every extension folder found, enabled or not, with its manifest state.
 -- Bundled entries win on an id collision (the shipped one is the trusted copy).
 function Extensions.list(settings)
@@ -270,7 +298,7 @@ function Extensions.list(settings)
                 entry.id, entry.dir, entry.bundled = name, dir, root.bundled
                 entry.enabled = on == true
                 entry.error = err
-                if not entry.name or entry.name == "" then entry.name = name end
+                if not entry.name or entry.name == "" then entry.name, entry.name_is_id = name, true end
                 entry.status = err and "error" or (entry.enabled and "on" or "off")
                 out[#out + 1] = entry
             end
@@ -461,10 +489,10 @@ function Extensions.loaded_entry(id)
 end
 
 -- Everything the user should see, so an extension cannot fail silently.
-function Extensions.problems(settings)
+function Extensions.problems(settings, entries)
     local out = {}
     local state = type(settings) == "table" and settings.extensions or {}
-    for _i, entry in ipairs(Extensions.list(settings)) do
+    for _i, entry in ipairs(entries or Extensions.list(settings)) do
         local text = entry.error or Extensions._errors[entry.id]
         if not text and state.crashed and state.crashed[entry.id] then
             text = "closed KOReader while loading and was turned off"

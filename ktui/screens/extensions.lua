@@ -1,5 +1,6 @@
 -- Settings > Extensions: what is installed, what is on, what failed.
 
+local Blitbuffer = require("ffi/blitbuffer")
 local P = require("ktui/primitives")
 local Theme = require("ktui/theme")
 local Kit = require("ktui/kit")
@@ -42,7 +43,7 @@ local function schema_form(app, entry)
             on_tap = function()
             if row.kind == "toggle" then
                 save(not current)
-                require("ktui/sheets").show(app, {title=entry.name, actions=schema_form(app,entry)})
+                require("ktui/sheets").show(app, {title=Extensions.display_metadata(entry), actions=schema_form(app,entry)})
                 return
             end
             if row.kind == "choice" then
@@ -148,7 +149,7 @@ function Manager.document(app, entry, field)
     end
     buttons[#buttons+1]={text=_("Close"),callback=function()viewer:onClose()end}
     viewer=require("ui/widget/textviewer"):new{
-        title=entry.name.." · "..(field=="readme" and "README" or "CHANGELOG"),
+        title=Extensions.display_metadata(entry).." · "..(field=="readme" and "README" or "CHANGELOG"),
         text=html,text_format="html",buttons_table={buttons},
     }
     U:show(viewer)
@@ -160,10 +161,9 @@ function Manager.details(app, entry)
     local function line(label,value)
         if value and value~="" then out[#out+1]=label..": "..tostring(value) end
     end
-    if entry.description and entry.description~="" then
-        local loaded=Extensions.loaded_entry(entry.id)
-        local translate=loaded and loaded.api and loaded.api.t or _
-        out[#out+1]=(entry.description:gsub("[^\n]+",function(line) return translate(line) end))
+    local name, description = Extensions.display_metadata(entry)
+    if description ~= "" then
+        out[#out+1]=description
         out[#out+1]=""
     end
     line(_("Author"),entry.author)
@@ -182,7 +182,7 @@ function Manager.details(app, entry)
     line(_("Homepage"),entry.homepage)
     line(_("Documentation"),entry.documentation)
     local viewer
-    viewer=require("ui/widget/textviewer"):new{title=entry.name,text=table.concat(out,"\n"),
+    viewer=require("ui/widget/textviewer"):new{title=name,text=table.concat(out,"\n"),
         buttons_table={{{text=_("Close"),callback=function()viewer:onClose()end}}}}
     require("ui/uimanager"):show(viewer)
 end
@@ -226,7 +226,7 @@ function Manager.actions(app, entry, problem)
         local rows=schema_form(app,entry)
         if rows and #rows>0 then
             actions[#actions+1]={label=_("Settings"),chevron=true,on_tap=function()
-                Sheets.show(app,{title=entry.name,actions=schema_form(app,entry) or {}})
+                Sheets.show(app,{title=Extensions.display_metadata(entry),actions=schema_form(app,entry) or {}})
             end}
         end
     end
@@ -261,7 +261,7 @@ function Manager.actions(app, entry, problem)
             })
         end }
     end
-    Sheets.show(app, { title = entry.name, actions = actions })
+    Sheets.show(app, { title = Extensions.display_metadata(entry), actions = actions })
 end
 
 function Manager.install_menu(app)
@@ -285,13 +285,15 @@ local function origin(entry)
 end
 
 function Manager.draw(view,bb,x,y,w,h,scroll)
+    -- This is readable metadata (including update errors), not disabled chrome.
+    local info_ink = Theme.get_theme()=="light" and Blitbuffer.COLOR_GRAY_6 or Theme.muted
     P.rect(bb,x,y,w,h,Theme.bg)
     local app=view.app
     local pad=Kit.pad()
     local inner=w-pad*2
     local entries=app.state.extensions or Extensions.list(app.state.settings)
     local problems={}
-    for _,problem in ipairs(Extensions.problems(app.state.settings))do problems[problem.id]=problem.text end
+    for _,problem in ipairs(Extensions.problems(app.state.settings,entries))do problems[problem.id]=problem.text end
     local safe=(app.state.settings.extensions or {}).safe_mode==true
     local warning=safe and _("Safe mode: installed extensions are not loaded.")
         or _("Extensions run code on your device and can read your data. Install only from people you trust.")
@@ -318,10 +320,10 @@ function Manager.draw(view,bb,x,y,w,h,scroll)
         end}) end
     local available=0
     for _,result in pairs(app.state.extension_update_results or {})do if result.available then available=available+1 end end
-    local status=op and op.text or (available>0 and (_("Updates available: ")..available) or (_("%d extensions"):format(#entries)))
+    local status=op and op.text or (available>0 and (_("Updates available: ")..available) or (_("Extensions: %d"):format(#entries)))
     local status_w=math.max(0,inner-bw-u(8))
     if status_w>u(40) then
-        P.vcenter_text(bb,Widgets.fit_text(status,status_w,"support"),x+pad,y,status_w,toolbar,"support",{color=Theme.muted})
+        P.vcenter_text(bb,Widgets.fit_text(status,status_w,"support"),x+pad,y,status_w,toolbar,"support",{color=info_ink})
     end
     Kit.rule(bb,x,y+toolbar,w,Theme.hairline)
     end
@@ -352,6 +354,7 @@ function Manager.draw(view,bb,x,y,w,h,scroll)
         slot=app:scroll_key(),app=app,draw=function(item,top)
         if item.heading then Kit.section(bb,x+pad,top,inner,item.heading);return end
         local entry,problem=item.entry,item.problem
+        local name, description = Extensions.display_metadata(entry)
         local state=problem and ("! ".._("error")) or entry.enabled and ("● ".._("on")) or ("○ ".._("off"))
         local state_w=P.text_size(state,nil,"control_bold").w
         local icon_size=math.min(u(46),row_h-u(20))
@@ -375,13 +378,13 @@ function Manager.draw(view,bb,x,y,w,h,scroll)
         local text_w=math.max(1,x+w-pad-state_w-u(12)-start)
         local name_h,sub_h=Theme.line_h("name"),Theme.line_h("support")
         local line=top+math.floor((row_h-name_h-sub_h*2)/2)
-        P.text(bb,Widgets.fit_text(Widgets.sanitize(entry.name),text_w,"name"),start,line,text_w,"name")
-        P.text(bb,Widgets.fit_text(origin(entry),text_w,"support"),start,line+name_h,text_w,"support",{color=Theme.muted})
+        P.text(bb,Widgets.fit_text(Widgets.sanitize(name),text_w,"name"),start,line,text_w,"name")
+        P.text(bb,Widgets.fit_text(origin(entry),text_w,"support"),start,line+name_h,text_w,"support",{color=info_ink})
         local result=(app.state.extension_update_results or {})[entry.id]
         local paused=safe and not entry.bundled and entry.enabled
         local subtitle=problem or (paused and _("Paused by Safe Mode")) or (result and result.available and (_("Update available").." · "..result.version))
-            or (result and result.error and _("Update check failed")) or entry.description or ""
-        P.text(bb,Widgets.fit_text(Widgets.sanitize(subtitle),text_w,"support"),start,line+name_h+sub_h,text_w,"support",{color=Theme.muted})
+            or (result and result.error and _("Update check failed")) or description
+        P.text(bb,Widgets.fit_text(Widgets.sanitize(subtitle),text_w,"support"),start,line+name_h+sub_h,text_w,"support",{color=info_ink})
         P.text(bb,state,x+w-pad-state_w,line+math.floor(name_h/2),state_w,"control_bold")
         Kit.rule(bb,x+pad,top+row_h-math.max(1,u(1)),inner)
         local hit_y=math.max(top,ly)
