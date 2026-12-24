@@ -13,7 +13,7 @@ manager. The plugin runs LuaJIT (Lua 5.1 semantics).
 
 | Folder | What it demonstrates |
 |---|---|
-| [reading_note](examples/reading_note/) | A per-conversation note with native editing, manifest preferences and optional prompt injection. No model required. |
+| [reading_note](examples/reading_note/) | A per-conversation note with native editing with optional context, Book overlays, read-only viewing, manifest preferences and optional prompt injection. No model required. |
 | [conversation_inspector](examples/conversation_inspector/) | Read-only actor/message snapshots, display transformations, native conversation commands, nested immersive screens and host typography. |
 
 Copy the folder or ZIP it, install from a folder/ZIP, and explicitly enable

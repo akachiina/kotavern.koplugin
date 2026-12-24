@@ -44,6 +44,14 @@ before using a new contract; choose a fallback or show a clear explanation.
 | resources.validate | validate a staged import before replacing any installed resource |
 | chat.swipe_extra | inspect and edit stored metadata for individual variants |
 | defer | next-tick lifetime-scoped callback |
+| library.actions | library.open: native view, edit and export |
+| ui.collection | responsive paged collections and page-level Back |
+| screens.book_overlay | opt-in extension screens and Canvas menus over ReaderUI |
+| ui.input.context | optional excerpt and full context during native editing |
+| ui.read | read-only native text viewer with explicit actions |
+| ui.sheet.toggle | visible native switch, including off state, in sheet rows |
+| actions.available | optional contextual availability and dispatch recheck |
+| ui.form.wrap | optional wrapped explanatory form text |
 
 ## Manifest and lifecycle
 
@@ -124,6 +132,8 @@ by a crash is disabled on next startup. Safe Mode loads bundled extensions
 only. Failure details are in the manager; preference "on" does not guarantee
 that an extension loaded successfully. Remove deletes code and global
 settings, not namespaced chat/message data or managed resources.
+
+The manager still reloads enabled extensions in dependency order. Changing activation or replacing/removing a package never silently cancels another extension's background work: retry after that work finishes. When only the affected extension is busy, the manager asks before cancelling its pending tasks and checks again before making the change. A new task is not covered by an earlier confirmation. A fresh ZIP/folder install is disabled and does not reload running extensions. Safe Mode waits for all pending extension tasks; it pauses installed packages without changing the saved activation preferences. Normal app close still cancels owned work and ignores late completions. These are host lifecycle guarantees, not new public methods; extensions continue to use api.generate, api.cancel, and api.busy.
 
 ## Lifetimes and data
 
@@ -262,6 +272,34 @@ api.ui.confirm{ title = "Apply the new greeting?", text = proposed_greeting, on_
         { first_mes = proposed_greeting }, card.revision)
     if not saved then api.ui.toast(reason) end
 end }
+```
+
+### Open a Library item in the host
+
+Capability: `api.has("library.actions")`. Use `api.library.open(kind, id, action?)` in response to a user action. Supply the exact opaque ID from `list`, `read`, `create` or `update`, not a display name or filesystem path. Returns `true` when the native flow is opened, **not** when an edit or export has completed. No file is written and no Persona is activated merely by opening an item. The user chooses the export format and destination. Opening/editing is distinct from a programmatic write: `update` still requires reviewing changes and passing the correct revision.
+
+| Kind | `view` (default) | `edit` | `export` |
+| --- | --- | --- | --- |
+| `characters` | Character Card profile | Card editor | Native PNG/JSON chooser; original CHARX only if present |
+| `personas` | Persona actions | Persona editor | Not supported; no native single-Persona export |
+| `lorebooks` | Lorebook actions | Lorebook editor | Native JSON export chooser |
+
+Native item pages preserve Back to the originating extension screen, its nested screen history and an active authoring session. Choosing to navigate elsewhere is an ordinary navigation. Inside ReaderUI an item request returns `nil,"reader_open"`: these are native **Library pages**, not extension Book overlays. It does not close the Book or open something behind it.
+
+Other failures: `unknown_kind`, `unsupported_action`, `not_found` (including invalid/removed IDs), `invalid_card`, `invalid_lorebook`, an existing Persona catalog read error, or `extension_unloaded` after unload. Never retry by guessing a path. Older v3 hosts do not have the method.
+
+```lua
+local function open_saved_card(id)
+    if not api.has("library.actions") then
+        api.ui.toast(api.t("Open the saved card from the Library."))
+        return
+    end
+    local ok, reason = api.library.open("characters", id, "view")
+    if not ok then
+        api.ui.toast(reason == "reader_open" and api.t("Open the Library in List mode.")
+            or api.t("This card is no longer available."))
+    end
+end
 ```
 
 ## Extension-owned conversations (experimental)
@@ -409,12 +447,14 @@ Neither contains URL, key, headers or raw credentials.
 - api.providers.register(spec) adds a provider with id, title, optional
   base_url, supports_tools, and adapter functions described below. Missing
   functions inherit OpenAI behavior; preserve legacy omitted supports_tools
-  semantics or explicitly set false for a provider without tools.
+  semantics or explicitly set false for a provider without tools. Optional
+  translate_title=true uses live extension localization for the provider's
+  display title. Existing connection names are not rewritten.
 - `api.actions.add{ id,label,where,run }` and
   `api.screens.register{ id,title,where,build }`, `screens.open(id,params?)`.
   Screen build gets path and params and returns `api.ui.page{...}`.
   UI helpers: tabs, hero, choices, row, toggle_row, text, primary, button,
-  canvas; dialogs input/number/sheet/confirm/toast, and reload/back.
+  canvas, collection; dialogs input/number/sheet/confirm/read/toast, and reload/back.
   Canvas paint gets w/h, rect/frame/text/paragraph/image/tap/button in design
   units; the host owns its header and touch routing. Keep paints free of
   side effects; the canvas image helper fills its rectangle by cropping.

@@ -1,6 +1,6 @@
 ## Building extension UI
 
-Register an entry point with api.screens.register{ id, title, where, chrome?, build }.
+Register an entry point with api.screens.register{ id, title, where, chrome?, book_overlay?, build }.
 where is a list of zero or more of chat_menu, library and settings.
 build(ctx) gets {path,params} and returns a page; it may run many times, so
 it must not start requests, edit chat data or write persistent values.
@@ -8,7 +8,16 @@ Use api.screens.open(id,params?) to open a screen owned by your extension.
 It accepts the local id, not the extension-prefixed ID, and returns true
 on dispatch or false with a reason. Opening another screen from the same
 extension pushes the previous screen and params onto a bounded history;
-Back restores it. The default chrome is standard. Set chrome="immersive"
+Back restores it. The default chrome is standard.
+When api.has("screens.book_overlay") is true, set book_overlay=true to
+allow the same screen to appear over an active Book without closing the
+reader. An ordinary screen (no opt-in) preserves the previous List-mode
+navigation behavior. In Book, the host reserves a Back and title strip
+with no unrelated navigation controls. Its native Tools > KOTavern >
+Extensions entry also works when the action bar has zero height. Nested screens, native dialogs
+and sheets return to that surface; Back from its root returns to the same
+ReaderUI and reading position. Visual edits to the chat itself may cause
+normal document repagination after the overlay closes. Set chrome="immersive"
 to remove the bottom/side navigation and reclaim the full width. A compact
 host Back/title strip remains reserved and cannot be intercepted by canvas
 callbacks (including on a touch-only device).
@@ -124,6 +133,37 @@ A manifest settings schema is simpler if all you need is preferences.
 An extension screen with where={"settings"} takes precedence over the
 manifest's automatic settings in the manager.
 
+### Paged collections (optional v3; `api.has("ui.collection")`)
+
+Return one `ui.collection` in a normal `ui.page`. Give it a dense array of data and a function that returns a `ui.row` or a bounded `ui.canvas` for a single item. Indices are one-based. Build expensive row details **inside** the function; the host calls it only for visible cells. It can be called again on redraw, so do not write data or launch work there. Return an ordinary `ui.text` or `ui.button` in the page to explain an empty result or offer an import.
+
+```lua
+local ui = api.ui
+api.screens.register{
+    id = "notes", title = "Notes", where = {"library"},
+    build = function()
+        local notes = api.store.get("notes", {})
+        local function row(note)
+            return ui.row{title = note.title, on_tap = function() ui.toast(note.title) end}
+        end
+        local page = {}
+        if #notes == 0 then page[1] = ui.text("No notes yet.") end
+        if api.has("ui.collection") then
+            page[#page+1] = ui.collection{items = notes, render = row}
+        else
+            for _, note in ipairs(notes) do page[#page+1] = row(note) end
+        end
+        return ui.page(page)
+    end,
+}
+```
+
+`items: table`, `render(item,index): row|canvas` required; optional `key: string` identifies a filter/query or data scope. Repainting the same key keeps the current page number, clamped if records disappear. A different key resets to page 1. Page state is transient, kept only for this registered screen, not written to storage or retained after unloading it. Refresh with `ui.repaint()` or the existing `ui.reload()`. The host does not own filtering or sort order. A new conversation/scope can use a different key.
+
+`columns` sets maximum columns (default 1); `min_width` sets minimum target width in design units (default 160); `item_height` requests minimum cell height (never smaller than the native two-line row). These three optional numbers are positive integers. Actual count is responsive to space, other page controls and native row height. For a gallery, use `columns=3, min_width=180, item_height=200` and return `ui.canvas{paint=function(p) ... end}`. Paint/tap in local `0..p.w, 0..p.h`; drawing and hits are clipped to each cell and the visible body. Cell canvases do not replace the screen or its gestures. Put any non-primary components before the collection as headers and optionally a pinned `ui.primary` after it. Do not combine a full-screen canvas and a collection on the same page. No extension arrows or swipe listener are needed: horizontal gestures and arrows change pages; vertical gestures still scroll long content; no pager is shown for zero or one page. An item-render failure is isolated to that cell.
+
+Optional `ui.page{back=function() ...; return true end, ...}` for a page embedded in a custom mode (covered by the same capability). As with canvas Back, return true only if the action has been consumed (e.g. closing an internal subview). Without it the existing host Back route stays in force. The reserved immersive header Back always provides an escape, without calling the extension's optional Back handler.
+
 ### Dialogs and navigation
 
 ~~~lua
@@ -134,17 +174,33 @@ api.ui.input("Note", old_value, "What to remember?", "Save", function(text)
 end, true) -- last argument: multiline
 ~~~
 
-- ui.input(title, value, hint, ok_label, on_done, multiline?): the KOReader
-  keyboard and editor; callback receives accepted text (not on cancel).
+- ui.input(title, value, hint, ok_label, on_done, multiline?, options?):
+  the KOReader keyboard and editor; callback receives accepted text (not
+  on cancel). With ui.input.context, pass {context = "Earlier text"} as
+  the seventh argument. A compact excerpt is displayed above the editor;
+  View context opens the complete, unmodified text without inserting it
+  into the draft. Closing that viewer returns to the editor with its text
+  and keyboard preserved. Keep context optional; omit it on older hosts.
+- ui.read{title,text,actions?}: with ui.read, show plain read-only text
+  with native scrolling and no keyboard. actions is an optional array of up to three
+  {label,on_tap}; invoking an action closes the viewer first. The user can
+  always close it without running an action. Returns true on dispatch, or
+  false and a reason on invalid arguments or unavailable host. In particular,
+  too_many_actions leaves the viewer unopened.
 - ui.number{title,info?,value,min,max,step,unit?,default?,ok_text?,callback}:
   numeric spinner, callback(number) on acceptance.
 - ui.sheet{title,text?,header?,quick?,actions,on_close?}: a menu.
   Action fields label, sublabel, value, icon, chevron, enabled, danger,
-  checked, on_tap; {header=true,label=…} is a section. quick contains up to
-  five entries. header can contain title/subtitle/image. Sheets need the
-  KOTavern canvas: opening one directly from Book shows a notice instead.
-  It does not queue a sheet, change modes or run any sheet callbacks.
-  For a yes/no decision in a Book action, use ui.confirm.
+  checked, on_tap; {header=true,label=…} is a section. With
+  ui.sheet.toggle, optional toggle=true/false draws a native on/off switch,
+  including the off indicator. It is presentation only: on_tap still
+  changes the setting; checked remains the selection mark for pickers. quick contains up to
+  five entries. header can contain title/subtitle/image. With
+  screens.book_overlay, sheets also use the existing Canvas composition
+  over ReaderUI; no mode change or hidden sheet is queued. If the reader
+  is temporarily unavailable, returns false, "reader_unavailable".
+  On older hosts, a Book action can instead offer ui.confirm or request
+  the user switch to List. For a yes/no decision, use ui.confirm.
 - ui.confirm{title,text,ok_label?,cancel_label?,danger?,on_ok}: confirmation
   for potentially destructive actions; callback only on confirmation.
 - ui.toast(text,seconds?): brief feedback.
@@ -158,7 +214,7 @@ end, true) -- last argument: multiline
   read. Pass true to check decodability during import, after checking sizes.
 - ui.back(): native navigation back, not a hardcoded mode transition.
 
-The host guards dialog callbacks against extension reload and chat changes.
+The host guards dialog callbacks against extension reload, chat changes and closure of the Book that opened them. The Book overlay and its tracked dialogs are discarded when the reader or plugin closes; they are not restored on a later session.
 Capture message ID (and content/swipe if relevant) before asynchronous work;
 dialogs don't make a write atomic by themselves. Use normal
 storage/actions APIs to report and handle failures.
@@ -172,7 +228,7 @@ Painter verbs (all coordinates in design units):
 rect(x,y,w,h,color), frame(x,y,w,h,color), text(str,x,y,max_w,role?,align?),
 paragraph(str,x,y,w,h,role?), image(path,x,y,w,h,opts?), tap(x,y,w,h,fn,id?),
 button(label,x,y,w,h,fn,primary?). Canvas text fits/truncates a single line;
-paragraph wraps and clips to the given rectangle. Color tokens ink, paper,
+paragraph wraps and clips to the given rectangle using the theme’s ink on paper. Color tokens ink, paper,
 soft, muted follow the host theme; #RGB and #RRGGBB also work. Image paths
 should come from public asset/portrait APIs; image defaults to legacy cover/crop. Pass options for the bounded raster
 path: {fit="contain" or "cover", align_x=0..1, align_y=0..1}; .5 centers,
@@ -223,3 +279,14 @@ api.screens.register{
 Only update state inside input/touch/actions/event handlers, not painting.
 Observe portrait and landscape dimensions; use large touch targets, stable
 layouts and no unnecessary animations on e-ink.
+The optional `available(ctx) -> boolean` predicate in `api.actions.add` filters a registered action at its declared placements; omit it to keep the previous behavior. Check `api.has("actions.available")`. Return exactly `true` to show the action. The host supplies detached scalar context (e.g. `path`, `message_id`, depending on placement), checks again at dispatch, and hides an action whose predicate raises an error. The ordinary extension error budget applies. Keep predicates quick and free of side effects: no I/O, UI, generation or writes. A run handler should still check prerequisites on older hosts.
+```lua
+api.actions.add{
+    id="connection_note", where={"chat_menu"}, label="Connection note",
+    available=function() return api.connections.current() ~= nil end,
+    run=function() if api.connections.current() then api.ui.toast("Connection in use") end end,
+}
+```
+Declarative form `{kind="text", text=..., subtext=..., wrap=true}` opts into measured, scrollable multiline informational text (feature `ui.form.wrap`). Omit `wrap` for the existing compact text row; on older hosts a regular `api.ui.text` page component can show a long paragraph. Wrapping adds no keyboard or action.
+
+`api.providers.register{title="Text completion", translate_title=true, ...}` opts a provider's display title into the same on-demand extension catalogue lookup as actions, modes or screens. Omit the property to keep a literal title; older hosts ignore the option. A stored connection is not renamed when the interface language changes.

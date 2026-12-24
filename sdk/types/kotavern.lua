@@ -130,6 +130,19 @@
 ---@field swipe? fun(direction:string):boolean
 ---@field back? fun():boolean
 
+---@class KOTavernSheetAction
+---@field label string
+---@field sublabel? string
+---@field value? string
+---@field icon? string
+---@field checked? boolean
+---@field toggle? boolean
+---@field enabled? boolean
+---@field danger? boolean
+---@field chevron? boolean
+---@field header? boolean
+---@field on_tap? fun()
+
 ---@class KOTavernUI
 ---@field page fun(spec:table): table
 ---@field text fun(text:string): table
@@ -141,9 +154,11 @@
 ---@field button fun(label:string,on_tap:fun()): table
 ---@field primary fun(label:string,on_tap:fun()): table
 ---@field canvas fun(spec:KOTavernCanvasSpec): table
----@field input fun(title:string,value:string,hint:string,ok_label:string,on_done:fun(text:string),multiline?:boolean)
+---@field collection fun(spec:{items:any[],render:fun(item:any,index:integer):table,key?:string,columns?:integer,min_width?:integer,item_height?:integer}):table
+---@field input fun(title:string,value:string,hint:string,ok_label:string,on_done:fun(text:string),multiline?:boolean,options?:{context?:string}):boolean?,string?
+---@field read fun(spec:{title:string,text:string,actions?:{label:string,on_tap:fun()}[]}):boolean,string?
 ---@field number fun(spec:table)
----@field sheet fun(spec:table)
+---@field sheet fun(spec:{title?:string,text?:string,header?:table,quick?:table[],actions?:KOTavernSheetAction[],on_close?:fun()}):boolean?,string?
 ---@field confirm fun(spec:table)
 ---@field toast fun(text:string,seconds?:number)
 ---@field reload fun()
@@ -203,6 +218,7 @@
 ---@field where? string[]
 ---@field order? number
 ---@field chrome? '"standard"'|'"immersive"'
+---@field book_overlay? boolean
 ---@field translate_title? boolean
 ---@field build fun(ctx:{path?:string,params?:table}):table
 
@@ -243,8 +259,19 @@
 ---@field add fun(name:string,fn:KOTavernHookCallback,opts?:{priority?:number}):boolean,string?
 ---@field list fun():string[]
 
+---@class KOTavernAction
+---@field id string
+---@field label string
+---@field where string[]
+---@field run fun(ctx:table)
+---@field available? fun(ctx:table):boolean
+---@field icon? string
+---@field section? string
+---@field order? number
+---@field translate_label? boolean
+
 ---@class KOTavernActions
----@field add fun(spec:table):string?,string?
+---@field add fun(spec:KOTavernAction):string?,string?
 ---@field places fun():string[]
 
 ---@class KOTavernMenuItem
@@ -286,8 +313,15 @@
 ---@field provide fun(name:string,version:number,service:table)
 ---@field require fun(name:string,version:number):table?
 
+---@class KOTavernProviderSpec: table
+---@field id string
+---@field title string
+---@field translate_title? boolean
+---@field base_url? string
+---@field supports_tools? boolean
+
 ---@class KOTavernProviders
----@field register fun(spec:table)
+---@field register fun(spec:KOTavernProviderSpec)
 
 ---@alias KOTavernThemeDraw fun(context:table)
 ---@class KOTavernThemes
@@ -323,6 +357,7 @@
 ---@field data table
 
 ---@class KOTavernLibrary
+---@field open fun(kind:"characters"|"personas"|"lorebooks",id:string,action?:"view"|"edit"|"export"):boolean?,string?
 ---@field list fun(kind:"characters"|"lorebooks"|"personas"):{id:string,name:string}[]?,string?
 ---@field read fun(kind:"characters"|"lorebooks"|"personas",id:string):KOTavernLibraryRecord?,string?
 ---@field create fun(kind:"characters"|"lorebooks"|"personas",data:table):KOTavernLibraryRecord?,string?

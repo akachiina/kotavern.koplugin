@@ -4,10 +4,18 @@ return function(api)
         id = "note",
         title = "Reading Note",
         where = { "chat_menu" },
+        book_overlay = api.has("screens.book_overlay"),
         build = function(ctx)
             return api.ui.page{
                 api.ui.text(api.store.chat.get("note", "", ctx.path)),
+                api.ui.button("Read note", function()
+                    local text=api.store.chat.get("note","",ctx.path)
+                    if api.has("ui.read") then api.ui.read{title="Reading Note",text=text}
+                    else api.ui.toast(text) end
+                end),
                 api.ui.button("Edit note", function()
+                    local latest = api.chat.messages(math.max(1,api.chat.count()),1)[1]
+                    local options = api.has("ui.input.context") and latest and {context=latest.content} or nil
                     api.ui.input("Reading Note", api.store.chat.get("note", "", ctx.path),
                         "A note for this conversation", "Save", function(value)
                             if api.chat.path() ~= ctx.path then return end
@@ -17,7 +25,7 @@ return function(api)
                                 return
                             end
                             api.ui.reload()
-                        end, true)
+                        end, true, options)
                 end),
             }
         end,
