@@ -4320,3 +4320,165 @@ msgstr "Gemini · API do Google"
 
 msgid "Summarizing another chat."
 msgstr "Um resumo está sendo gerado em outra conversa."
+
+msgid "Finish"
+msgstr "Concluir"
+
+msgid "Save card"
+msgstr "Salvar card"
+
+msgid "Import cards or chats"
+msgstr "Importar cards ou conversas"
+
+msgid "Character card or chat"
+msgstr "Card ou conversa"
+
+msgid "Card: PNG, JSON, CHARX · Chat: JSONL"
+msgstr "Card: PNG, JSON, CHARX · Conversa: JSONL"
+
+msgid "Library → Lorebooks / Presets"
+msgstr "Biblioteca → Lorebooks / Presets"
+
+msgid "Use as default Persona"
+msgstr "Usar como Persona padrão"
+
+msgid "Follow default: %s"
+msgstr "Seguir o padrão: %s"
+
+msgid "Follow default (none set)"
+msgstr "Seguir o padrão (nenhuma definida)"
+
+msgid "Default: %s"
+msgstr "Padrão: %s"
+
+msgid "Main Prompt"
+msgstr "Prompt principal"
+
+msgid "Auxiliary Prompt"
+msgstr "Prompt auxiliar"
+
+msgid "Enhance Definitions"
+msgstr "Detalhes adicionais"
+
+msgid "World Info (before)"
+msgstr "Lorebook (antes da ficha)"
+
+msgid "World Info (after)"
+msgstr "Lorebook (depois da ficha)"
+
+msgid "Char Description"
+msgstr "Descrição do personagem"
+
+msgid "Char Personality"
+msgstr "Personalidade do personagem"
+
+msgid "Chat Examples"
+msgstr "Exemplos de conversa"
+
+msgid "Persona Description"
+msgstr "Descrição da Persona"
+
+msgid "Chat History"
+msgstr "Histórico da conversa"
+
+msgid "Could not save quick replies."
+msgstr "Não foi possível salvar as respostas rápidas."
+
+msgid "Send a quick reply"
+msgstr "Enviar resposta rápida"
+
+msgid "Enter a shortcut name to continue."
+msgstr "Dê um nome ao atalho para continuar."
+
+msgid "1/2 · Shortcut name"
+msgstr "1/2 · Nome do atalho"
+
+msgid "2/2 · Reply text"
+msgstr "2/2 · Texto da resposta"
+
+msgid "Saved: %s"
+msgstr "Atalho salvo: %s"
+
+msgid "Quick reply deleted."
+msgstr "Resposta rápida excluída."
+
+msgid "Create a shortcut for a message you use often."
+msgstr "Crie um atalho para uma mensagem que você usa com frequência."
+
+msgid "Replies: %d"
+msgstr "Respostas: %d"
+
+msgid "KOTavern updates"
+msgstr "Atualizações do KOTavern"
+
+msgid "Stable releases"
+msgstr "Versões estáveis"
+
+msgid "Latest commits"
+msgstr "Últimos commits"
+
+msgid "Default chat mode"
+msgstr "Modo padrão"
+
+msgid "Browse List themes"
+msgstr "Ver temas da Lista"
+
+msgid "Browse Book themes"
+msgstr "Ver temas do Livro"
+
+msgid "Reported input / limit"
+msgstr "Entrada informada / limite"
+
+msgid "Reported input"
+msgstr "Entrada informada pelo provedor"
+
+msgid "Estimated input / limit"
+msgstr "Entrada estimada / limite"
+
+msgid "Estimated input"
+msgstr "Entrada estimada"
+
+msgid "Estimated tokens by role"
+msgstr "Estimativa por autor"
+
+msgid "Block %d of %d"
+msgstr "Bloco %d de %d"
+
+msgid "The first bar compares input with the configured context limit. The shaded end is reserved for the reply; the rest is available for input."
+msgstr "A primeira barra compara a entrada com o limite de contexto configurado. A parte sombreada reserva espaço para a resposta; o restante fica disponível para a entrada."
+
+msgid "No response from the server. Check the address and whether the server is running."
+msgstr "O servidor não respondeu. Confira o endereço e se ele está em funcionamento."
+
+msgid "The request timed out."
+msgstr "A requisição demorou demais e expirou."
+
+msgid "No model list at this address. Enter the model ID manually."
+msgstr "Não há lista de modelos nesse endereço. Digite o ID do modelo manualmente."
+
+msgid "This connection is unavailable."
+msgstr "Esta conexão está indisponível."
+
+msgid "The server returned an unreadable response."
+msgstr "O servidor retornou uma resposta inválida."
+
+msgid "Could not resolve the server address."
+msgstr "Não foi possível localizar o endereço do servidor."
+
+msgid "Could not connect to the server."
+msgstr "Não foi possível conectar ao servidor."
+
+msgid "Access denied."
+msgstr "Acesso negado."
+
+msgid "Build origin unknown"
+msgstr "Origem desconhecida"
+
+msgid "No saved replies"
+msgstr "Nenhuma resposta salva"
+
+msgid "The provider declined this request."
+msgstr "O provedor recusou esta requisição."
+
+msgid "The provider blocked this request."
+msgstr "O provedor bloqueou esta requisição."

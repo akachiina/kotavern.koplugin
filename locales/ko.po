@@ -4248,3 +4248,165 @@ msgstr "Gemini · Google API"
 
 msgid "Summarizing another chat."
 msgstr "다른 대화의 요약을 생성하고 있습니다."
+
+msgid "Finish"
+msgstr "완료"
+
+msgid "Save card"
+msgstr "카드 저장"
+
+msgid "Import cards or chats"
+msgstr "카드 또는 대화 가져오기"
+
+msgid "Character card or chat"
+msgstr "캐릭터 카드 또는 대화"
+
+msgid "Card: PNG, JSON, CHARX · Chat: JSONL"
+msgstr "카드: PNG, JSON, CHARX · 대화: JSONL"
+
+msgid "Library → Lorebooks / Presets"
+msgstr "보관함 → 로어북 / 프리셋"
+
+msgid "Use as default Persona"
+msgstr "기본 페르소나로 설정"
+
+msgid "Follow default: %s"
+msgstr "기본값 사용: %s"
+
+msgid "Follow default (none set)"
+msgstr "기본값 사용 (미설정)"
+
+msgid "Default: %s"
+msgstr "기본값: %s"
+
+msgid "Main Prompt"
+msgstr "기본 프롬프트"
+
+msgid "Auxiliary Prompt"
+msgstr "보조 프롬프트"
+
+msgid "Enhance Definitions"
+msgstr "설정 보완"
+
+msgid "World Info (before)"
+msgstr "로어북 (카드 앞)"
+
+msgid "World Info (after)"
+msgstr "로어북 (카드 뒤)"
+
+msgid "Char Description"
+msgstr "캐릭터 설명"
+
+msgid "Char Personality"
+msgstr "캐릭터 성격"
+
+msgid "Chat Examples"
+msgstr "대화 예시"
+
+msgid "Persona Description"
+msgstr "페르소나 설명"
+
+msgid "Chat History"
+msgstr "대화 기록"
+
+msgid "Could not save quick replies."
+msgstr "빠른 답장을 저장하지 못했습니다."
+
+msgid "Send a quick reply"
+msgstr "빠른 답장 보내기"
+
+msgid "Enter a shortcut name to continue."
+msgstr "계속하려면 바로가기 이름을 입력하세요."
+
+msgid "1/2 · Shortcut name"
+msgstr "1/2 · 바로가기 이름"
+
+msgid "2/2 · Reply text"
+msgstr "2/2 · 답변 내용"
+
+msgid "Saved: %s"
+msgstr "저장됨: %s"
+
+msgid "Quick reply deleted."
+msgstr "빠른 답장을 삭제했습니다."
+
+msgid "Create a shortcut for a message you use often."
+msgstr "자주 쓰는 메시지를 바로가기로 등록하세요."
+
+msgid "Replies: %d"
+msgstr "답변: %d"
+
+msgid "KOTavern updates"
+msgstr "KOTavern 업데이트"
+
+msgid "Stable releases"
+msgstr "안정판"
+
+msgid "Latest commits"
+msgstr "최신 커밋"
+
+msgid "Default chat mode"
+msgstr "기본 대화 모드"
+
+msgid "Browse List themes"
+msgstr "목록 테마 보기"
+
+msgid "Browse Book themes"
+msgstr "책 테마 보기"
+
+msgid "Reported input / limit"
+msgstr "보고된 입력 / 한도"
+
+msgid "Reported input"
+msgstr "제공자 보고 입력"
+
+msgid "Estimated input / limit"
+msgstr "추정 입력 / 한도"
+
+msgid "Estimated input"
+msgstr "추정 입력"
+
+msgid "Estimated tokens by role"
+msgstr "역할별 토큰 추정"
+
+msgid "Block %d of %d"
+msgstr "블록 %d / %d"
+
+msgid "The first bar compares input with the configured context limit. The shaded end is reserved for the reply; the rest is available for input."
+msgstr "첫 번째 막대는 입력과 설정한 컨텍스트 한도를 비교합니다. 음영 부분은 답변용으로 예약되며 나머지는 입력에 사용할 수 있습니다."
+
+msgid "No response from the server. Check the address and whether the server is running."
+msgstr "서버가 응답하지 않았습니다. 주소와 서버 실행 상태를 확인하세요."
+
+msgid "The request timed out."
+msgstr "요청 시간이 초과되었습니다."
+
+msgid "No model list at this address. Enter the model ID manually."
+msgstr "이 주소에서 모델 목록을 제공하지 않습니다. 모델 ID를 직접 입력하세요."
+
+msgid "This connection is unavailable."
+msgstr "이 연결을 사용할 수 없습니다."
+
+msgid "The server returned an unreadable response."
+msgstr "서버가 읽을 수 없는 응답을 반환했습니다."
+
+msgid "Could not resolve the server address."
+msgstr "서버 주소를 확인할 수 없습니다."
+
+msgid "Could not connect to the server."
+msgstr "서버에 연결할 수 없습니다."
+
+msgid "Access denied."
+msgstr "접근이 거부되었습니다."
+
+msgid "Build origin unknown"
+msgstr "빌드 출처 알 수 없음"
+
+msgid "No saved replies"
+msgstr "저장된 답장 없음"
+
+msgid "The provider declined this request."
+msgstr "제공자가 이 요청을 거부했습니다."
+
+msgid "The provider blocked this request."
+msgstr "제공자가 이 요청을 차단했습니다."

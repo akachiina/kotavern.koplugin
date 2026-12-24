@@ -68,3 +68,6 @@ __pycache__/
 !/tests/test_extension_manager_tasks.lua
 
 !/tests/test_extension_reader_ui.lua
+!/tests/test_connection_recovery.lua
+!/tests/test_preset_persona_labels.lua
+!/tests/test_update_channel.lua

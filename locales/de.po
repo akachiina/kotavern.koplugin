@@ -4248,3 +4248,165 @@ msgstr "Gemini · Google-API"
 
 msgid "Summarizing another chat."
 msgstr "Ein anderer Chat wird gerade zusammengefasst."
+
+msgid "Finish"
+msgstr "Fertig"
+
+msgid "Save card"
+msgstr "Karte speichern"
+
+msgid "Import cards or chats"
+msgstr "Karten oder Chats importieren"
+
+msgid "Character card or chat"
+msgstr "Karte oder Chat"
+
+msgid "Card: PNG, JSON, CHARX · Chat: JSONL"
+msgstr "Karte: PNG, JSON, CHARX · Chat: JSONL"
+
+msgid "Library → Lorebooks / Presets"
+msgstr "Bibliothek → Lorebooks / Voreinstellungen"
+
+msgid "Use as default Persona"
+msgstr "Als Standard-Persona verwenden"
+
+msgid "Follow default: %s"
+msgstr "Standard verwenden: %s"
+
+msgid "Follow default (none set)"
+msgstr "Standard verwenden (nicht gesetzt)"
+
+msgid "Default: %s"
+msgstr "Standard: %s"
+
+msgid "Main Prompt"
+msgstr "Hauptprompt"
+
+msgid "Auxiliary Prompt"
+msgstr "Zusatzprompt"
+
+msgid "Enhance Definitions"
+msgstr "Ergänzende Angaben"
+
+msgid "World Info (before)"
+msgstr "Lorebook (vor der Karte)"
+
+msgid "World Info (after)"
+msgstr "Lorebook (nach der Karte)"
+
+msgid "Char Description"
+msgstr "Charakterbeschreibung"
+
+msgid "Char Personality"
+msgstr "Charakterpersönlichkeit"
+
+msgid "Chat Examples"
+msgstr "Dialogbeispiele"
+
+msgid "Persona Description"
+msgstr "Persona-Beschreibung"
+
+msgid "Chat History"
+msgstr "Chatverlauf"
+
+msgid "Could not save quick replies."
+msgstr "Schnellantworten konnten nicht gespeichert werden."
+
+msgid "Send a quick reply"
+msgstr "Schnellantwort senden"
+
+msgid "Enter a shortcut name to continue."
+msgstr "Gib einen Namen für die Schnellantwort ein."
+
+msgid "1/2 · Shortcut name"
+msgstr "1/2 · Name"
+
+msgid "2/2 · Reply text"
+msgstr "2/2 · Antworttext"
+
+msgid "Saved: %s"
+msgstr "Gespeichert: %s"
+
+msgid "Quick reply deleted."
+msgstr "Schnellantwort gelöscht."
+
+msgid "Create a shortcut for a message you use often."
+msgstr "Erstelle eine Schnellantwort für häufig verwendete Nachrichten."
+
+msgid "Replies: %d"
+msgstr "Antworten: %d"
+
+msgid "KOTavern updates"
+msgstr "KOTavern-Updates"
+
+msgid "Stable releases"
+msgstr "Stabile Versionen"
+
+msgid "Latest commits"
+msgstr "Neueste Commits"
+
+msgid "Default chat mode"
+msgstr "Standardmodus"
+
+msgid "Browse List themes"
+msgstr "Listenthemen anzeigen"
+
+msgid "Browse Book themes"
+msgstr "Buchthemen anzeigen"
+
+msgid "Reported input / limit"
+msgstr "Gemeldete Eingabe / Limit"
+
+msgid "Reported input"
+msgstr "Gemeldete Eingabe"
+
+msgid "Estimated input / limit"
+msgstr "Geschätzte Eingabe / Limit"
+
+msgid "Estimated input"
+msgstr "Geschätzte Eingabe"
+
+msgid "Estimated tokens by role"
+msgstr "Schätzung nach Rolle"
+
+msgid "Block %d of %d"
+msgstr "Block %d von %d"
+
+msgid "The first bar compares input with the configured context limit. The shaded end is reserved for the reply; the rest is available for input."
+msgstr "Der erste Balken vergleicht die Eingabe mit dem eingestellten Kontextlimit. Der schattierte Teil ist für die Antwort reserviert; der Rest steht für die Eingabe zur Verfügung."
+
+msgid "No response from the server. Check the address and whether the server is running."
+msgstr "Der Server hat nicht geantwortet. Prüfe die Adresse und ob der Server läuft."
+
+msgid "The request timed out."
+msgstr "Zeitüberschreitung der Anfrage."
+
+msgid "No model list at this address. Enter the model ID manually."
+msgstr "Unter dieser Adresse sind keine Modelle gelistet. Gib die Modell-ID manuell ein."
+
+msgid "This connection is unavailable."
+msgstr "Diese Verbindung ist nicht verfügbar."
+
+msgid "The server returned an unreadable response."
+msgstr "Der Server hat eine unlesbare Antwort zurückgegeben."
+
+msgid "Could not resolve the server address."
+msgstr "Serveradresse konnte nicht aufgelöst werden."
+
+msgid "Could not connect to the server."
+msgstr "Verbindung zum Server fehlgeschlagen."
+
+msgid "Access denied."
+msgstr "Zugriff verweigert."
+
+msgid "Build origin unknown"
+msgstr "Herkunft unbekannt"
+
+msgid "No saved replies"
+msgstr "Keine Antworten gespeichert"
+
+msgid "The provider declined this request."
+msgstr "Der Anbieter hat die Anfrage abgelehnt."
+
+msgid "The provider blocked this request."
+msgstr "Der Anbieter hat die Anfrage blockiert."

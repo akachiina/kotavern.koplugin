@@ -4248,3 +4248,165 @@ msgstr "Gemini · Google API"
 
 msgid "Summarizing another chat."
 msgstr "正在为其他聊天生成摘要。"
+
+msgid "Finish"
+msgstr "完成"
+
+msgid "Save card"
+msgstr "保存角色卡"
+
+msgid "Import cards or chats"
+msgstr "导入角色卡或对话"
+
+msgid "Character card or chat"
+msgstr "角色卡或对话"
+
+msgid "Card: PNG, JSON, CHARX · Chat: JSONL"
+msgstr "角色卡：PNG、JSON、CHARX · 对话：JSONL"
+
+msgid "Library → Lorebooks / Presets"
+msgstr "资料库 → 世界书 / 预设"
+
+msgid "Use as default Persona"
+msgstr "设为默认用户人设"
+
+msgid "Follow default: %s"
+msgstr "使用默认用户人设：%s"
+
+msgid "Follow default (none set)"
+msgstr "使用默认用户人设（未设置）"
+
+msgid "Default: %s"
+msgstr "默认：%s"
+
+msgid "Main Prompt"
+msgstr "主提示词"
+
+msgid "Auxiliary Prompt"
+msgstr "辅助提示词"
+
+msgid "Enhance Definitions"
+msgstr "补充设定"
+
+msgid "World Info (before)"
+msgstr "世界书（角色卡前）"
+
+msgid "World Info (after)"
+msgstr "世界书（角色卡后）"
+
+msgid "Char Description"
+msgstr "角色描述"
+
+msgid "Char Personality"
+msgstr "角色性格"
+
+msgid "Chat Examples"
+msgstr "对话示例"
+
+msgid "Persona Description"
+msgstr "用户人设描述"
+
+msgid "Chat History"
+msgstr "对话记录"
+
+msgid "Could not save quick replies."
+msgstr "无法保存快捷回复。"
+
+msgid "Send a quick reply"
+msgstr "发送快捷回复"
+
+msgid "Enter a shortcut name to continue."
+msgstr "请输入快捷回复名称后继续。"
+
+msgid "1/2 · Shortcut name"
+msgstr "1/2 · 快捷回复名称"
+
+msgid "2/2 · Reply text"
+msgstr "2/2 · 回复内容"
+
+msgid "Saved: %s"
+msgstr "已保存：%s"
+
+msgid "Quick reply deleted."
+msgstr "快捷回复已删除。"
+
+msgid "Create a shortcut for a message you use often."
+msgstr "为常用消息创建快捷回复。"
+
+msgid "Replies: %d"
+msgstr "回复：%d"
+
+msgid "KOTavern updates"
+msgstr "KOTavern 更新"
+
+msgid "Stable releases"
+msgstr "稳定版"
+
+msgid "Latest commits"
+msgstr "最新提交"
+
+msgid "Default chat mode"
+msgstr "默认对话模式"
+
+msgid "Browse List themes"
+msgstr "浏览列表主题"
+
+msgid "Browse Book themes"
+msgstr "浏览书籍主题"
+
+msgid "Reported input / limit"
+msgstr "实报输入 / 上限"
+
+msgid "Reported input"
+msgstr "提供商报告的输入"
+
+msgid "Estimated input / limit"
+msgstr "估算输入 / 上限"
+
+msgid "Estimated input"
+msgstr "估算输入"
+
+msgid "Estimated tokens by role"
+msgstr "按角色估算令牌"
+
+msgid "Block %d of %d"
+msgstr "第 %d / %d 块"
+
+msgid "The first bar compares input with the configured context limit. The shaded end is reserved for the reply; the rest is available for input."
+msgstr "第一条柱形图比较输入与所配置的上下文上限。末端阴影部分为回复预留，其余可用于输入。"
+
+msgid "No response from the server. Check the address and whether the server is running."
+msgstr "服务器没有响应。请检查地址以及服务器是否正在运行。"
+
+msgid "The request timed out."
+msgstr "请求超时。"
+
+msgid "No model list at this address. Enter the model ID manually."
+msgstr "此地址未提供模型列表。请手动输入模型 ID。"
+
+msgid "This connection is unavailable."
+msgstr "此连接不可用。"
+
+msgid "The server returned an unreadable response."
+msgstr "服务器返回了无法读取的响应。"
+
+msgid "Could not resolve the server address."
+msgstr "无法解析服务器地址。"
+
+msgid "Could not connect to the server."
+msgstr "无法连接服务器。"
+
+msgid "Access denied."
+msgstr "访问被拒绝。"
+
+msgid "Build origin unknown"
+msgstr "构建来源未知"
+
+msgid "No saved replies"
+msgstr "没有已保存的回复"
+
+msgid "The provider declined this request."
+msgstr "提供商拒绝了此请求。"
+
+msgid "The provider blocked this request."
+msgstr "提供商屏蔽了此请求。"

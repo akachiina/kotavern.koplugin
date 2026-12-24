@@ -116,7 +116,9 @@ local function test_connection(view, conn)
                     backend = "curl_bg(test)", message = Connections.reason(result, status, true),
                 },
                 kept = _("Your connection was not changed."),
-                next_step = _("Check the address, the key and the model, then test again."),
+                -- A refusal, quota or service error is not a broken setting.
+                next_step = app.state.conn_tests[conn.id].kind == "failed"
+                    and _("Check the address, the key and the model, then test again.") or nil,
             }
         end
     end)

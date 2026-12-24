@@ -4248,3 +4248,165 @@ msgstr "Gemini · Google API"
 
 msgid "Summarizing another chat."
 msgstr "別のチャットを要約しています。"
+
+msgid "Finish"
+msgstr "完了"
+
+msgid "Save card"
+msgstr "カードを保存"
+
+msgid "Import cards or chats"
+msgstr "カード・会話をインポート"
+
+msgid "Character card or chat"
+msgstr "カード・会話"
+
+msgid "Card: PNG, JSON, CHARX · Chat: JSONL"
+msgstr "カード: PNG, JSON, CHARX・会話: JSONL"
+
+msgid "Library → Lorebooks / Presets"
+msgstr "ライブラリ → ロアブック / プリセット"
+
+msgid "Use as default Persona"
+msgstr "既定のペルソナにする"
+
+msgid "Follow default: %s"
+msgstr "既定に従う: %s"
+
+msgid "Follow default (none set)"
+msgstr "既定に従う（未設定）"
+
+msgid "Default: %s"
+msgstr "既定: %s"
+
+msgid "Main Prompt"
+msgstr "メインプロンプト"
+
+msgid "Auxiliary Prompt"
+msgstr "補助プロンプト"
+
+msgid "Enhance Definitions"
+msgstr "設定の補足"
+
+msgid "World Info (before)"
+msgstr "ロアブック（カードの前）"
+
+msgid "World Info (after)"
+msgstr "ロアブック（カードの後）"
+
+msgid "Char Description"
+msgstr "キャラクターの説明"
+
+msgid "Char Personality"
+msgstr "キャラクターの性格"
+
+msgid "Chat Examples"
+msgstr "会話の例"
+
+msgid "Persona Description"
+msgstr "ペルソナの説明"
+
+msgid "Chat History"
+msgstr "会話履歴"
+
+msgid "Could not save quick replies."
+msgstr "クイック返信を保存できませんでした。"
+
+msgid "Send a quick reply"
+msgstr "クイック返信を送信"
+
+msgid "Enter a shortcut name to continue."
+msgstr "続けるには名前を入力してください。"
+
+msgid "1/2 · Shortcut name"
+msgstr "1/2・名前"
+
+msgid "2/2 · Reply text"
+msgstr "2/2・返信内容"
+
+msgid "Saved: %s"
+msgstr "保存しました: %s"
+
+msgid "Quick reply deleted."
+msgstr "クイック返信を削除しました。"
+
+msgid "Create a shortcut for a message you use often."
+msgstr "よく使うメッセージをクイック返信に登録できます。"
+
+msgid "Replies: %d"
+msgstr "返信: %d"
+
+msgid "KOTavern updates"
+msgstr "KOTavern の更新"
+
+msgid "Stable releases"
+msgstr "安定版"
+
+msgid "Latest commits"
+msgstr "最新コミット"
+
+msgid "Default chat mode"
+msgstr "既定の会話モード"
+
+msgid "Browse List themes"
+msgstr "リストのテーマを見る"
+
+msgid "Browse Book themes"
+msgstr "ブックのテーマを見る"
+
+msgid "Reported input / limit"
+msgstr "報告された入力 / 上限"
+
+msgid "Reported input"
+msgstr "プロバイダー報告の入力"
+
+msgid "Estimated input / limit"
+msgstr "推定入力 / 上限"
+
+msgid "Estimated input"
+msgstr "推定入力"
+
+msgid "Estimated tokens by role"
+msgstr "役割別トークン推定"
+
+msgid "Block %d of %d"
+msgstr "ブロック %d / %d"
+
+msgid "The first bar compares input with the configured context limit. The shaded end is reserved for the reply; the rest is available for input."
+msgstr "最初のバーは入力と設定したコンテキスト上限を比較します。末尾の網掛け部分は返信用の予約領域で、残りが入力に使えます。"
+
+msgid "No response from the server. Check the address and whether the server is running."
+msgstr "サーバーから応答がありません。アドレスとサーバーの稼働状況を確認してください。"
+
+msgid "The request timed out."
+msgstr "リクエストがタイムアウトしました。"
+
+msgid "No model list at this address. Enter the model ID manually."
+msgstr "このアドレスにモデル一覧がありません。モデルIDを手入力してください。"
+
+msgid "This connection is unavailable."
+msgstr "この接続は利用できません。"
+
+msgid "The server returned an unreadable response."
+msgstr "サーバーから読み取れない応答が返されました。"
+
+msgid "Could not resolve the server address."
+msgstr "サーバーのアドレスを解決できませんでした。"
+
+msgid "Could not connect to the server."
+msgstr "サーバーに接続できませんでした。"
+
+msgid "Access denied."
+msgstr "アクセスが拒否されました。"
+
+msgid "Build origin unknown"
+msgstr "ビルド元不明"
+
+msgid "No saved replies"
+msgstr "保存済みの返信なし"
+
+msgid "The provider declined this request."
+msgstr "プロバイダーがリクエストを拒否しました。"
+
+msgid "The provider blocked this request."
+msgstr "プロバイダーがリクエストをブロックしました。"

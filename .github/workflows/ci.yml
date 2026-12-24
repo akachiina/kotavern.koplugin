@@ -30,12 +30,14 @@ jobs:
           luajit tests/test_extension_tasks.lua
           luajit tests/test_extension_modes.lua
           luajit tests/test_native_providers.lua
+          luajit tests/test_connection_recovery.lua
           luajit tests/test_memory_parity.lua
           luajit tests/test_translator_parity.lua
           luajit tests/test_chat_settlement.lua
       - name: Prompt and lorebook regressions
         run: |
           luajit tests/test_prompt_parity.lua
+          luajit tests/test_preset_persona_labels.lua
           luajit tests/test_world_info_context.lua
           luajit tests/test_lorebook_editor.lua
       - name: Visual novel stage geometry and asset catalog
@@ -69,6 +71,7 @@ jobs:
           luajit tests/test_book_preview_weight.lua
           luajit tests/test_chat_preview.lua
           luajit tests/test_appearance_drafts.lua
+          luajit tests/test_update_channel.lua
           luajit tests/test_novel_layout.lua
           luajit tests/test_pager_gestures.lua
           luajit tests/test_home_layout.lua
