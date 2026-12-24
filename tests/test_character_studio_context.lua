@@ -50,7 +50,8 @@ api.chat={count=function()return #messages end,status=function()return {} end,
     end}
 local template=dofile(dir.."templates.lua")(api)
 local saved=0
-local agent=dofile(dir.."agent.lua")(api,M,function()return p end,function()saved=saved+1;return true end,template)
+local agent
+agent=dofile(dir.."agent.lua")(api,M,function()return p end,function(id,value) saved=saved+1;agent.track(id,value);return true end,template)
 local s=turn("normal")
 assert(has(s,"6/8 titles") and has(s,"LABEL_5") and not has(s,"LABEL_6") and not has(s,"KEY_0"))
 assert(has(s,"Incomplete or omitted card fields"))
@@ -141,7 +142,7 @@ s=turn("normal")
 local reply='A suggested revision.\n```proposal\n{"persona":1}\n```\nReview it before saving.'
 finish("persona_fallback",reply)
 assert(#p.pending==1 and p.card.description==original)
-assert(hooks.display({role="assistant",message_id="persona_fallback",swipe_id=1},reply)=="A suggested revision.\nReview it before saving.")
+assert(hooks.display({role="assistant",message_id="persona_fallback",swipe_id=1},reply)=="A suggested revision.\nReview it before saving.\n\nReview this suggestion in Menu → Review.")
 assert(hooks.display({role="assistant",message_id="persona_fallback",swipe_id=2},reply)==reply)
 -- A native proposal plus its identical fallback is still only one queued item.
 p.pending={}

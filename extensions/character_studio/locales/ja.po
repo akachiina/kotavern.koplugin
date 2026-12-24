@@ -699,3 +699,105 @@ msgstr "詳細設定"
 
 msgid "Accepted changes go into the draft, not the Library."
 msgstr "承認した変更は下書きにだけ反映されます。ライブラリの内容は変わりません。"
+
+msgid "Start with a rough draft, then revise it."
+msgstr "まず下書きを作り、あとで磨きます。"
+
+msgid "Explore the idea together before drafting."
+msgstr "会話でアイデアを深めてから書きます。"
+
+msgid "Write in connected paragraphs."
+msgstr "流れのある文章にまとめます。"
+
+msgid "Use short, labeled traits."
+msgstr "特徴を短い項目に分けます。"
+
+msgid "Combine prose with short cues."
+msgstr "文章に短いメモを添えます。"
+
+msgid "Use tools or fall back to text."
+msgstr "ツールが使えなければ文章で提案。"
+
+msgid "Read proposals from the reply."
+msgstr "返信文から提案を読み取ります。"
+
+msgid "Discuss ideas; edit the draft yourself."
+msgstr "相談だけ。下書きは自分で編集。"
+
+msgid "AI suggestions"
+msgstr "AI の提案方法"
+
+msgid "Extra writing guidance"
+msgstr "追加の執筆指示"
+
+msgid "Tone, pacing or things to avoid."
+msgstr "文章のトーンやテンポ、避けたいこと。"
+
+msgid "Added to the writing prompt."
+msgstr "執筆プロンプトに追記します。"
+
+msgid "Replace base prompts for this project."
+msgstr "このプロジェクトの基本プロンプトを変更。"
+
+msgid "Base prompts shared by projects."
+msgstr "プロジェクト共通の基本プロンプト。"
+
+msgid "Initial name (optional)"
+msgstr "仮の名前（任意）"
+
+msgid "You can name it later."
+msgstr "名前はあとから決められます。"
+
+msgid "Leave blank to use the original name."
+msgstr "空欄なら元の名前を使います。"
+
+msgid "Untitled character project"
+msgstr "名前のないキャラクタープロジェクト"
+
+msgid "Untitled Persona project"
+msgstr "名前のないペルソナプロジェクト"
+
+msgid "You don’t have any projects yet."
+msgstr "まだプロジェクトがありません。"
+
+msgid "Draft changes not saved to the Library"
+msgstr "下書きの変更はライブラリに未保存"
+
+msgid "Lorebook changes not saved"
+msgstr "Lorebook の変更は未保存"
+
+msgid "Name and description"
+msgstr "名前と説明"
+
+msgid "Name, description and first message"
+msgstr "名前、説明、最初のメッセージ"
+
+msgid "Test %s"
+msgstr "%sをテスト"
+
+msgid "Save to draft"
+msgstr "下書きに保存"
+
+msgid "Find %s under Library → Personas."
+msgstr "「ライブラリ → ペルソナ」に%sがあります。"
+
+msgid "To export, find %s under Library → Characters and choose Export Card from its menu."
+msgstr "エクスポートするには「ライブラリ → キャラクター」で%sを開き、メニューから「カードをエクスポート」を選びます。"
+
+msgid "To export, open the saved card in Library → Characters and choose Export Card."
+msgstr "エクスポートするには「ライブラリ → キャラクター」で保存済みのカードを開き、「カードをエクスポート」を選びます。"
+
+msgid "Review"
+msgstr "確認"
+
+msgid "Review this suggestion in Menu → Review."
+msgstr "「メニュー → 確認」で提案を確認できます。"
+
+msgid "Suggestion reviewed"
+msgstr "提案を確認済み"
+
+msgid "Clear extra guidance"
+msgstr "補足指示を消去"
+
+msgid "Remove the extra guidance?"
+msgstr "補足指示を消去しますか？"

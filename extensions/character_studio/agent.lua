@@ -6,6 +6,26 @@ return function(api, M, get, put, P)
         local session=S.current()
         return session and session.profile=="author" and (not id or session.id==id) and session
     end
+    -- The project is authoritative. Keep only source identities for the
+    -- active session so painting its messages does not read project files.
+    local owner,sources=nil,{}
+    local function track(id,p)
+        if not current(id) then return end
+        owner,sources=id,{}
+        for _,d in ipairs(p and p.pending or {}) do
+            local s=d.source
+            if s and s.message and s.swipe and s.fingerprint then
+                sources[s.message]=sources[s.message] or {}
+                sources[s.message][s.swipe]=s.fingerprint
+            end
+        end
+    end
+    local function opened()
+        local s=current()
+        if s then track(s.id,get(s.id)) end
+    end
+    api.events.on("chat.opened",opened)
+    opened()
     local pending_focus, prepared, running
     local metadata={creator_notes=true,tags=true}
     local function can_focus(kind,key)
@@ -279,7 +299,7 @@ For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The w
                     marks[tostring(source.swipe)]={fingerprint=source.fingerprint,first=first,last=last}
                     api.chat.set_message_data(m.id,"reviewed_block",marks)
                 end
-                api.ui.toast(api.t("Proposal ready in Project"))
+                api.ui.toast(api.t("Review this suggestion in Menu → Review."))
             end
         elseif #turn.items>0 and #p.pending>=12 then
             api.ui.toast(api.t("Review pending proposals first"))
@@ -290,10 +310,17 @@ For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The w
     -- Preserve the canonical transcript (and reveal malformed output). Hide
     -- only the exact block that this settled swipe successfully queued.
     api.hooks.add("display",function(ctx,text)
-        if ctx.role~="assistant" or not ctx.message_id or not current() then return text end
+        local session=ctx.role=="assistant" and ctx.message_id and current()
+        if not session then return text end
+        -- Returning from a nested session restores the parent without a
+        -- chat.opened event. A playtest keeps its parent's index; a different
+        -- restored author project is indexed just once on identity change.
+        if session.id~=owner then track(session.id,get(session.id)) end
+        local swipe=ctx.swipe_id or 1
+        local pending=session.id==owner and sources[ctx.message_id] and sources[ctx.message_id][swipe]
         local marks=api.chat.message_data(ctx.message_id,"reviewed_block")
-        if type(marks)~="table" then return text end
-        local mark=marks[tostring(ctx.swipe_id or 1)]
+        local mark=type(marks)=="table" and marks[tostring(swipe)]
+        if not mark and not pending then return text end
         local fingerprint=M.fingerprint(text)
         local prose
         if type(mark)=="table" and mark.fingerprint==fingerprint and type(mark.first)=="number"
@@ -302,10 +329,14 @@ For lore use {"kind":"lore","title":"...","keys":["..."],"content":"..."}. The w
         elseif mark==fingerprint then -- Legacy suffix marker.
             prose=text:match("^(.-)%s*```proposal%s*\n.-\n```%s*$")
         end
-        if not prose then return text end
-        return prose~="" and prose or api.t("Proposal ready in Project")
+        if pending==fingerprint then
+            local body=prose or text
+            return (body~="" and body.."\n\n" or "")..api.t("Review this suggestion in Menu → Review.")
+        end
+        if prose=="" then return api.t("Suggestion reviewed") end
+        return prose or text
     end)
-    return {current=current,instructions=instructions,can_focus=can_focus,request_focus=request_focus,source_ok=function(id,d)
+    return {current=current,track=track,instructions=instructions,can_focus=can_focus,request_focus=request_focus,source_ok=function(id,d)
         local s=current(id)
         local m=s and d.source and api.chat.message(d.source.message)
         return m and (m.swipe_id or 1)==d.source.swipe and M.fingerprint(m.content or "")==d.source.fingerprint

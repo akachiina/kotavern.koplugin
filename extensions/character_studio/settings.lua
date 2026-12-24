@@ -1,12 +1,15 @@
 return function(api,h)
     local t,ui,P=api.t,api.ui,h.templates
     local choices={
-        workflow={{"quick","Quick sketch"},{"guided","Guided conversation"}},
-        format={{"prose","Prose"},{"profile","Profile"},{"mixed","Mixed"}},
-        method={{"auto","Automatic","Prefer tools; accept a formatted reply if needed."},{"text","Text proposals","Read suggested edits from a formatted reply."},{"manual","Advice only","Discuss ideas without creating changes to review."}},
+        workflow={{"quick","Quick sketch","Start with a rough draft, then revise it."},
+            {"guided","Guided conversation","Explore the idea together before drafting."}},
+        format={{"prose","Prose","Write in connected paragraphs."},
+            {"profile","Profile","Use short, labeled traits."},{"mixed","Mixed","Combine prose with short cues."}},
+        method={{"auto","Automatic","Use tools or fall back to text."},
+            {"text","Text proposals","Read proposals from the reply."},{"manual","Advice only","Discuss ideas; edit the draft yourself."}},
     }
-    local function action(label, tap, value)
-        return {kind="action",text=t(label),on_tap=tap,value=value,chevron=true}
+    local function action(label, tap, value, subtext)
+        return {kind="action",text=t(label),on_tap=tap,value=value,subtext=subtext and t(subtext),chevron=true}
     end
     local function build(ctx)
         local id=(ctx.params or {}).id
@@ -47,19 +50,21 @@ return function(api,h)
             h.pick("Writing preset",items,active_preset.id,function(v) save("preset",v) end)
         end,t(active_preset.label))
         workflow[#workflow+1]=select("format",p and p.kind=="persona" and "Writing style" or "Card style")
-        workflow[#workflow+1]=select("method","How to suggest edits")
+        workflow[#workflow+1]=select("method","AI suggestions")
         if not id then model[#model+1]=conn("connection","Writing connection") end
         if not (p and p.kind=="persona") then model[#model+1]=conn("test_connection","Playtest connection") end
         model[#model+1]=action("Writing language",function()
             h.input("Writing language",opts.language,function(v) save("language",v) end,80)
         end,opts.language~="" and opts.language or t("Match the conversation"))
-        custom[#custom+1]=action("Writing instructions",function()
-            h.input("Writing instructions",opts.instructions,function(v) save("instructions",v) end,2000,true)
-        end)
-        if opts.instructions and opts.instructions~="" then custom[#custom+1]=action("Reset writing instructions",function()
-            ui.confirm{title=t("Reset writing instructions"),text=t("Remove your custom writing instructions?"),on_ok=function() save("instructions","") end}
+        custom[#custom+1]=action("Extra writing guidance",function()
+            h.input("Extra writing guidance",opts.instructions,function(v) save("instructions",v) end,2000,true,
+                "Tone, pacing or things to avoid.")
+        end,nil,"Added to the writing prompt.")
+        if opts.instructions and opts.instructions~="" then custom[#custom+1]=action("Clear extra guidance",function()
+            ui.confirm{title=t("Clear extra guidance"),text=t("Remove the extra guidance?"),on_ok=function() save("instructions","") end}
         end) end
-        custom[#custom+1]=action("Prompt templates",function() h.go("templates",{id=id}) end)
+        custom[#custom+1]=action("Prompt templates",function() h.go("templates",{id=id}) end,nil,
+            id and "Replace base prompts for this project." or "Base prompts shared by projects.")
         local sections={
             {text=t(id and "Project settings" or "New project defaults"),rows=workflow},
             {text=t("Models and language"),rows=model},

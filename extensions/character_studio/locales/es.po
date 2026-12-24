@@ -699,3 +699,105 @@ msgstr "Avanzado"
 
 msgid "Accepted changes go into the draft, not the Library."
 msgstr "Al aceptar un cambio, solo se modifica el borrador, no la Biblioteca."
+
+msgid "Start with a rough draft, then revise it."
+msgstr "Haz un borrador y mejóralo después."
+
+msgid "Explore the idea together before drafting."
+msgstr "Explora la idea antes de escribir."
+
+msgid "Write in connected paragraphs."
+msgstr "Escribe en párrafos fluidos."
+
+msgid "Use short, labeled traits."
+msgstr "Lista rasgos con etiquetas breves."
+
+msgid "Combine prose with short cues."
+msgstr "Combina párrafos y notas breves."
+
+msgid "Use tools or fall back to text."
+msgstr "Usa herramientas o texto."
+
+msgid "Read proposals from the reply."
+msgstr "Lee las sugerencias de la respuesta."
+
+msgid "Discuss ideas; edit the draft yourself."
+msgstr "Comenta ideas y edita por tu cuenta."
+
+msgid "AI suggestions"
+msgstr "Sugerencias de la IA"
+
+msgid "Extra writing guidance"
+msgstr "Pautas de escritura adicionales"
+
+msgid "Tone, pacing or things to avoid."
+msgstr "Tono, ritmo o qué evitar."
+
+msgid "Added to the writing prompt."
+msgstr "Se añaden al prompt de escritura."
+
+msgid "Replace base prompts for this project."
+msgstr "Sustituye los prompts base de este proyecto."
+
+msgid "Base prompts shared by projects."
+msgstr "Prompts base comunes a los proyectos."
+
+msgid "Initial name (optional)"
+msgstr "Nombre inicial (opcional)"
+
+msgid "You can name it later."
+msgstr "Puedes ponerle un nombre después."
+
+msgid "Leave blank to use the original name."
+msgstr "Déjalo vacío para usar el nombre original."
+
+msgid "Untitled character project"
+msgstr "Proyecto de personaje sin nombre"
+
+msgid "Untitled Persona project"
+msgstr "Proyecto de Persona sin nombre"
+
+msgid "You don’t have any projects yet."
+msgstr "Aún no tienes proyectos."
+
+msgid "Draft changes not saved to the Library"
+msgstr "Cambios del borrador sin guardar en la Biblioteca"
+
+msgid "Lorebook changes not saved"
+msgstr "Cambios del Lorebook sin guardar"
+
+msgid "Name and description"
+msgstr "Nombre y descripción"
+
+msgid "Name, description and first message"
+msgstr "Nombre, descripción y primer mensaje"
+
+msgid "Test %s"
+msgstr "Probar a %s"
+
+msgid "Save to draft"
+msgstr "Guardar en el borrador"
+
+msgid "Find %s under Library → Personas."
+msgstr "Encuentra a %s en Biblioteca → Personas."
+
+msgid "To export, find %s under Library → Characters and choose Export Card from its menu."
+msgstr "Para exportar, abre a %s en Biblioteca → Personajes y selecciona «Exportar tarjeta» en su menú."
+
+msgid "To export, open the saved card in Library → Characters and choose Export Card."
+msgstr "Para exportar, abre la ficha guardada en Biblioteca → Personajes y selecciona «Exportar tarjeta»."
+
+msgid "Review"
+msgstr "Revisar"
+
+msgid "Review this suggestion in Menu → Review."
+msgstr "Revisa la sugerencia en Menú → Revisar."
+
+msgid "Suggestion reviewed"
+msgstr "Sugerencia revisada"
+
+msgid "Clear extra guidance"
+msgstr "Borrar la guía adicional"
+
+msgid "Remove the extra guidance?"
+msgstr "¿Borrar la guía adicional?"

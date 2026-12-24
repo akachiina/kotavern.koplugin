@@ -699,3 +699,105 @@ msgstr "高级设置"
 
 msgid "Accepted changes go into the draft, not the Library."
 msgstr "接受建议只会更新草稿，不会更改资料库。"
+
+msgid "Start with a rough draft, then revise it."
+msgstr "先起草，再润色。"
+
+msgid "Explore the idea together before drafting."
+msgstr "先聊透想法，再起草。"
+
+msgid "Write in connected paragraphs."
+msgstr "写成连贯的段落。"
+
+msgid "Use short, labeled traits."
+msgstr "用短标签列出特征。"
+
+msgid "Combine prose with short cues."
+msgstr "正文搭配简短提示。"
+
+msgid "Use tools or fall back to text."
+msgstr "优先用工具，否则用文本。"
+
+msgid "Read proposals from the reply."
+msgstr "从回复中提取建议。"
+
+msgid "Discuss ideas; edit the draft yourself."
+msgstr "只讨论想法，由你编辑草稿。"
+
+msgid "AI suggestions"
+msgstr "AI 建议方式"
+
+msgid "Extra writing guidance"
+msgstr "额外写作指导"
+
+msgid "Tone, pacing or things to avoid."
+msgstr "语气、节奏或要避免的内容。"
+
+msgid "Added to the writing prompt."
+msgstr "会添加到写作提示词中。"
+
+msgid "Replace base prompts for this project."
+msgstr "替换此项目的基础提示词。"
+
+msgid "Base prompts shared by projects."
+msgstr "各项目共用的基础提示词。"
+
+msgid "Initial name (optional)"
+msgstr "初始名称（可选）"
+
+msgid "You can name it later."
+msgstr "稍后也可以命名。"
+
+msgid "Leave blank to use the original name."
+msgstr "留空则使用原名。"
+
+msgid "Untitled character project"
+msgstr "未命名的角色项目"
+
+msgid "Untitled Persona project"
+msgstr "未命名的用户人设项目"
+
+msgid "You don’t have any projects yet."
+msgstr "还没有项目。"
+
+msgid "Draft changes not saved to the Library"
+msgstr "草稿改动尚未存入资料库"
+
+msgid "Lorebook changes not saved"
+msgstr "世界书改动尚未保存"
+
+msgid "Name and description"
+msgstr "名称与描述"
+
+msgid "Name, description and first message"
+msgstr "名称、描述与首条消息"
+
+msgid "Test %s"
+msgstr "测试 %s"
+
+msgid "Save to draft"
+msgstr "保存到草稿"
+
+msgid "Find %s under Library → Personas."
+msgstr "在「资料库 → 用户人设」中查看 %s。"
+
+msgid "To export, find %s under Library → Characters and choose Export Card from its menu."
+msgstr "要导出，请在「资料库 → 角色」中打开 %s，再从菜单中选择「导出角色卡」。"
+
+msgid "To export, open the saved card in Library → Characters and choose Export Card."
+msgstr "要导出，请在「资料库 → 角色」中打开已保存的角色卡，然后选择「导出角色卡」。"
+
+msgid "Review"
+msgstr "审阅"
+
+msgid "Review this suggestion in Menu → Review."
+msgstr "在「菜单 → 审阅」中查看这条建议。"
+
+msgid "Suggestion reviewed"
+msgstr "建议已审阅"
+
+msgid "Clear extra guidance"
+msgstr "清除补充说明"
+
+msgid "Remove the extra guidance?"
+msgstr "要清除补充说明吗？"

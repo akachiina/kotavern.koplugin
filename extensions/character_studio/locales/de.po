@@ -699,3 +699,105 @@ msgstr "Erweitert"
 
 msgid "Accepted changes go into the draft, not the Library."
 msgstr "Angenommene Änderungen betreffen nur den Entwurf, nicht die Bibliothek."
+
+msgid "Start with a rough draft, then revise it."
+msgstr "Erst entwerfen, dann überarbeiten."
+
+msgid "Explore the idea together before drafting."
+msgstr "Erst die Idee entwickeln, dann schreiben."
+
+msgid "Write in connected paragraphs."
+msgstr "Schreibe zusammenhängende Absätze."
+
+msgid "Use short, labeled traits."
+msgstr "Fasse Merkmale in Stichpunkten."
+
+msgid "Combine prose with short cues."
+msgstr "Verbinde Fließtext und Stichpunkte."
+
+msgid "Use tools or fall back to text."
+msgstr "Nutzt Tools, sonst Text."
+
+msgid "Read proposals from the reply."
+msgstr "Liest Vorschläge aus der Antwort."
+
+msgid "Discuss ideas; edit the draft yourself."
+msgstr "Ideen besprechen, Entwurf selbst ändern."
+
+msgid "AI suggestions"
+msgstr "KI-Vorschläge"
+
+msgid "Extra writing guidance"
+msgstr "Zusätzliche Schreibhinweise"
+
+msgid "Tone, pacing or things to avoid."
+msgstr "Ton, Tempo oder was vermieden werden soll."
+
+msgid "Added to the writing prompt."
+msgstr "Wird dem Schreibprompt hinzugefügt."
+
+msgid "Replace base prompts for this project."
+msgstr "Grundprompts dieses Projekts ersetzen."
+
+msgid "Base prompts shared by projects."
+msgstr "Gemeinsame Grundprompts der Projekte."
+
+msgid "Initial name (optional)"
+msgstr "Vorläufiger Name (optional)"
+
+msgid "You can name it later."
+msgstr "Der Name kann später festgelegt werden."
+
+msgid "Leave blank to use the original name."
+msgstr "Leer lassen, um den vorhandenen Namen zu nutzen."
+
+msgid "Untitled character project"
+msgstr "Charakterprojekt ohne Namen"
+
+msgid "Untitled Persona project"
+msgstr "Persona-Projekt ohne Namen"
+
+msgid "You don’t have any projects yet."
+msgstr "Du hast noch keine Projekte."
+
+msgid "Draft changes not saved to the Library"
+msgstr "Entwurfsänderungen noch nicht in der Bibliothek gespeichert"
+
+msgid "Lorebook changes not saved"
+msgstr "Lorebook-Änderungen nicht gespeichert"
+
+msgid "Name and description"
+msgstr "Name und Beschreibung"
+
+msgid "Name, description and first message"
+msgstr "Name, Beschreibung und erste Nachricht"
+
+msgid "Test %s"
+msgstr "%s testen"
+
+msgid "Save to draft"
+msgstr "Im Entwurf speichern"
+
+msgid "Find %s under Library → Personas."
+msgstr "Du findest %s unter Bibliothek → Personas."
+
+msgid "To export, find %s under Library → Characters and choose Export Card from its menu."
+msgstr "Zum Exportieren öffne %s unter Bibliothek → Charaktere und wähle im Menü „Karte exportieren“."
+
+msgid "To export, open the saved card in Library → Characters and choose Export Card."
+msgstr "Zum Exportieren öffne die gespeicherte Karte unter Bibliothek → Charaktere und wähle „Karte exportieren“."
+
+msgid "Review"
+msgstr "Prüfen"
+
+msgid "Review this suggestion in Menu → Review."
+msgstr "Prüfe den Vorschlag unter Menü → Prüfen."
+
+msgid "Suggestion reviewed"
+msgstr "Vorschlag geprüft"
+
+msgid "Clear extra guidance"
+msgstr "Zusätzliche Hinweise löschen"
+
+msgid "Remove the extra guidance?"
+msgstr "Zusätzliche Hinweise löschen?"
