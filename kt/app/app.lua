@@ -3854,8 +3854,22 @@ function App:extension_dialogs()
             require("ktui/modals").input(title, value, hint, ok_label or _("Save"), on_done, nil, multiline)
         end,
         number = function(spec) require("ktui/modals").number(spec) end,
-        sheet = function(spec) require("ktui/sheets").show(app, spec) end,
-        confirm = function(spec) require("ktui/sheets").confirm(app, spec) end,
+        sheet = function(spec)
+            if app.state.book_active then
+                Notify.toast(_("Switch to List mode to open this menu."), "notice")
+                return
+            end
+            require("ktui/sheets").show(app, spec)
+        end,
+        confirm = function(spec)
+            if not app.state.book_active then return require("ktui/sheets").confirm(app, spec) end
+            -- ReaderUI owns the foreground; an AppView sheet would be hidden.
+            local lines = {}
+            if spec.title and spec.title ~= "" then lines[#lines + 1] = spec.title end
+            if spec.text and spec.text ~= "" then lines[#lines + 1] = spec.text end
+            require("ktui/modals").confirm(#lines > 0 and table.concat(lines, "\n\n") or _("Confirm"),
+                spec.ok_label or _("Confirm"), spec.on_ok, true, spec)
+        end,
         toast = function(text, timeout)
             UIManager:show(InfoMessage:new{ text = tostring(text or ""), timeout = tonumber(timeout) or 2 })
         end,

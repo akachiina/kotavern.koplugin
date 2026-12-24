@@ -141,7 +141,10 @@ end, true) -- last argument: multiline
 - ui.sheet{title,text?,header?,quick?,actions,on_close?}: a menu.
   Action fields label, sublabel, value, icon, chevron, enabled, danger,
   checked, on_tap; {header=true,label=…} is a section. quick contains up to
-  five entries. header can contain title/subtitle/image.
+  five entries. header can contain title/subtitle/image. Sheets need the
+  KOTavern canvas: opening one directly from Book shows a notice instead.
+  It does not queue a sheet, change modes or run any sheet callbacks.
+  For a yes/no decision in a Book action, use ui.confirm.
 - ui.confirm{title,text,ok_label?,cancel_label?,danger?,on_ok}: confirmation
   for potentially destructive actions; callback only on confirmation.
 - ui.toast(text,seconds?): brief feedback.

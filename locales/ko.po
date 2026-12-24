@@ -2542,6 +2542,9 @@ msgstr "부제목"
 msgid "Switch Profile"
 msgstr "프로필 전환"
 
+msgid "Switch to List mode to open this menu."
+msgstr "이 메뉴를 열려면 목록 모드로 전환하세요."
+
 msgid "Sync curl"
 msgstr "동기 curl"
 

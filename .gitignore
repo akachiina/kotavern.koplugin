@@ -61,3 +61,4 @@ __pycache__/
 !/tests/test_character_navigation.lua
 
 !/tests/test_canvas_overlay_refresh.lua
+!/tests/test_book_extension_confirm.lua

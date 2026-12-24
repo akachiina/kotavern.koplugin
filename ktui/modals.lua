@@ -67,22 +67,21 @@ function Modals.close_status()
     end
 end
 
--- ConfirmBox. When close_before_callback is true the dialog stays open while
--- the callback runs (ZenPM's keep_dialog_open pattern): the callback can
--- chain a follow-up dialog without a flash between the two.
-function Modals.confirm(text, ok_text, ok_callback, close_before_callback)
+-- Close before a deferred callback when it may open another dialog.
+function Modals.confirm(text, ok_text, ok_callback, close_before_callback, options)
     local dialog
     dialog = ConfirmBox:new{
         text = text,
         ok_text = ok_text or _("OK"),
+        cancel_text = options and (options.cancel_label or _("Cancel")) or nil,
+        icon = options and options.danger and "notice-warning" or nil,
         keep_dialog_open = close_before_callback,
         ok_callback = function()
             if close_before_callback then
                 UIManager:close(dialog)
-                UIManager:nextTick(ok_callback)
-            else
-                -- ConfirmBox closes itself before invoking ok_callback.
-                if ok_callback then ok_callback() end
+                if ok_callback then UIManager:nextTick(ok_callback) end
+            elseif ok_callback then
+                ok_callback()
             end
         end,
     }

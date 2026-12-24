@@ -2542,6 +2542,9 @@ msgstr "副标题"
 msgid "Switch Profile"
 msgstr "切换配置文件"
 
+msgid "Switch to List mode to open this menu."
+msgstr "请切换到列表模式，再打开此菜单。"
+
 msgid "Sync curl"
 msgstr "同步 curl"
 

@@ -2542,6 +2542,9 @@ msgstr "Untertitel"
 msgid "Switch Profile"
 msgstr "Profil wechseln"
 
+msgid "Switch to List mode to open this menu."
+msgstr "Wechsle in den Listenmodus, um dieses Menü zu öffnen."
+
 msgid "Sync curl"
 msgstr "Synchrones curl"
 

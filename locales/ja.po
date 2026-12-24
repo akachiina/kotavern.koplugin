@@ -2542,6 +2542,9 @@ msgstr "サブタイトル"
 msgid "Switch Profile"
 msgstr "プロフィールを切り替え"
 
+msgid "Switch to List mode to open this menu."
+msgstr "このメニューを開くには、リストモードに切り替えてください。"
+
 msgid "Sync curl"
 msgstr "同期 curl"
 
