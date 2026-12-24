@@ -7,7 +7,7 @@
     "icon": "icon.png",
     "default_enabled": true,
     "author": "KOTavern",
-    "description": "Eight experimental List and Book themes demonstrating declarative grids, Lua rendering, action bars and generation HUDs.",
+    "description": "Eight experimental themes for List and Book. Enabling the extension does not change the current theme.\n\nEnable Experimental Themes (API v3) in Settings → Debug. If Debug is missing, debug mode is off. These themes are unavailable until both are enabled.\n\nOpen Settings → Appearance, choose Chat or Book, then open the theme gallery. Select a theme and apply it.",
     "license": "MIT",
     "repository": "https://github.com/akachiina/kotavern.koplugin",
     "homepage": "https://github.com/akachiina/kotavern.koplugin/tree/main/extensions/luathemes",

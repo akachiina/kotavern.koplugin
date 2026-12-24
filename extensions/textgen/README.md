@@ -1,9 +1,9 @@
 # Text completion
 
 Adds an OpenAI-compatible `/completions` provider for servers serving raw
-text completion (such as llama.cpp or KoboldCpp). Choose **Text completion
-(local)** when editing the connection, and use the endpoint's API base URL,
-not the chat-completions URL.
+text completion (such as llama.cpp or KoboldCpp). Choose **Text completion** when editing the connection, and use the endpoint's API base URL,
+not the chat-completions URL. The suggested address is on this device; a remote
+server also works. Supply a key only if your endpoint requires one.
 
 ChatML, Llama 3, Mistral, Alpaca and User/Assistant are built in. The
 default remains ChatML. To change the format, open the extension's

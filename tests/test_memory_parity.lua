@@ -78,12 +78,33 @@ if type(q) == "table" and q.app then
     local generate, request = api.generate
     api.generate = function(spec) request = spec; return {status = "running"} end
     check(memory.summarize(false) and request, "manual summary starts while automatic updates are paused")
+    -- Both panels use the public actions. A stale row from A must not
+    -- cancel A while viewing B, nor cancel a newer task after returning.
+    local function row(text)
+        local page=memory.page(api,{params={chat=true}})
+        for _,section in ipairs(page.sections) do
+            for _,r in ipairs(section.rows) do if r.text==text then return r end end
+        end
+    end
+    local owner_cancel=assert(row(api.t("Cancel")))
+    local calls, real_cancel=0,api.cancel
+    api.cancel=function() calls=calls+1;return true end
+    local other=assert(S.create_chat("Synthetic",nil,"Independent memory").path)
+    assert(app:_load_chat_state("Synthetic",other,nil))
+    check(not row(api.t("Cancel")) and row(api.t("Generate summary")).subtext==api.t("Summarizing another chat."),
+        "other chat shows waiting, not cancel")
+    owner_cancel.on_tap()
+    check(calls==0 and not memory.cancel(),"foreign chat cannot cancel a task from the source")
+    assert(app:_load_chat_state("Synthetic",path,nil))
     request.on_done("Requested summary")
     check(memory.record().text == "Requested summary" and memory.record().paused,
         "manual summary persists without resuming automatic updates")
     memory.clear()
     memory.set_paused(false)
     check(memory.summarize(false), "second manual request starts")
+    owner_cancel.on_tap()
+    check(calls==0 and memory.busy,"old cancel row cannot cancel a new task")
+    api.cancel=real_cancel
     memory.set_paused(true)
     request.on_done("Obsolete")
     check(memory.record().text == "", "pausing after the request still invalidates its result")
@@ -91,6 +112,10 @@ if type(q) == "table" and q.app then
     api.generate = generate
     check(memory._save(path, M.record_new(memory.record(), "Earlier", 2)), "native first checkpoint")
     check(memory._save(path, M.record_new(memory.record(), "Future", 5)), "native second checkpoint")
+    local stale_rev = memory.record().revision - 1
+    local ok, reason = memory.set_text("Obsolete edit", path, stale_rev)
+    check(not ok and reason == "conflict" and memory.record().text == "Future", "late editor cannot overwrite a newer revision")
+    check(not memory.set_text("Wrong chat", "different", memory.record().revision), "late editor cannot cross conversations")
     local stored = S.load_chat(path)
     check(stored.messages[2].extra.memory == "Earlier" and stored.messages[5].extra.memory == "Future",
         "both checkpoints persisted in real storage")

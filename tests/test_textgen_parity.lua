@@ -1,5 +1,6 @@
 -- Exercise public extension registration, settings actions and provider formats.
 local json = require("json")
+local connection_type = "textgen.completions"
 local saved, provider, screen, choice, imported = {}, nil, nil, nil, nil
 local api = {
     t = function(s) return s end,
@@ -9,7 +10,7 @@ local api = {
     },
     providers = { register = function(spec) provider = spec end },
     screens = { register = function(spec) screen = spec end },
-    connections = { current = function() return { id = "c1", name = "Local" } end },
+    connections = { current = function() return { id = "c1", name = "Local", provider=connection_type } end },
     chat = { preset = function() return { id = "p1", name = "RP" } end },
     ui = {
         page = function(spec) return spec end,
@@ -29,6 +30,9 @@ local messages = {
 }
 local function prompt() return provider.payload(messages, conn, preset, false).prompt end
 eq(prompt(), "<|im_start|>system\nRules<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n")
+connection_type="openai"
+assert(#screen.build().sections==2,"only global templates and import available on another adapter")
+connection_type="textgen.completions"
 local page = screen.build()
 page.sections[2].rows[1].set("llama3")
 eq(prompt(), "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nRules<|eot_id|><|start_header_id|>user<|end_header_id|>\n\nHi<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n")

@@ -1039,187 +1039,11 @@ function BookUI.authors_note(app)
     Modals.actions(_("Author's Note"), rows)
 end
 
--- Memory (book mode): the native twin of the canvas Memory page. The reader
--- cannot host a canvas page over itself, so the panel carries the same rows
--- the settings page does, numbers included (KOReader's SpinWidget). The panel
--- belongs to the bundled Memory extension: the reader only renders it (the
--- extension owns policy, storage and requests).
+-- Preserve the existing Book menu entry; the extension's panel has opted in
+-- to the same foreground presentation available to any public v3 screen.
 function BookUI.memory(app)
-    local service = require("kt/platform/extensions").service("memory", 1)
-    if not service then return end
-    local function mem(name, ...)
-        return service[name](...)
-    end
-    local cfg = mem("cfg")
-    if not cfg then return end
-    local rec = mem("record") or { text = "", at = 0, history = {} }
-    local word_count = mem("words", rec.text) or 0
-
-    local position_labels = {
-        prompt = _("In the prompt"),
-        depth = _("At depth"),
-        none = _("None"),
-    }
-    local role_labels = { [0] = "system", [1] = "user", [2] = "assistant" }
-
-    local function choose(title, options, current, apply)
-        local items = {}
-        for oi = 1, #options do
-            local option = options[oi]
-            items[#items + 1] = {
-                text = option.label,
-                checked_func = function() return current == option.value end,
-                callback = function() apply(option.value) end,
-            }
-        end
-        Modals.actions(title, items)
-    end
-
-    -- This dialog has no value column: the current number travels in the row
-    -- label, which is also the only feedback on the spinner's effect.
-    local function number_row(text, value, key, min, max, step, note)
-        local label = text .. ": " .. tostring(value)
-        if note and note ~= "" then label = label .. "  (" .. note .. ")" end
-        return {
-            text = label,
-            callback = function()
-                Modals.number{
-                    title = text,
-                    value = value,
-                    min = min,
-                    max = max,
-                    step = step,
-                    callback = function(new_value)
-                        mem("set", key, new_value)
-                    end,
-                }
-            end,
-        }
-    end
-
-    local rows = {
-        {
-            text = _("Current summary") .. " (" .. (rec.text ~= ""
-                and (tostring(word_count) .. " / " .. tostring(cfg.words))
-                or _("Empty")) .. ")",
-            icon = "edit",
-            callback = function()
-                Modals.input(_("Summary"), rec.text or "",
-                    _("Edit the summary by hand"), _("Save"), function(text)
-                        mem("set_text", text)
-                    end, nil, true)
-            end,
-        },
-        {
-            text = _("Summarize now"),
-            icon = "bookmark",
-            callback = function() mem("summarize", false) end,
-        },
-    }
-    -- Only offered when there is something to go back to (this dialog has no
-    -- disabled rows: every row shown is tappable).
-    if #(rec.history or {}) > 0 then
-        rows[#rows + 1] = {
-            text = _("Restore previous"),
-            icon = "refresh",
-            callback = function() mem("restore") end,
-        }
-    end
-    rows[#rows + 1] = {
-        text = _("Clear summary"),
-        icon = "trash",
-        callback = function()
-            Modals.confirm(_("The summary is removed from this chat."), _("Clear"),
-                function() mem("clear") end)
-        end,
-    }
-
-    rows[#rows + 1] = {
-        text = _("Enabled"),
-        checked_func = function() return (mem("cfg") or cfg).enabled end,
-        callback = function()
-            local now = mem("cfg") or cfg
-            mem("set", "enabled", not now.enabled)
-        end,
-    }
-    rows[#rows + 1] = {
-        text = _("Paused"),
-        checked_func = function()
-            local now = mem("record")
-            return now ~= nil and now.paused == true
-        end,
-        callback = function()
-            local now = mem("record")
-            if now then mem("set_paused", not now.paused) end
-        end,
-    }
-    rows[#rows + 1] = number_row(_("Summarize every N messages"), cfg.interval,
-        "interval", 0, 100, 1, cfg.interval == 0 and _("0 = off") or nil)
-    rows[#rows + 1] = number_row(_("Summarize after N words"), cfg.force_words,
-        "force_words", 0, 20000, 50, cfg.force_words == 0 and _("0 = off") or nil)
-    rows[#rows + 1] = {
-        text = _("Where") .. ": " .. (position_labels[cfg.position] or _("None")),
-        callback = function()
-            choose(_("Where"), {
-                { label = position_labels.prompt, value = "prompt" },
-                { label = position_labels.depth, value = "depth" },
-                { label = position_labels.none, value = "none" },
-            }, cfg.position, function(value)
-                mem("set", "position", value)
-            end)
-        end,
-    }
-    if cfg.position == "depth" then
-        rows[#rows + 1] = number_row(_("Depth"), cfg.depth, "depth", 0, 20, 1)
-        rows[#rows + 1] = {
-            text = _("Role") .. ": " .. (role_labels[cfg.role] or "system"),
-            callback = function()
-                choose(_("Role"), {
-                    { label = role_labels[0], value = 0 },
-                    { label = role_labels[1], value = 1 },
-                    { label = role_labels[2], value = 2 },
-                }, cfg.role, function(value)
-                    mem("set", "role", value)
-                end)
-            end,
-        }
-    end
-    rows[#rows + 1] = number_row(_("Target length"), cfg.words, "words",
-        50, 2000, 50, _("Words in the summary"))
-    rows[#rows + 1] = {
-        text = _("Template") .. ": " .. (cfg.template ~= "" and cfg.template or _("None")),
-        callback = function()
-            Modals.input(_("Template"), cfg.template, "", _("Save"),
-                function(text)
-                    mem("set", "template", tostring(text or ""))
-                end, nil, true)
-        end,
-    }
-    rows[#rows + 1] = {
-        text = _("Summary prompt"),
-        callback = function()
-            Modals.input(_("Summary prompt"), cfg.prompt, "", _("Save"),
-                function(text)
-                    mem("set", "prompt", tostring(text or ""))
-                end, nil, true)
-        end,
-    }
-    rows[#rows + 1] = {
-        text = _("Restore default prompt"),
-        icon = "refresh",
-        callback = function()
-            Modals.confirm(_("The summary prompt goes back to the default text."),
-                _("Restore"), function()
-                    mem("set", "prompt", mem("default_prompt") or "")
-                end)
-        end,
-    }
-
-    local title = _("Memory")
-    if rec.text ~= "" then
-        title = title .. " (" .. tostring(word_count) .. ")"
-    end
-    Modals.actions(title, rows)
+    local screen = require("kt/platform/extensions").screen("memory.panel")
+    if screen then app:show_extension_screen(screen.id, {chat=true}) end
 end
 
 function BookUI.rename_chat(app)
@@ -1509,6 +1333,24 @@ end
 -- The conversation menu over the reader, laid out like the one in the list
 -- view: five quick actions, who and how, what belongs to this conversation,
 -- and the rest one level down.
+local function extension_menu_rows(app)
+    local Extensions = require("kt/platform/extensions")
+    local top, rows = {}, {}
+    for _, action in ipairs(Extensions.actions("chat_menu", {path=app.state.current_chat_path})) do
+        -- Memory retains its established Notes entry.
+        if action.owner ~= "memory" then
+            local target = action.section=="top" and top or rows
+            target[#target+1]={text=action.label,callback=action.on_tap}
+        end
+    end
+    for _, screen in ipairs(Extensions.screens("chat_menu")) do
+        if screen.owner ~= "memory" then
+            rows[#rows+1]={text=screen.title,callback=function() app:show_extension_screen(screen.id) end}
+        end
+    end
+    return top, rows
+end
+
 function BookUI.global_actions(app)
     if not app then return end
     local st = app.state or {}
@@ -1571,22 +1413,8 @@ function BookUI.global_actions(app)
     rows[#rows + 1] = { text = named(label(app, "preset", _("Preset")), preset and preset.name),
         icon = "sliders", callback = function() BookUI.choose_preset(app) end }
 
-    local Extensions = require("kt/platform/extensions")
-    local extension_rows = {}
-    for _i, action in ipairs(Extensions.actions("chat_menu", { path = st.current_chat_path })) do
-        -- Memory has a native dialog in the notes below.
-        if action.owner ~= "memory" then
-            local item = { text = action.label, callback = action.on_tap }
-            if action.section == "top" then rows[#rows + 1] = item
-            else extension_rows[#extension_rows + 1] = item end
-        end
-    end
-    for _i, screen in ipairs(Extensions.screens("chat_menu")) do
-        if screen.owner ~= "memory" then
-            extension_rows[#extension_rows + 1] = { text = screen.title,
-                callback = function() app:show_extension_screen(screen.id) end }
-        end
-    end
+    local top, extension_rows = extension_menu_rows(app)
+    for _, item in ipairs(top) do rows[#rows+1]=item end
 
     local notes = {
         row("authors_note", _("Author's Note"), "edit", function() BookUI.authors_note(app) end),
@@ -1722,6 +1550,14 @@ function BookUI.add_to_main_menu(menu_items)
             if memory_available() then
                 items[#items + 1] = menu_item(_("Memory"),
                     function() BookUI.memory(app) end)
+            end
+            local top, extension_rows=extension_menu_rows(app)
+            if #top+#extension_rows>0 then
+                items[#items+1]=menu_item(_("Extensions"),function()
+                    local pinned, rows=extension_menu_rows(app)
+                    for _, row in ipairs(rows) do pinned[#pinned+1]=row end
+                    if #pinned>0 then Modals.actions(_("Extensions"),pinned) end
+                end)
             end
             items[#items + 1] = menu_item(_("Add System Note"),
                 function() app:add_system_note() end)

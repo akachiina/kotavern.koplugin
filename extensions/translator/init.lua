@@ -191,11 +191,11 @@ return function(api)
                 fields[#fields+1] = {source=source, reasoning=reasoning}
             end
         end
-        local function finish()
+        local function finish(ok)
             if work[message_id] ~= item then return end
             work[message_id] = nil
             if not next(work) then incoming[path] = nil end
-            if done then done() end
+            if done then done(ok) end
         end
         local function next_field()
             if work[message_id] ~= item then return end
@@ -220,14 +220,15 @@ return function(api)
                     { text=result, source=source, language=language, swipe_id=swipe_id },
                     source, swipe_id, reasoning) then
                     failed(api.t("Could not save: ") .. result)
+                    finish(false); return
                 end
                 next_field()
             end, function(reason)
                 if work[message_id] == item and item.index == index then
-                    failed(reason); next_field()
+                    failed(reason); finish(false)
                 end
             end, function()
-                if work[message_id] == item and item.index == index then finish() end
+                if work[message_id] == item and item.index == index then finish(false) end
             end)
             -- A synchronous provider can settle before generate returns.
             if work[message_id] == item and item.index == index then item.task = task end
@@ -264,12 +265,16 @@ return function(api)
     api.events.on("message.swiped", forget)
     api.events.on("message.deleted", forget)
 
-    shown = function(msg, source, reasoning)
+    shown = function(msg, source, reasoning, typed_only)
         if not msg or msg.is_streaming or type(source) ~= "string"
             or source_for(msg, reasoning) ~= source then return end
         local extra = msg.extra or {}
         local own = type(extra.extensions) == "table" and extra.extensions.translator
         local value = type(own) == "table" and own[reasoning and "reasoning_translation" or "translation"] or nil
+        -- For outgoing translation the stored message is what the model received;
+        -- the proven original is what the user typed, in either chat view.
+        if typed_only and not (msg.role=="user" and type(value)=="table" and value.original_input==true
+            and value.source==source and (value.swipe_id==nil or value.swipe_id==msg.swipe_id)) then return end
         local display_field = reasoning and "reasoning_display_text" or "display_text"
         if type(value) == "table" then
             if value.source == source and (value.swipe_id == nil or value.swipe_id == msg.swipe_id)
@@ -291,15 +296,58 @@ return function(api)
         -- Legacy private strings have no provenance. Preserve but never show.
     end
 
+    -- Presentation is a chat preference, not a mutation of ST display_text.
+    -- Hold only the active chat's preference so rendering never reads the
+    -- header once per message. A chat-wide selection resets its exceptions.
+    local view_path, view
+    local function preference()
+        local path = api.chat.path()
+        if not view or view_path ~= path then
+            local saved = path and api.store.chat.get("view", nil, path)
+            view = type(saved) == "table" and saved or {}
+            view_path = path
+        end
+        return view
+    end
+    local function original(id)
+        local pref = preference()
+        local override = type(pref.messages) == "table" and pref.messages[id]
+        if override then return pref.original ~= true end
+        return pref.original == true
+    end
+    local function set_view(originals, id)
+        local path = api.chat.path()
+        if not path then return false end
+        local next_view = {original = originals == true}
+        if id then
+            local old = preference()
+            next_view.original = old.original == true
+            local exceptions = {}
+            if type(old.messages) == "table" then
+                for k,v in pairs(old.messages) do if k ~= id and v == true then exceptions[k] = true end end
+            end
+            if originals ~= next_view.original then exceptions[id] = true end
+            if next(exceptions) then next_view.messages = exceptions end
+        end
+        if not api.store.chat.set("view", next_view, path) then
+            failed(api.t("Could not save settings.")); return false
+        end
+        view, view_path = next_view, path
+        api.chat.refresh()
+        return true
+    end
+
     api.hooks.add("display", function(ctx, text)
-        return shown(api.chat.message(ctx.message_id), text)
+        local originals = original(ctx.message_id)
+        if originals and ctx.role and ctx.role ~= "user" then return end
+        return shown(api.chat.message(ctx.message_id), text, false, originals)
     end)
 
     if api.hooks.list then
         for _, name in ipairs(api.hooks.list()) do
             if name == "reasoning.display" then
                 api.hooks.add(name, function(ctx, text)
-                    return shown(api.chat.message(ctx.message_id), text, true)
+                    if not original(ctx.message_id) then return shown(api.chat.message(ctx.message_id), text, true) end
                 end)
                 break
             end
@@ -313,16 +361,19 @@ return function(api)
 
     api.actions.add{ id = "toggle", where = { "message" },
         label = N_("Translate / show original"), translate_label = true,
+        available = function(ctx)
+            if not ctx.message_id then return true end
+            local msg = api.chat.message(ctx.message_id)
+            return msg ~= nil and not shown(msg, msg.content, false, true)
+        end,
         run = function(ctx)
             local msg = api.chat.message(ctx.message_id)
-            if not msg then return end
+            if not msg or shown(msg, msg.content, false, true) then return end
             if shown(msg, msg.content) or shown(msg, msg.reasoning, true) then
-                forget_pending(api.chat.path(), msg.id)
-                if not update_translation(msg.id, nil, msg.content, msg.swipe_id) then
-                    failed(api.t("Could not save: ") .. msg.content)
-                end
+                set_view(not original(msg.id), msg.id)
                 return
             end
+            if original(msg.id) and not set_view(false, msg.id) then return end
             translate_message(msg)
             api.ui.toast(api.t("Translating…"))
         end }
@@ -334,6 +385,7 @@ return function(api)
         if previous and previous.message_id then forget_pending(previous.path, previous.message_id) end
     end
     api.events.on("chat.opened", function(event)
+        view, view_path = nil, nil
         if batch and batch.path ~= event.path then stop_batch() end
     end)
 
@@ -365,7 +417,11 @@ return function(api)
                                 -- Defer the next item: synchronous providers can
                                 -- settle before translate_message returns.
                                 work.message_id = msg.id
-                                translate_message(msg, function() api.defer(next_message) end, true)
+                                translate_message(msg, function(ok)
+                                    if batch ~= work then return end
+                                    if ok == false then batch = nil; return end
+                                    api.defer(next_message)
+                                end, true)
                                 return
                             end
                         end
@@ -376,14 +432,23 @@ return function(api)
         end }
     api.actions.add{ id = "cancel_chat", where = {"chat_menu"},
         label = N_("Cancel chat translation"), translate_label = true,
+        available = function() return batch ~= nil and batch.path == api.chat.path() end,
         run = stop_batch }
-    api.actions.add{ id = "clear_chat", where = {"chat_menu"},
+    api.actions.add{ id = "original_chat", where = {"chat_menu"},
         label = N_("Show original chat"), translate_label = true,
+        available = function() local v=preference(); return not v.original or v.messages ~= nil end,
+        run = function() set_view(true) end }
+    api.actions.add{ id = "translated_chat", where = {"chat_menu"},
+        label = N_("Show saved translations"), translate_label = true,
+        available = function() local v=preference(); return v.original == true or v.messages ~= nil end,
+        run = function() set_view(false) end }
+    api.actions.add{ id = "clear_chat", where = {"chat_menu"},
+        label = N_("Delete saved translations"), translate_label = true,
         run = function()
             local path = api.chat.path()
             if not path then return end
-            api.ui.confirm{title=api.t("Show original chat"),
-                text=api.t("Remove displayed translations from this chat?"),
+            api.ui.confirm{title=api.t("Delete saved translations"), danger=true, ok_label=api.t("Delete"),
+                text=api.t("Delete saved translations of messages and reasoning, including alternatives? Original messages are kept."),
                 on_ok=function()
                     if api.chat.path() ~= path then return end
                     stop_batch()
@@ -392,9 +457,16 @@ return function(api)
                     local ok, reason = api.chat.update_messages(function(messages)
                         local function clear(extra)
                             if type(extra) ~= "table" then return end
-                            extra.display_text, extra.reasoning_display_text = nil, nil
                             local own = type(extra.extensions) == "table" and extra.extensions.translator
-                            if type(own) == "table" then own.translation, own.reasoning_translation = nil, nil end
+                            -- A translated outgoing message has one copy of the
+                            -- user's typed source. It is not a saved translation.
+                            local keep = type(own)=="table" and type(own.translation)=="table" and own.translation.original_input
+                            extra.reasoning_display_text = nil
+                            if not keep then extra.display_text = nil end
+                            if type(own) == "table" then
+                                own.reasoning_translation = nil
+                                if not keep then own.translation = nil end
+                            end
                         end
                         for _, msg in ipairs(messages) do
                             clear(msg.extra)
@@ -483,7 +555,8 @@ return function(api)
                     {text=t("Outgoing messages"),rows={
                         toggle("Translate before sending","outgoing",false),
                         language_row("Sending target language","story"),
-                        {kind="text",text=t("The model receives the translation."),subtext=t("You keep seeing what you typed.")},
+                        {kind="text",text=api.store.get("outgoing") and t("The model receives the translation.") or t("Messages are sent as typed."),
+                            subtext=api.store.get("outgoing") and t("You keep seeing what you typed.") or nil},
                     }},
                     {text=t("Translation service"),rows={{
                         kind="action",text=t("Translation connection"),chevron=true,value=connection_name,on_tap=function()

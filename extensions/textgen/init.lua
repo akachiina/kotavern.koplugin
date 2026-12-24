@@ -244,7 +244,7 @@ return function(api)
         supports_tools = false,
         continuation_prefill = true,
         id = "completions",
-        title = "Text completion (local)",
+        title = "Text completion", translate_title = true,
         base_url = "http://127.0.0.1:5001/v1",
         chat_url = function(connection)
             return (tostring(connection.base_url or ""):gsub("/+$", ""):gsub("/completions$", "")) .. "/completions"
@@ -350,8 +350,17 @@ return function(api)
     end
 
     if api.screens then
+        local function connection()
+            local c = api.connections and api.connections.current()
+            return c and c.provider == "textgen.completions" and c or nil
+        end
+        if api.actions then
+            api.actions.add{id="templates", label="Text completion templates", translate_label=true,
+                where={"chat_menu"}, available=function() return connection() ~= nil end,
+                run=function() if connection() then api.screens.open("templates") end end}
+        end
         api.screens.register{
-            id = "templates", title = "Text completion templates", where = {"settings", "chat_menu"},
+            id = "templates", title = "Text completion templates", translate_title=true, where = {"settings"},
             build = function()
                 local imports = api.store.get("imports", {})
                 local sections = {}
@@ -380,13 +389,13 @@ return function(api)
                     sections[#sections + 1] = { text = title, rows = rows }
                 end
                 section(api.t("Default"), nil)
-                local conn = api.connections and api.connections.current()
+                local conn = connection()
                 if conn and conn.id then section(api.t("Current connection") .. ": " .. conn.name, "_connections", conn.id) end
-                local preset = api.chat.preset()
+                local preset = conn and api.chat.preset()
                 if preset and preset.id then section(api.t("Current preset") .. ": " .. preset.name, "_presets", preset.id) end
                 sections[#sections + 1] = { rows = {
                     { kind = "action", text = api.t("Import SillyTavern template"), on_tap = import_template },
-                    { kind = "text", text = api.t("Preset overrides take precedence over connection overrides. Imported context templates apply only to imported instruct templates. Story rendering remains managed by KOTavern.") },
+                    { kind = "text", wrap=true, text = api.t("The Preset takes priority over the connection, then the default. Imported context templates need an imported instruct template.") },
                 } }
                 return api.ui.page{ sections = sections }
             end,

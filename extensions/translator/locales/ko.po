@@ -54,3 +54,15 @@ msgstr "연결을 사용할 수 없습니다."
 
 msgid "Translate replies into your reading language and optionally translate messages before sending."
 msgstr "답변을 읽을 언어로 번역하고, 원하는 경우 메시지를 보내기 전에 번역합니다."
+
+msgid "Show saved translations"
+msgstr "저장한 번역 보기"
+
+msgid "Delete saved translations"
+msgstr "저장한 번역 삭제"
+
+msgid "Delete saved translations of messages and reasoning, including alternatives? Original messages are kept."
+msgstr "다른 응답 후보를 포함해 메시지와 추론 내용의 번역을 삭제할까요? 원본 메시지는 남습니다."
+
+msgid "Messages are sent as typed."
+msgstr "입력한 메시지를 번역하지 않고 보냅니다."

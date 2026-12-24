@@ -18,6 +18,9 @@ local messages={imported(),{id="later",role="assistant",content="Later",swipe_id
 local session=Session.new("chat",messages)
 local settings={incoming=true,story="English",language="Portuguese",outgoing=false,connection_id="translation"}
 local draft=""
+local path="chat"
+local view_settings={}
+local refreshes=0
 local function find(id)
     for _,m in ipairs(messages) do if m.id==id then return m end end
 end
@@ -41,12 +44,13 @@ local function foreach(fn)
     session.messages=messages;return true
 end
 local api={
-    chat={swipe_extra=Models.swipe_extra,path=function()return "chat"end,message=function(id)return copy(find(id)) end,messages=history,
+    chat={swipe_extra=Models.swipe_extra,path=function()return path end,message=function(id)return copy(find(id)) end,messages=history,
         message_data=function(id,key)
             local e=find(id).extra or {}
             return copy(((e.extensions or {}).translator or {})[key])
         end,
         update_message_extra=change_extra,update_messages=foreach,
+        refresh=function()refreshes=refreshes+1 end,
         set_message_data=function(id,k,v)return change_extra(id,function(e)
             e.extensions=e.extensions or {};e.extensions.translator=e.extensions.translator or {};e.extensions.translator[k]=v
         end)end,
@@ -58,7 +62,10 @@ local api={
             events["message.added"]{id=m.id,path="chat"};return true
         end,
     },
-    store={get=function(k)return settings[k]end},
+    store={get=function(k)return settings[k]end,chat={
+        get=function(key,default,p)return copy((view_settings[p or path] or {})[key]) or default end,
+        set=function(key,v,p)p=p or path;view_settings[p]=view_settings[p] or {};view_settings[p][key]=copy(v);return true end,
+    }},
     t=function(s)return s end,language=function()return "pt_BR"end,
     ui={toast=function()end,confirm=function(s)s.on_ok()end},
     hooks={add=function(name,fn)hooks[name]=fn end,list=function()return {"display","reasoning.display"} end},
@@ -75,7 +82,14 @@ end
 local function toggle(id)actions.toggle{message_id=id}end
 assert(displayed("reply")=="Olá","ST display import")
 toggle("reply")
-assert(not find("reply").extra.display_text and displayed("reply")=="Hello","manual revert removes ST data")
+assert(find("reply").extra.display_text=="Olá" and displayed("reply")=="Hello","manual revert keeps ST data")
+toggle("reply");assert(displayed("reply")=="Olá" and #requests==0)
+actions.original_chat();assert(displayed("reply")=="Hello")
+path="other";events["chat.opened"]{path=path};assert(displayed("reply")=="Olá","presentation isolated by chat")
+path="chat";events["chat.opened"]{path=path};assert(displayed("reply")=="Hello","presentation after reopening")
+actions.translated_chat();assert(displayed("reply")=="Olá" and #requests==0)
+-- Remove only the active imported translation to exercise a new request.
+messages[1].extra.display_text=nil
 toggle("reply");local work=requests[#requests]
 assert(work.connection_id=="translation")
 work.on_done("Bom dia")
@@ -92,7 +106,7 @@ assert(displayed("reply")=="Oi","active imported swipe text restored")
 assert(find("reply").extra.reasoning_display_text=="R")
 assert(session:swipe(messages[1],1))
 assert(displayed("reply")=="Bom dia")
-toggle("reply");toggle("reply")
+events["generation.finished"]{kind="reply",status="done",path="chat",message_id="reply"}
 local stale=requests[#requests]
 session:swipe(messages[1],2)
 stale.on_done("WRONG")
@@ -111,6 +125,12 @@ assert(held and draft=="Meu original")
 requests[#requests].on_done("My original")
 assert(draft=="" and find("user").content=="My original" and displayed("user")=="Meu original")
 assert(Models.to_st_message(find("user")).extra.display_text=="Meu original")
+actions.original_chat();assert(displayed("user")=="Meu original" and find("user").content=="My original")
+local outbound=#requests
+toggle("user");assert(displayed("user")=="Meu original" and #requests==outbound)
+messages[#messages]=Models.from_st_message(Models.to_st_message(find("user")))
+events["chat.opened"]{path=path};assert(displayed("user")=="Meu original","typed source survives reopening in original view")
+actions.translated_chat();assert(displayed("user")=="Meu original" and #requests==outbound)
 actions.translate_chat()
 local first=requests[#requests]
 first.on_done("Primeira")
@@ -122,7 +142,7 @@ actions.cancel_chat()
 second.on_done("WRONG")
 assert(displayed("later")=="Later","batch cancelled")
 actions.clear_chat()
-assert(displayed("reply")==find("reply").content and displayed("user")==find("user").content)
+assert(displayed("reply")==find("reply").content and displayed("user")=="Meu original")
 local reason=Models.from_st_message{
     mes="Answer",is_user=false,
     extra={kt_id="reason",reasoning="A thought",reasoning_display_text="Um pensamento"},
@@ -130,8 +150,10 @@ local reason=Models.from_st_message{
 messages[#messages+1]=reason
 assert(hooks["reasoning.display"]({message_id="reason"},reason.reasoning)=="Um pensamento")
 toggle("reason")
-assert(not reason.extra.reasoning_display_text,"ST manual revert clears imported reasoning")
-toggle("reason")
+local orig_count=#requests
+assert(reason.extra.reasoning_display_text=="Um pensamento" and not hooks["reasoning.display"]({message_id="reason"},reason.reasoning),"hidden imported reasoning retained")
+toggle("reason");assert(#requests==orig_count)
+events["generation.finished"]{kind="reply",status="done",path="chat",message_id="reason"}
 local body_request=requests[#requests]
 assert(body_request.messages[2].content=="Answer")
 body_request.on_done("Resposta")
@@ -146,13 +168,24 @@ assert(hooks["reasoning.display"]({message_id="reason"},reloaded.reasoning)=="Pe
 settings.language="French"
 assert(not hooks["reasoning.display"]({message_id="reason"},reloaded.reasoning),"reasoning language guard")
 settings.language="Portuguese"
+local before_toggle=#requests
 toggle("reason"); toggle("reason")
+assert(before_toggle==#requests and reloaded.extra.reasoning_display_text=="Pensamento")
+events["generation.finished"]{kind="reply",status="done",path="chat",message_id="reason"}
 requests[#requests].on_done("New answer")
 local stale_reason=requests[#requests]
 session:set_text(reloaded,"Edited answer")
 stale_reason.on_done("WRONG")
 assert(not reloaded.extra.reasoning_display_text,"edited message drops pending reasoning")
 messages[1]=imported()
+local confirm = api.ui.confirm
+local pending_confirm
+api.ui.confirm = function(s) pending_confirm=s end
+actions.clear_chat()
+assert(pending_confirm and pending_confirm.danger and messages[1].extra.display_text=="Olá", "waiting for explicit deletion")
+path="different";pending_confirm.on_ok();path="chat"
+assert(messages[1].extra.display_text=="Olá","confirmation from an old chat cannot delete")
+api.ui.confirm=confirm
 messages[1]._st.swipe_info[2].extra.unrelated = "preserve"
 actions.clear_chat()
 local cleared = Models.to_st_message(messages[1])
@@ -160,7 +193,15 @@ assert(cleared.swipe_info[2].extra.unrelated == "preserve")
 messages[1] = Models.from_st_message(cleared)
 assert(session:swipe(messages[1],2))
 assert(displayed("reply") == "Hello" and not messages[1].extra.reasoning_display_text,
-    "show original chat clears inactive alternatives after a round trip")
+    "explicit deletion clears inactive alternatives after a round trip")
+local count,queued = #requests,#deferred
+actions.translate_chat()
+assert(#requests==count+1)
+requests[#requests].on_error("Service unavailable")
+assert(#deferred==queued and #requests==count+1,"failed batch must not repeat a failed request for every message")
+actions.translate_chat()
+assert(#requests==count+2,"retry is explicit after an error")
+actions.cancel_chat()
 print("TRANSLATOR PARITY PASS")
 
 -- Read and send targets are independent, and migration preserves any

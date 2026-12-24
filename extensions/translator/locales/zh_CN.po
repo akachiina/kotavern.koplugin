@@ -54,3 +54,15 @@ msgstr "连接不可用"
 
 msgid "Translate replies into your reading language and optionally translate messages before sending."
 msgstr "将回复翻译成阅读语言，也可选择在发送前翻译自己的消息。"
+
+msgid "Show saved translations"
+msgstr "显示已保存的译文"
+
+msgid "Delete saved translations"
+msgstr "删除已保存的译文"
+
+msgid "Delete saved translations of messages and reasoning, including alternatives? Original messages are kept."
+msgstr "删除消息和推理内容的译文（包括备选回复）？原始消息会保留。"
+
+msgid "Messages are sent as typed."
+msgstr "消息将按原文发送，不经翻译。"

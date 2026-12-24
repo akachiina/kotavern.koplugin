@@ -40,8 +40,7 @@ function M.cfg()
     return Memory.cfg({ extension_settings = { memory = api.store.all() } })
 end
 
--- Small policy helpers the native book dialog needs: the reader cannot host
--- the extension's page, so it renders these same values natively.
+-- Shared policy helpers also exported by the existing Memory service.
 function M.words(text)
     return Memory and Memory.words(text) or 0
 end
@@ -60,6 +59,7 @@ function M.set(key, value)
     local clean = Memory.cfg({ extension_settings = { memory = cfg } })
     api.store.set(key, clean[key])
     service_revision = service_revision + 1
+    if api.ui.repaint then api.ui.repaint() end
     api.chat.refresh()
 end
 
@@ -95,10 +95,11 @@ end
 function M._save(path, rec, guard)
     local api = M.api
     if not api or not path then return false end
+    local conflict = false
     local ok = api.chat.update_messages(function(messages, header)
         local meta = header.chat_metadata or {}
         local current = Memory.reconcile(meta, messages, dirty[path], true)
-        if guard and not guard(current, messages) then return false end
+        if guard and not guard(current, messages) then conflict = true; return false end
         rec.revision = current.revision + 1
         Memory.write_record(rec, messages)
         meta.memory = rec
@@ -108,18 +109,22 @@ function M._save(path, rec, guard)
         validated = nil
         dirty[path] = nil
         service_revision = service_revision + 1
+        if api.ui.repaint then api.ui.repaint() end
     elseif not guard then
         api.ui.toast(api.t("Could not save: ") .. api.t("Memory"), 4)
     end
-    return ok
+    return ok, conflict and "conflict" or nil
 end
 
-function M.set_text(text)
+function M.set_text(text, path, revision)
+    if path and path ~= M.api.chat.path() then return false end
     local rec = M.record()
     if not rec then return end
     local clean = tostring(text or ""):match("^%s*(.-)%s*$") or ""
-    M._save(M.api.chat.path(), Memory.record_new(rec, clean, rec.at, rec.offset, rec.offset_key))
-    M.api.chat.refresh()
+    local ok, reason = M._save(M.api.chat.path(), Memory.record_new(rec, clean, rec.at, rec.offset, rec.offset_key),
+        revision and function(current) return current.revision == revision end or nil)
+    if ok then M.api.chat.refresh() end
+    return ok, reason
 end
 
 function M.set_paused(paused)
@@ -216,6 +221,7 @@ function M.summarize(silent, cfg, rec, messages)
         M.busy = false
         M.task = nil
         pending = nil
+        if api.ui.repaint then api.ui.repaint() end
     end
     -- The request goes through the host's task queue: it survives the page
     -- closing, it can be cancelled, and unloading the extension drops it.
@@ -266,17 +272,19 @@ function M.summarize(silent, cfg, rec, messages)
         end
         return false
     end
-    if M.busy then M.task = task end
+    if M.busy then
+        M.task = task
+        if api.ui.repaint then api.ui.repaint() end
+    end
     return task.status ~= "failed" and task.status ~= "cancelled"
 end
 
 -- Stop the running summarization. A late answer is dropped by the host.
-function M.cancel()
+function M.cancel(task, path)
     local api = M.api
-    if not api or not M.task then return false end
-    local cancelled = api.cancel(M.task)
-    if cancelled and api.ui and api.ui.reload then api.ui.reload() end
-    return cancelled
+    if not api or not M.task or not pending or pending.path ~= api.chat.path()
+        or (path and pending.path ~= path) or (task and M.task ~= task) then return false end
+    return api.cancel(M.task)
 end
 
 -- Automatic update (ST trigger): after a reply lands.
@@ -359,10 +367,46 @@ function M.page(api, opts)
     local has_chat = api.chat.path() ~= nil
         and opts ~= nil and opts.params ~= nil and opts.params.chat == true
     local rec = has_chat and M.record() or { text = "", at = 0, history = {} }
-    local word_count = M.words(rec.text)
 
     local summary = {}
     if has_chat then
+        local path = api.chat.path()
+        local function edit()
+            if api.chat.path() ~= path then return end
+            local live = M.record()
+            if not live then return end
+            api.ui.input(_("Edit summary"), live.text or "", _("Edit the summary by hand"), _("Save"), function(text)
+                if api.chat.path() ~= path then return end
+                local ok, reason = M.set_text(text, path, live.revision)
+                if not ok then
+                    api.ui.toast(reason == "conflict" and _("The summary changed. Open it again before editing.")
+                        or (_("Could not save: ") .. _("Memory")), 3)
+                end
+            end, true)
+        end
+        if rec.text ~= "" then
+            local preview = rec.text:match("[^\r\n]+") or ""
+            -- Truncate only the preview, never split an UTF-8 character.
+            local chars = 0
+            for pos in preview:gmatch("()[%z\1-\127\194-\244]") do
+                chars = chars + 1
+                if chars > 88 then preview = preview:sub(1, pos-1) .. "…"; break end
+            end
+            summary[#summary+1] = {kind=api.ui.read and "action" or "text",
+                text=api.ui.read and _("Read summary") or _("Current summary"), icon="book", subtext=preview,
+                on_tap=function()
+                    if api.chat.path() ~= path then return end
+                    local live = M.record()
+                    if not live or live.text == "" then return end
+                    local stats = tostring(M.words(live.text)) .. " / " .. tostring(cfg.words)
+                        .. (live.updated_at and (" · " .. os.date("%d/%m %H:%M", live.updated_at)) or "")
+                    api.ui.read{title=_("Current summary") .. " · " .. stats, text=live.text,
+                        actions={{label=_("Edit"), on_tap=edit}}}
+                end}
+        else
+            summary[#summary+1] = {kind="text", text=_("Current summary"), subtext=_("Empty")}
+        end
+        summary[#summary+1] = {kind="action", text=_("Edit summary"), icon="edit", on_tap=edit}
         summary[#summary + 1] = {
             kind = "action",
             text = _("Connection"),
@@ -380,34 +424,22 @@ function M.page(api, opts)
         }
         summary[#summary + 1] = {
             kind = "action",
-            text = _("Current summary"),
-            subtext = rec.text ~= ""
-                and (tostring(word_count) .. " / " .. tostring(cfg.words)
-                    .. (rec.updated_at and
-                        (" · " .. os.date("%d/%m %H:%M", rec.updated_at)) or ""))
-                or _("Empty"),
-            on_tap = function()
-                api.ui.input(_("Summary"), rec.text or "",
-                    _("Edit the summary by hand"), _("Save"),
-                    function(text) M.set_text(text) end, true)
-            end,
-        }
-        summary[#summary + 1] = {
-            kind = "action",
-            text = _("Summarize now"),
+            text = _(rec.text ~= "" and "Update summary" or "Generate summary"),
             icon = "bookmark",
             enabled = not M.busy,
-            on_tap = function() M.summarize(false) end,
+            subtext = M.busy and pending and pending.path ~= path and _("Summarizing another chat.") or nil,
+            on_tap = function() if api.chat.path() == path then M.summarize(false) end end,
         }
         -- The task queue lets the user stop a slow summarization without
         -- waiting for the connection to time out.
-        if M.busy and M.task then
+        if M.busy and M.task and pending and pending.path == path then
+            local task = M.task
             summary[#summary + 1] = {
                 kind = "action",
                 text = _("Cancel"),
                 subtext = _("Summarizing…"),
                 icon = "times",
-                on_tap = function() M.cancel() end,
+                on_tap = function() M.cancel(task, path) end,
             }
         end
         summary[#summary + 1] = {
@@ -427,7 +459,8 @@ function M.page(api, opts)
                     title = _("Clear summary"),
                     text = _("The summary is removed from this chat."),
                     ok_label = _("Clear"),
-                    on_ok = function() M.clear() end,
+                    on_ok = function() if api.chat.path() == path then M.clear() end end,
+                    danger = true,
                 }
             end,
         }
@@ -463,7 +496,7 @@ function M.page(api, opts)
     local where_rows = {
         {
             kind = "choice",
-            text = _("Where"),
+            text = _("Insert summary in"),
             get = function() return M.cfg().position end,
             set = function(value) M.set("position", value) end,
             options = {
@@ -489,7 +522,7 @@ function M.page(api, opts)
             _("Words in the summary")),
         {
             kind = "edit",
-            text = _("Template"),
+            text = _("Summary format in prompt"),
             get = function() return M.cfg().template end,
             set = function(value) M.set("template", tostring(value or "")) end,
             multiline = true,
@@ -521,7 +554,7 @@ function M.page(api, opts)
         sections = {
             { text = _("Summary"), rows = summary },
             { text = _("Automatic"), rows = automatic },
-            { text = _("Where"), rows = where_rows },
+            { text = _("Prompt"), rows = where_rows },
             { text = _("Insertion"), rows = insertion },
         },
     }
@@ -603,7 +636,7 @@ return function(api)
     api.events.on("message.swiped", invalidate)
     api.events.on("message.deleted", invalidate)
     api.screens.register{
-        id = "panel",
+        id = "panel", book_overlay = true,
         title = N_("Memory"), translate_title = true,
         where = { "settings" },
         build = function(ctx)
@@ -615,8 +648,7 @@ return function(api)
         where = { "chat_menu" },
         run = function() api.screens.open("panel", { chat = true }) end,
     }
-    -- The reader cannot host a canvas page over itself: the book menu shows a
-    -- native panel built from these functions.
+    -- Existing consumers can also access the versioned summary service.
     api.services.provide("memory", 1, M)
 
     return function()

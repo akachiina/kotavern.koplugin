@@ -54,3 +54,15 @@ msgstr "接続を利用できません"
 
 msgid "Translate replies into your reading language and optionally translate messages before sending."
 msgstr "返信を読みたい言語に翻訳し、必要に応じて送信前にメッセージも翻訳します。"
+
+msgid "Show saved translations"
+msgstr "保存した翻訳を表示"
+
+msgid "Delete saved translations"
+msgstr "保存した翻訳を削除"
+
+msgid "Delete saved translations of messages and reasoning, including alternatives? Original messages are kept."
+msgstr "別の回答候補も含めて、メッセージと思考過程の翻訳を削除しますか？ 元のメッセージは残ります。"
+
+msgid "Messages are sent as typed."
+msgstr "入力したメッセージは翻訳せずに送信します。"

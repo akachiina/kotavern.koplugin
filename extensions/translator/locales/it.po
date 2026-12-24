@@ -54,3 +54,15 @@ msgstr "Connessione non disponibile"
 
 msgid "Translate replies into your reading language and optionally translate messages before sending."
 msgstr "Traduci le risposte nella lingua di lettura e, se vuoi, i tuoi messaggi prima di inviarli."
+
+msgid "Show saved translations"
+msgstr "Mostra le traduzioni salvate"
+
+msgid "Delete saved translations"
+msgstr "Elimina le traduzioni salvate"
+
+msgid "Delete saved translations of messages and reasoning, including alternatives? Original messages are kept."
+msgstr "Eliminare le traduzioni dei messaggi e del ragionamento, comprese le risposte alternative? I messaggi originali saranno conservati."
+
+msgid "Messages are sent as typed."
+msgstr "I messaggi vengono inviati senza tradurli."

@@ -201,7 +201,7 @@ return function(api)
         supports_tools = true,
         finish_stream = finish_stream,
         id = "generate",
-        title = "Gemini (Google)",
+        title = "Gemini · Google API", translate_title = true,
         base_url = "https://generativelanguage.googleapis.com/v1beta",
         chat_url = function(connection, preset, stream)
             local base = tostring(connection.base_url or ""):gsub("/+$", "")
