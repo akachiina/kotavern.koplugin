@@ -266,6 +266,9 @@ local function draw(view, bb, x, y, w, h, scroll, list_only)
 
     Kit.pager(view, bb, { x = x, y = top + list_h, w = w, page = page, pages = pages,
         label = _("page %d of %d"):format(page, pages),
+        bounds = { x = x, y = top, w = w, h = list_h },
+        context = table.concat({ filter, query, grid and "grid" or "list",
+            app.state.dashboard_recent and "recent" or "", app.state.settings.dashboard_sort or "" }, "\0"),
         on_page = function(n)
             app.state.scroll[slot] = (n - 1) * list_h
             app:refresh()

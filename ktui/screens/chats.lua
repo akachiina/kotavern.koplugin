@@ -204,6 +204,7 @@ function Chats.draw(view, bb, x, y, w, h, scroll)
     local max_scroll = Kit.paged_list(view, bb, {
         x = x, y = top, w = list_w, h = list_h, items = rows, row_h = row_h, scroll = scroll,
         slot = app:scroll_key(), app = app,
+        context = table.concat({ tab, query, app.state.chats_sort or "" }, "\0"),
         label_fn = function(page, pages) return _("page %d of %d"):format(page, pages) end,
         draw = function(item, cy)
             local rx = x + Kit.pad()

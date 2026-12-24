@@ -219,21 +219,35 @@ function Kit.pager_h()
     return math.max(u(54), Theme.line_h("quote") + u(24))
 end
 
--- "‹ page 1 of 4 ›". o = { x, y, w, page, pages, label, on_page(n) }
+-- "‹ page 1 of 4 ›". Optional bounds registers the content (not chrome)
+-- for AppView swipes and page keys. They use the same action as the arrows.
 function Kit.pager(view, bb, o)
     local h = Kit.pager_h()
     if (o.pages or 1) <= 1 then return h end
-    local width = P.text_size(o.label, nil, "quote").w
+    local function turn(step)
+        local target = o.page + step
+        if target >= 1 and target <= o.pages then o.on_page(target) end
+    end
+    if o.bounds then
+        view.content_pager = {
+            bounds = o.bounds, turn = turn, page = o.page, pages = o.pages, context = o.context,
+        }
+    end
+    -- Reserve the total's number of digits for both numbers: arrow locations
+    -- should not jump when the current page passes 9, 99, etc.
+    local digits = ("8"):rep(#tostring(o.pages))
+    local width = P.text_size((o.label:gsub("%d+", digits)), nil, "quote").w
+    local side = math.min(u(70), math.floor(o.w / 3))
+    width = math.max(0, math.min(width, o.w - side * 2))
     local cx = o.x + math.floor((o.w - width) / 2)
-    P.vcenter_text(bb, o.label, cx, o.y, width, h, "quote")
-    local side = u(70)
+    P.center_text_box(bb, o.label, cx, o.y, width, h, "quote")
     for _i, step in ipairs({ { "‹", -1, cx - side, "pager:prev" }, { "›", 1, cx + width, "pager:next" } }) do
         local target = o.page + step[2]
         local enabled = target >= 1 and target <= o.pages
         P.center_text_box(bb, step[1], step[3], o.y, side, h, "heading",
             { color = enabled and Theme.ink or Theme.hairline })
         if enabled then
-            P.hit(view, step[3], o.y, side, h, function() o.on_page(target) end, step[4])
+            P.hit(view, step[3], o.y, side, h, function() turn(step[2]) end, step[4])
         end
     end
     return h
@@ -326,6 +340,7 @@ function Kit.paged_list(view, bb, o)
     end
     Kit.pager(view, bb, { x = o.x, y = o.y + list_h, w = o.w, page = page, pages = count,
         label = o.label_fn and o.label_fn(page, count) or ("%d / %d"):format(page, count),
+        bounds = { x = o.x, y = o.y, w = o.w, h = list_h }, context = o.context or o.slot,
         on_page = function(n)
             o.app.state.scroll[o.slot] = (n - 1) * list_h
             o.app:refresh()

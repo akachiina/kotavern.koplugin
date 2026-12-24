@@ -320,7 +320,10 @@ function A.gallery(view,bb,x,y,w,h)
         end,"appearance_look:"..e.id)
     end
     if #filtered==0 then P.center_text_box(bb,_("No themes here yet."),x,y,w,gridh,"support") end
-    K.pager(view,bb,{x=x,y=y+h-bh-ph-gap*2,w=w,page=page,pages=pages,label=("%d / %d"):format(page,pages),
+    local pager_y=y+h-bh-ph-gap*2
+    K.pager(view,bb,{x=x,y=pager_y,w=w,page=page,pages=pages,label=("%d / %d"):format(page,pages),
+        bounds={x=x,y=y,w=w,h=pager_y-y},
+        context=table.concat({kind,filter,s.appearance_gallery_scope or ""},"\0"),
         on_page=function(n)s.appearance_page=n;app:refresh(true)end})
     pair(view,bb,x,y+h-bh-gap,w,bh,{_("Import theme"),"import",function()
         if kind=="book" then app:import_book_theme() else menu(app,kind) end

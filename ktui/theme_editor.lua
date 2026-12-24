@@ -131,11 +131,15 @@ function Editor.draw(view, bb, x, y, w, h, kind, pages)
     local count=math.max(1,math.ceil(#rows/capacity))
     d.page=math.max(1,math.min(count,d.page or 1))
     local first=(d.page-1)*capacity+1
+    local rows_y=cy
     for i=first,math.min(first+capacity-1,#rows) do
         draw_row(view,bb,bx,cy,bw,row_h,rows[i]);cy=cy+row_h
     end
     if count>1 then
-        Kit.pager(view,bb,{x=bx,y=footer_y-gap-pager_h,w=bw,page=d.page,pages=count,
+        local pager_y=footer_y-gap-pager_h
+        Kit.pager(view,bb,{x=bx,y=pager_y,w=bw,page=d.page,pages=count,
+            bounds={x=x,y=rows_y,w=w,h=pager_y-rows_y},
+            context=tostring(d).."\0"..(d.category or ""),
             label=("%d / %d"):format(d.page,count),
             on_page=function(n) d.page=n;app:refresh(true) end})
     end

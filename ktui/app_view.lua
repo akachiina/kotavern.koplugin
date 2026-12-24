@@ -93,6 +93,7 @@ end
 
 function AppView:onTapKotavern(_, ges)
     if book_owns_input(self) then return false end
+    self._page_pan = nil
     local x, y = ges.pos.x, ges.pos.y
     -- Sheets are modal: only the sheet's own panel content is tappable while
     -- one is open. Sheet hits must be filtered BEFORE the generic hitbox loop
@@ -162,6 +163,7 @@ end
 -- While a sheet is open nothing underneath reacts (modal).
 function AppView:onHoldKotavern(_, ges)
     if book_owns_input(self) then return false end
+    self._page_pan = nil
     if Sheets.active(self.app) then
         return true
     end
@@ -239,8 +241,32 @@ function AppView:show_koreader_menu_from_gesture(ges, kind)
     return false
 end
 
+local function horizontal(direction)
+    return direction == "west" or direction == "east"
+end
+
+local function pager_at(self, pos)
+    local pager = self.content_pager
+    if pager and pos and pos.y < pager.bounds.y + pager.bounds.h
+        and P.contains(pager.bounds, pos.x, pos.y) then
+        return pager
+    end
+end
+
+local function same_pager(self, pan, pager)
+    -- A paint rebuilds hitboxes even if the route and page did not change.
+    -- Use the current callback, but never carry a gesture to another page.
+    if not pager or pan.route ~= self.app.state.page then return false end
+    local previous = pan.pager
+    local a, b = previous.bounds, pager.bounds
+    return previous.page == pager.page and previous.pages == pager.pages and previous.context == pager.context
+        and a.x == b.x and a.y == b.y and a.w == b.w and a.h == b.h
+end
+
 function AppView:onSwipeKotavern(_, ges)
     if book_owns_input(self) then return false end
+    local page_pan = self._page_pan
+    self._page_pan = nil
     -- A fast list drag can terminate as a swipe rather than pan_release
     -- (release inside the swipe interval). Finalize it first: the drag is a
     -- flick, so its partial offset is reverted and the normal one-step
@@ -273,6 +299,9 @@ function AppView:onSwipeKotavern(_, ges)
         end
         return true
     end
+    if page_pan and horizontal(direction) and not same_pager(self, page_pan, self.content_pager) then
+        return true
+    end
     -- An extension canvas gets the swipes made over it.
     if self.ext_canvas and self.ext_canvas.swipe then
         local ok, used = pcall(self.ext_canvas.swipe, direction)
@@ -281,13 +310,13 @@ function AppView:onSwipeKotavern(_, ges)
             return true
         end
     end
-    if (direction == "west" or direction == "east") and self.paged then
-        -- A paged list turns pages sideways: left = next, right = previous.
-        -- (The page number lives in the scroll offset, see Kit.paged_list.)
-        self:_scroll_list(direction == "west" and 1 or -1)
-        return true
-    end
-    if direction == "west" or direction == "east" then
+    if horizontal(direction) then
+        -- KOReader's Swipe pos is the contact point, not the release.
+        local pager = pager_at(self, ges.start_pos or ges.pos)
+        if pager then
+            pager.turn(direction == "west" and 1 or -1)
+            return true
+        end
         -- Horizontal swipe on the chat page cycles swipes of the last
         -- assistant message (SillyTavern-style). (The UIDSL-era
         -- node-scoped swipe capture died with the engine: nothing has
@@ -374,6 +403,19 @@ function AppView:onPanKotavern(_, ges)
         return true
     end
 
+    -- Claim a horizontal pan before the vertical list drag can consume its
+    -- ending swipe. Slow gestures end as pan_release instead.
+    local pan, start = self._page_pan, ges.start_pos
+    if pan and start and pan.start.x == start.x and pan.start.y == start.y then return true end
+    self._page_pan = nil
+    if not self._list_dragging and horizontal(ges.direction) and not self.ext_canvas then
+        local pager = pager_at(self, ges.start_pos)
+        if pager then
+            self._page_pan = { pager = pager, start = ges.start_pos, route = self.app.state.page }
+            return true
+        end
+    end
+
     -- Finger-following list drag (phone-style): while the finger is down the
     -- content tracks the pan delta 1:1 (GestureDetector emits a pan per move
     -- with `relative` accumulated from the contact start). The repaint is
@@ -399,6 +441,20 @@ end
 
 function AppView:onPanReleaseKotavern(_, ges)
     if book_owns_input(self) then return false end
+    local pan = self._page_pan
+    self._page_pan = nil
+    if pan and not self._scroll_dragging then
+        local pos = ges and ges.pos
+        local pager = self.content_pager
+        if pos and same_pager(self, pan, pager) and not Sheets.active(self.app) then
+            local dx, dy = pos.x - pan.start.x, pos.y - pan.start.y
+            -- Match KOReader's distinction between horizontal and diagonal.
+            if math.abs(dx) >= Theme.scale(30) and math.abs(dy) <= 0.577 * math.abs(dx) then
+                pager.turn(dx < 0 and 1 or -1)
+            end
+        end
+        return true
+    end
     if self._list_dragging then
         self:_end_list_drag(ges and ges.time)
         return true
@@ -492,6 +548,8 @@ function AppView:onKotavernScroll(steps)
     if book_owns_input(self) then return false end
     if Sheets.active(self.app) then
         Sheets.scroll_by(self.app, steps * math.floor(Screen:getHeight() * 0.4))
+    elseif self.content_pager then
+        self.content_pager.turn(steps)
     else
         self:_scroll_list(steps, true)
     end
@@ -608,6 +666,7 @@ function AppView:paintTo(bb, x, y)
     self.swipe_step = nil
     self.scrollbar = nil
     self.paged = nil
+    self.content_pager = nil
     self.ext_canvas = nil
     -- Reset per-paint: pages that paint bitmaps (cards, avatars, the GIF
     -- banner, MuPDF pages) set this back to true so the next refresh carries
