@@ -112,7 +112,9 @@ local HEIGHT = {
     row = function(item) return Kit.row_h(item.subtitle ~= nil) end,
     toggle = function() return Kit.row_h() end,
     button = function() return Theme.btn_h() + u(16) end,
-    text = function(item, w) return P.paragraph_height(item.text or "", w, "default") + u(16) end,
+    text = function(item, w)
+        return P.paragraph_height(item.text or "", w, "default", { bgcolor = Theme.bg }) + u(16)
+    end,
 }
 
 local DRAW = {}
@@ -187,7 +189,9 @@ function DRAW.button(view, bb, item, x, y)
 end
 
 function DRAW.text(_view, bb, item, x, y, w, h)
-    P.paragraph(bb, item.text or "", x, y + u(8), w, h - u(16), "default")
+    -- TextBoxWidget's native default background is white, independently of
+    -- the KOTavern palette. Match the page behind the declarative paragraph.
+    P.paragraph(bb, item.text or "", x, y + u(8), w, h - u(16), "default", { bgcolor = Theme.bg })
 end
 
 local function draw_components(view, bb, page, x, y, w, h, scroll)
@@ -206,14 +210,15 @@ local function draw_components(view, bb, page, x, y, w, h, scroll)
     end
 
     local bottom = y + h
-    if primary then
-        local ph = Theme.btn_h() + u(10)
-        bottom = bottom - ph - u(16)
-        Kit.button(view, bb, { x = x + pad, y = bottom + u(8), w = inner, h = ph, label = primary.label,
+    local primary_h = primary and Theme.btn_h() + u(10)
+    if primary then bottom = bottom - primary_h - u(16) end
+    local function draw_primary()
+        Kit.button(view, bb, { x = x + pad, y = bottom + u(8), w = inner, h = primary_h, label = primary.label,
             kind = "primary", on_tap = primary.on_tap, id = "ext:primary" })
     end
 
     if canvas then
+        if primary then draw_primary() end
         local top = y
         for _i, entry in ipairs(list) do
             DRAW[entry.item.kind](view, bb, entry.item, x + pad, top, inner, entry.h)
@@ -227,9 +232,23 @@ local function draw_components(view, bb, page, x, y, w, h, scroll)
         return 0
     end
 
-    return Scroll.scrolled_list_var(view, bb, list, x, y, w, bottom - y, scroll, 0, function(entry, top)
+    local first_hit = primary and #view.hitboxes + 1
+    local max_scroll = Scroll.scrolled_list_var(view, bb, list, x, y, w, bottom - y, scroll, 0, function(entry, top)
         DRAW[entry.item.kind](view, bb, entry.item, x + pad, top, inner, entry.h)
-    end)
+    end, primary ~= nil)
+    if primary then
+        -- The list paints intersecting rows at their full height. Reserve the
+        -- footer for its own control, including taps on the padding around it.
+        for i = #view.hitboxes, first_hit, -1 do
+            local box = view.hitboxes[i]
+            local top, edge = math.max(y, box.y), math.min(bottom, box.y + box.h)
+            if edge <= top then table.remove(view.hitboxes, i)
+            else box.y, box.h = top, edge - top end
+        end
+        P.rect(bb, x, bottom, w, y + h - bottom, Theme.bg)
+        draw_primary()
+    end
+    return max_scroll
 end
 
 function Screen.draw(view, bb, x, y, w, h, scroll)

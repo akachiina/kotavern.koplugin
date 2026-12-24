@@ -184,7 +184,7 @@ end
 -- Scrolled list with PER-ITEM heights (items carry .h). Scroll snaps to the
 -- nearest item start. Items intersecting the viewport are drawn (partial rows
 -- bleed under the header/nav, which paint over them opaquely).
-function Scroll.scrolled_list_var(view, bb, items, x, y, w, h, scroll, gap, draw_item)
+function Scroll.scrolled_list_var(view, bb, items, x, y, w, h, scroll, gap, draw_item, pixel_scroll)
     Scroll.set_list_bounds(view, x, y, w, h, nil)
     P.rect(bb, x, y, w, h, Theme.bg)
     local offs = { [1] = 0 }
@@ -202,7 +202,7 @@ function Scroll.scrolled_list_var(view, bb, items, x, y, w, h, scroll, gap, draw
     -- the scrollbar becomes a dead band (the dashboard bug - thumb moves,
     -- content snaps back). In that regime scrolling must stay free.
     local pitch = (#offs > 2) and (offs[2] - offs[1]) or 0
-    if max_scroll >= pitch and max_scroll > 0 then
+    if not pixel_scroll and max_scroll >= pitch and max_scroll > 0 then
         local lo, hi = 1, #offs
         while lo < hi do
             local mid = math.floor((lo + hi) / 2)
@@ -219,7 +219,7 @@ function Scroll.scrolled_list_var(view, bb, items, x, y, w, h, scroll, gap, draw
     -- total_h - h can exceed that start by up to a row; since scroll then
     -- snaps BACK, the last ~gap px were unreachable deadband - "Refresh"
     -- sat cut by the nav bar and the scrollbar's last stop did nothing.
-    if #offs > 1 and max_scroll > offs[#offs - 1] and
+    if not pixel_scroll and #offs > 1 and max_scroll > offs[#offs - 1] and
         offs[#offs - 1] > 0 then
         max_scroll = offs[#offs - 1]
     end

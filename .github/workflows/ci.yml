@@ -49,6 +49,7 @@ jobs:
           luajit tests/test_book_extension_confirm.lua
           luajit tests/test_character_studio.lua
           luajit tests/test_character_studio_context.lua
+          luajit tests/test_extension_primary.lua
       - name: Context Inspector capture and privacy
         run: |
           luajit tests/test_context_inspector.lua
