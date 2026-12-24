@@ -48,7 +48,7 @@ local function painter(view, bb, ox, oy, w, h)
         Canvas.text(bb, str, ox + px(x), oy + px(y), px(tw), role, align)
     end
     function self.paragraph(str, x, y, tw, th, role)
-        local size=P.paragraph(bb, tostring(str), ox + px(x), oy + px(y), px(tw), px(th), role or "serif")
+        local size=P.paragraph(bb, tostring(str), ox + px(x), oy + px(y), px(tw), px(th), role or "serif", { bgcolor=Theme.bg })
         return {w=math.ceil(size.w/scale),h=math.ceil(size.h/scale)}
     end
     function self.measure(str,tw,role)
@@ -194,14 +194,47 @@ function DRAW.text(_view, bb, item, x, y, w, h)
     P.paragraph(bb, item.text or "", x, y + u(8), w, h - u(16), "default", { bgcolor = Theme.bg })
 end
 
+-- Paint one visible cell in a clipped, zero-copy window. A cell's painter
+-- uses local coordinates; its touch targets belong to the enclosing view.
+local function draw_cell(view, bb, collection, index, x, y, w, h, top, bottom)
+    local cy, edge = math.max(y, top), math.min(y + h, bottom)
+    if edge <= cy then return end
+    local cell = bb:viewport(x, cy, w, edge - cy)
+    local first = #view.hitboxes + 1
+    local ok = pcall(function()
+        local item = collection.render(collection.items[index], index)
+        if item.kind == "canvas" then
+            item.paint(painter(view, cell, 0, y - cy, w, h))
+        elseif item.kind == "row" then
+            DRAW.row(view, cell, item, 0, y - cy, w, h)
+        else
+            error("collection cells must be ui.row or ui.canvas")
+        end
+    end)
+    if not ok then
+        while #view.hitboxes >= first do table.remove(view.hitboxes) end
+        P.center_text_box(cell, _("This extension screen is not available."), 0, 0, w, edge-cy, "support")
+        return
+    end
+    for i = #view.hitboxes, first, -1 do
+        local b = view.hitboxes[i]
+        local bx, by = math.max(0,b.x), math.max(0,b.y)
+        local ex, ey = math.min(w,b.x+b.w), math.min(edge-cy,b.y+b.h)
+        if ex<=bx or ey<=by then table.remove(view.hitboxes,i)
+        else b.x,b.y,b.w,b.h=x+bx,cy+by,ex-bx,ey-by end
+    end
+end
+
 local function draw_components(view, bb, page, x, y, w, h, scroll)
     local pad = Kit.pad()
     local inner = w - pad * 2
-    local primary, canvas
+    local primary, canvas, collection
     local list = {}
     for _i, item in ipairs(page) do
         if item.kind == "primary" then
             primary = item
+        elseif item.kind == "collection" then
+            collection = item
         elseif item.kind == "canvas" then
             canvas = item
         elseif HEIGHT[item.kind] then
@@ -209,6 +242,7 @@ local function draw_components(view, bb, page, x, y, w, h, scroll)
         end
     end
 
+    if type(page.back) == "function" then view.ext_canvas = {back=page.back} end
     local bottom = y + h
     local primary_h = primary and Theme.btn_h() + u(10)
     if primary then bottom = bottom - primary_h - u(16) end
@@ -232,11 +266,61 @@ local function draw_components(view, bb, page, x, y, w, h, scroll)
         return 0
     end
 
-    local first_hit = primary and #view.hitboxes + 1
+    local footer, pager = bottom
+    if collection then
+        local spec = Extensions.screen(view.app.state.extension_screen)
+        -- One bounded position per registered screen, not a growing cache of queries.
+        local state = spec._collection
+        if type(state) ~= "table" or state.key ~= collection.key then
+            state = {key=collection.key,page=1}
+            spec._collection = state
+            scroll = 0
+        end
+        local gap = u(8)
+        local cols = math.max(1, math.min(collection.columns or 1,
+            math.floor((inner+gap)/(u(collection.min_width or 160)+gap))))
+        local cell_w = math.max(1, math.floor((inner-(cols-1)*gap)/cols))
+        local cell_h = math.max(Kit.row_h(true),u(collection.item_height or 1))
+        local header_h = 0
+        for _,entry in ipairs(list) do header_h=header_h+entry.h end
+        local function capacity(area)
+            return cols * math.max(1, math.floor((area-header_h)/(cell_h+gap)))
+        end
+        local per = capacity(bottom-y)
+        if #collection.items > per then
+            bottom = math.max(y+1,bottom-Kit.pager_h())
+            per = capacity(bottom-y)
+        end
+        local pages = math.max(1, math.ceil(#collection.items/per))
+        state.page = math.min(state.page,pages)
+        local start = (state.page-1)*per+1
+        local last = math.min(#collection.items,start+per-1)
+        for index=start,last,cols do
+            list[#list+1] = {h=cell_h+gap, draw=function(top)
+                for col=0,math.min(cols-1,last-index) do
+                    draw_cell(view,bb,collection,index+col,x+pad+col*(cell_w+gap),top,
+                        cell_w,cell_h,y,bottom)
+                end
+            end}
+        end
+        if pages>1 then
+            pager = {x=x,y=bottom,w=w,page=state.page,pages=pages,
+                label=("%d / %d"):format(state.page,pages),
+                bounds={x=x,y=y,w=w,h=bottom-y},context=spec.id..":"..(collection.key or ""),
+                on_page=function(n)
+                    if Extensions.screen(view.app.state.extension_screen) ~= spec or spec._collection ~= state then return end
+                    state.page=n
+                    view.app.state.scroll[view.app:scroll_key()]=0
+                    view.app:refresh()
+                end}
+        end
+    end
+    local first_hit = (primary or collection) and #view.hitboxes + 1
     local max_scroll = Scroll.scrolled_list_var(view, bb, list, x, y, w, bottom - y, scroll, 0, function(entry, top)
-        DRAW[entry.item.kind](view, bb, entry.item, x + pad, top, inner, entry.h)
-    end, primary ~= nil)
-    if primary then
+        if entry.draw then entry.draw(top)
+        else DRAW[entry.item.kind](view, bb, entry.item, x + pad, top, inner, entry.h) end
+    end, primary ~= nil or collection ~= nil)
+    if primary or collection then
         -- The list paints intersecting rows at their full height. Reserve the
         -- footer for its own control, including taps on the padding around it.
         for i = #view.hitboxes, first_hit, -1 do
@@ -246,7 +330,9 @@ local function draw_components(view, bb, page, x, y, w, h, scroll)
             else box.y, box.h = top, edge - top end
         end
         P.rect(bb, x, bottom, w, y + h - bottom, Theme.bg)
-        draw_primary()
+        if pager then Kit.pager(view,bb,pager) end
+        bottom = footer
+        if primary then draw_primary() end
     end
     return max_scroll
 end
@@ -258,13 +344,27 @@ function Screen.draw(view, bb, x, y, w, h, scroll)
         P.paragraph(bb, reason, x + Kit.pad(), y + u(20), w - Kit.pad() * 2, h - u(40), "default")
         return 0
     end
-    if page.sections then
-        local spec = Extensions.screen(view.app.state.extension_screen)
-        local ext = Extensions.loaded_entry(spec.owner)
-        local rows = Spec.build(page, ext and ext.api.ui)
-        return require("ktui/pages").settings_section(view, bb, x, y, w, h, scroll, rows)
-    end
-    return draw_components(view, bb, page, x, y, w, h, scroll)
+    local first = #view.hitboxes + 1
+    local ok, result = pcall(function()
+        if page.sections then
+            local spec = Extensions.screen(view.app.state.extension_screen)
+            local ext = Extensions.loaded_entry(spec.owner)
+            local rows = Spec.build(page, ext and ext.api.ui)
+            return require("ktui/pages").settings_section(view, bb, x, y, w, h, scroll, rows)
+        end
+        return draw_components(view, bb, page, x, y, w, h, scroll)
+    end)
+    if ok then return result end
+    -- An extension's dynamic getter/row may fail after earlier components
+    -- painted. Discard all partially registered actions and render the
+    -- existing error state; the host Back remains available in List/Book.
+    while #view.hitboxes >= first do table.remove(view.hitboxes) end
+    view.content_pager, view.ext_canvas, view.paged = nil, nil, nil
+    view.list_bounds, view.scrollbar, view.scroll_step, view.swipe_step = nil, nil, nil, nil
+    P.rect(bb, x, y, w, h, Theme.bg)
+    P.paragraph(bb, _("The extension failed to draw this screen.").."\n"..tostring(result),
+        x + Kit.pad(), y + u(20), w - 2*Kit.pad(), math.max(1,h-u(40)), "default",{bgcolor=Theme.bg})
+    return 0
 end
 
 return Screen

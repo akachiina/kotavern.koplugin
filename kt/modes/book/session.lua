@@ -250,7 +250,10 @@ local function schedule_refresh(opts, delay, attempt)
         if not state.active then return end
         -- A native dialog above the reader is usually a message action or the
         -- composer. Reloading under it is safe but jarring; wait it out.
-        if state.ui and not reader_is_top(state.ui) and (attempt or 0) < 20 then
+        local app=state.app
+        local extension_overlay = app and (app._extension_book_overlay or app._extension_book_dialogs)
+            and require("ktui/book_overlay").blocks_reload(app)
+        if state.ui and not reader_is_top(state.ui) and (extension_overlay or (attempt or 0) < 20) then
             schedule_refresh(state.queued or {}, 0.5, (attempt or 0) + 1)
             return
         end

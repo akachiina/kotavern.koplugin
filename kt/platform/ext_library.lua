@@ -280,6 +280,53 @@ function Library.create(app)
         return snapshot(kind, id, fields, revision)
     end
 
+    -- Resolve an opaque ID afresh on the user's action. The host owns the
+    -- actual editor and export picker; extensions never choose a path here.
+    function api.open(kind, id, action)
+        if not kind_ok(kind) and kind ~= "personas" then return nil, "unknown_kind" end
+        if action == nil then action = "view" end
+        if action ~= "view" and action ~= "edit" and action ~= "export" then
+            return nil, "unsupported_action"
+        end
+        if kind == "personas" and action == "export" then return nil, "unsupported_action" end
+        if app.state.book_active then return nil, "reader_open" end
+        if type(id) ~= "string" or id == "" then return nil, "not_found" end
+        if kind == "personas" then
+            local catalog, by_id = personas()
+            if not catalog then return nil, by_id end
+            local row = by_id[id]
+            if not row then return nil, "not_found" end
+            if action == "edit" then app:edit_persona(row) else app:show_persona_actions(row) end
+        else
+            local path = resolve(kind, id)
+            if not path then return nil, "not_found" end
+            if kind == "characters" then
+                local card = require("kt/files/png").parse_character(path)
+                if not card then return nil, "invalid_card" end
+                local item = {path=path, display_name=card.name}
+                if action == "export" then app:export_character(item, card)
+                else
+                    app:visit_library_page(function()
+                        if action == "edit" then app:show_character_editor(item, card)
+                        else app:view_character(item, card) end
+                    end)
+                end
+            else
+                local name = id:sub(1, -6)
+                local world = require("kt/files/storage").load_world(name)
+                if type(world) ~= "table" or type(world.entries) ~= "table" or
+                    require("json").util.IsArray(world.entries) then return nil, "invalid_lorebook" end
+                if action == "export" then app:export_lorebook(name, world)
+                elseif action == "edit" then app:visit_library_page(function() app:edit_lorebook(name, world) end)
+                else
+                    -- Its native Library item is an action sheet, not a reader.
+                    app:show_lorebook_actions({name=name}, true)
+                end
+            end
+        end
+        return true
+    end
+
     local function save(kind, id, path, doc)
         local tmpmode = filemode(path .. ".tmp")
         if tmpmode and tmpmode ~= "file" then return nil, "write_failed" end

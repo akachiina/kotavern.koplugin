@@ -4179,3 +4179,72 @@ msgstr "このペルソナの候補をすべて破棄しますか？"
 
 msgid "Use app font size"
 msgstr "アプリの文字サイズを使う"
+
+msgid "Read summary"
+msgstr "要約を読む"
+
+msgid "Edit summary"
+msgstr "要約を編集"
+
+msgid "Update summary"
+msgstr "要約を更新"
+
+msgid "Generate summary"
+msgstr "要約を生成"
+
+msgid "The summary changed. Open it again before editing."
+msgstr "編集中に要約が変更されました。もう一度開いてから編集してください。"
+
+msgid "Insert summary in"
+msgstr "要約の挿入位置"
+
+msgid "Summary format in prompt"
+msgstr "プロンプト内の要約の書式"
+
+msgid "Remote services"
+msgstr "外部サービス"
+
+msgid "On this device"
+msgstr "この端末"
+
+msgid "Text completion templates"
+msgstr "テキスト補完のテンプレート"
+
+msgid "The Preset takes priority over the connection, then the default. Imported context templates need an imported instruct template."
+msgstr "プリセットの書式を優先し、未指定なら接続の書式、次に既定の書式を使います。読み込んだコンテキストテンプレートには、読み込んだ指示テンプレートが必要です。"
+
+msgid "Eight experimental themes for List and Book. Enabling the extension does not change the current theme."
+msgstr "リストモードとブックモード向けの実験的テーマを8種類追加します。拡張機能を有効にしても、現在のテーマは変わりません。"
+
+msgid "Enable Experimental Themes (API v3) in Settings → Debug. If Debug is missing, debug mode is off. These themes are unavailable until both are enabled."
+msgstr "設定 → デバッグで実験的テーマ（API v3）を有効にしてください。「デバッグ」が表示されないときはデバッグモードが無効です。このテーマを使うには両方の設定が必要です。"
+
+msgid "Open Settings → Appearance, choose Chat or Book, then open the theme gallery. Select a theme and apply it."
+msgstr "設定 → 外観で「チャット」または「ブック」を選びます。ギャラリーを開き、使いたいテーマを選んで適用してください。"
+
+msgid "View context"
+msgstr "文脈を表示"
+
+msgid "Wait for %s to finish, then try again."
+msgstr "%s の処理が終わってから、もう一度お試しください。"
+
+msgid "The pending tasks changed. Try again."
+msgstr "処理の状況が変わりました。もう一度お試しください。"
+
+msgid "Cancel pending tasks?"
+msgstr "処理中・待機中のタスクを取り消しますか？"
+
+msgid "Continuing will cancel the pending tasks for %s."
+msgstr "続けると、%s の未完了のタスクは取り消されます。"
+
+msgid "Paused by Safe Mode"
+msgstr "セーフモードで一時停止中"
+
+msgid "Text completion"
+msgstr "テキスト補完"
+
+msgid "Gemini · Google API"
+msgstr "Gemini · Google API"
+
+msgid "Summarizing another chat."
+msgstr "別のチャットを要約しています。"

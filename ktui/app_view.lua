@@ -408,7 +408,7 @@ function AppView:onPanKotavern(_, ges)
     local pan, start = self._page_pan, ges.start_pos
     if pan and start and pan.start.x == start.x and pan.start.y == start.y then return true end
     self._page_pan = nil
-    if not self._list_dragging and horizontal(ges.direction) and not self.ext_canvas then
+    if not self._list_dragging and horizontal(ges.direction) and not (self.ext_canvas and self.ext_canvas.swipe) then
         local pager = pager_at(self, ges.start_pos)
         if pager then
             self._page_pan = { pager = pager, start = ges.start_pos, route = self.app.state.page }

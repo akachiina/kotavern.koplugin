@@ -133,6 +133,35 @@ assert(rawcats.unknown==json.util.null and rawcats.list[1].custom.future==json.u
 assert(rawcats.list[1].characters[1]=="Original.png" and rawcats.list[1].avatar=="/old/location.png"
     and rawcats.list[1].lorebook=="Tides" and rawcats.list[1].position=="depth")
 assert(rawcats.list[2].id==b.id and rawcats.list[2].name=="夕")
+-- Requests reuse native operations and resolve IDs at dispatch, not labels.
+local request
+function app:visit_library_page(open) open() end
+for _, method in ipairs({"view_character","show_character_editor","export_character",
+        "edit_persona","show_persona_actions","edit_lorebook","export_lorebook","show_lorebook_actions"}) do
+    app[method]=function(_,item) request={method,item} end
+end
+for mode, method in pairs({view="view_character",edit="show_character_editor",export="export_character"}) do
+    assert(api.open("characters",id,mode) and request[1]==method and request[2].path==path)
+end
+assert(api.open("personas",a.id) and request[1]=="show_persona_actions" and request[2].id==a.id)
+assert(api.open("personas",b.id,"edit") and request[1]=="edit_persona" and request[2].id==b.id)
+assert(api.open("lorebooks",w.id,"edit") and request[1]=="edit_lorebook" and request[2]=="Tides")
+assert(api.open("lorebooks",w.id,"export") and request[1]=="export_lorebook")
+request=nil
+error_is("unsupported_action",api.open("personas",a.id,"export"))
+error_is("unsupported_action",api.open("characters",id,"delete"))
+error_is("unknown_kind",api.open("presets","x"))
+error_is("not_found",api.open("personas",false))
+error_is("not_found",api.open("characters","../x.json"))
+error_is("not_found",api.open("characters","linked.json","edit"))
+assert(U.write_file(S.characters_dir().."/bad.json", "{}"))
+error_is("invalid_card",api.open("characters","bad.json"))
+assert(os.remove(S.characters_dir().."/bad.json"))
+error_is("not_found",api.open("characters","bad.json"))
+app.state.book_active=true
+error_is("reader_open",api.open("characters",id))
+app.state.book_active=nil
+assert(not request)
 local good=contents(pp)
 error_is("conflict",api.update("personas",a.id,{description="Ignore old revision"},a.revision))
 error_is("invalid_name",api.create("personas",{name=" "}))

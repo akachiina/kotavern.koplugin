@@ -46,6 +46,8 @@ jobs:
         run: |
           luajit tests/test_extension_capabilities.lua
           luajit tests/test_extension_menus.lua
+          luajit tests/test_extension_manager_tasks.lua
+          luajit tests/test_extension_reader_ui.lua
           luajit tests/test_book_extension_confirm.lua
           luajit tests/test_character_studio.lua
           luajit tests/test_character_studio_context.lua

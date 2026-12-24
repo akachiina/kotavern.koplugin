@@ -327,4 +327,15 @@ for _, item in ipairs { { "claude", c_conn, "c_tool" }, { "gemini", g_conn, "g_t
     check(#stored == 1 and stored[1].content == "One moment.\n\nFinal reply."
         and stored[1].native_turn == nil and stored[1].tool_calls == nil, "native metadata not persisted")
 end
+-- Adapter protocol and endpoint location are independent, as is authentication.
+for _,url in ipairs({"HTTP://LOCALHOST:8080/v1","https://localhost./v1","http://127.15.0.2:6000",
+    "http://[::1]:5001/v1","http://[0:0:0:0:0:0:0:1]/v1"}) do
+    check(Client.is_loopback(url) and not Client.requires_api_key(url), "local address: "..url)
+end
+for _,url in ipairs({"http://127.999.0.1","https://localhost.example/v1","https://example.org/127.0.0.1",
+    "http://192.168.4.1/v1","http://[::2]:5001/v1","https://localhost@remote.example/v1"}) do
+    check(not Client.is_loopback(url), "not the same device: "..url)
+end
+check(Client.requires_api_key("https://api.anthropic.com/v1")
+    and Client.requires_api_key("https://generativelanguage.googleapis.com/v1beta"), "known remote services require a key")
 print("Native providers:", count, "checks passed")

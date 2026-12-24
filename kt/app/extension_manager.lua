@@ -17,6 +17,7 @@ local function refresh(app)
 end
 
 local function guard(app)
+    if app._opened == false then return false end
     if app._extension_operation then
         Notify.toast(_("An extension operation is already in progress."), "notice")
         return false
@@ -26,6 +27,63 @@ local function guard(app)
         return false
     end
     return true
+end
+
+-- Reload still follows dependency order. Never unload a bystander's work;
+-- approval for a target applies only to tasks actually awaiting confirmation.
+local function pending(id, allowed)
+    local own = {}
+    for _i, ext in ipairs(Extensions.loaded()) do
+        for _j, task in ipairs(Tasks.list(ext.id)) do
+            if ext.id ~= id then
+                return nil, _("Wait for %s to finish, then try again."):format(ext.entry.name)
+            end
+            if not allowed or not allowed[task.id] then own[task.id] = true end
+        end
+    end
+    return own
+end
+
+local function guarded_reload(app, id, action)
+    if not guard(app) then return end
+    local own, reason = pending(id)
+    if not own then Notify.toast(reason, "notice"); return end
+    local function proceed()
+        if not guard(app) then return end
+        local extra, blocked = pending(id, own)
+        if not extra or next(extra) then
+            Notify.toast(blocked or _("The pending tasks changed. Try again."), "notice")
+            return
+        end
+        action(own)
+    end
+    if next(own) then
+        local ext = Extensions.loaded_entry(id)
+        Sheets.confirm(app, {
+            title = _("Cancel pending tasks?"),
+            text = _("Continuing will cancel the pending tasks for %s."):format(ext.entry.name),
+            ok_label = _("Continue"), danger = true, on_ok = proceed,
+        })
+    else proceed() end
+end
+
+function Manager.set_enabled(app, id, on)
+    guarded_reload(app, id, function()
+        if not Extensions.find(id, app.state.settings) then return end
+        Extensions.set_enabled(app.state.settings, id, on)
+        app:load_extensions()
+        app:refresh(true)
+    end)
+end
+
+function Manager.set_safe_mode(app, on)
+    guarded_reload(app, nil, function()
+        Extensions.enabled_map(app.state.settings)
+        app.state.settings.extensions.safe_mode = on and true or nil
+        require("kt/files/storage").save_settings(app.state.settings)
+        app:load_extensions()
+        app:refresh(true)
+    end)
 end
 
 local function begin(app, kind, id, text)
@@ -44,6 +102,14 @@ end
 
 local function before_replace(app, op)
     if app._extension_operation ~= op or app._opened == false or app.state.is_generating then return false end
+    -- A new package is installed disabled. Discover it without restarting any
+    -- loaded code. Check later arrivals again just before an actual replacement.
+    if op.kind == "install" then return true end
+    local extra, reason = pending(op.id, op.allowed)
+    if not extra or next(extra) then
+        op.blocked = reason or _("The pending tasks changed. Try again.")
+        return false
+    end
     op.mode = Modes.leave(app, "reload")
     if op.id and op.kind=="update" then
         local function copy(value)
@@ -80,15 +146,6 @@ function Manager.cancel(app, quiet)
     return true
 end
 
-local function warn_pending(app)
-    for _i, entry in ipairs(Extensions.loaded()) do
-        if Tasks.busy(entry.id) then
-            return "\n\n" .. _("Reloading extensions cancels their pending tasks.")
-        end
-    end
-    return ""
-end
-
 local function finish_install(app, op, id, err, updating)
     if not end_op(app, op) then return end
     if not id and op.unloaded and op.kind=="update" then
@@ -98,13 +155,18 @@ local function finish_install(app, op, id, err, updating)
         require("kt/files/storage").save_settings(app.state.settings)
     end
     if op.unloaded and (not id or not op.verified) then reload(app, op) end
-    if id and not op.unloaded then app:load_extensions() end
     if id and app.state.extension_update_results then app.state.extension_update_results[id] = nil end
     refresh(app)
     if id then
-        local message = updating and _("Extension updated: ") .. id
-            or (_("Extension installed: ") .. id .. "\n" .. _("Turn it on to use it."))
-        Notify.toast(message, "done")
+        local entry = Extensions.find(id, app.state.settings)
+        local name = entry and entry.name or id
+        if not updating and entry and app.state.page == "settings_extensions" then
+            require("ktui/screens/extensions").actions(app, entry)
+        end
+        Notify.toast(updating and _("Extension updated: ") .. name
+            or _("Extension installed: ") .. name .. "\n" .. _("Turn it on to use it."), "done")
+    elseif op.blocked then
+        Notify.toast(op.blocked, "notice")
     else
         Notify.toast(_("Install failed: ") .. tostring(err), "problem")
     end
@@ -114,7 +176,7 @@ function Manager.install(app, kind)
     if not guard(app) then return end
     Sheets.confirm(app, {
         title = _("Install extension"),
-        text = _("Extensions run code on your device and can read your data. Install only from people you trust.") .. warn_pending(app),
+        text = _("Extensions run code on your device and can read your data. Install only from people you trust."),
         ok_label = _("Install"),
         on_ok = function()
             local function perform(value)
@@ -217,27 +279,29 @@ function Manager.local_update(app,id,kind)
     if not entry or entry.bundled then return end
     Sheets.confirm(app,{
         title=_("Update extension"),
-        text=entry.name.."\n".._("Extensions run code on your device and can read your data. Install only from people you trust.")..warn_pending(app),
+        text=entry.name.."\n".._("Extensions run code on your device and can read your data. Install only from people you trust."),
         ok_label=_("Update"),
         on_ok=function()
             app:choose_file_path(function(value)
-                if not guard(app) then return end
-                local op=begin(app,"update",id,_("Installing extension…"))
-                local options={
-                    expected_id=id,manifest_id=entry.manifest_id,require_id=entry.manifest_id~=nil,
-                    before_replace=function()return before_replace(app,op)end,
-                    verify_replacement=function(updated)return verify_replacement(app,op,entry,updated)end,
-                    validate=function(manifest)
-                        if Updates.version_gt(entry.version,manifest.version) then
-                            return false,"package is older than installed extension"
-                        end
-                        return true
-                    end,
-                }
-                local new_id,err
-                if kind=="file" then new_id,err=Extensions.install_zip(value,app.state.settings,id,options)
-                else new_id,err=Extensions.install_dir(value:match("^(.*)/manifest%.json$") or value,app.state.settings,id,options) end
-                finish_install(app,op,new_id,err,true)
+                guarded_reload(app,id,function(allowed)
+                    local op=begin(app,"update",id,_("Installing extension…"))
+                    op.allowed=allowed
+                    local options={
+                        expected_id=id,manifest_id=entry.manifest_id,require_id=entry.manifest_id~=nil,
+                        before_replace=function()return before_replace(app,op)end,
+                        verify_replacement=function(updated)return verify_replacement(app,op,entry,updated)end,
+                        validate=function(manifest)
+                            if Updates.version_gt(entry.version,manifest.version) then
+                                return false,"package is older than installed extension"
+                            end
+                            return true
+                        end,
+                    }
+                    local new_id,err
+                    if kind=="file" then new_id,err=Extensions.install_zip(value,app.state.settings,id,options)
+                    else new_id,err=Extensions.install_dir(value:match("^(.*)/manifest%.json$") or value,app.state.settings,id,options) end
+                    finish_install(app,op,new_id,err,true)
+                end)
             end)
         end,
     })
@@ -264,16 +328,18 @@ function Manager.apply(app, id, candidate, from_source)
         title=switched and _("Change extension source") or _("Update extension"),
         text=entry.name.." · "..(entry.version or "?").." → "..candidate_label(candidate)..
             "\n".._("Update source")..": "..candidate.url.."\n".._("Package")..": "..candidate.download_url..
-            (switched and ("\n\n".._("This changes the source of code running on your device.")) or "")..warn_pending(app),
+            (switched and ("\n\n".._("This changes the source of code running on your device.")) or ""),
         ok_label=_("Update"),
         on_ok=function()
-            if not guard(app) then return end
-            local op=begin(app,"update",id,_("Downloading…").." "..entry.name)
-            local handle=Updates.install(entry,app.state.settings,candidate,
-                function(new_id,err) finish_install(app,op,new_id,err,true) end,
-                function() return before_replace(app,op) end,
-                function(updated) return verify_replacement(app,op,entry,updated) end)
-            if app._extension_operation==op then op.handle=handle end
+            guarded_reload(app,id,function(allowed)
+                local op=begin(app,"update",id,_("Downloading…").." "..entry.name)
+                op.allowed=allowed
+                local handle=Updates.install(entry,app.state.settings,candidate,
+                    function(new_id,err) finish_install(app,op,new_id,err,true) end,
+                    function() return before_replace(app,op) end,
+                    function(updated) return verify_replacement(app,op,entry,updated) end)
+                if app._extension_operation==op then op.handle=handle end
+            end)
         end,
     })
 end
@@ -300,16 +366,18 @@ function Manager.source(app,id,reset)
 end
 
 function Manager.remove(app,id)
-    if not guard(app) then return end
-    local op=begin(app,"remove",id,_("Remove extension"))
-    if not before_replace(app,op) then end_op(app,op);return end
-    local ok,err=Extensions.remove(id,app.state.settings)
-    end_op(app,op)
-    reload(app,op)
-    if app.state.extension_update_results then app.state.extension_update_results[id]=nil end
-    refresh(app)
-    Notify.toast(ok and (_("Extension removed: ")..id)
-        or (_("Could not remove the extension: ")..tostring(err)),ok and "done" or "problem")
+    guarded_reload(app,id,function(allowed)
+        local op=begin(app,"remove",id,_("Remove extension"))
+        op.allowed=allowed
+        if not before_replace(app,op) then end_op(app,op);return end
+        local ok,err=Extensions.remove(id,app.state.settings)
+        end_op(app,op)
+        reload(app,op)
+        if app.state.extension_update_results then app.state.extension_update_results[id]=nil end
+        refresh(app)
+        Notify.toast(ok and (_("Extension removed: ")..id)
+            or (_("Could not remove the extension: ")..tostring(err)),ok and "done" or "problem")
+    end)
 end
 
 return Manager

@@ -19,6 +19,7 @@
 !/tests/test_storage_integrity.lua
 !/tests/test_visual_novel_stage.lua
 !/tests/test_visual_novel_cast.lua
+!/tests/test_visual_novel_choices.lua
 !/tests/test_extension_capabilities.lua
 !/tests/test_extension_menus.lua
 !/tests/check_version.py
@@ -63,3 +64,7 @@ __pycache__/
 !/tests/test_canvas_overlay_refresh.lua
 !/tests/test_book_extension_confirm.lua
 !/tests/test_extension_primary.lua
+
+!/tests/test_extension_manager_tasks.lua
+
+!/tests/test_extension_reader_ui.lua

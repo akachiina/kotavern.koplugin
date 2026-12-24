@@ -1015,6 +1015,8 @@ local function leave_appearance(app)
 end
 
 function App:close()
+    if self._extension_book_overlay or self._extension_book_dialogs then require("ktui/book_overlay").close_all(self) end
+    self._library_origin = nil
     close_step("appearance previews", function() leave_appearance(self) end)
     while self.state.extension_session do ExtSessions.leave(self, true) end
     require("kt/platform/diag").mark("app:close")
@@ -1241,6 +1243,25 @@ function App:_diag_begin()
     Diag.set("page", self.state.page)
 end
 
+-- Borrow the existing Library routes without closing an author's active
+-- session or replacing its nested screen history. Ordinary navigation
+-- outside those detail pages still leaves the session normally.
+local library_details = {
+    character_view=true, character_editor=true, character_greetings=true,
+    lorebook_editor=true, lorebook_entry=true,
+}
+
+function App:visit_library_page(open)
+    local page = self.state.page
+    if self._library_origin or (page ~= "extension_screen" and page ~= "chat") then return open() end
+    local origin = {page=page, history=self.state.history, path=self.state.current_chat_path,
+        in_chat_context=self.state.in_chat_context}
+    self._library_origin, self.state.history = origin, {}
+    local ok, err = pcall(open)
+    if self.state.page == page then self.state.history, self._library_origin = origin.history, nil end
+    if not ok then error(err, 0) end
+end
+
 function App:navigate(page, extra)
     -- Old routes still used by native menus and saved theme managers.
     if page == "theme_edit" and extra and extra.editing_theme_id then
@@ -1257,11 +1278,18 @@ function App:navigate(page, extra)
     local session = self.state.extension_session
     local own_screen = page == "extension_screen" and extra and type(extra.extension_screen) == "string" and
         session and extra.extension_screen:sub(1,#session.owner+1) == session.owner .. "."
-    if session and page ~= "chat" and not own_screen and page ~= "context_inspector" then
+    local visit = self._library_origin
+    if visit and (not library_details[page] or visit.path ~= self.state.current_chat_path) then
+        self.state.history, self._library_origin = visit.history, nil
+        visit = nil
+    end
+    if session and not visit and page ~= "chat" and not own_screen and page ~= "context_inspector" then
         while self.state.extension_session do ExtSessions.leave(self, true) end
     end
-    if page~="extension_screen" then self._extension_screen_stack=nil end
-    Modes.navigating(self, page, extra and extra.extension_screen)
+    if not visit then
+        if page~="extension_screen" then self._extension_screen_stack=nil end
+        Modes.navigating(self, page, extra and extra.extension_screen)
+    end
     if page ~= "chats" then self.state.chats_selected = nil end
     local Diag = require("kt/platform/diag")
     Diag.set("page", page)
@@ -1316,14 +1344,18 @@ function App:go_back(force)
             return
         end
     end
-    self._extension_screen_stack=nil
+    local visit = self._library_origin
+    if not visit then self._extension_screen_stack=nil end
     require("ktui/gifanim").stop_all(self)
     local from = self.state.page
     local prev = table.remove(self.state.history or {}) or "dashboard"
     if appearance_page(self.state.page) and not appearance_page(prev) then clear_appearance_previews(self) end
-    if not appearance_page(prev) then self.state.in_chat_context = (prev == "chat") end
+    local returned = visit and prev == visit.page
+    if returned then self.state.in_chat_context = visit.in_chat_context
+    elseif not appearance_page(prev) then self.state.in_chat_context = (prev == "chat") end
     if self.state.page == "chat" and prev ~= "chat" then self:_close_impersonation() end
-    Modes.navigating(self, prev, self.state.extension_screen)
+    if returned then self.state.history, self._library_origin = visit.history, nil end
+    if not visit then Modes.navigating(self, prev, self.state.extension_screen) end
     self.state.page = prev
     -- The editor pages stay targeted when the user comes back from an
     -- advanced page: dropping the id here would strand the Essential screen
@@ -1337,7 +1369,7 @@ function App:go_back(force)
     end
     -- Returning from a card resumes its originating list. A fresh visit
     -- still goes through navigate() and starts at the top.
-    if from ~= "character_view" or (prev ~= "characters" and prev ~= "dashboard") then
+    if not returned and (from ~= "character_view" or (prev ~= "characters" and prev ~= "dashboard")) then
         self:_reset_page_scroll(prev)
     end
     self:refresh(true)
@@ -1942,11 +1974,12 @@ function App:edit_character_tags(item)
     end)
 end
 
-function App:view_character(item)
+function App:view_character(item, parsed)
     local InfoMessage = require("ui/widget/infomessage")
     local _ = require("kt/core/i18n").t
     local path = item.path
-    local ok, card = pcall(require("kt/files/png").parse_character, path)
+    local ok, card = true, parsed
+    if not card then ok, card = pcall(require("kt/files/png").parse_character, path) end
     if not ok or type(card) ~= "table" then
         Notify.toast(_("Could not read this character card."), "problem")
         return
@@ -2018,11 +2051,11 @@ function App:show_character_image_fullscreen(path)
     UIManager:show(viewer)
 end
 
-function App:show_character_editor(item)
+function App:show_character_editor(item, parsed)
     local InfoMessage = require("ui/widget/infomessage")
     local _ = require("kt/core/i18n").t
     local path = item.path
-    local card = require("kt/files/png").parse_character(path)
+    local card = parsed or require("kt/files/png").parse_character(path)
     if not card then
         Notify.toast(_("Could not read this character card."), "problem")
         return
@@ -2596,12 +2629,13 @@ function App:export_chat(path)
     end)
 end
 
-function App:export_character(item)
+function App:export_character(item, parsed)
     local Modals = require("ktui/modals")
     local _ = require("kt/core/i18n").t
     local self_ref = self
     local Png = require("kt/files/png")
-    local character, parse_err = Png.parse_character(item.path)
+    local character, parse_err = parsed
+    if not character then character, parse_err = Png.parse_character(item.path) end
     if not character then
         Notify.toast(_("Could not parse character card.") .. (parse_err and ("\n" .. tostring(parse_err)) or ""), "problem")
         return
@@ -3093,6 +3127,8 @@ end
 -- the SAME instance back once is safe. `_opened` keeps a closing app from
 -- being resurrected.
 function App:on_book_closed()
+    self._book_ui_epoch = (self._book_ui_epoch or 0) + 1
+    if self._extension_book_overlay or self._extension_book_dialogs then require("ktui/book_overlay").close_all(self) end
     self:_close_impersonation()
     self.state.book_active = nil
     self.state.book_path = nil
@@ -3717,7 +3753,11 @@ end
 -- extension; the app only provides these generic services.
 
 function App:load_extensions()
+    if self._library_origin then
+        self.state.history, self._library_origin = self._library_origin.history, nil
+    end
     -- No old extension callbacks (or its foreground HTTP request) survive reload.
+    if self._extension_book_overlay or self._extension_book_dialogs then require("ktui/book_overlay").close_all(self) end
     if self.state.extension_session then
         while self.state.extension_session do ExtSessions.leave(self, true) end
         self.state.history, self.state.page = {"dashboard"}, "library"
@@ -3850,16 +3890,26 @@ end
 function App:extension_dialogs()
     local app = self
     return {
-        input = function(title, value, hint, ok_label, on_done, multiline)
-            require("ktui/modals").input(title, value, hint, ok_label or _("Save"), on_done, nil, multiline)
+        input = function(title, value, hint, ok_label, on_done, multiline, options)
+            return require("ktui/book_overlay").track(app,
+                require("ktui/modals").input(title, value, hint, ok_label or _("Save"), on_done, nil, multiline, nil, options,
+                    function(widget) require("ktui/book_overlay").track(app,widget) end, app.state.book_active and true or nil))
         end,
-        number = function(spec) require("ktui/modals").number(spec) end,
+        read = function(spec)
+            return require("ktui/book_overlay").track(app, require("ktui/modals").read(spec, app.state.book_active and true or nil))
+        end,
+        number = function(spec)
+            if app.state.book_active then spec.modal = true end
+            return require("ktui/book_overlay").track(app, require("ktui/modals").number(spec))
+        end,
         sheet = function(spec)
             if app.state.book_active then
-                Notify.toast(_("Switch to List mode to open this menu."), "notice")
-                return
+                local view, err = require("ktui/book_overlay").for_app(app)
+                if not view then return false, err end
+                return view:show_sheet(spec)
             end
             require("ktui/sheets").show(app, spec)
+            return true
         end,
         confirm = function(spec)
             if not app.state.book_active then return require("ktui/sheets").confirm(app, spec) end
@@ -3867,17 +3917,28 @@ function App:extension_dialogs()
             local lines = {}
             if spec.title and spec.title ~= "" then lines[#lines + 1] = spec.title end
             if spec.text and spec.text ~= "" then lines[#lines + 1] = spec.text end
-            require("ktui/modals").confirm(#lines > 0 and table.concat(lines, "\n\n") or _("Confirm"),
-                spec.ok_label or _("Confirm"), spec.on_ok, true, spec)
+            return require("ktui/book_overlay").track(app, require("ktui/modals").confirm(
+                #lines > 0 and table.concat(lines, "\n\n") or _("Confirm"),
+                spec.ok_label or _("Confirm"), spec.on_ok, true, spec))
         end,
         toast = function(text, timeout)
-            UIManager:show(InfoMessage:new{ text = tostring(text or ""), timeout = tonumber(timeout) or 2 })
+            local message=InfoMessage:new{ text = tostring(text or ""), timeout = tonumber(timeout) or 2 }
+            UIManager:show(message)
+            if app.state.book_active then require("ktui/book_overlay").track(app,message) end
         end,
         reload = function()
             app:bump_display()
-            app:refresh(true)
+            local overlay=app._extension_book_overlay
+            if overlay then overlay:refresh() else app:refresh(true) end
         end,
-        back = function() app:go_back() end,
+        back = function()
+            if app.state.book_active then
+                local view = app._extension_book_overlay
+                if view then return view:back() end
+                return false, "no_extension_screen"
+            end
+            app:go_back()
+        end,
     }
 end
 
@@ -3886,8 +3947,15 @@ function App:extension_modes()
 end
 
 function App:show_extension_screen(screen_id, params)
-    -- The canvas is hidden under the reader: leave the book, then open it.
+    -- New screens explicitly opt into a modal reader surface; preserve the
+    -- former List-mode navigation contract for already installed extensions.
     if self.state.book_active then
+        local spec = require("kt/platform/extensions").screen(screen_id)
+        if spec and spec.book_overlay == true then
+            local view, err = require("ktui/book_overlay").for_app(self)
+            if not view then return false, err end
+            return view:show_screen(screen_id, params)
+        end
         require("kt/modes/book/session").open_in_list(function()
             self:show_extension_screen(screen_id, params)
         end)
@@ -3905,25 +3973,11 @@ function App:show_extension_screen(screen_id, params)
 end
 
 function App:set_extension_enabled(id, on)
-    if self._extension_operation or self.state.is_generating then
-        Notify.toast(_("Stop the current operation first."),"notice");return
-    end
-    local Extensions = require("kt/platform/extensions")
-    if not Extensions.find(id, self.state.settings) then return end
-    Extensions.set_enabled(self.state.settings, id, on)
-    self:load_extensions()
-    self:refresh(true)
+    return require("kt/app/extension_manager").set_enabled(self, id, on)
 end
 
 function App:set_extension_safe_mode(on)
-    if self._extension_operation or self.state.is_generating then
-        Notify.toast(_("Stop the current operation first."),"notice");return
-    end
-    Extensions.enabled_map(self.state.settings)
-    self.state.settings.extensions.safe_mode = on and true or nil
-    Storage.save_settings(self.state.settings)
-    self:load_extensions()
-    self:refresh(true)
+    return require("kt/app/extension_manager").set_safe_mode(self, on)
 end
 
 -- The manager owns user-visible distribution transactions and cancellation.
@@ -4517,6 +4571,11 @@ function App:choose_connection()
                 end
             end,
         })
+    end
+    if self.state.book_active then
+        -- Reuse the same choices on the reader-owned Canvas. Profiles have
+        -- their own List-only editing routes, just as in the native Book menu.
+        return self:extension_dialogs().sheet{title=_("Select API"),actions=items}
     end
     items[#items + 1] = { header = true, label = _("Profile") }
     items[#items + 1] = { label = _("Save as Profile"), on_tap = function() self:save_profile_from_current() end }
@@ -5422,7 +5481,7 @@ function App:show_lorebooks()
     self:navigate("lorebooks")
 end
 
-function App:show_lorebook_actions(item)
+function App:show_lorebook_actions(item, from_extension)
     local Sheets = require("ktui/sheets")
     local _ = require("kt/core/i18n").t
     local self_ref = self
@@ -5460,7 +5519,9 @@ function App:show_lorebook_actions(item)
             end
         end
         table.insert(actions, { label = _("Edit"), icon = "edit", on_tap = function()
-            self_ref:edit_lorebook(item.name)
+            if from_extension then
+                self_ref:visit_library_page(function() self_ref:edit_lorebook(item.name) end)
+            else self_ref:edit_lorebook(item.name) end
         end })
         table.insert(actions, { label = _("Export JSON"), icon = "upload", on_tap = function()
             self_ref:export_lorebook(item.name)
@@ -5532,9 +5593,9 @@ function App:rename_lorebook()
     end)
 end
 
-function App:edit_lorebook(name)
+function App:edit_lorebook(name, existing)
     local WI = require("kt/domain/world_info")
-    local world = Storage.load_world(name)
+    local world = existing or Storage.load_world(name)
     local entries = WI.parse_world(world)
     local extra = world and type(world.entries) == "table" and world or nil
     self.state.editing_world = { name = name, old_name = name, entries = entries, extra = extra }
@@ -5573,9 +5634,9 @@ function App:save_lorebook()
     Notify.toast(_("Lorebook saved!"), "done")
 end
 
-function App:export_lorebook(name)
+function App:export_lorebook(name, existing)
     local _ = require("kt/core/i18n").t
-    local world = Storage.load_world(name)
+    local world = existing or Storage.load_world(name)
     if not world then return end
     self:choose_export_dir(function(dir)
         local json = require("json")
@@ -7443,9 +7504,10 @@ function App:books_dir()
     return "/"
 end
 
-function App:choose_file_path(callback, start_dir)
+function App:choose_file_path(callback, start_dir, modal)
     local start_path = start_dir or self:books_dir()
     local file_chooser = new_path_chooser{
+        modal = modal,
         select_directory = false,
         select_file = true,
         path = start_path,
@@ -7455,6 +7517,7 @@ function App:choose_file_path(callback, start_dir)
         end,
     }
     UIManager:show(file_chooser)
+    return file_chooser
 end
 
 function App:show_import()
@@ -7615,17 +7678,12 @@ function App:_after_provider_pick(needs_key)
     end
 end
 
-local function preset_needs_key(p)
-    local name = p.name or ""
-    return not (name:find("(local)", 1, true) or name:find("(free)", 1, true))
-end
-
 function App:apply_provider_preset(p)
     local draft = self.state.editing_connection
     if not draft then return end
     draft.base_url, draft.provider = p.url, nil
     if not draft.name or draft.name == "" then draft.name = (p.name:gsub(" %(.-%)", "")) end
-    self:_after_provider_pick(preset_needs_key(p))
+    self:_after_provider_pick(require("kt/providers/client").requires_api_key(p.url))
 end
 
 -- One place to choose the provider: grouped by where the model runs, with
@@ -7640,30 +7698,34 @@ function App:pick_provider()
     local Client = require("kt/providers/client")
     local cloud, localhost = {}, {}
     local function entry(label, key_needed, checked, on_tap)
-        return { label = label, value = key_needed and _("needs a key") or _("no key"), checked = checked, on_tap = on_tap }
+        return { label = label, value = key_needed and _("needs a key") or nil, checked = checked, on_tap = on_tap }
     end
     -- Providers with an API of their own come with their address.
     for _i, spec in ipairs(require("kt/providers/registry").list()) do
         if spec.id ~= "openai" and spec.base_url then
-            cloud[#cloud + 1] = entry(spec.title or spec.id, true, draft.provider == spec.id, function()
+            local group = Client.is_loopback(spec.base_url) and localhost or cloud
+            local needs_key = Client.requires_api_key(spec.base_url)
+            group[#group + 1] = entry(spec.title or spec.id, needs_key, draft.provider == spec.id, function()
                 draft.base_url, draft.provider = spec.base_url, spec.id
                 if not draft.name or draft.name == "" then draft.name = spec.title or spec.id end
-                self_ref:_after_provider_pick(true)
+                self_ref:_after_provider_pick(needs_key)
             end)
         end
     end
     for _i, p in ipairs(App.PROVIDER_PRESETS) do
-        local needs_key = preset_needs_key(p)
-        local list = (p.url:find("localhost", 1, true) or p.url:find("127.0.0.1", 1, true)) and localhost or cloud
-        list[#list + 1] = entry((p.name:gsub(" %(.-%)", "")), needs_key,
+        local needs_key = Client.requires_api_key(p.url)
+        local list = Client.is_loopback(p.url) and localhost or cloud
+        local label = p.name:gsub(" %(.-%)", "")
+        if p.name == "Gemini (OpenAI-compat)" then label = "Gemini · " .. _("OpenAI-compatible") end
+        list[#list + 1] = entry(label, needs_key,
             -- Normalized so a hand-typed URL (trailing slash, pasted
             -- /chat/completions) still shows its preset as checked.
             not draft.provider and Client.provider_name(draft.base_url) == p.name,
             function() self_ref:apply_provider_preset(p) end)
     end
-    local items = { { header = true, label = _("In the cloud") } }
+    local items = { { header = true, label = _("Remote services") } }
     for _i, item in ipairs(cloud) do items[#items + 1] = item end
-    items[#items + 1] = { header = true, label = _("On your computer or network") }
+    items[#items + 1] = { header = true, label = _("On this device") }
     for _i, item in ipairs(localhost) do items[#items + 1] = item end
     items[#items + 1] = { header = true, label = _("Other") }
     items[#items + 1] = { label = _("Custom address"), value = _("any OpenAI-compatible API"), chevron = true,

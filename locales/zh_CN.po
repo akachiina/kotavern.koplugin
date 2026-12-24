@@ -4179,3 +4179,72 @@ msgstr "丢弃此用户角色的所有建议？"
 
 msgid "Use app font size"
 msgstr "使用应用字号"
+
+msgid "Read summary"
+msgstr "阅读摘要"
+
+msgid "Edit summary"
+msgstr "编辑摘要"
+
+msgid "Update summary"
+msgstr "更新摘要"
+
+msgid "Generate summary"
+msgstr "生成摘要"
+
+msgid "The summary changed. Open it again before editing."
+msgstr "编辑期间摘要已更改。请重新打开后再编辑。"
+
+msgid "Insert summary in"
+msgstr "摘要插入位置"
+
+msgid "Summary format in prompt"
+msgstr "提示词中的摘要格式"
+
+msgid "Remote services"
+msgstr "远程服务"
+
+msgid "On this device"
+msgstr "本机"
+
+msgid "Text completion templates"
+msgstr "文本补全模板"
+
+msgid "The Preset takes priority over the connection, then the default. Imported context templates need an imported instruct template."
+msgstr "优先使用预设的格式；未指定时使用连接的格式，最后才用默认格式。导入的上下文模板须配合导入的指令模板使用。"
+
+msgid "Eight experimental themes for List and Book. Enabling the extension does not change the current theme."
+msgstr "为列表和书籍模式提供八款实验性主题。启用扩展不会更改当前主题。"
+
+msgid "Enable Experimental Themes (API v3) in Settings → Debug. If Debug is missing, debug mode is off. These themes are unavailable until both are enabled."
+msgstr "在设置 → 调试中启用实验性主题（API v3）。如果没有“调试”项，说明调试模式未开启。两项都启用后才能使用这些主题。"
+
+msgid "Open Settings → Appearance, choose Chat or Book, then open the theme gallery. Select a theme and apply it."
+msgstr "在设置 → 外观中选择聊天或书籍。打开主题库，选择并应用主题。"
+
+msgid "View context"
+msgstr "查看上下文"
+
+msgid "Wait for %s to finish, then try again."
+msgstr "请等 %s 完成后再试。"
+
+msgid "The pending tasks changed. Try again."
+msgstr "待处理的任务已变更，请重试。"
+
+msgid "Cancel pending tasks?"
+msgstr "取消尚未完成的任务？"
+
+msgid "Continuing will cancel the pending tasks for %s."
+msgstr "继续操作将取消 %s 尚未完成的任务。"
+
+msgid "Paused by Safe Mode"
+msgstr "已在安全模式下暂停"
+
+msgid "Text completion"
+msgstr "文本补全"
+
+msgid "Gemini · Google API"
+msgstr "Gemini · Google API"
+
+msgid "Summarizing another chat."
+msgstr "正在为其他聊天生成摘要。"

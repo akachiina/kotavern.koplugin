@@ -38,9 +38,11 @@ local function schema_form(app, entry)
             end
             app:refresh(true)
         end
-        rows[#rows + 1] = { label = row.text, value = value, on_tap = function()
+        rows[#rows + 1] = { label = row.text, value = row.kind ~= "toggle" and value or nil,
+            on_tap = function()
             if row.kind == "toggle" then
                 save(not current)
+                require("ktui/sheets").show(app, {title=entry.name, actions=schema_form(app,entry)})
                 return
             end
             if row.kind == "choice" then
@@ -71,6 +73,7 @@ local function schema_form(app, entry)
                 save(result)
             end, nil, row.multiline)
         end }
+        if row.kind=="toggle" then rows[#rows].toggle=current==true end
     end
     return rows
 end
@@ -157,7 +160,12 @@ function Manager.details(app, entry)
     local function line(label,value)
         if value and value~="" then out[#out+1]=label..": "..tostring(value) end
     end
-    if entry.description and entry.description~="" then out[#out+1]=entry.description;out[#out+1]="" end
+    if entry.description and entry.description~="" then
+        local loaded=Extensions.loaded_entry(entry.id)
+        local translate=loaded and loaded.api and loaded.api.t or _
+        out[#out+1]=(entry.description:gsub("[^\n]+",function(line) return translate(line) end))
+        out[#out+1]=""
+    end
     line(_("Author"),entry.author)
     line(_("Version"),entry.version)
     line(_("Extension ID"),entry.id)
@@ -247,7 +255,7 @@ function Manager.actions(app, entry, problem)
         actions[#actions + 1] = { label = _("Remove"), danger = true, on_tap = function()
             Sheets.confirm(app, {
                 title = _("Remove extension"),
-                text = _("The extension and its settings are removed.").."\n".._("Reloading extensions cancels their pending tasks."),
+                text = _("The extension and its settings are removed."),
                 ok_label = _("Remove"), danger = true,
                 on_ok = function() app:remove_extension(entry.id) end,
             })
@@ -370,7 +378,8 @@ function Manager.draw(view,bb,x,y,w,h,scroll)
         P.text(bb,Widgets.fit_text(Widgets.sanitize(entry.name),text_w,"name"),start,line,text_w,"name")
         P.text(bb,Widgets.fit_text(origin(entry),text_w,"support"),start,line+name_h,text_w,"support",{color=Theme.muted})
         local result=(app.state.extension_update_results or {})[entry.id]
-        local subtitle=problem or (result and result.available and (_("Update available").." · "..result.version))
+        local paused=safe and not entry.bundled and entry.enabled
+        local subtitle=problem or (paused and _("Paused by Safe Mode")) or (result and result.available and (_("Update available").." · "..result.version))
             or (result and result.error and _("Update check failed")) or entry.description or ""
         P.text(bb,Widgets.fit_text(Widgets.sanitize(subtitle),text_w,"support"),start,line+name_h+sub_h,text_w,"support",{color=Theme.muted})
         P.text(bb,state,x+w-pad-state_w,line+math.floor(name_h/2),state_w,"control_bold")

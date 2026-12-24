@@ -50,6 +50,7 @@ KINDS.text = function(row)
         icon = row.icon,
         enabled = row.enabled,
         chevron = false,
+        paragraph = row.wrap == true,
     }
 end
 

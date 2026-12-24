@@ -1,5 +1,5 @@
 -- A Book action cannot confirm on the List canvas underneath ReaderUI.
-local shown, closed, deferred, sheet, notice
+local shown, closed, deferred, sheet, notice, foreground, tracked
 package.loaded["ui/uimanager"] = {
     show = function(_, w) shown = w end,
     close = function(_, w) closed = w end,
@@ -16,6 +16,10 @@ for _, name in ipairs({"device", "ui/event", "ui/geometry", "ui/widget/infomessa
     "ktui/chat_theme"}) do package.loaded[name] = {} end
 package.loaded["ktui/notify"] = {toast = function(text) notice = text end}
 package.loaded["ktui/sheets"].show = function(_, spec) sheet = spec end
+package.loaded["ktui/book_overlay"] = {
+    for_app=function() return foreground, "reader_unavailable" end,
+    track=function(_, widget) tracked=widget;return widget end,
+}
 local app = setmetatable({state = {}}, {__index = require("kt/app/app")})
 local dialogs = app:extension_dialogs()
 local calls = 0
@@ -27,10 +31,15 @@ dialogs.confirm(spec)
 assert(sheet == spec and not shown)
 app.state.book_active = true
 sheet = nil
-dialogs.sheet({actions = {{on_tap = error}}, on_close = error})
-assert(not sheet and not app.state.sheet and notice == "Switch to List mode to open this menu.")
+local ok,err=dialogs.sheet({actions = {{on_tap = error}}, on_close = error})
+assert(not ok and err=="reader_unavailable" and not sheet and not app.state.sheet)
+local presented
+foreground={show_sheet=function(_,value)presented=value;return true end}
+assert(dialogs.sheet(spec))
+assert(presented==spec and not app.state.sheet)
 dialogs.confirm(spec)
 assert(not sheet and not app.state.sheet and calls == 0)
+assert(tracked==shown)
 assert(shown.text == "Changes\n\nDiscard this edit?" and shown.ok_text == "Discard")
 assert(shown.cancel_text == "Keep editing" and shown.icon == "notice-warning")
 shown.ok_callback()

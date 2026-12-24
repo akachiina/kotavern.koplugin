@@ -87,6 +87,28 @@ function Modals.confirm(text, ok_text, ok_callback, close_before_callback, optio
     }
     UIManager:show(dialog)
     Modals.close_status()
+    return dialog
+end
+
+-- Native read-only text viewer: no input widget or keyboard. Context actions
+-- close the viewer before running so subsequent dialogs keep the right layer.
+function Modals.read(spec, modal)
+    local TextViewer = require("ui/widget/textviewer")
+    local viewer, rows = nil, {}
+    for _,action in ipairs(spec.actions or {}) do
+        rows[#rows+1] = {{text=action.label, callback=function()
+            viewer:onClose()
+            UIManager:nextTick(action.on_tap)
+        end}}
+    end
+    rows[#rows+1] = {{text=_("Close"), callback=function() viewer:onClose() end}}
+    viewer = TextViewer:new{
+        title=spec.title, text=spec.text, force_txt=true, modal=modal, show_menu=false,
+        buttons_table=rows, close_callback=spec.on_close,
+        title_multilines=true,
+    }
+    UIManager:show(viewer)
+    return viewer
 end
 
 -- Single-line input. clear_callback adds a leading Clear button (ZenPM
@@ -94,7 +116,7 @@ end
 -- multiline adds allow_newline (Enter inserts a line break instead of firing
 -- the OK button - KOReader's own tradeoff; scrolling stays swipe N/S).
 -- "auto" keeps native content/keyboard-aware sizing for an existing message.
-function Modals.input(title, input, hint, ok_text, callback, clear_callback, multiline, clear_label)
+function Modals.input(title, input, hint, ok_text, callback, clear_callback, multiline, clear_label, options, track, modal)
     local dialog
     local buttons = {
         {
@@ -124,8 +146,37 @@ function Modals.input(title, input, hint, ok_text, callback, clear_callback, mul
             },
         })
     end
+    local context = options and options.context
+    local description, context_width
+    if type(context)=="string" and context~="" then
+        -- Only a short, single-line excerpt occupies the editor. The entire
+        -- text remains available on demand, including original newlines.
+        local Widgets = require("ktui/widgets")
+        local excerpt = context:gsub("%s+", " ")
+        local Device = require("device")
+        local screen_w,screen_h=Device.screen:getWidth(),Device.screen:getHeight()
+        context_width = math.floor(screen_w*0.85)
+        description = Widgets.fit_text(Widgets.truncate(excerpt, 160),
+            math.floor(context_width * 0.80), "support")
+        local context_button={text=_("View context"), callback=function()
+            local visible = dialog:isKeyboardVisible()
+            if visible then dialog:onCloseKeyboard() end
+            local viewer = Modals.read({title=_("Context"),text=context,on_close=function()
+                if UIManager:isWidgetShown(dialog) and visible then dialog:onShowKeyboard() end
+            end}, modal)
+            if track then track(viewer) end
+        end}
+        if screen_w>screen_h and context_width>=Device.screen:scaleBySize(420) then
+            table.insert(buttons[#buttons],2,context_button)
+        else
+            table.insert(buttons,1,{context_button})
+        end
+    end
     dialog = InputDialog:new{
         title = title,
+        modal = modal,
+        width = context_width,
+        description = description,
         input = input or "",
         input_hint = hint,
         input_type = "text",
@@ -134,11 +185,13 @@ function Modals.input(title, input, hint, ok_text, callback, clear_callback, mul
         -- empty multiline input still paints one row (allow_newline alone is
         -- not enough). 160 scaled px ~= 5 lines: KOReader core precedent
         -- (filemanagerbookinfo.lua).
-        text_height = multiline and multiline ~= "auto" and require("device").screen:scaleBySize(160) or nil,
+        text_height = not description and multiline and multiline ~= "auto" and require("device").screen:scaleBySize(160) or nil,
+        use_available_height = description ~= nil,
         keyboard_visible = not ok_android,
         buttons = buttons,
     }
     show_input_dialog(dialog)
+    return dialog
 end
 
 function Modals.multi_input(title, fields, ok_text, callback)

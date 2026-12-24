@@ -4179,3 +4179,72 @@ msgstr "Alle Vorschläge für diese Persona verwerfen?"
 
 msgid "Use app font size"
 msgstr "Schriftgröße der App verwenden"
+
+msgid "Read summary"
+msgstr "Zusammenfassung lesen"
+
+msgid "Edit summary"
+msgstr "Zusammenfassung bearbeiten"
+
+msgid "Update summary"
+msgstr "Zusammenfassung aktualisieren"
+
+msgid "Generate summary"
+msgstr "Zusammenfassung erstellen"
+
+msgid "The summary changed. Open it again before editing."
+msgstr "Die Zusammenfassung wurde inzwischen geändert. Öffne sie vor der Bearbeitung erneut."
+
+msgid "Insert summary in"
+msgstr "Position der Zusammenfassung"
+
+msgid "Summary format in prompt"
+msgstr "Format der Zusammenfassung im Prompt"
+
+msgid "Remote services"
+msgstr "Externe Dienste"
+
+msgid "On this device"
+msgstr "Auf diesem Gerät"
+
+msgid "Text completion templates"
+msgstr "Vorlagen für Textvervollständigung"
+
+msgid "The Preset takes priority over the connection, then the default. Imported context templates need an imported instruct template."
+msgstr "Das Format aus dem Preset hat Vorrang. Danach gilt das Format der Verbindung, zuletzt der Standard. Importierte Kontextvorlagen benötigen eine importierte Anweisungsvorlage."
+
+msgid "Eight experimental themes for List and Book. Enabling the extension does not change the current theme."
+msgstr "Acht experimentelle Designs für die Listen- und Buchansicht. Das Einschalten ändert das aktuelle Design nicht."
+
+msgid "Enable Experimental Themes (API v3) in Settings → Debug. If Debug is missing, debug mode is off. These themes are unavailable until both are enabled."
+msgstr "Aktiviere unter Einstellungen → Debug die experimentellen Designs (API v3). Fehlt Debug, ist der Debug-Modus ausgeschaltet. Die Designs sind nur verfügbar, wenn beides eingeschaltet ist."
+
+msgid "Open Settings → Appearance, choose Chat or Book, then open the theme gallery. Select a theme and apply it."
+msgstr "Wähle unter Einstellungen → Darstellung den Bereich Chat oder Buch. Öffne die Galerie, wähle ein Design und wende es an."
+
+msgid "View context"
+msgstr "Kontext ansehen"
+
+msgid "Wait for %s to finish, then try again."
+msgstr "Warte, bis %s fertig ist, und versuche es erneut."
+
+msgid "The pending tasks changed. Try again."
+msgstr "Die laufenden Aufgaben haben sich geändert. Versuche es erneut."
+
+msgid "Cancel pending tasks?"
+msgstr "Ausstehende Aufgaben abbrechen?"
+
+msgid "Continuing will cancel the pending tasks for %s."
+msgstr "Wenn du fortfährst, werden die ausstehenden Aufgaben von %s abgebrochen."
+
+msgid "Paused by Safe Mode"
+msgstr "Im abgesicherten Modus pausiert"
+
+msgid "Text completion"
+msgstr "Textvervollständigung"
+
+msgid "Gemini · Google API"
+msgstr "Gemini · Google-API"
+
+msgid "Summarizing another chat."
+msgstr "Ein anderer Chat wird gerade zusammengefasst."

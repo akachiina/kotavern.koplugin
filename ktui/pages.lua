@@ -204,10 +204,17 @@ function Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
     -- breathing share) - when it doesn't, measured heights keep scrolling.
     local items = {}
     local n_sections, n_rows = 0, 0
+    local wrapped = false
     for _, row in ipairs(rows) do
         if row.section then
             n_sections = n_sections + 1
             table.insert(items, { h = header_h, section = true, text = row.text })
+        elseif row.paragraph then
+            wrapped = true
+            local width = math.max(1,w - 2*pad - gutter)
+            local text = row.text or ""
+            if row.subtext and row.subtext ~= "" then text = text .. "\n" .. row.subtext end
+            items[#items+1] = {paragraph=text, h=P.paragraph_height(text,width,"default",{bgcolor=Theme.bg}) + Kit.u(16)}
         else
             n_rows = n_rows + 1
             table.insert(items, {
@@ -258,7 +265,7 @@ function Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
     if grow_extra > 0 and n_rows > 0 then
         local per_item = math.floor(grow_extra / #items)
         for _, it in ipairs(items) do
-            if not it.section then
+            if not it.section and not it.paragraph then
                 -- Cap: at most 1.35x natural height per row (tap targets,
                 -- not full-screen buttons). Unused leftover becomes tail
                 -- breathing room (nothing paints there; no stretched panel).
@@ -273,6 +280,16 @@ function Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
 
         if item.section then
             Widgets.section_header(view, bb, row_x, item_y, row_w, item.text)
+            return
+        end
+        if item.paragraph then
+            local top = math.max(list_y,item_y)
+            local edge = math.min(list_y+list_h,item_y+item.h)
+            if edge > top then
+                local cell = bb:viewport(row_x,top,row_w,edge-top)
+                P.paragraph(cell,item.paragraph,0,item_y-top+Kit.u(8),row_w,item.h-Kit.u(16),
+                    "default",{bgcolor=Theme.bg})
+            end
             return
         end
         if item.spacer then
@@ -328,7 +345,7 @@ function Pages.settings_section(view, bb, x, y, w, h, scroll, rows)
             on_tap = item.callback,
             enabled = item.enabled,
         })
-    end)
+    end, wrapped)
 end
 
 -- Settings main menu: categories that open submenus (SillyTavern-style).

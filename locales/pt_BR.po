@@ -4251,3 +4251,72 @@ msgstr "Descartar todas as sugestões desta Persona?"
 
 msgid "Use app font size"
 msgstr "Usar tamanho do aplicativo"
+
+msgid "Read summary"
+msgstr "Ler resumo"
+
+msgid "Edit summary"
+msgstr "Editar resumo"
+
+msgid "Update summary"
+msgstr "Atualizar resumo"
+
+msgid "Generate summary"
+msgstr "Gerar resumo"
+
+msgid "The summary changed. Open it again before editing."
+msgstr "O resumo mudou enquanto você editava. Abra-o de novo para ver a versão atual."
+
+msgid "Insert summary in"
+msgstr "Onde inserir o resumo"
+
+msgid "Summary format in prompt"
+msgstr "Formato do resumo no prompt"
+
+msgid "Remote services"
+msgstr "Serviços remotos"
+
+msgid "On this device"
+msgstr "Neste aparelho"
+
+msgid "Text completion templates"
+msgstr "Formatos de geração de texto"
+
+msgid "The Preset takes priority over the connection, then the default. Imported context templates need an imported instruct template."
+msgstr "Vale o formato do Preset. Se ele não definir um, vale o da conexão e, por último, o padrão. Um modelo de contexto importado só funciona com um modelo de instruções importado."
+
+msgid "Eight experimental themes for List and Book. Enabling the extension does not change the current theme."
+msgstr "Oito temas experimentais para os modos Lista e Livro. Ativar a extensão não muda o tema atual."
+
+msgid "Enable Experimental Themes (API v3) in Settings → Debug. If Debug is missing, debug mode is off. These themes are unavailable until both are enabled."
+msgstr "Em Ajustes → Debug, ative os temas experimentais (API v3). Se Debug não aparecer, o modo Debug está desligado. Os temas só aparecem quando as duas opções estão ativas."
+
+msgid "Open Settings → Appearance, choose Chat or Book, then open the theme gallery. Select a theme and apply it."
+msgstr "Em Ajustes → Aparência, escolha Conversa ou Livro. Abra a galeria, escolha um tema e toque em aplicar."
+
+msgid "View context"
+msgstr "Ver contexto"
+
+msgid "Wait for %s to finish, then try again."
+msgstr "Espere %s terminar e tente de novo."
+
+msgid "The pending tasks changed. Try again."
+msgstr "As tarefas em andamento mudaram. Tente de novo."
+
+msgid "Cancel pending tasks?"
+msgstr "Cancelar as tarefas pendentes?"
+
+msgid "Continuing will cancel the pending tasks for %s."
+msgstr "Se continuar, as tarefas de %s que ainda não terminaram serão canceladas."
+
+msgid "Paused by Safe Mode"
+msgstr "Pausada pelo modo seguro"
+
+msgid "Text completion"
+msgstr "Completar texto"
+
+msgid "Gemini · Google API"
+msgstr "Gemini · API do Google"
+
+msgid "Summarizing another chat."
+msgstr "Um resumo está sendo gerado em outra conversa."

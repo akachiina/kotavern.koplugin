@@ -17,15 +17,16 @@ local Context = require("kt/platform/ext_context")
 local ExtApi = {}
 
 ExtApi.FEATURES = {
-    tools = true, sessions = true, library = true, ["library.personas"] = true, ["json.decode"] = true, ["json.encode"] = true,
+    tools = true, sessions = true, library = true, ["library.personas"] = true, ["library.actions"] = true, ["json.decode"] = true, ["json.encode"] = true,
     ["events"] = true, ["hooks"] = true, ["chat"] = true, ["store"] = true,
     ["generate"] = true, ["generate.indicator"] = true, ["macros"] = true, ["actions"] = true, ["screens"] = true,
     ["modes"] = true, ["providers"] = true, ["services"] = true, ["ui.canvas"] = true,
-    ["menus.chat_menu"] = true, ["actions.character"] = true,
+    ["menus.chat_menu"] = true, ["actions.character"] = true, ["actions.available"] = true, ["ui.form.wrap"] = true,
     themes = true, ["chat.commands"] = true, ["chat.participants"] = true,
     ["chat.display_text"] = true, ["reasoning.display"] = true, ["chat.update_message_extra"] = true, ["chat.swipe_extra"] = true, ["modes.select"] = true, ["connections"] = true,
     ["tools.availability"] = true, ["generation.identity"] = true,
-    ["screens.immersive"] = true, ["ui.canvas.metrics"] = true, ["defer"] = true,
+    ["ui.collection"] = true,
+    ["screens.immersive"] = true, ["screens.book_overlay"] = true, ["ui.input.context"] = true, ["ui.read"] = true, ["ui.sheet.toggle"] = true, ["ui.canvas.metrics"] = true, ["defer"] = true,
     ["ui.canvas.image"] = true, ["resources"] = true, ["resources.validate"] = true,
 }
 
@@ -182,6 +183,20 @@ local function components()
     function ui.text(text) return { kind = "text", text = text } end
     function ui.primary(label, on_tap) return { kind = "primary", label = label, on_tap = on_tap } end
     function ui.button(label, on_tap) return { kind = "button", label = label, on_tap = on_tap } end
+    -- A collection owns the body and uses the native pager. Cells are built
+    -- lazily: drawing one page must not open every record in the Library.
+    function ui.collection(t)
+        assert(type(t)=="table" and type(t.items)=="table" and type(t.render)=="function",
+            "collection needs items and render(item, index)")
+        assert(t.key==nil or type(t.key)=="string", "collection key must be a string")
+        for _,name in ipairs{"columns","min_width","item_height"} do
+            local n=t[name]
+            assert(n==nil or (type(n)=="number" and n>=1 and n<=65535 and n==math.floor(n)),
+                "invalid collection "..name)
+        end
+        return {kind="collection", items=t.items, render=t.render, key=t.key,
+            columns=t.columns, min_width=t.min_width, item_height=t.item_height}
+    end
     function ui.canvas(t)
         return { kind = "canvas", paint = t.paint, swipe = t.swipe, back = t.back }
     end
@@ -452,7 +467,7 @@ function ExtApi.build(app, entry)
             return out
         end,
         choose_connection = function()
-            if app.choose_connection then app:choose_connection() end
+            if Tasks.active(id,task_owner) and app.choose_connection then app:choose_connection() end
         end,
         metadata = metadata,
         set_metadata = set_metadata,
@@ -587,11 +602,14 @@ function ExtApi.build(app, entry)
         refresh = refresh_display,
     }
 
-    local function guarded_ui(fn, path)
+    local function guarded_ui(fn, path, book_scope)
         if type(fn)~="function" then return fn end
         local epoch=app._workspace_epoch
+        local book=book_scope~=false and app.state.book_active
+        local book_epoch=app._book_ui_epoch
         return function(...)
-            if not Tasks.active(id,task_owner) or chat_path()~=path or app._workspace_epoch~=epoch then return end
+            if not Tasks.active(id,task_owner) or chat_path()~=path or app._workspace_epoch~=epoch
+                or (book and (not app.state.book_active or app._book_ui_epoch~=book_epoch)) then return end
             local ok,result=pcall(fn,...)
             if not ok then api.log("UI callback failed: "..tostring(result));return end
             return result
@@ -600,7 +618,7 @@ function ExtApi.build(app, entry)
 
     function api.defer(fn)
         if type(fn)~="function" or not Tasks.active(id,task_owner) then return false,"unavailable" end
-        require("ui/uimanager"):nextTick(guarded_ui(fn,chat_path()))
+        require("ui/uimanager"):nextTick(guarded_ui(fn,chat_path(),false))
         return true
     end
 
@@ -626,10 +644,11 @@ function ExtApi.build(app, entry)
                 or (spec.validate~=nil and type(spec.validate)~="function") then return false,"invalid_import_spec" end
             local opts=copy(spec)
             local owner_path=chat_path()
-            app:choose_file_path(guarded_ui(function(source)
+            local widget=app:choose_file_path(guarded_ui(function(source)
                 local ok,entry_or_err,err=pcall(resource_api().import_selected,source,opts)
                 if not ok then opts.on_done(nil,"import_failed") else opts.on_done(entry_or_err,err) end
-            end,owner_path))
+            end,owner_path),nil,app.state.book_active and true or nil)
+            if app.state.book_active then require("ktui/book_overlay").track(app,widget) end
             return true
         end,
     }
@@ -868,6 +887,8 @@ function ExtApi.build(app, entry)
             local item = copy(spec, 1)
             item.id = nil
             item.translate_label = nil
+            assert(spec.available == nil or type(spec.available) == "function", "available must be a function")
+            item.available = spec.available and {fn=spec.available, owner=id, failures=0} or nil
             local translate = spec.translate_label == true and api.t
             item.order=tonumber(item.order)
             local key=own(spec.id)
@@ -911,7 +932,9 @@ function ExtApi.build(app, entry)
             local key=own(name)
             if not contributions.screens:get(key) then return false,"unknown_screen" end
             if not app.show_extension_screen then return false,"unavailable" end
-            app:show_extension_screen(key,params)
+            if not Tasks.active(id,task_owner) then return false,"extension_unloaded" end
+            local ok,err=app:show_extension_screen(key,params)
+            if ok==false then return false,err end
             return true
         end,
     }
@@ -959,7 +982,8 @@ function ExtApi.build(app, entry)
                 if provider[name] == nil and name ~= "id" and name ~= "owner" then provider[name] = value end
             end
             provider.id, provider.title = nil, spec.title or entry.name
-            Providers.register(own(spec.id), provider, id)
+            provider.translate_title = nil
+            Providers.register(own(spec.id), localized(provider, "title", spec.translate_title == true and api.t), id)
         end,
     }
     api.services = {
@@ -981,10 +1005,17 @@ function ExtApi.build(app, entry)
     function api.ui.pick_file(on_done)
         if not Tasks.active(id,task_owner) or type(on_done)~="function" or not app.choose_file_path then return false end
         local owner_path=chat_path()
-        app:choose_file_path(guarded_ui(on_done,owner_path))
+        local widget=app:choose_file_path(guarded_ui(on_done,owner_path),nil,app.state.book_active and true or nil)
+        if app.state.book_active then require("ktui/book_overlay").track(app,widget) end
         return true
     end
     function api.ui.repaint()
+        if not Tasks.active(id,task_owner) then return false end
+        local overlay=app._extension_book_overlay
+        local screen=overlay and overlay.app.state.extension_screen
+        if type(screen)=="string" and screen:sub(1,#id+1)==id.."." then
+            overlay:refresh();return true
+        end
         if Tasks.active(id,task_owner) and app.state.page=="extension_screen"
             and type(app.state.extension_screen)=="string"
             and app.state.extension_screen:sub(1,#id+1)==id.."." then app:refresh();return true end
@@ -995,15 +1026,45 @@ function ExtApi.build(app, entry)
     end
     for _i, name in ipairs({ "toast", "reload", "back" }) do
         api.ui[name] = function(...)
+            if not Tasks.active(id,task_owner) then return false,"extension_unloaded" end
             local fn = dialogs()[name]
             if fn then return fn(...) end
         end
     end
-    api.ui.input=function(title,value,hint,label,fn,multiline)
+    api.ui.input=function(title,value,hint,label,fn,multiline,options)
+        if not Tasks.active(id,task_owner) then return false,"extension_unloaded" end
+        if type(fn)~="function" then return false,"invalid_callback" end
+        if options~=nil and (type(options)~="table" or (options.context~=nil and type(options.context)~="string")) then
+            return false,"invalid_options"
+        end
         local dialog=dialogs().input
-        if dialog then return dialog(title,value,hint,label,guarded_ui(fn,chat_path()),multiline) end
+        if dialog then
+            dialog(title,value,hint,label,guarded_ui(fn,chat_path()),multiline,options)
+            return true
+        end
+        return false,"unavailable"
+    end
+    api.ui.read=function(spec)
+        if not Tasks.active(id,task_owner) then return false,"extension_unloaded" end
+        if type(spec)~="table" or type(spec.title)~="string" or type(spec.text)~="string"
+            or (spec.actions~=nil and type(spec.actions)~="table") then return false,"invalid_arguments" end
+        local out={title=spec.title,text=spec.text,actions={}}
+        local path=chat_path()
+        -- A short action list preserves the native viewer's reading area.
+        if spec.actions and #spec.actions>3 then return false,"too_many_actions" end
+        for _,action in ipairs(spec.actions or {}) do
+            if type(action)~="table" or type(action.label)~="string" or action.label==""
+                or type(action.on_tap)~="function" then return false,"invalid_action" end
+            out.actions[#out.actions+1]={label=action.label,on_tap=guarded_ui(action.on_tap,path)}
+        end
+        local dialog=dialogs().read
+        if not dialog then return false,"unavailable" end
+        dialog(out)
+        return true
     end
     api.ui.number=function(spec)
+        if not Tasks.active(id,task_owner) then return false,"extension_unloaded" end
+        if type(spec)~="table" then return false,"invalid_arguments" end
         local dialog=dialogs().number
         if dialog then
             local out=copy(spec,1);out.callback=guarded_ui(out.callback,chat_path())
@@ -1011,6 +1072,8 @@ function ExtApi.build(app, entry)
         end
     end
     api.ui.sheet=function(spec)
+        if not Tasks.active(id,task_owner) then return false,"extension_unloaded" end
+        if type(spec)~="table" then return false,"invalid_arguments" end
         local dialog=dialogs().sheet
         if dialog then
             local out=copy(spec);local path=chat_path()
@@ -1021,6 +1084,8 @@ function ExtApi.build(app, entry)
         end
     end
     api.ui.confirm=function(spec)
+        if not Tasks.active(id,task_owner) then return false,"extension_unloaded" end
+        if type(spec)~="table" then return false,"invalid_arguments" end
         local dialog=dialogs().confirm
         if dialog then
             local out=copy(spec,1);out.on_ok=guarded_ui(out.on_ok,chat_path())

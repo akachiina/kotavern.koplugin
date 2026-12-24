@@ -58,3 +58,25 @@ q,r=Menu.compose({rename,add_six},ctx,five,rows,extra,function()return true end)
 check(#q==5 and q[3].label=="Context" and q[5].id=="impersonate" and rename.failures==0,"five native shortcuts compose")
 check(add_six.failures==1 and #r==2,"sixth shortcut rejected without dropping five")
 print("Extension menu composition: "..n.." checks passed")
+
+-- Optional contributed action visibility. Use a real registry and detached contexts.
+package.loaded["kt/files/storage"]={};package.loaded["kt/files/chat_repo"]={};package.loaded["kt/core/i18n"]={t=function(s)return s end}
+local E=require("kt/platform/extensions")
+local A=require("kt/platform/ext_api")
+local app={state={settings={},current_chat_path="a"}}
+local api=A.build(app,{id="tour",dir="."})
+local c,stage,runs={path="a",message_id="m",private={}},true,0
+assert(api.has("actions.available") and api.has("ui.form.wrap"))
+api.actions.add{id="guard",where={"chat_menu"},label="When ready",available=function(ctx)
+    assert(ctx.path=="a" and ctx.message_id=="m" and ctx.private==nil)
+    ctx.message_id="other"
+    return stage
+end,run=function(ctx) assert(ctx.message_id=="m");runs=runs+1 end}
+api.actions.add{id="legacy",where={"chat_menu"},label="Always",run=function()end}
+api.actions.add{id="bad",where={"chat_menu"},label="Broken",available=function()error("synthetic")end,run=function()error("not visible")end}
+local function menu() local m={};for _,action in ipairs(E.actions("chat_menu",c))do m[action.id]=action end;return m end
+local entries=menu();assert(entries["tour.guard"] and entries["tour.legacy"] and not entries["tour.bad"])
+entries["tour.guard"].on_tap();assert(runs==1 and c.message_id=="m")
+stage=false;entries["tour.guard"].on_tap();assert(runs==1 and not menu()["tour.guard"])
+assert(not pcall(api.actions.add,{id="non_function",available=true,run=function()end}))
+print("available: render/dispatch/mutation/failure/legacy passed")

@@ -504,14 +504,26 @@ end
 -- `on_tap` that runs the action with `ctx`.
 function Extensions.actions(where, ctx)
     local out = {}
+    local function available(item)
+        if not item.available then return true end
+        -- Action contexts contain public scalar identity/status fields. Do
+        -- not give a predicate a mutable reference to the menu's bindings.
+        local context = {}
+        for k,v in pairs(ctx or {}) do
+            if type(v) ~= "table" and type(v) ~= "function" then context[k] = v end
+        end
+        local ok, yes = Events.guard(item.available, "action.available", context)
+        return ok and yes == true
+    end
     for _i, item in ipairs(ExtApi.registry("actions"):list()) do
-        if listed_in(item, where) and (not ctx or not ctx.owner or item.owner == ctx.owner) then
+        if listed_in(item, where) and (not ctx or not ctx.owner or item.owner == ctx.owner) and available(item) then
             out[#out + 1] = {
                 id = item.id, owner = item.owner, label = item.label, icon = item.icon,
                 section = item.section, order = item.order,
                 on_tap = function()
                     if ExtApi.registry("actions"):get(item.id)~=item then return end
                     if ctx and ctx.path and Extensions._app and Extensions._app.state.current_chat_path~=ctx.path then return end
+                    if not available(item) then return end
                     local ok, err = pcall(item.run, ctx)
                     if not ok then
                         log_warn("action failed", item.id, tostring(err))

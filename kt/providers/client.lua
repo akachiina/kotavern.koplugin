@@ -239,6 +239,17 @@ for _, preset in ipairs(require("kt/providers/presets")) do
 end
 keyed_hosts["api.anthropic.com"] = true
 
+-- Classify the endpoint, not the adapter. A loopback server may still
+-- require authentication (e.g. a local proxy).
+function Client.is_loopback(base_url)
+    local a = tostring(base_url or ""):lower():match("^https?://([^/?#]+)")
+    if not a then return false end
+    local host = a:match("^([^:%[%]]+):%d+$") or a:match("^(%[[^%]]+%]):%d+$") or a
+    if host == "localhost" or host == "localhost." or host == "[::1]" or host == "[0:0:0:0:0:0:0:1]" then return true end
+    local b,c,d = host:match("^127%.(%d+)%.(%d+)%.(%d+)$")
+    return b ~= nil and tonumber(b) <= 255 and tonumber(c) <= 255 and tonumber(d) <= 255
+end
+
 function Client.requires_api_key(base_url)
     return keyed_hosts[url_host(base_url)] == true
 end

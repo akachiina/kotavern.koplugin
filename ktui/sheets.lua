@@ -70,7 +70,7 @@ end
 -- (the sheet paints over a scrubbed screen); close() restores the exact
 -- saved position when still on the same page (ST parity: menus never move
 -- the reading position). confirm() never touches the page scroll.
-function Sheets.show(app, opts)
+function Sheets.show(app, opts, no_snapshot)
     local view = app.view
     local saved = nil
     if view and view.app and view.app.state then
@@ -102,7 +102,7 @@ function Sheets.show(app, opts)
     end
     -- Fast path: photograph the composed page and paint over it (no page
     -- repaint at all). Falls back to a full refresh when anything covers us.
-    if top_is_view(app) then
+    if not no_snapshot and top_is_view(app) then
         free_snap()
         local m = Theme.metrics()
         local ok, shot = pcall(function()
@@ -423,7 +423,11 @@ function Sheets.draw(view, bb)
                     P.vcenter_text(bb, "›", right - cw, ay, cw, row_h, "name", { color = color })
                     right = right - cw - Kit.u(10)
                 end
-                if action.checked then
+                if action.toggle ~= nil then
+                    local sw,sh=Kit.u(52),Kit.u(26)
+                    P.zen_toggle(bb,right-sw,ay+math.floor((row_h-sh)/2),sw,sh,action.toggle==true)
+                    right=right-sw-Kit.u(12)
+                elseif action.checked then
                     local isz = Icons.text_size("check", Kit.u(12))
                     Icons.draw(bb, "check", right - isz.w, ay + math.floor((row_h - isz.h) / 2),
                         Kit.u(12), { color = Theme.ink })
