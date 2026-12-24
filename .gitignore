@@ -59,3 +59,5 @@ __pycache__/
 !/tests/test_pager_gestures.lua
 !/tests/test_home_layout.lua
 !/tests/test_character_navigation.lua
+
+!/tests/test_canvas_overlay_refresh.lua

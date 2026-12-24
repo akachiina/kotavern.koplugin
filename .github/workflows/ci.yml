@@ -52,6 +52,7 @@ jobs:
         run: |
           luajit tests/test_context_inspector.lua
           luajit tests/test_context_tabs.lua
+          luajit tests/test_canvas_overlay_refresh.lua
       - name: Persona drafts and theme action regressions
         run: |
           luajit tests/test_impersonation.lua

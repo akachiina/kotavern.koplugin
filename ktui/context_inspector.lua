@@ -83,7 +83,9 @@ function M.show(app, captured)
             end,
         }
         app._context_dialog=dashboard
-        require("ui/uimanager"):show(dashboard)
+        -- A preceding dialog may have queued only its own rectangle. The
+        -- dashboard paints the entire viewport, so request that region.
+        require("ui/uimanager"):show(dashboard, "ui", dashboard.dimen)
         return
     end
     local meta = record.meta
@@ -180,7 +182,9 @@ function M.show(app, captured)
             end) end,
         }
         app._context_dialog = dashboard
-        require("ui/uimanager"):show(dashboard)
+        -- A preceding dialog may have queued only its own rectangle. The
+        -- dashboard paints the entire viewport, so request that region.
+        require("ui/uimanager"):show(dashboard, "ui", dashboard.dimen)
     end
     show_summary()
 end

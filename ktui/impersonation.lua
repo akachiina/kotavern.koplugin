@@ -309,7 +309,9 @@ function M.show(app,fx)
     local review=#d.replies>0
     local ui=Editor:new{app=app,fx=fx,draft=d,stage=review and "review" or "setup",covers_fullscreen=review,alpha=not review and .18 or nil}
     app._impersonation_ui=ui
-    U:show(ui)
+    -- Closing the reader menu can leave only a regional refresh queued.
+    -- The setup scrim and review both paint the whole visible viewport.
+    U:show(ui, "ui", ui.dimen)
     if fresh and defaults.impersonation_ask_guidance==false then ui:generate(d.count) end
     return ui
 end
