@@ -34,6 +34,11 @@ local function check(theme,hooks,image)
     assert(not html:find('<img class="avatar"') and not html:find('style="page%-break%-before: always;'))
     assert(count(html,'href="kt:msg/%d+"')==3 and html:find("Você",1,true))
     d.persona_name="You";assert(Book.build(d):find(">You<",1,true))
+    d.cover_only=true
+    local cover=Book.build(d)
+    assert(cover:find('class="cover',1,true) and not cover:find('id="m1"',1,true))
+    assert(not cover:find('href="kt:msg/') and not cover:find('<div class="colophon">',1,true))
+    assert(count(cover,'<img class="cover%-img"')==(image and 1 or 0))
     return html
 end
 -- Use an actual shipped file so the same file-existence path runs as on device.

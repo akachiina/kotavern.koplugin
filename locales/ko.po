@@ -4443,3 +4443,9 @@ msgstr "스크립트 없음"
 
 msgid "Extensions: %d"
 msgstr "확장 기능: %d개"
+
+msgid "View full cover"
+msgstr "표지 크게 보기"
+
+msgid "Tap either side to turn the page."
+msgstr "화면 양옆을 눌러 페이지를 넘기세요."

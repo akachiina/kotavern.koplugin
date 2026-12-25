@@ -170,6 +170,13 @@ local function collect()
     }
 end
 
+-- Preview the current cover without navigating or reloading the live reader.
+function Session.preview_cover()
+    if not state.active or not state.ui then return end
+    local data=collect()
+    return require("ktui/book_preview").open_cover(state.app,data.theme,data.lua_theme,nil,data)
+end
+
 -- === Reader helpers ===
 
 -- The reader module is required lazily: kt/modes/book/reader hooks ReadHistory at

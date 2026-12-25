@@ -26,7 +26,7 @@ Chat with characters on your e-ink reader. KOTavern reads the same character car
 **Two ways to read**
 - **Book mode** (default): the chat is a book in KOReader's own reader. Page turns, fonts, margins and highlights work as in any book.
 - **List mode**: a classic chat view with its own looks.
-- Appearance has paged List and Book theme galleries with live content previews and a grouped draft editor. Saving a new theme does not apply it; choose this conversation or the default separately. Experimental extension themes are labeled and remain global to their mode.
+- Appearance has paged List and Book theme galleries with live content previews and a grouped draft editor. Tap the cover thumbnail in the Book theme editor to browse the full cover, including later pages. In an open Book, use **Appearance and reading → Cover preview**. Saving a new theme does not apply it; choose this conversation or the default separately. Experimental extension themes are labeled and remain global to their mode.
 - Highlight a passage in any book and send it to your last chat.
 
 **Made for e-ink**

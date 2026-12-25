@@ -29,11 +29,20 @@ end
 function view:gotoLink(anchor) self.anchor=anchor end
 setmetatable(view,{__index=function() return noop end})
 view.loadDocument=function() return true end
+local drawn={}
+local closed=0
+function view:getPages() return 3 end
+function view:gotoPage(n) self.current=n end
+function view:drawCurrentPage()
+    if self.current==self.fail_page and self.fail_page~=nil then error("failed page") end
+    drawn[#drawn+1]=self.current or 1
+end
+function view:close() closed=closed+1 end
 local called=0
 local size=450
 local cre={PAGE_VIEW_MODE=1,SCROLL_VIEW_MODE=0,engineInit=function() return {newDocView=function(w,h,mode)
     assert((w==size and h==180) or (w==600 and h==800));called=called+1
-    view.expected_mode=w==600 and 1 or 0;view.mode,view.pages,view.anchor=mode,2,nil;return view
+    view.expected_mode=w==600 and 1 or 0;view.mode,view.pages,view.anchor,view.current=mode,2,nil,1;return view
 end} end}
 cre.setupFallbackFontFaces=function(v) assert(v._document==view) end
 package.loaded["apps/reader/readerui"]={}
@@ -65,4 +74,37 @@ for _,section in ipairs({"messages","cover","compact"}) do
 end
 assert(called==3)
 preview.clear(app)
+assert(closed==3)
 print("Book preview: one-column view and separate cover/message anchors")
+
+-- This native viewer contract gets a function per page. A draw reuses the
+-- independent document and one page bitmap; closing a stale cache is safe.
+local tick,notices
+local U={show=noop,close=function(_,v) v.list:free() end,nextTick=function(_,fn) tick=fn end}
+package.loaded["ui/uimanager"]=U
+package.loaded["ktui/notify"]={toast=function() notices=(notices or 0)+1 end}
+package.loaded["ui/widget/imageviewer"]={new=function(_,o)
+    assert(o.fullscreen and o.images_list_nb==3)
+    o.list=o.image
+    o.image=o.list[1]()
+    return o
+end}
+local ok,c=preview.render(app,sink,0,0,size,180,{font_face="Noto Serif",margin="wide"},false,"cover")
+assert(ok and c.source and called==4)
+local viewer=preview.open_cover(app,nil,false,c)
+local first=viewer.image
+assert(called==4 and drawn[#drawn]==1,"opening repaginated the thumbnail")
+assert(viewer.list[2]()==first and drawn[#drawn]==2)
+assert(viewer.list[3]()==first and drawn[#drawn]==3)
+assert(viewer.list[2]()==first and drawn[#drawn]==2)
+preview.clear(app)
+assert(closed==3 and not app._book_appearance_preview)
+U:close(viewer)
+assert(closed==4 and c.source.doc==nil and c.source.page==nil)
+local _,c2=preview.render(app,sink,0,0,size,180,{font_face="Noto Serif",margin="wide"},false,"cover")
+viewer=preview.open_cover(app,nil,false,c2)
+view.fail_page=3
+assert(viewer.list[3]() and tick)
+tick()
+assert(notices==1 and closed==5 and not app._book_appearance_preview)
+print("Cover viewer: reusable layout, lazy pages, retained ownership and late errors")

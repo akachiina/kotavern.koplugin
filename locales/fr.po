@@ -4443,3 +4443,9 @@ msgstr "Aucun script"
 
 msgid "Extensions: %d"
 msgstr "Extensions : %d"
+
+msgid "View full cover"
+msgstr "Voir la couverture en grand"
+
+msgid "Tap either side to turn the page."
+msgstr "Touchez les bords pour changer de page."

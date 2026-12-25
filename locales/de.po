@@ -4443,3 +4443,9 @@ msgstr "Keine Skripte"
 
 msgid "Extensions: %d"
 msgstr "Erweiterungen: %d"
+
+msgid "View full cover"
+msgstr "Ganzes Cover ansehen"
+
+msgid "Tap either side to turn the page."
+msgstr "Zum Blättern auf den linken oder rechten Rand tippen."

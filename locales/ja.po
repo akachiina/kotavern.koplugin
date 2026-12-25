@@ -4443,3 +4443,9 @@ msgstr "スクリプトなし"
 
 msgid "Extensions: %d"
 msgstr "拡張機能：%d 件"
+
+msgid "View full cover"
+msgstr "表紙を拡大"
+
+msgid "Tap either side to turn the page."
+msgstr "画面の左右をタップしてページをめくります。"

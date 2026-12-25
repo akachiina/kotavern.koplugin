@@ -122,8 +122,14 @@ function Editor.draw(view, bb, x, y, w, h, kind, pages)
         room-row_h*min_rows-pager_h-gap)
     if show_sample and sample_h>=u(82) then
         require("ktui/screens/appearance").preview(app,bb,bx,cy,bw,sample_h,kind,
-            d.theme,false,d.category=="cover" and "cover" or kind=="chat" and "compact" or nil)
+            d.theme,false,d.category=="cover" and "cover" or kind=="chat" and "compact" or nil,view)
         cy=cy+sample_h+gap
+    elseif kind=="book" and d.category=="cover" and d.theme.cover~=false and d.theme.cover_model~="none" then
+        -- Even when no thumbnail fits above the fields, the same viewer is
+        -- reachable from a real row using the editor's existing pager.
+        table.insert(rows,1,{text=_("View full cover"),callback=function()
+            require("ktui/book_preview").open_cover(app,d.theme,false)
+        end})
     end
     local available = footer_y-gap-cy
     local capacity = math.max(1,math.floor(available/row_h))

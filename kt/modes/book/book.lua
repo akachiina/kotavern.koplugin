@@ -953,6 +953,13 @@ function Book.build(data)
         end
     end
 
+    -- The enlarged Appearance preview uses the same cover markup and count,
+    -- not a screenshot of the narrative pages following it.
+    if data.cover_only then
+        out[#out + 1] = "</body></html>"
+        return table.concat(out, "\n")
+    end
+
     -- Messages stay in chat order, without generated turn/chapter boundaries.
     local prev = nil
     for index, msg in ipairs(messages) do

@@ -4515,3 +4515,9 @@ msgstr "Sin scripts"
 
 msgid "Extensions: %d"
 msgstr "Extensiones: %d"
+
+msgid "View full cover"
+msgstr "Ver la portada completa"
+
+msgid "Tap either side to turn the page."
+msgstr "Toca los lados para pasar de página."

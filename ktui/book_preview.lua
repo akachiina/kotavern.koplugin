@@ -44,10 +44,20 @@ local function temp_html(html)
     return path
 end
 
+-- The thumbnail and viewer can share the same independently paginated
+-- DocView. The page bitmap is borrowed by the viewer and reused at each turn.
+local function dispose(source)
+    if source and not source.cached and not source.showing then
+        if source.page then source.page:free(); source.page=nil end
+        if source.doc then pcall(source.doc.close,source.doc); source.doc=nil end
+    end
+end
+
 function M.clear(app)
     local cached=app and app._book_appearance_preview
     if cached then
         if cached.image then cached.image:free() end
+        if cached.source then cached.source.cached=false; dispose(cached.source) end
         app._book_appearance_preview=nil
     end
 end
@@ -68,18 +78,21 @@ local function sample_renderer(renderer)
     return copy
 end
 
-local function make_image(w,h,t,renderer,opts,section)
-    local path,doc,bitmap,page,thumb
+local function make_image(w,h,t,renderer,opts,section,live,full_only)
+    local path,doc,bitmap,page,thumb,source
     local ok,err=pcall(function()
         renderer=sample_renderer(renderer)
         local short=section=="compact" or h<require("ktui/theme").scale(238)
-        local html=Book.build{theme=t,labels=t.labels,lua_theme=renderer,
+        local sample=live or {
             character_name="Seraphina",persona_name=_("You"),chat_name=_("Preview"),
             character_image=require("kt/core/constants").ASSET_DIR.."/user.svg",
             created_at=1706700000,messages={
                 {role="assistant",name="Seraphina",content=short and _("Sit by the fire.") or _("The rain has not let up all evening. Sit by the fire."),send_date=1706700000},
                 {role="user",name=_("You"),content=_("Is there anything warm?"),send_date=1706700060},
             }}
+        sample.theme,sample.labels,sample.lua_theme=t,t.labels,renderer
+        sample.cover_only=section=="cover"
+        local html=Book.build(sample)
         for _,hook in ipairs(renderer and {renderer,renderer.cover or {},renderer.separator or {}} or {}) do
             assert((hook.failures or 0)==0,"the selected theme could not render the preview")
         end
@@ -128,15 +141,24 @@ local function make_image(w,h,t,renderer,opts,section)
         os.remove(path) -- parsed into this view; never keep an HTML preview in the book library
         doc:renderDocument()
         if section~="cover" then doc:gotoLink("#m1") end
-        bitmap=BB.new(w,h,opts.color and BB.TYPE_BBRGB32 or BB.TYPE_BB8)
+        local format=opts.color and BB.TYPE_BBRGB32 or BB.TYPE_BB8
+        if not full_only then bitmap=BB.new(w,h,format) end
         if section=="cover" then
-            page=BB.new(vw,vh,bitmap:getType())
+            page=BB.new(vw,vh,format)
             doc:drawCurrentPage(page,opts.color,opts.night,false,false)
-            local scale=math.min(w/vw,h/vh)
-            local tw,th=math.max(1,math.floor(vw*scale)),math.max(1,math.floor(vh*scale))
-            thumb=require("ui/renderimage"):scaleBlitBuffer(page,tw,th,false)
-            bitmap:fill(page:getPixel(0,0))
-            bitmap:blitFrom(thumb,math.floor((w-tw)/2),math.floor((h-th)/2),0,0,tw,th)
+            local count=assert(tonumber(doc:getPages()),"missing cover page count")
+            assert(count>=1,"empty cover")
+            if bitmap then
+                local scale=math.min(w/vw,h/vh)
+                local tw,th=math.max(1,math.floor(vw*scale)),math.max(1,math.floor(vh*scale))
+                thumb=require("ui/renderimage"):scaleBlitBuffer(page,tw,th,false)
+                bitmap:fill(page:getPixel(0,0))
+                bitmap:blitFrom(thumb,math.floor((w-tw)/2),math.floor((h-th)/2),0,0,tw,th)
+                if thumb~=page then thumb:free() end
+                thumb=nil
+            end
+            source={doc=doc,page=page,current=1,count=count,color=opts.color,night=opts.night}
+            doc,page=nil,nil -- handed to the cache or viewer
         else
             doc:drawCurrentPage(bitmap,opts.color,opts.night,false,false)
         end
@@ -146,7 +168,7 @@ local function make_image(w,h,t,renderer,opts,section)
     if doc then pcall(doc.close,doc) end
     if path then os.remove(path) end
     if not ok then if bitmap then bitmap:free() end;return nil,err end
-    return bitmap
+    return bitmap,nil,source
 end
 
 function M.render(app,bb,x,y,w,h,candidate,renderer,section)
@@ -158,20 +180,101 @@ function M.render(app,bb,x,y,w,h,candidate,renderer,section)
     local opts=reader_options(t,screen)
     if section=="cover" then opts.screen_w,opts.screen_h=screen:getWidth(),screen:getHeight() end
     -- Include the entire stylesheet (BookTheme.sig only fingerprints its ends)
-    -- and the extension invalidation epoch. Retain at most one raster per app; release it on leaving Appearance.
+    -- and the extension invalidation epoch. Keep one preview entry: for a cover,
+    -- its thumbnail plus a single page bitmap shared by all viewer pages.
     local key=table.concat({w,h,section or "messages",Look.sig(t),t.custom_css,I18n.get_lang() or "",api.theme_epoch,
         tostring(renderer),opts.face,opts.size,opts.spacing,opts.left,opts.right,opts.weight,
         opts.css,opts.embedded,opts.block_mode,opts.dpi,opts.screen_w or "",opts.screen_h or "",tostring(opts.color),tostring(opts.night)},"\0")
     local c=app._book_appearance_preview
     if not c or c.key~=key then
         M.clear(app)
-        local image,err=make_image(w,h,t,renderer,opts,section)
-        c={key=key,image=image,error=err}
+        local image,err,source=make_image(w,h,t,renderer,opts,section)
+        if source then source.cached=true end
+        c={key=key,image=image,error=err,source=source}
         app._book_appearance_preview=c
     end
     if not c.image then return nil,c.error end
     bb:blitFrom(c.image,x,y,0,0,w,h)
-    return true
+    return true,c
+end
+
+local function unavailable()
+    require("ktui/notify").toast(_("Preview unavailable"),"problem")
+end
+
+-- A tap on the thumbnail reuses its layout; a menu or the compact fallback
+-- creates it on demand. A live Book supplies collect()'s fresh metadata.
+function M.open_cover(app,candidate,renderer,cached,live)
+    local source=cached and cached==app._book_appearance_preview and cached.source
+    if not source then
+        if renderer==nil then renderer=require("kt/platform/ext_api").theme(app.state.settings,"book") end
+        local t=live and live.theme or (renderer and renderer.look and Look.overlay(candidate,renderer.look) or Look.normalize(candidate))
+        if not t.cover or t.cover_model=="none" then
+            require("ktui/notify").toast(_("This theme has no cover."))
+            return
+        end
+        local screen=require("device").screen
+        local opts=reader_options(t,screen)
+        opts.screen_w,opts.screen_h=screen:getWidth(),screen:getHeight()
+        local _,_,built=make_image(opts.screen_w,opts.screen_h,t,renderer,opts,"cover",live,true)
+        source=built
+    end
+    if not source then unavailable(); return end
+    if source.showing then return end
+    local U=require("ui/uimanager")
+    local Viewer=require("ui/widget/imageviewer")
+    local viewer,failed
+    local function read(n)
+        if source.current~=n then
+            local ok=pcall(function()
+                source.doc:gotoPage(n)
+                source.doc:drawCurrentPage(source.page,source.color,source.night,false,false)
+            end)
+            if ok then
+                source.current=n
+            elseif not failed then
+                -- Native ImageViewer needs a valid bitmap for this paint.
+                -- Dismiss after the turn, and never reuse an errored source.
+                failed=true
+                U:nextTick(function()
+                    if viewer and source.showing then U:close(viewer) end
+                    if cached and cached==app._book_appearance_preview then M.clear(app) end
+                    unavailable()
+                end)
+            end
+        end
+        return source.page
+    end
+    local images=setmetatable({
+        image_disposable=false,
+        free=function() source.showing=false; dispose(source) end,
+    },{__index=function(_,n)
+        if type(n)=="number" and n>=1 and n<=source.count then
+            return function() return read(n) end
+        end
+    end})
+    source.showing=true
+    local ok=pcall(function()
+        viewer=Viewer:new{
+            fullscreen=true,modal=true,image=images,images_list_nb=source.count,
+            images_keep_pan_and_zoom=false,title_text=_("Cover preview"),
+            caption=source.count>1 and _("Tap either side to turn the page.") or nil,
+            -- These are rendered reader pages, not photographs that must
+            -- retain their daytime colours when the screen is inverted.
+            update=function(self)
+                Viewer.update(self)
+                self._image_wg.original_in_nightmode=false
+            end,
+        }
+        U:show(viewer)
+        if app.state.book_active then require("ktui/book_overlay").track(app,viewer) end
+    end)
+    if not ok then
+        images.free()
+        unavailable()
+        return
+    end
+    return viewer
 end
 
 return M

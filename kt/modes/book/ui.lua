@@ -1425,6 +1425,7 @@ function BookUI.global_actions(app)
     local show_reasoning = app:book_theme().show_reasoning
     rows[#rows + 1] = submenu(_("Appearance and reading"), "eye", {
         row("book_appearance", _("Book appearance"), "sliders", function() BookUI.book_appearance(app) end),
+        { text=_("Cover preview"),icon="eye",callback=function() session().preview_cover() end },
         { text = show_reasoning and label(app, "hide_reasoning", _("Hide reasoning"))
               or label(app, "show_reasoning", _("Show reasoning")),
           icon = "eye", callback = function() BookUI.toggle_reasoning(app) end },

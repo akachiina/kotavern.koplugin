@@ -45,12 +45,12 @@ local function info(bb,x,y,w,h,text,role)
 end
 local function render(app,bb,x,y,w,h,kind,look,renderer,section)
     local module=kind=="book" and "ktui/book_preview" or "ktui/chat_preview"
-    local ok,rendered=pcall(function()
+    local ok,rendered,cached=pcall(function()
         return require(module).render(app,bb,x,y,w,h,look,renderer or false,section)
     end)
-    return ok and rendered
+    return ok and rendered,cached
 end
-function A.preview(app,bb,x,y,w,h,kind,look,renderer,section)
+function A.preview(app,bb,x,y,w,h,kind,look,renderer,section,view)
     local cap=T.line_h("support")+u(5)
     local ph=h-cap
     if ph<24 then return end
@@ -60,16 +60,24 @@ function A.preview(app,bb,x,y,w,h,kind,look,renderer,section)
         local effective=renderer and renderer.look and BookTheme.overlay(look,renderer.look) or BookTheme.normalize(look)
         cover_off=not effective.cover
     end
+    local rendered,cached
+    if not cover_off then rendered,cached=render(app,bb,x,y,w,ph,kind,look,renderer,section) end
     if cover_off then
         P.rect(bb,x,y,w,ph,T.panel)
         P.center_text_box(bb,_("This theme has no cover."),x,y,w,ph,"support",{color=T.muted})
-    elseif not render(app,bb,x,y,w,ph,kind,look,renderer,section) then
+    elseif not rendered then
         P.rect(bb,x,y,w,ph,T.panel)
         P.center_text_box(bb,_("Preview unavailable"),x,y,w,ph,"support",{color=T.muted})
     end
     P.stroke(bb,x,y,w,ph,math.max(1,u(1)),T.hairline)
-    P.center_text_box(bb,section=="cover" and _("Cover preview") or kind=="book" and _("Book content preview · reader controls omitted")
-        or _("Message content preview"),x,y+ph,w,cap,"support",{color=T.muted})
+    local expand=section=="cover" and rendered and view
+    if expand then
+        P.hit(view,x,y,w,h,function() require("ktui/book_preview").open_cover(app,look,renderer or false,cached) end,
+            "appearance:full_cover")
+    end
+    P.rect(bb,x,y+ph,w,cap,T.bg)
+    P.center_text_box(bb,expand and _("View full cover") or section=="cover" and _("Cover preview") or kind=="book" and _("Book content preview · reader controls omitted")
+        or _("Message content preview"),x,y+ph,w,cap,"support",{color=expand and T.ink or T.muted})
 end
 
 local function active(app,kind,list)

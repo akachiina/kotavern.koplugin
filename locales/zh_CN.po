@@ -4443,3 +4443,9 @@ msgstr "暂无脚本"
 
 msgid "Extensions: %d"
 msgstr "扩展：%d 个"
+
+msgid "View full cover"
+msgstr "查看完整封面"
+
+msgid "Tap either side to turn the page."
+msgstr "轻点屏幕左右两侧即可翻页。"
