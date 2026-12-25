@@ -1,5 +1,5 @@
 return {
     fullname = "KOTavern",
     description = "AI chat client for KOReader: manage characters, personas and chat with AI via OpenAI-compatible APIs. Inspired by SillyTavern.",
-    version = "1.0.1",
+    version = "1.1.0",
 }
