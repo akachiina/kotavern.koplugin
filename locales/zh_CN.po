@@ -4444,6 +4444,21 @@ msgstr "暂无脚本"
 msgid "Extensions: %d"
 msgstr "扩展：%d 个"
 
+msgid "Export Persona"
+msgstr "导出用户人设"
+
+msgid "Replace this file?"
+msgstr "要覆盖这个文件吗？"
+
+msgid "Replace"
+msgstr "覆盖"
+
+msgid "Persona exported to %s"
+msgstr "用户人设已导出到 %s"
+
+msgid "Could not export the Persona image. Select a PNG, JPEG or WebP up to 20 MiB."
+msgstr "无法导出用户人设的图片。请选择不超过 20 MiB 的 PNG、JPEG 或 WebP 文件。"
+
 msgid "View full cover"
 msgstr "查看完整封面"
 

@@ -317,6 +317,110 @@ function Export.copy_file(src, dst)
 end
 
 
+-- SillyTavern's Persona backups use an avatar key, not a character card.
+-- Re-read the lossless catalog: cached display records omit explicit nulls.
+function Export.saved_persona(id)
+    if type(id) ~= "string" or id == "" then return nil, "not_found" end
+    local catalog, err = require("kt/files/storage").personas_for_edit()
+    if not catalog then return nil, err end
+    local row
+    for _, item in ipairs(catalog.list) do
+        if type(item) == "table" and item.id == id then
+            if row or type(item.name) ~= "string" or not item.name:match("%S") then
+                return nil, "invalid_document"
+            end
+            row = item
+        end
+    end
+    if not row then return nil, "not_found" end
+    return row, catalog.active == id
+end
+
+local function basename(path)
+    return path:match("([^/\\]+)$")
+end
+
+local function avatar_data(path)
+    local dir = require("kt/files/storage").personas_images_dir()
+    local name = basename(path)
+    if not name or name:find("%c") or name == "." or name == ".." or path ~= dir .. "/" .. name
+        or lfs.symlinkattributes(dir, "mode") ~= "directory"
+        or lfs.symlinkattributes(path, "mode") ~= "file" then return nil end
+    local limit = 20 * 1024 * 1024
+    local f = io.open(path, "rb")
+    if not f then return nil end
+    local size = f:seek("end")
+    if not size or size > limit or not f:seek("set") then f:close(); return nil end
+    local parts, count, mime = {}, 0
+    -- Aligned chunks bound the working set of the shared Base64 encoder.
+    while true do
+        local chunk, err = f:read(48 * 1024)
+        if err then f:close(); return nil end
+        if not chunk then break end
+        if count == 0 then
+            if chunk:sub(1, 8) == PNG_SIG then mime = "image/png"
+            elseif chunk:sub(1, 3) == "\255\216\255" then mime = "image/jpeg"
+            elseif chunk:sub(1, 4) == "RIFF" and chunk:sub(9, 12) == "WEBP" then mime = "image/webp" end
+            if not mime then f:close(); return nil end
+        end
+        count = count + #chunk
+        if count > size then f:close(); return nil end
+        parts[#parts+1] = b64enc(chunk)
+    end
+    f:close()
+    if not mime or count ~= size then return nil end
+    return "data:" .. mime .. ";base64," .. table.concat(parts), name
+end
+
+-- Writes exactly one Persona. The native chooser owns the path and explicit
+-- replacement consent. Never export unrelated records or activate an ST default.
+function Export.persona_to_json(id, path, replace)
+    local function writable()
+        local mode, _, errno = lfs.symlinkattributes(path, "mode")
+        return (not mode and errno == 2 or mode == "file" and replace == true)
+            and not lfs.symlinkattributes(path .. ".tmp", "mode")
+    end
+    if not writable() then return false, "destination" end
+    local row, is_default = Export.saved_persona(id)
+    if not row then return false, is_default end
+    local record = {}
+    for k,v in pairs(row) do record[k] = v end
+    local native = { persona = record, is_default = is_default }
+    if row.avatar ~= nil and row.avatar ~= JSON.util.null and row.avatar ~= "" then
+        if type(row.avatar) ~= "string" then return false, "avatar" end
+        local uri, name = avatar_data(row.avatar)
+        if not uri then return false, "avatar" end
+        native.avatar_data, record.avatar = uri, name
+    end
+    local connections = JSON.util.InitArray({})
+    if type(row.characters) == "table" and JSON.util.IsArray(row.characters) then
+        record.characters = JSON.util.InitArray({})
+        for i, path_or_value in ipairs(row.characters) do
+            local value = path_or_value
+            if type(value) == "string" then
+                value = basename(value)
+                if not value then return false, "invalid_document" end
+                connections[#connections+1] = {type="character", id=value}
+            end
+            record.characters[i] = value
+        end
+    end
+    local key = "kt-" .. require("ffi/sha2").sha256(id) .. ".png"
+    local descriptor = {
+        description = type(row.description) == "string" and row.description or "",
+        title = type(row.title) == "string" and row.title or "",
+        position = ({depth=4, none=9})[row.position] or 0,
+        depth = tonumber(row.depth) or 2,
+        role = ({user=1, assistant=2})[row.role] or 0,
+        lorebook = type(row.lorebook) == "string" and row.lorebook or "",
+        connections = connections, kotavern = native,
+    }
+    local ok, data = pcall(JSON.encode, {personas={[key]=row.name}, persona_descriptions={[key]=descriptor}})
+    if not ok then return false, "encode" end
+    if not writable() or not Util.write_file(path, data) then return false, "destination" end
+    return true, path
+end
+
 -- === Presets (SillyTavern flat format) ===
 -- ST stores presets as a flat JSON object (file name = preset name + ".json")
 -- mapping the fields in settingsToUpdate (openai.js). Round-trip therefore

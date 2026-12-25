@@ -137,8 +137,8 @@ assert(rawcats.list[2].id==b.id and rawcats.list[2].name=="夕")
 local request
 function app:visit_library_page(open) open() end
 for _, method in ipairs({"view_character","show_character_editor","export_character",
-        "edit_persona","show_persona_actions","edit_lorebook","export_lorebook","show_lorebook_actions"}) do
-    app[method]=function(_,item) request={method,item} end
+        "edit_persona","show_persona_actions","export_persona","edit_lorebook","export_lorebook","show_lorebook_actions"}) do
+    app[method]=function(_,item) request={method,item}; return true end
 end
 for mode, method in pairs({view="view_character",edit="show_character_editor",export="export_character"}) do
     assert(api.open("characters",id,mode) and request[1]==method and request[2].path==path)
@@ -148,7 +148,8 @@ assert(api.open("personas",b.id,"edit") and request[1]=="edit_persona" and reque
 assert(api.open("lorebooks",w.id,"edit") and request[1]=="edit_lorebook" and request[2]=="Tides")
 assert(api.open("lorebooks",w.id,"export") and request[1]=="export_lorebook")
 request=nil
-error_is("unsupported_action",api.open("personas",a.id,"export"))
+assert(api.open("personas",a.id,"export") and request[1]=="export_persona" and request[2]==a.id)
+request=nil
 error_is("unsupported_action",api.open("characters",id,"delete"))
 error_is("unknown_kind",api.open("presets","x"))
 error_is("not_found",api.open("personas",false))
@@ -159,9 +160,17 @@ error_is("invalid_card",api.open("characters","bad.json"))
 assert(os.remove(S.characters_dir().."/bad.json"))
 error_is("not_found",api.open("characters","bad.json"))
 app.state.book_active=true
-error_is("reader_open",api.open("characters",id))
+for _, pair in ipairs{{"characters",id,"export_character"},{"personas",a.id,"export_persona"},
+        {"lorebooks",w.id,"export_lorebook"}} do
+    request=nil
+    error_is("reader_open",api.open(pair[1],pair[2]))
+    error_is("reader_open",api.open(pair[1],pair[2],"edit"))
+    assert(not request,"guard must precede navigation")
+    assert(api.open(pair[1],pair[2],"export") and request[1]==pair[3])
+    app[pair[3]]=function() return nil,"busy" end
+    error_is("busy",api.open(pair[1],pair[2],"export"))
+end
 app.state.book_active=nil
-assert(not request)
 local good=contents(pp)
 error_is("conflict",api.update("personas",a.id,{description="Ignore old revision"},a.revision))
 error_is("invalid_name",api.create("personas",{name=" "}))

@@ -45,6 +45,7 @@ before using a new contract; choose a fallback or show a clear explanation.
 | chat.swipe_extra | inspect and edit stored metadata for individual variants |
 | defer | next-tick lifetime-scoped callback |
 | library.actions | library.open: native view, edit and export |
+| library.personas.export | Request a single saved Persona backup through the native export action |
 | ui.collection | responsive paged collections and page-level Back |
 | screens.book_overlay | opt-in extension screens and Canvas menus over ReaderUI |
 | ui.input.context | optional excerpt and full context during native editing |
@@ -133,7 +134,7 @@ only. Failure details are in the manager; preference "on" does not guarantee
 that an extension loaded successfully. Remove deletes code and global
 settings, not namespaced chat/message data or managed resources.
 
-The manager still reloads enabled extensions in dependency order. Changing activation or replacing/removing a package never silently cancels another extension's background work: retry after that work finishes. When only the affected extension is busy, the manager asks before cancelling its pending tasks and checks again before making the change. A new task is not covered by an earlier confirmation. A fresh ZIP/folder install is disabled and does not reload running extensions. Safe Mode waits for all pending extension tasks; it pauses installed packages without changing the saved activation preferences. Normal app close still cancels owned work and ignores late completions. These are host lifecycle guarantees, not new public methods; extensions continue to use api.generate, api.cancel, and api.busy.
+Reload restarts all enabled extensions in manifest `loading_order`, then ID order. Incremental reload is not supported: consumers can keep provider references, and the runtime does not track those dependencies. Changing activation or replacing/removing a package never silently cancels another extension's background work: retry after that work finishes. When only the affected extension is busy, the manager asks before cancelling its pending tasks and checks again before making the change. A new task is not covered by an earlier confirmation. A fresh ZIP/folder install is disabled and does not reload running extensions. Safe Mode waits for all pending extension tasks; it pauses installed packages without changing the saved activation preferences. Normal app close still cancels owned work and ignores late completions. These are host lifecycle guarantees, not new public methods; extensions continue to use api.generate, api.cancel, and api.busy.
 
 ## Lifetimes and data
 
@@ -276,15 +277,17 @@ end }
 
 ### Open a Library item in the host
 
-Capability: `api.has("library.actions")`. Use `api.library.open(kind, id, action?)` in response to a user action. Supply the exact opaque ID from `list`, `read`, `create` or `update`, not a display name or filesystem path. Returns `true` when the native flow is opened, **not** when an edit or export has completed. No file is written and no Persona is activated merely by opening an item. The user chooses the export format and destination. Opening/editing is distinct from a programmatic write: `update` still requires reviewing changes and passing the correct revision.
+Capability: `api.has("library.actions")`. Use `api.library.open(kind, id, action?)` in response to a user action. Supply the exact opaque ID from `list`, `read`, `create` or `update`, not a display name or filesystem path. Returns `true` when the native flow is opened, **not** when an edit or export has completed. No file is written and no Persona is activated merely by opening an item. The user chooses the destination and, for Character Cards, the format. Opening/editing is distinct from a programmatic write: `update` still requires reviewing changes and passing the correct revision.
 
 | Kind | `view` (default) | `edit` | `export` |
 | --- | --- | --- | --- |
 | `characters` | Character Card profile | Card editor | Native PNG/JSON chooser; original CHARX only if present |
-| `personas` | Persona actions | Persona editor | Not supported; no native single-Persona export |
+| `personas` | Persona actions | Persona editor | Single-Persona SillyTavern backup JSON; check `api.has("library.personas.export")` |
 | `lorebooks` | Lorebook actions | Lorebook editor | Native JSON export chooser |
 
-Native item pages preserve Back to the originating extension screen, its nested screen history and an active authoring session. Choosing to navigate elsewhere is an ordinary navigation. Inside ReaderUI an item request returns `nil,"reader_open"`: these are native **Library pages**, not extension Book overlays. It does not close the Book or open something behind it.
+Native item pages preserve Back to the originating extension screen, its nested screen history and an active authoring session. Choosing to navigate elsewhere is an ordinary navigation. In Book mode, `export` opens a reader-owned export flow and returns to the caller without switching conversation or closing ReaderUI. It can return `nil,"busy"` while another modal is open or `nil,"reader_unavailable"` if the reader is going away. Native Library `view` and `edit` routes still return `nil,"reader_open"` there.
+
+For a Persona, the JSON contains one entry in SillyTavern’s `personas` and `persona_descriptions` maps. The stable avatar key derives from the saved ID, not the display name. Character connections match by filename. A descriptor-local `kotavern` object retains the native Persona metadata (including whether it was the default) and, if present, its managed portrait as a data URI. The portrait must be a managed PNG, JPEG or WebP up to 20 MiB; an unreadable, oversized or unmanaged image stops the export rather than silently omitting it. Known local image and character paths are stored as filenames. The backup intentionally omits ST’s `default_persona` so restoring it does not switch the recipient’s default. ST skips already-known Persona keys and supplies its default portrait for a missing avatar; its restore UI does not unpack embedded images. KOTavern’s full backup/restore remains unchanged; there is no individual Persona importer.
 
 Other failures: `unknown_kind`, `unsupported_action`, `not_found` (including invalid/removed IDs), `invalid_card`, `invalid_lorebook`, an existing Persona catalog read error, or `extension_unloaded` after unload. Never retry by guessing a path. Older v3 hosts do not have the method.
 

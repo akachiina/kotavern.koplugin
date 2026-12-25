@@ -4444,6 +4444,21 @@ msgstr "Keine Skripte"
 msgid "Extensions: %d"
 msgstr "Erweiterungen: %d"
 
+msgid "Export Persona"
+msgstr "Persona exportieren"
+
+msgid "Replace this file?"
+msgstr "Diese Datei ersetzen?"
+
+msgid "Replace"
+msgstr "Ersetzen"
+
+msgid "Persona exported to %s"
+msgstr "Persona nach %s exportiert"
+
+msgid "Could not export the Persona image. Select a PNG, JPEG or WebP up to 20 MiB."
+msgstr "Das Persona-Bild konnte nicht exportiert werden. Wähle eine PNG-, JPEG- oder WebP-Datei mit höchstens 20 MiB."
+
 msgid "View full cover"
 msgstr "Ganzes Cover ansehen"
 

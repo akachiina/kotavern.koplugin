@@ -2489,6 +2489,10 @@ function App:show_persona_actions(persona)
                 self_ref:refresh(true)
             end,
         },
+        { label = _("Export Persona"), icon = "upload", on_tap = function()
+                self_ref:export_persona(persona.id)
+            end,
+        },
         { label = _("Set Image"), icon = "image", on_tap = function()
                 self_ref:set_persona_image(persona)
             end,
@@ -2616,6 +2620,9 @@ local function new_path_chooser(options)
 end
 
 function App:choose_export_dir(on_pick)
+    if self.state.book_active then
+        return require("ktui/book_overlay").export_picker(self, new_path_chooser, self:books_dir(), on_pick)
+    end
     local dir_chooser = new_path_chooser{
         select_directory = true,
         select_file = false,
@@ -2625,6 +2632,39 @@ function App:choose_export_dir(on_pick)
         end,
     }
     UIManager:show(dir_chooser)
+    return true
+end
+
+function App:export_persona(id)
+    local export = require("kt/files/export")
+    local row, err = export.saved_persona(id)
+    local function feedback(ok, result)
+        if ok then
+            Notify.toast(_("Persona exported to %s"):format(result), "done")
+        else
+            local text = result == "avatar" and _("Could not export the Persona image. Select a PNG, JPEG or WebP up to 20 MiB.")
+                or result == "destination" and _("Export failed: could not write file") or _("Export failed.")
+            Notify.toast(text, "problem")
+        end
+    end
+    if not row then feedback(false, err); return nil, err end
+    return self:choose_export_dir(function(dir)
+        local path = dir .. "/" .. Util.safe_filename(row.name) .. ".persona.json"
+        local mode = require("libs/libkoreader-lfs").symlinkattributes(path, "mode")
+        if mode == "file" then
+            local live
+            if self.state.book_active then
+                live = require("ktui/book_overlay").export_guard(self)
+                if not live then return end
+            end
+            self:extension_dialogs().confirm{title=_("Replace this file?"), text=path,
+                danger=true, ok_label=_("Replace"), on_ok=function()
+                    if not live or live() then feedback(export.persona_to_json(id, path, true)) end
+                end}
+        else
+            feedback(export.persona_to_json(id, path, false))
+        end
+    end)
 end
 
 function App:export_chat(path)
@@ -2647,6 +2687,12 @@ function App:export_chat(path)
             UIManager:show(InfoMessage:new{ text = _("Export failed: ") .. tostring(res) })
         end
     end)
+end
+
+local function show_library_export_error(app, text)
+    local message = InfoMessage:new{ text = text }
+    if app.state.book_active then require("ktui/book_overlay").track(app, message) end
+    UIManager:show(message)
 end
 
 function App:export_character(item, parsed)
@@ -2672,7 +2718,7 @@ function App:export_character(item, parsed)
                     if ok then
                         Notify.toast(_("Card exported to ") .. res, "done")
                     else
-                        UIManager:show(InfoMessage:new{ text = _("Export failed: ") .. tostring(res) })
+                        show_library_export_error(self_ref, _("Export failed: ") .. tostring(res))
                     end
                 end)
             end,
@@ -2684,7 +2730,7 @@ function App:export_character(item, parsed)
                     if ok then
                         Notify.toast(_("Card exported to ") .. res, "done")
                     else
-                        UIManager:show(InfoMessage:new{ text = _("Export failed: ") .. tostring(res) })
+                        show_library_export_error(self_ref, _("Export failed: ") .. tostring(res))
                     end
                 end)
             end,
@@ -2701,7 +2747,18 @@ function App:export_character(item, parsed)
             end)
         end }
     end
-    Sheets.show(self_ref, { title = _("Export Card"), actions = actions })
+    local spec = { title = _("Export Card"), actions = actions }
+    if self.state.book_active then
+        local live, reason = require("ktui/book_overlay").export_guard(self)
+        if not live then return nil, reason end
+        for _, action in ipairs(actions) do
+            local open = action.on_tap
+            action.on_tap = function() if live() then open() end end
+        end
+        return self:extension_dialogs().sheet(spec)
+    end
+    Sheets.show(self_ref, spec)
+    return true
 end
 
 function App:import_chat(file_path)
@@ -5698,20 +5755,24 @@ function App:export_lorebook(name, existing)
     local _ = require("kt/core/i18n").t
     local world = existing or Storage.load_world(name)
     if not world then return end
-    self:choose_export_dir(function(dir)
+    return self:choose_export_dir(function(dir)
         local json = require("json")
         local ok_enc, encoded = pcall(json.encode, world)
         if not ok_enc then
-            UIManager:show(InfoMessage:new{ text = _("Export failed: encode error") })
+            show_library_export_error(self, _("Export failed: encode error"))
             return
         end
         local out = io.open(dir .. "/" .. Util.safe_filename(name) .. ".json", "w")
         if not out then
-            UIManager:show(InfoMessage:new{ text = _("Export failed: could not write file") })
+            show_library_export_error(self, _("Export failed: could not write file"))
             return
         end
-        out:write(encoded)
-        out:close()
+        local wrote = out:write(encoded)
+        local closed = out:close()
+        if not wrote or not closed then
+            show_library_export_error(self, _("Export failed: could not write file"))
+            return
+        end
         Notify.toast(_("Lorebook exported"), "done")
     end)
 end

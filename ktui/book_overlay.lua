@@ -166,6 +166,61 @@ function Overlay.track(app, widget)
     return widget
 end
 
+-- Native Library export is a dialog, not navigation to an AppView page.
+-- Bind it to this ReaderUI and this lifetime of the extension host. close_all
+-- invalidates even a choice that was accepted but has not yet run next tick.
+function Overlay.export_guard(app)
+    local ui = reader(app)
+    if not ui or not shown(ui) then return nil, "reader_unavailable" end
+    for i = #U._window_stack, 1, -1 do
+        local widget = U._window_stack[i].widget
+        if not widget.toast then
+            if widget ~= ui and (widget ~= app._extension_book_overlay or
+                    (widget.app and widget.app.state.sheet)) then return nil, "busy" end
+            break
+        end
+    end
+    app._extension_book_dialogs = app._extension_book_dialogs or setmetatable({}, {__mode="k"})
+    local lifetime = app._extension_book_dialogs
+    return function()
+        return app._extension_book_dialogs == lifetime and app.state.book_active
+            and reader(app) == ui and shown(ui)
+    end
+end
+
+function Overlay.export_picker(app, new_chooser, path, on_pick)
+    local live, reason = Overlay.export_guard(app)
+    if not live then return nil, reason end
+    local picker = new_chooser{
+        select_directory = true, select_file = false, path = path,
+        -- Folder-management dialogs belong to FileManager. In the reader
+        -- keep both Home gestures inside the existing directory picker.
+        showPlusMenu = function(self) self:goHome() end,
+        onConfirm = function(dir)
+            -- PathChooser calls us BEFORE closing both its ButtonDialog and
+            -- itself. Don't open an overwrite prompt underneath either one.
+            if dir and dir ~= "" then
+                U:nextTick(function() if live() then on_pick(dir) end end)
+            end
+        end,
+    }
+    local canvas = app._extension_book_overlay
+    if canvas and shown(canvas) then
+        -- PathChooser and its child ButtonDialog are both ordinary windows.
+        -- Leave the Canvas in its original stack slot, but temporarily let
+        -- these native widgets stack above it. No global widget is patched.
+        local priority, closed = canvas.modal, picker.onCloseWidget
+        picker.onCloseWidget = function(self, ...)
+            canvas.modal = priority
+            if closed then return closed(self, ...) end
+        end
+        canvas.modal = false
+    end
+    Overlay.track(app, picker)
+    U:show(picker)
+    return true
+end
+
 function Overlay.blocks_reload(app)
     if app._extension_book_overlay and shown(app._extension_book_overlay) then return true end
     local dialogs=app._extension_book_dialogs
@@ -181,9 +236,15 @@ function Overlay.close_all(app)
     local dialogs = app._extension_book_dialogs
     app._extension_book_dialogs = nil
     if dialogs then
+        -- PathChooser owns the native confirmation created on folder hold.
+        -- Close the child first; do not disturb unrelated windows.
+        local children = {}
+        for widget in pairs(dialogs) do
+            if widget.button_dialog then children[widget.button_dialog] = true end
+        end
         for i = #(U._window_stack or {}), 1, -1 do
             local win = U._window_stack[i]
-            if win and dialogs[win.widget] then U:close(win.widget) end
+            if win and (dialogs[win.widget] or children[win.widget]) then U:close(win.widget) end
         end
     end
     local view = app._extension_book_overlay

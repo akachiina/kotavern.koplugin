@@ -534,7 +534,10 @@ do
     local page_with_actions=view("publish")
     tap(page_with_actions,"Open");eq(call,{"personas",record.id,"view"})
     tap(page_with_actions,"Edit Persona");eq(call,{"personas",record.id,"edit"})
-    assert(not has(page_with_actions,"Export Card"))
+    assert(not has(page_with_actions,"Export Card") and not has(page_with_actions,"Export Persona"))
+    local legacy=api.has
+    api.has=function(flag) return flag=="library.personas.export" or legacy(flag) end
+    tap(view("publish"),"Export Persona");eq(call,{"personas",record.id,"export"})
     api.has,api.library.open=old,nil
 end
 tap(page("studio"),"Personas");tap(dialog,"Revise a Persona");tap(page(opened.id),record.name)

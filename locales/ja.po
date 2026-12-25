@@ -4444,6 +4444,21 @@ msgstr "スクリプトなし"
 msgid "Extensions: %d"
 msgstr "拡張機能：%d 件"
 
+msgid "Export Persona"
+msgstr "ペルソナを書き出す"
+
+msgid "Replace this file?"
+msgstr "このファイルを上書きしますか？"
+
+msgid "Replace"
+msgstr "上書き"
+
+msgid "Persona exported to %s"
+msgstr "ペルソナを %s に書き出しました"
+
+msgid "Could not export the Persona image. Select a PNG, JPEG or WebP up to 20 MiB."
+msgstr "ペルソナの画像を書き出せませんでした。20 MiB 以下の PNG、JPEG、WebP ファイルを選んでください。"
+
 msgid "View full cover"
 msgstr "表紙を拡大"
 

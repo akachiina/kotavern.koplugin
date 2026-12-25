@@ -357,7 +357,7 @@
 ---@field data table
 
 ---@class KOTavernLibrary
----@field open fun(kind:"characters"|"personas"|"lorebooks",id:string,action?:"view"|"edit"|"export"):boolean?,string?
+---@field open fun(kind:"characters"|"personas"|"lorebooks",id:string,action?:"view"|"edit"|"export"):boolean?,string? Opens a native flow; not proof of a completed write. Check api.has("library.personas.export") for Persona export. Book supports export, not native view/edit.
 ---@field list fun(kind:"characters"|"lorebooks"|"personas"):{id:string,name:string}[]?,string?
 ---@field read fun(kind:"characters"|"lorebooks"|"personas",id:string):KOTavernLibraryRecord?,string?
 ---@field create fun(kind:"characters"|"lorebooks"|"personas",data:table):KOTavernLibraryRecord?,string?

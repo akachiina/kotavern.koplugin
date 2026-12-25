@@ -4444,6 +4444,21 @@ msgstr "스크립트 없음"
 msgid "Extensions: %d"
 msgstr "확장 기능: %d개"
 
+msgid "Export Persona"
+msgstr "페르소나 내보내기"
+
+msgid "Replace this file?"
+msgstr "이 파일을 덮어쓸까요?"
+
+msgid "Replace"
+msgstr "덮어쓰기"
+
+msgid "Persona exported to %s"
+msgstr "%s에 페르소나를 내보냈습니다"
+
+msgid "Could not export the Persona image. Select a PNG, JPEG or WebP up to 20 MiB."
+msgstr "페르소나 이미지를 내보낼 수 없습니다. 20 MiB 이하의 PNG, JPEG 또는 WebP 파일을 선택하세요."
+
 msgid "View full cover"
 msgstr "표지 크게 보기"
 

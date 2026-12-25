@@ -73,3 +73,46 @@ assert(Overlay.track(host,dialog)==dialog and not Overlay.blocks_reload(host))
 stack[2]={widget=dialog};assert(Overlay.blocks_reload(host))
 stack[2]=nil;assert(not Overlay.blocks_reload(host))
 print("Book reload guard: actual shown modal vs stale tracked ref passed")
+
+-- Native pickers and their non-modal confirmation belong ABOVE the modal
+-- extension surface. Cancellation/teardown must restore that surface, not
+-- write the chosen file later into a different ReaderUI.
+local U=package.loaded["ui/uimanager"]
+local picked,queued
+function U:show(w)
+    local i=#stack
+    while i>0 and stack[i].widget.modal and not w.modal do i=i-1 end
+    table.insert(stack,i+1,{widget=w})
+end
+function U:close(w)
+    if w.onCloseWidget then w:onCloseWidget() end
+    for i=#stack,1,-1 do if stack[i].widget==w then table.remove(stack,i) end end
+end
+function U:nextTick(fn) queued=fn end
+host.state.current_chat_path="chat"
+local active=reader
+package.loaded["kt/modes/book/session"]={
+    ui=function() return active end, app=function() return host end, chat_path=function() return "chat" end,
+}
+local function picker()
+    return assert(Overlay.export_picker(host,function(spec)return spec end,"/home",function(v)picked=v end))
+end
+host._extension_book_overlay=overlay
+overlay.modal=true
+U:show(overlay)
+assert(picker())
+local choice=stack[#stack].widget
+assert(not overlay.modal and not choice.modal)
+local no,why=Overlay.export_guard(host);assert(not no and why=="busy")
+local child={};choice.button_dialog=child;U:show(child)
+child=stack[#stack].widget;assert(child==choice.button_dialog)
+choice.onConfirm("/chosen");assert(not picked and queued)
+U:close(child);U:close(choice)
+assert(overlay.modal and stack[#stack].widget==overlay)
+queued();assert(picked=="/chosen")
+assert(picker());choice=stack[#stack].widget;child={};choice.button_dialog=child;U:show(child)
+choice.onConfirm("/stale");Overlay.close_all(host)
+assert(#stack==1 and stack[1].widget==reader and overlay.modal)
+queued();assert(picked=="/chosen")
+local valid=assert(Overlay.export_guard(host));active={};assert(not valid())
+print("Book native export: modal ordering, cancellation, stale reader/reload and child cleanup passed")

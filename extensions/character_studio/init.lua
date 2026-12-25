@@ -711,7 +711,9 @@ return function(api)
             local function open(action) op(L.open(persona and "personas" or "characters",p.target.id,action)) end
             out[#out+1]=row(persona and "Open" or "View Card",function() open("view") end,saved_name)
             out[#out+1]=row(persona and "Edit Persona" or "Edit Card",function() open("edit") end,nil,t("Library"))
-            if not persona then out[#out+1]=row("Export Card",function() open("export") end) end
+            if not persona or api.has("library.personas.export") then
+                out[#out+1]=row(persona and "Export Persona" or "Export Card",function() open("export") end)
+            end
         elseif p.published and p.target then
             if persona then
                 if saved_name and saved_name~="" then out[#out+1]=ui.text(t("Find %s under Library → Personas."):format(saved_name)) end

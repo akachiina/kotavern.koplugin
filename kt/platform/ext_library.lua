@@ -288,15 +288,16 @@ function Library.create(app)
         if action ~= "view" and action ~= "edit" and action ~= "export" then
             return nil, "unsupported_action"
         end
-        if kind == "personas" and action == "export" then return nil, "unsupported_action" end
-        if app.state.book_active then return nil, "reader_open" end
+        if app.state.book_active and action ~= "export" then return nil, "reader_open" end
         if type(id) ~= "string" or id == "" then return nil, "not_found" end
         if kind == "personas" then
             local catalog, by_id = personas()
             if not catalog then return nil, by_id end
             local row = by_id[id]
             if not row then return nil, "not_found" end
-            if action == "edit" then app:edit_persona(row) else app:show_persona_actions(row) end
+            if action == "export" then
+                return app:export_persona(id)
+            elseif action == "edit" then app:edit_persona(row) else app:show_persona_actions(row) end
         else
             local path = resolve(kind, id)
             if not path then return nil, "not_found" end
@@ -304,7 +305,7 @@ function Library.create(app)
                 local card = require("kt/files/png").parse_character(path)
                 if not card then return nil, "invalid_card" end
                 local item = {path=path, display_name=card.name}
-                if action == "export" then app:export_character(item, card)
+                if action == "export" then return app:export_character(item, card)
                 else
                     app:visit_library_page(function()
                         if action == "edit" then app:show_character_editor(item, card)
@@ -316,7 +317,7 @@ function Library.create(app)
                 local world = require("kt/files/storage").load_world(name)
                 if type(world) ~= "table" or type(world.entries) ~= "table" or
                     require("json").util.IsArray(world.entries) then return nil, "invalid_lorebook" end
-                if action == "export" then app:export_lorebook(name, world)
+                if action == "export" then return app:export_lorebook(name, world)
                 elseif action == "edit" then app:visit_library_page(function() app:edit_lorebook(name, world) end)
                 else
                     -- Its native Library item is an action sheet, not a reader.

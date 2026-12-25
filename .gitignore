@@ -72,3 +72,5 @@ __pycache__/
 !/tests/test_preset_persona_labels.lua
 !/tests/test_update_channel.lua
 !/tests/test_catalog_reads.lua
+
+!/tests/test_persona_export.lua
